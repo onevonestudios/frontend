@@ -186,7 +186,7 @@ const OnboardingReady = () => {
                             By entering, you agree to our Terms of Service & Fair Play Policy.
                         </p>
                     </div>
-                v>
+                </div>
             </main>
         </div>
     );
