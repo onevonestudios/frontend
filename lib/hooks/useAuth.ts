@@ -32,7 +32,16 @@ export function useAuth() {
      * Check if user is authenticated (has access token)
      */
     const isAuthenticated = useCallback(() => {
-        return !!getAccessToken();
+        const token = getAccessToken();
+
+        // Session Healing: If we have a token in localStorage but the cookie is missing 
+        // (common after browser restarts or manual cookie clearing), re-sync it
+        // so that the Middleware doesn't redirect the user away.
+        if (token && typeof document !== "undefined" && !document.cookie.includes("accessToken=")) {
+            document.cookie = `accessToken=${token}; path=/; max-age=3600; SameSite=Lax`;
+        }
+
+        return !!token;
     }, [getAccessToken]);
 
     /**
