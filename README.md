@@ -2,16 +2,26 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+This project uses [Bun](https://bun.sh) as the package manager. Make sure you have Bun installed.
+
+### Environment Setup
+
+1. Create a `.env.local` file in the root directory:
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:3000
+```
+
+2. Install dependencies:
+```bash
+bun install
+```
+
+3. Run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

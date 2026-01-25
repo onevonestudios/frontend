@@ -1,0 +1,96 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+
+// Social provider configuration
+const SOCIAL_PROVIDERS = [
+    {
+        id: "discord",
+        name: "Discord",
+        bgColor: "bg-[#5865F2]",
+        hoverColor: "hover:bg-[#4752C4]",
+        icon: (
+            <svg className="w-5 h-5 mr-2" viewBox="0 0 127.14 96.36" fill="currentColor">
+                <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.71,32.65-1.82,56.63.45,80.21a105.73,105.73,0,0,0,32.22,16.15,77.7,77.7,0,0,0,7.07-11.39,67.42,67.42,0,0,1-11.23-5.38c.95-.69,1.89-1.42,2.8-2.18a74.37,74.37,0,0,0,64.62,0c.91.76,1.85,1.49,2.81,2.18a67.76,67.76,0,0,1-11.23,5.38,77.48,77.48,0,0,0,7.07,11.39,105.09,105.09,0,0,0,32.25-16.15c2.61-27.24-4.52-50.87-19.1-72.14ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z" />
+            </svg>
+        ),
+        authPath: "/auth/discord",
+    },
+    // {
+    //     id: "playstation",
+    //     name: "PlayStation",
+    //     bgColor: "bg-[#003791]",
+    //     hoverColor: "hover:bg-[#002d7a]",
+    //     icon: (
+    //         <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+    //             <path d="M9.5 7.5v9l7-4.5-7-4.5z" />
+    //         </svg>
+    //     ),
+    //     authPath: "/auth/psn",
+    // },
+    {
+        id: "twitch",
+        name: "Twitch",
+        bgColor: "bg-[#9147FF]",
+        hoverColor: "hover:bg-[#7c2ff2]",
+        icon: (
+            <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
+            </svg>
+        ),
+        authPath: "/auth/twitch",
+    },
+    // {
+    //     id: "ea",
+    //     name: "EA",
+    //     bgColor: "bg-[#FF4747]",
+    //     hoverColor: "hover:bg-[#e63e3e]",
+    //     icon: (
+    //         <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+    //             <circle cx="12" cy="12" r="10" />
+    //         </svg>
+    //     ),
+    //     authPath: "/auth/ea",
+    // },
+] as const;
+
+interface SocialAuthButtonsProps {
+    disabled?: boolean;
+    prefix?: "Sign in" | "Sign up" | "Continue";
+}
+
+/**
+ * Social authentication buttons for OAuth providers
+ */
+export function SocialAuthButtons({
+    disabled = false,
+    prefix = "Continue"
+}: SocialAuthButtonsProps) {
+    const handleSocialAuth = (authPath: string) => {
+        // Get the current origin for the callback URL
+        const callbackUrl = `${window.location.origin}/auth/callback`;
+        
+        // Redirect to backend OAuth endpoint with callback URL
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const oauthUrl = `${apiUrl}/api/v1${authPath}?redirect=${encodeURIComponent(callbackUrl)}`;
+        window.location.href = oauthUrl;
+    };
+
+    return (
+        <div className="space-y-3">
+            {SOCIAL_PROVIDERS.map((provider) => (
+                <Button
+                    key={provider.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleSocialAuth(provider.authPath)}
+                    className={`w-full ${provider.bgColor} ${provider.hoverColor} text-white font-bold h-12`}
+                    size="lg"
+                >
+                    {provider.icon}
+                    {prefix} with {provider.name}
+                </Button>
+            ))}
+        </div>
+    );
+}

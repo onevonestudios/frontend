@@ -1,15 +1,11 @@
 "use client";
 
-import { Gamepad2, Menu, X, Home, Trophy, Star, LayoutDashboard, Info } from "lucide-react";
+import { Menu, X, Home, Trophy, Star, Info } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-const Logo = () => (
-  <svg className="size-6 text-white" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-    <path d="M24 4L4 14V34L24 44L44 34V14L24 4ZM24 10.5L38 17.5V30.5L24 37.5L10 30.5V17.5L24 10.5Z" fill="currentColor" />
-  </svg>
-);
+import { Logo, LogoIcon } from "@/components/brand";
+import { NAV_LINKS } from "@/lib/constants";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,29 +18,17 @@ const Navbar = () => {
     setIsOpen(false);
   }, [pathname]);
 
-  const navLinks = [
-    { href: "/leagues", label: "Leagues", icon: Trophy },
-    { href: "/champions-league", label: "Champions League", icon: Star },
-    { href: "/how-it-works", label: "How It Works", icon: Info },
-    // { href: "/live", label: "Live", icon: Gamepad2 },
-  ];
-
   return (
     <>
       <nav className={`sticky top-0 z-50 transition-all duration-300 ${isOpen ? "bg-white" : "bg-white/95 lg:glass-nav"}`}>
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 z-50 relative">
-            <div className="bg-primary p-2 rounded shadow-sm">
-              <Logo />
-            </div>
-            <h2 className="text-lg md:text-3xl font-bold tracking-tight mt-1 font-heading">
-              <span className="text-primary">one</span>V<span className="text-primary">one</span> Play
-            </h2>
+          <Link href="/" className="z-50 relative">
+            <Logo size="md" />
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-8">
-            {navLinks.map((link) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -84,7 +68,7 @@ const Navbar = () => {
           >
             <div className="flex flex-col gap-6">
               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Navigation</p>
-              {navLinks.map((link) => (
+              {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -127,7 +111,7 @@ const Navbar = () => {
             <Home className="size-5" />
             <span className="text-[9px] font-bold uppercase tracking-tighter whitespace-nowrap">Home</span>
           </Link>
-          {navLinks.slice(0, 3).map((link) => (
+          {NAV_LINKS.slice(0, 3).map((link) => (
             <Link
               key={link.href}
               href={link.href}

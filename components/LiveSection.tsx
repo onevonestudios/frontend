@@ -66,7 +66,7 @@ const LiveSection = () => {
       <div className="flex items-center justify-between mb-12 border-b border-slate-100 pb-6">
         <div className="flex items-center gap-4">
           <span className="w-3 h-3 rounded-full bg-red-600 animate-pulse" />
-          <h2 className="text-4xl font-bold tracking-tight font-heading">Live on oneVone</h2>
+          <h2 className="text-4xl font-bold tracking-tight font-heading">Live on oneVone Play</h2>
         </div>
         <button className="text-base font-bold font-heading uppercase tracking-wider flex items-center gap-2 text-primary hover:text-foreground transition-colors">
           View All <ArrowRight className="w-5 h-5" />

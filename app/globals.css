@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    /* oneVone eSports Design System */
+    /* oneVone Play Design System */
     --background: 0 0% 100%;
     --foreground: 215 28% 17%;
 
@@ -148,8 +148,29 @@
     transform: skewX(-10deg);
   }
 
-  .skew-btn > span {
-    display: block;
-    transform: skewX(10deg);
-  }
-}
+      .skew-btn > span {
+        display: block;
+        transform: skewX(10deg);
+      }
+    }
+
+    /* Sonner Toast Custom Styles */
+    @layer utilities {
+      /* Error toast description and button colors */
+      [data-sonner-toast][data-type="error"] [data-description] {
+        color: rgba(255, 255, 255, 0.9) !important;
+      }
+      
+      [data-sonner-toast][data-type="error"] [data-button] {
+        color: #ff4747 !important;
+      }
+      
+      /* Success toast description and button colors */
+      [data-sonner-toast][data-type="success"] [data-description] {
+        color: hsl(var(--primary-foreground) / 0.9) !important;
+      }
+      
+      [data-sonner-toast][data-type="success"] [data-button] {
+        color: hsl(var(--primary)) !important;
+      }
+    }

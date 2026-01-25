@@ -1,110 +1,176 @@
 "use client";
 
 import Link from "next/link";
-import { Gamepad2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
-const SignIn = () => {
+import { useLoginMutation } from "@/lib/redux/features/auth/authApiSlice";
+import { signinSchema, type SigninFormValues } from "@/lib/validations/auth";
+import { getErrorMessage } from "@/lib/utils/error";
+import { useAuth } from "@/lib/hooks/useAuth";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from "@/components/ui/form";
+import {
+    AuthLogo,
+    AuthCard,
+    AuthLayout,
+    AuthDivider,
+    SocialAuthButtons,
+} from "@/components/auth";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+
+export default function SignInPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { setTokens } = useAuth();
+    const [login, { isLoading }] = useLoginMutation();
+
+    const form = useForm<SigninFormValues>({
+        resolver: zodResolver(signinSchema),
+        defaultValues: {
+            email: "",
+            password: "",
+        },
+    });
+
+    const onSubmit = async (data: SigninFormValues) => {
+        try {
+            const result = await login({
+                email: data.email,
+                password: data.password,
+            }).unwrap();
+
+            // Store tokens using useAuth hook
+            if (result.accessToken) {
+                setTokens(result.accessToken, result.refreshToken);
+            }
+
+            toast.success("Welcome back!", {
+                description: "You have successfully signed in.",
+            });
+
+            // Redirect to dashboard or the redirect URL if provided
+            const redirectUrl = searchParams.get("redirect") || "/dashboard";
+            router.push(redirectUrl);
+        } catch (error) {
+            const errorMessage = getErrorMessage(error, "Sign in failed. Please check your credentials.");
+            toast.error("Sign In Failed", {
+                description: errorMessage,
+            });
+        }
+    };
+
     return (
-        <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 py-8">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 mb-8">
-                <div className="bg-primary p-2 rounded shadow-sm">
-                    <Gamepad2 className="size-6 text-white" />
-                </div>
-                <h2 className="text-2xl font-bold tracking-tight font-heading">
-                    <span className="text-primary">one</span>V<span className="text-primary">one</span> Play
-                </h2>
-            </Link>
+        <RouteGuard requireGuest>
+            <AuthLayout>
+                <AuthLogo />
 
-            {/* Card */}
-            <div className="w-full max-w-md bg-card rounded-2xl shadow-xl border border-border p-8">
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold font-heading uppercase tracking-tight mb-2">
-                        Sign In to <span className="text-primary">Pro</span>
-                    </h1>
-                    <p className="text-muted-foreground">Welcome back to the arena</p>
-                </div>
-
-                {/* Social Buttons */}
-                <div className="space-y-3 mb-6">
-                    <button className="w-full flex items-center justify-center gap-3 bg-[#003791] hover:bg-[#002d7a] text-white font-bold py-3 px-4 rounded-lg transition-colors">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M9.5 7.5v9l7-4.5-7-4.5z" />
-                        </svg>
-                        Continue with PlayStation
-                    </button>
-                    <button className="w-full flex items-center justify-center gap-3 bg-[#9147FF] hover:bg-[#7c2ff2] text-white font-bold py-3 px-4 rounded-lg transition-colors">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
-                        </svg>
-                        Continue with Twitch
-                    </button>
-                    <button className="w-full flex items-center justify-center gap-3 bg-[#FF4747] hover:bg-[#e63e3e] text-white font-bold py-3 px-4 rounded-lg transition-colors">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                            <circle cx="12" cy="12" r="10" />
-                        </svg>
-                        Continue with EA
-                    </button>
-                </div>
-
-                {/* Divider */}
-                <div className="flex items-center gap-4 mb-6">
-                    <div className="flex-1 h-px bg-border" />
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Or sign in with email</span>
-                    <div className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* Form */}
-                <form className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-bold text-muted-foreground mb-2 uppercase tracking-wider">
-                            Email Address
-                        </label>
-                        <input
-                            type="email"
-                            className="w-full px-4 py-3 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                            placeholder="pro@example.com"
-                        />
-                    </div>
-                    <div>
-                        <div className="flex items-center justify-between mb-2">
-                            <label className="block text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                Password
-                            </label>
-                            <Link href="/forgot-password" className="text-sm text-primary hover:underline font-medium">
-                                Forgot password?
+                <AuthCard
+                    title={
+                        <>
+                            Sign In to <span className="text-primary">oneVone Play</span>
+                        </>
+                    }
+                    description="Welcome back to the arena"
+                    footer={
+                        <p className="text-muted-foreground">
+                            Don&apos;t have an account?{" "}
+                            <Link href="/signup" className="text-primary font-bold hover:underline">
+                                Create Account
                             </Link>
-                        </div>
-                        <input
-                            type="password"
-                            className="w-full px-4 py-3 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                            placeholder="••••••••"
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        className="w-full btn-primary py-4 rounded-lg text-lg font-bold uppercase tracking-wider"
-                    >
-                        Sign In
-                    </button>
-                </form>
+                        </p>
+                    }
+                >
+                    <SocialAuthButtons disabled={isLoading} prefix="Sign in" />
 
-                {/* Footer */}
-                <p className="text-center mt-6 text-muted-foreground">
-                    Don't have an account?{" "}
-                    <Link href="/signup" className="text-primary font-bold hover:underline">
-                        Create Pro Account
-                    </Link>
-                </p>
-            </div>
+                    <AuthDivider text="Or sign in with email" />
 
-            {/* Legal */}
-            <div className="flex gap-4 mt-6 text-sm text-muted-foreground">
-                <a href="#" className="hover:text-foreground transition-colors">Privacy Policy</a>
-                <a href="#" className="hover:text-foreground transition-colors">Terms of Service</a>
-            </div>
-        </div>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="email"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                            Email Address
+                                        </FormLabel>
+                                        <FormControl>
+                                            <Input
+                                                type="email"
+                                                placeholder="pro@example.com"
+                                                className="h-12"
+                                                disabled={isLoading}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
+                                name="password"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <div className="flex items-center justify-between">
+                                            <FormLabel className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                                Password
+                                            </FormLabel>
+                                            <Link
+                                                href="/forgot-password"
+                                                className="text-sm text-primary hover:underline font-medium"
+                                                tabIndex={-1}
+                                            >
+                                                Forgot password?
+                                            </Link>
+                                        </div>
+                                        <FormControl>
+                                            <PasswordInput
+                                                placeholder="••••••••"
+                                                className="h-12"
+                                                disabled={isLoading}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <Button
+                                type="submit"
+                                disabled={isLoading}
+                                className="w-full h-14 text-lg font-bold uppercase tracking-wider"
+                                size="lg"
+                            >
+                                {isLoading ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                        Signing In...
+                                    </>
+                                ) : (
+                                    "Sign In"
+                                )}
+                            </Button>
+                        </form>
+                    </Form>
+                </AuthCard>
+            </AuthLayout>
+        </RouteGuard>
     );
-};
-
-export default SignIn;
+}

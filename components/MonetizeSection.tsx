@@ -14,7 +14,7 @@ const MonetizeSection = () => {
             <span className="text-gradient-skills">God-Tier Skills</span>
           </h2>
           <p className="text-xl text-muted-foreground font-display mb-10">
-            Stop playing for free. oneVone offers the industry's most competitive revenue model designed to turn your hobby into a profession.
+            Stop playing for free. oneVone Play offers the industry's most competitive revenue model designed to turn your hobby into a profession.
           </p>
 
           <ul className="flex flex-col gap-8">

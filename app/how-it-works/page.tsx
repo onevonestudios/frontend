@@ -292,7 +292,7 @@ const HowItWorks = () => {
                                         <div className="size-10 rounded-full border-2 border-primary bg-gray-800"></div>
                                         <div className="flex-1">
                                             <p className="text-white text-sm font-bold shadow-black drop-shadow-md">Pro Division Final</p>
-                                            <p className="text-primary text-xs shadow-black drop-shadow-md">Official oneVone Event</p>
+                                            <p className="text-primary text-xs shadow-black drop-shadow-md">Official oneVone Play Event</p>
                                         </div>
                                         <div className="w-24 h-8 bg-white/90 rounded flex items-center justify-center">
                                             <span className="text-[10px] font-bold text-gray-500 uppercase">Revenue Unit</span>

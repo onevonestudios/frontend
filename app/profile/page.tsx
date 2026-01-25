@@ -1,9 +1,50 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Bell, Settings, Fingerprint, CheckCircle2, Link2, History, Video, Gamepad2, Play, BarChart3 } from "lucide-react";
+import {
+    Bell, Settings, Fingerprint, CheckCircle2, Link2,
+    History, Video, Gamepad2, Play, BarChart3, User
+} from "lucide-react";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { cn } from "@/lib/utils";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
+
+const liveStreams = [
+    {
+        image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=225&fit=crop",
+        title: "Grand Finals: SniperElite vs DarkKnight",
+        channel: "oneVone Elite League",
+        viewers: "1.2k",
+    },
+    {
+        image: "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=400&h=225&fit=crop",
+        title: "FC 25 Meta Tactics Tutorial - Live",
+        channel: "Coach_Zizou",
+        viewers: "850",
+    },
+    {
+        image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=225&fit=crop",
+        title: "Global Qualifier: Group Stage A",
+        channel: "oneVone Play Official",
+        viewers: "3.4k",
+    },
+];
+
+const recentForm = ["W", "W", "L", "W", "W"];
 
 const Profile = () => {
+    // Fetch current user data
+    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+
+    // Determine if user is new based on profile completeness
+    const isNewUser = !user?.profile?.bio;
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isRightCollapsed, setIsRightCollapsed] = useState(true);
+
     const linkedAccounts = [
         { name: "Twitch", desc: "Sync Stream Status", icon: Video, color: "bg-[#9146FF]", connected: true, toggle: true },
         { name: "EA ID", desc: "Game Data Fetching", icon: Gamepad2, color: "bg-[#ff4747]", connected: true, verified: true },
@@ -18,75 +59,60 @@ const Profile = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[hsl(150,10%,97%)] text-foreground">
-            <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden">
-                <div className="layout-container flex h-full grow flex-col">
-                    {/* Top Navigation */}
-                    <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-primary/10 px-10 py-3 bg-white/50 backdrop-blur-md sticky top-0 z-50">
-                        <Link href="/" className="flex items-center gap-4 text-foreground">
-                            <div className="size-6 text-primary">
-                                <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M44 4H30.6666V17.3334H17.3334V30.6666H4V44H44V4Z" fill="currentColor"></path>
-                                </svg>
-                            </div>
-                            <h2 className="text-lg font-bold leading-tight tracking-tight">oneVone Play</h2>
-                        </Link>
-                        <div className="flex flex-1 justify-end gap-8">
-                            <nav className="flex items-center gap-9">
-                                <Link href="/dashboard" className="text-sm font-medium leading-normal hover:text-primary transition-colors">Dashboard</Link>
-                                <Link href="/leagues" className="text-sm font-medium leading-normal hover:text-primary transition-colors">Leagues</Link>
-                                <Link href="/champions-league" className="text-sm font-medium leading-normal hover:text-primary transition-colors">Tournaments</Link>
-                                <a className="text-sm font-medium leading-normal hover:text-primary transition-colors" href="#">Rankings</a>
-                            </nav>
-                            <div className="flex gap-2">
-                                <button className="flex items-center justify-center rounded-xl h-10 w-10 bg-primary/10 hover:bg-primary/20 text-foreground transition-all">
-                                    <Bell className="w-5 h-5" />
-                                </button>
-                                <button className="flex items-center justify-center rounded-xl h-10 w-10 bg-primary/10 hover:bg-primary/20 text-foreground transition-all">
-                                    <Settings className="w-5 h-5" />
-                                </button>
-                            </div>
-                            <div className="w-10 h-10 rounded-full border-2 border-primary bg-gradient-to-br from-primary/20 to-primary/40"></div>
-                        </div>
-                    </header>
+        <RouteGuard requireAuth>
+            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+                <DashboardSidebar
+                    isCollapsed={isLeftCollapsed}
+                    setIsCollapsed={setIsLeftCollapsed}
+                    isNewUser={isNewUser}
+                    activePath="/profile"
+                />
 
-                    <main className="px-10 md:px-20 lg:px-40 flex flex-1 justify-center py-8">
-                        <div className="layout-content-container flex flex-col max-w-[1200px] flex-1">
+                {/* Main Content */}
+                <main className="flex-1 overflow-y-auto overflow-x-hidden">
+                    <DashboardHeader
+                        user={user}
+                        isUserLoading={isUserLoading}
+                        isNewUser={isNewUser}
+                    />
+
+                    <div className="p-8 md:p-12 lg:p-16 flex flex-1 justify-center">
+                        <div className="flex flex-col max-w-[1200px] flex-1">
                             {/* Page Heading */}
                             <div className="flex flex-wrap justify-between gap-3 p-4 mb-6">
                                 <div className="flex min-w-72 flex-col gap-1">
-                                    <h1 className="text-4xl font-black leading-tight tracking-tight">Profile Settings</h1>
-                                    <p className="text-primary/70 text-base font-normal leading-normal">Manage your competitive identity, linked accounts, and global ranking presence.</p>
+                                    <h1 className="text-4xl font-black leading-tight tracking-tight font-heading">Profile Settings</h1>
+                                    <p className="text-muted-foreground text-base font-normal leading-normal">Manage your competitive identity, linked accounts, and global ranking presence.</p>
                                 </div>
                                 <div className="flex items-center">
-                                    <button className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20">
+                                    <button className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 uppercase tracking-wider">
                                         Save All Changes
                                     </button>
                                 </div>
                             </div>
 
                             {/* Main Grid */}
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                                 {/* Left Column: Identity */}
-                                <div className="lg:col-span-3 space-y-6">
-                                    <div className="bg-white/70 backdrop-blur-md border border-white/30 p-6 rounded-xl flex flex-col gap-6">
-                                        <h3 className="text-lg font-bold flex items-center gap-2">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
+                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <Fingerprint className="w-5 h-5 text-primary" />
                                             Identity
                                         </h3>
                                         <div className="space-y-4">
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-sm font-semibold opacity-70">Permanent Call Sign</label>
+                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Permanent Call Sign</label>
                                                 <input
-                                                    className="w-full rounded-xl border border-primary/20 bg-white/50 p-3 focus:ring-primary focus:border-primary"
+                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
                                                     type="text"
-                                                    defaultValue="StrikerElite_99"
+                                                    defaultValue={user?.profile?.displayName || "StrikerElite_99"}
                                                 />
-                                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Cannot be changed after lock-in</p>
+                                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Cannot be changed after lock-in</p>
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-sm font-semibold opacity-70">Player Title</label>
-                                                <select className="w-full rounded-xl border border-primary/20 bg-white/50 p-3 focus:ring-primary focus:border-primary">
+                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Player Title</label>
+                                                <select className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none">
                                                     <option>The Finisher</option>
                                                     <option>Midfield Maestro</option>
                                                     <option>Clean Sheet King</option>
@@ -94,72 +120,74 @@ const Profile = () => {
                                                 </select>
                                             </div>
                                         </div>
-                                        <div className="pt-4 border-t border-primary/10">
+                                        <div className="pt-4 border-t border-border/50">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <CheckCircle2 className="w-4 h-4 text-primary" />
-                                                <span className="text-xs font-medium">Rank Identity Verified</span>
+                                                <span className="text-xs font-bold uppercase tracking-wider">Rank Identity Verified</span>
                                             </div>
-                                            <p className="text-xs text-muted-foreground">Your identity is synced across all FC 25 competitive tiers.</p>
+                                            <p className="text-xs text-muted-foreground">Your identity is synced across all competitive tiers.</p>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Center Column: Avatar Canvas */}
-                                <div className="lg:col-span-6 space-y-6">
-                                    <div className="bg-white/70 backdrop-blur-md border border-white/30 p-8 rounded-xl flex flex-col items-center text-center gap-6 h-full justify-center">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col items-center text-center gap-6 h-full justify-center shadow-sm">
                                         <div className="relative group">
-                                            <div className="size-48 rounded-full border-4 border-primary p-1 bg-white shadow-2xl overflow-hidden relative">
-                                                <div className="w-full h-full rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
-                                                    <div className="w-12 h-12 border-2 border-primary/50 rounded-lg flex items-center justify-center">
-                                                        <div className="w-6 h-6 bg-primary/30 rounded"></div>
+                                            <div className="size-48 rounded-3xl border-4 border-primary/20 p-2 bg-muted/30 shadow-2xl overflow-hidden relative group-hover:border-primary/50 transition-all">
+                                                {user?.profile?.avatarUrl ? (
+                                                    <img
+                                                        src={user.profile.avatarUrl}
+                                                        alt="Profile"
+                                                        className="w-full h-full object-cover rounded-2xl"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                                                        <User className="size-16 text-primary/40" />
                                                     </div>
-                                                </div>
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer rounded-full">
-                                                    <span className="text-white text-sm font-bold">Upload</span>
+                                                )}
+                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer rounded-2xl backdrop-blur-[2px]">
+                                                    <span className="text-white text-xs font-bold uppercase tracking-widest">Change Avatar</span>
                                                 </div>
                                             </div>
-                                            <div className="absolute -bottom-2 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-bold shadow-md">
+                                            <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground px-4 py-1.5 rounded-xl text-[10px] font-black shadow-lg uppercase tracking-widest border-2 border-card">
                                                 LVL 42
                                             </div>
                                         </div>
                                         <div>
-                                            <h2 className="text-2xl font-black mb-1">Upload Team Crest</h2>
-                                            <p className="text-sm opacity-60 max-w-xs mx-auto">SVG, PNG or JPG. Recommended size 512x512px.</p>
+                                            <h2 className="text-xl font-bold mb-1 font-heading">Team Crest</h2>
+                                            <p className="text-xs opacity-60 max-w-xs mx-auto">SVG, PNG or JPG. Recommended size 512x512px.</p>
                                         </div>
-                                        <div className="w-full max-w-sm bg-white/30 p-4 rounded-xl border border-primary/10 flex items-center justify-between">
+                                        <div className="w-full bg-muted/30 p-4 rounded-2xl border border-border/50 flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="size-3 rounded-full bg-primary animate-pulse"></div>
+                                                <div className="size-2 rounded-full bg-primary animate-pulse"></div>
                                                 <div className="text-left">
-                                                    <p className="text-sm font-bold">AI Moderation Status</p>
-                                                    <p className="text-xs opacity-60">Verified & Live</p>
+                                                    <p className="text-[10px] font-bold uppercase tracking-wider">Moderation Status</p>
+                                                    <p className="text-xs font-medium text-primary">Verified & Live</p>
                                                 </div>
                                             </div>
                                             <CheckCircle2 className="w-5 h-5 text-primary" />
                                         </div>
-                                        <button className="flex items-center gap-2 text-sm font-bold text-primary hover:underline">
-                                            <History className="w-4 h-4" />
-                                            View Logo History
-                                        </button>
                                     </div>
                                 </div>
 
                                 {/* Right Column: Linked Accounts */}
-                                <div className="lg:col-span-3 space-y-6">
-                                    <div className="bg-white/70 backdrop-blur-md border border-white/30 p-6 rounded-xl flex flex-col gap-6">
-                                        <h3 className="text-lg font-bold flex items-center gap-2">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
+                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <Link2 className="w-5 h-5 text-primary" />
                                             Linked Accounts
                                         </h3>
                                         <div className="space-y-4">
                                             {linkedAccounts.map((account, i) => (
-                                                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-white/40 border border-primary/5">
+                                                <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors">
                                                     <div className="flex items-center gap-3">
-                                                        <div className={`size-8 ${account.color} rounded flex items-center justify-center text-white`}>
-                                                            <account.icon className="w-4 h-4" />
+                                                        <div className={`size-10 ${account.color} rounded-xl flex items-center justify-center text-white shadow-sm`}>
+                                                            <account.icon className="w-5 h-5" />
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-bold">{account.name}</p>
-                                                            <p className="text-[10px] opacity-60">{account.desc}</p>
+                                                            <p className="text-sm font-bold">{account.name}</p>
+                                                            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">{account.desc}</p>
                                                         </div>
                                                     </div>
                                                     {account.verified ? (
@@ -171,13 +199,13 @@ const Profile = () => {
                                                                 className="sr-only peer"
                                                                 defaultChecked={account.connected}
                                                             />
-                                                            <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                                                            <div className="w-10 h-5 bg-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-card after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
                                                         </div>
                                                     ) : null}
                                                 </div>
                                             ))}
                                         </div>
-                                        <button className="w-full py-2 border-2 border-dashed border-primary/30 rounded-lg text-xs font-bold opacity-70 hover:opacity-100 transition-opacity">
+                                        <button className="w-full py-3 border-2 border-dashed border-border hover:border-primary/50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all">
                                             + Link Discord
                                         </button>
                                     </div>
@@ -185,32 +213,39 @@ const Profile = () => {
                             </div>
 
                             {/* Career Summary Section */}
-                            <div className="mt-8">
-                                <div className="bg-white/70 backdrop-blur-md border border-white/30 rounded-2xl overflow-hidden shadow-xl">
-                                    <div className="bg-primary/10 px-8 py-4 border-b border-primary/20 flex justify-between items-center">
-                                        <h3 className="text-lg font-bold flex items-center gap-2">
+                            <div className="mt-12">
+                                <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-sm">
+                                    <div className="bg-primary/5 px-8 py-5 border-b border-border/50 flex justify-between items-center">
+                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <BarChart3 className="w-5 h-5 text-primary" />
                                             FC 25 Career Summary
                                         </h3>
                                         <div className="flex gap-4">
-                                            <div className="flex items-center gap-1">
-                                                <span className="size-2 rounded-full bg-primary"></span>
-                                                <span className="text-[10px] font-bold uppercase">Pro Division</span>
+                                            <div className="flex items-center gap-1.5 bg-primary/20 px-3 py-1 rounded-full border border-primary/20">
+                                                <span className="size-1.5 rounded-full bg-primary"></span>
+                                                <span className="text-[10px] font-black uppercase tracking-wider">Pro Division</span>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-primary/10">
+                                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border/50">
                                         {careerStats.map((stat, i) => (
-                                            <div key={i} className="p-8 text-center">
-                                                <p className="text-xs font-bold opacity-60 uppercase tracking-widest mb-1">{stat.label}</p>
-                                                <div className="flex items-baseline justify-center gap-1">
-                                                    <p className={`text-4xl font-black ${i === 0 ? 'text-primary' : ''}`}>{stat.value}</p>
-                                                    {stat.suffix && <p className="text-xl font-bold opacity-40">{stat.suffix}</p>}
+                                            <div key={i} className="p-10 text-center hover:bg-muted/10 transition-colors">
+                                                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">{stat.label}</p>
+                                                <div className="flex items-baseline justify-center gap-1 mb-2">
+                                                    <p className={`text-5xl font-black font-heading ${i === 0 ? 'text-primary' : ''}`}>{stat.value}</p>
+                                                    {stat.suffix && <p className="text-2xl font-bold opacity-30">{stat.suffix}</p>}
                                                 </div>
-                                                {stat.sub && <p className={`text-[10px] mt-1 font-bold ${stat.subColor}`}>{stat.sub}</p>}
+                                                {stat.sub && (
+                                                    <p className={cn(
+                                                        "text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg inline-block",
+                                                        stat.subColor.includes("green") ? "bg-green-500/10" : i === 2 ? "bg-primary/10" : "bg-muted"
+                                                    )}>
+                                                        {stat.sub}
+                                                    </p>
+                                                )}
                                                 {stat.progress && (
-                                                    <div className="w-full h-1.5 bg-gray-200 rounded-full mt-3 overflow-hidden">
-                                                        <div className="h-full bg-primary" style={{ width: `${stat.progress}%` }}></div>
+                                                    <div className="w-full h-2 bg-muted rounded-full mt-6 overflow-hidden">
+                                                        <div className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)]" style={{ width: `${stat.progress}%` }}></div>
                                                     </div>
                                                 )}
                                             </div>
@@ -218,23 +253,19 @@ const Profile = () => {
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Action Bar (Mobile/Sticky) */}
-                            <div className="mt-8 flex justify-center lg:hidden">
-                                <button className="bg-primary text-primary-foreground w-full max-w-md py-4 rounded-xl font-bold shadow-xl">
-                                    Save Changes
-                                </button>
-                            </div>
                         </div>
-                    </main>
+                    </div>
+                </main>
 
-                    {/* Footer */}
-                    <footer className="px-10 py-6 text-center border-t border-primary/5 opacity-40">
-                        <p className="text-xs">© 2024 oneVone Play. All rights reserved. Competitive FC League Licensing.</p>
-                    </footer>
-                </div>
+                <DashboardRightSidebar
+                    isCollapsed={isRightCollapsed}
+                    setIsCollapsed={setIsRightCollapsed}
+                    isNewUser={isNewUser}
+                    liveStreams={liveStreams}
+                    recentForm={recentForm}
+                />
             </div>
-        </div>
+        </RouteGuard>
     );
 };
 

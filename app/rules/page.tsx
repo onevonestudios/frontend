@@ -268,10 +268,10 @@ const Rules = () => {
             {/* Simple Footer */}
             <footer className="border-t border-[hsl(155,30%,90%)] bg-white py-8 mt-12">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-10 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <p className="text-sm text-[hsl(155,30%,45%)]">© 2023 oneVone Play. All rights reserved.</p>
+                    <p className="text-sm text-[hsl(155,30%,45%)]">© 2026 oneVone Play. All rights reserved.</p>
                     <div className="flex gap-6">
-                        <a className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="#">Privacy Policy</a>
-                        <a className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="#">Terms of Service</a>
+                        <Link className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="/privacy">Privacy Policy</Link>
+                        <Link className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="/terms">Terms of Service</Link>
                     </div>
                 </div>
             </footer>

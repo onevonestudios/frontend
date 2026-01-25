@@ -17,12 +17,12 @@ const HeroSection = () => {
       {/* Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 text-center flex flex-col items-center">
         {/* Live Badge */}
-        <div className="inline-flex items-center gap-3 px-5 py-2 bg-slate-50 rounded-full border border-slate-100 shadow-sm mb-8">
+        {/* <div className="inline-flex items-center gap-3 px-5 py-2 bg-slate-50 rounded-full border border-slate-100 shadow-sm mb-8">
           <span className="flex h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
           <span className="text-sm font-bold uppercase tracking-[0.2em] font-heading">
             Season 4: Global Finals Live
           </span>
-        </div>
+        </div> */}
 
         {/* Main Heading */}
         <h1 className="text-7xl md:text-[8.5rem] font-bold leading-[0.85] tracking-tighter mb-6 uppercase font-heading">
@@ -32,7 +32,7 @@ const HeroSection = () => {
 
         {/* Subheading */}
         <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl font-medium leading-relaxed font-display mb-12">
-          The world's most advanced competitive eSports platform for FC 25/26. Automated verification. Instant payouts. Pro leagues.
+          The world's most competitive eSports platform for FC tournaments.
         </p>
 
         {/* CTA Buttons */}
@@ -40,9 +40,9 @@ const HeroSection = () => {
           <Link href="/signup" className="w-full sm:w-auto btn-primary px-12 py-5 rounded-lg text-2xl skew-btn">
             <span>Sign Up Free</span>
           </Link>
-          <button className="w-full sm:w-auto group relative overflow-hidden bg-white border-2 border-slate-900 px-12 py-5 rounded-lg text-2xl font-bold hover:bg-slate-900 hover:text-white transition-all font-heading uppercase tracking-wider skew-btn">
+          {/* <button className="w-full sm:w-auto group relative overflow-hidden bg-white border-2 border-slate-900 px-12 py-5 rounded-lg text-2xl font-bold hover:bg-slate-900 hover:text-white transition-all font-heading uppercase tracking-wider skew-btn">
             <span className="relative z-10">View Pro Tiers</span>
-          </button>
+          </button> */}
         </div>
 
         {/* Cross-Play Badge */}

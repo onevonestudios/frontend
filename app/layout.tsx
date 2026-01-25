@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import StoreProvider from "@/lib/redux/StoreProvider";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
-  title: "oneVone eSports",
-  description: "The ultimate eSports platform",
+  title: "oneVone Play",
+  description: "The ultimate 1v1 football eSports platform",
 };
 
 export default function RootLayout({
@@ -18,6 +19,7 @@ export default function RootLayout({
       <body>
         <StoreProvider>
           <Providers>{children}</Providers>
+          <Toaster />
         </StoreProvider>
       </body>
     </html>
