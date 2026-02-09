@@ -39,6 +39,10 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         day_disabled: "text-muted-foreground opacity-50",
         day_range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
+        caption_dropdowns: "flex justify-center gap-1",
+        dropdown: "bg-background ring-offset-background placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md border text-sm font-medium h-7 px-2 py-1 hover:bg-accent hover:text-accent-foreground cursor-pointer z-10",
+        dropdown_month: "after:content-['']",
+        dropdown_year: "after:content-['']",
         ...classNames,
       }}
       components={{

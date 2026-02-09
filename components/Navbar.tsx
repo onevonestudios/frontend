@@ -1,10 +1,10 @@
 "use client";
 
-import { Menu, X, Home, Trophy, Star, Info } from "lucide-react";
+import { Menu, X, Home } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Logo, LogoIcon } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { NAV_LINKS } from "@/lib/constants";
 
 const Navbar = () => {
