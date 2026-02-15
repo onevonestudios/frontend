@@ -1,22 +1,32 @@
 "use client";
 
-import { Menu, X, Home } from "lucide-react";
+import { Menu, X, Home, User } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand";
 import { NAV_LINKS } from "@/lib/constants";
+import { useAuth } from "@/lib/hooks/useAuth";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
   const pathname = usePathname();
+  const { isAuthenticated } = useAuth();
 
   const toggleMenu = () => setIsOpen(!isOpen);
 
-  // Close menu when pathname changes
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
+
+  const showLoggedIn = hasMounted && isAuthenticated();
+  const linkSecondary = "text-sm font-bold px-6 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition-all font-display uppercase tracking-wider";
+  const linkPrimary = "btn-primary px-6 py-2 rounded-lg text-sm";
 
   return (
     <>
@@ -44,21 +54,41 @@ const Navbar = () => {
           <div className="flex items-center gap-4">
             {/* Desktop Auth */}
             <div className="hidden lg:flex items-center gap-4">
-              <Link
-                href="/signin"
-                className="text-sm font-bold px-6 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition-all font-display uppercase tracking-wider"
-              >
-                Log In
-              </Link>
-              <Link href="/signup" className="btn-primary px-6 py-2 rounded-lg text-sm">
-                Play Now
-              </Link>
+              {showLoggedIn ? (
+                <>
+                  <Link
+                    href="/profile"
+                    aria-label="Account"
+                    className="p-2.5 rounded-full border border-slate-200 hover:bg-slate-50 transition-all text-muted-foreground hover:text-primary"
+                  >
+                    <User className="size-5" />
+                  </Link>
+                  <Link href="/dashboard" className={linkPrimary}>
+                    Dashboard
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/signin" className={linkSecondary}>
+                    Log In
+                  </Link>
+                  <Link href="/signup" className={linkPrimary}>
+                    Play Now
+                  </Link>
+                </>
+              )}
             </div>
 
-            {/* Mobile Play Now (Visible on mobile header) */}
-            <Link href="/signup" className="lg:hidden btn-primary px-4 py-2 rounded-lg text-xs">
-              Play Now
-            </Link>
+            {/* Mobile CTA (Visible on mobile header) */}
+            {showLoggedIn ? (
+              <Link href="/dashboard" className="lg:hidden btn-primary px-4 py-2 rounded-lg text-xs">
+                Dashboard
+              </Link>
+            ) : (
+              <Link href="/signup" className="lg:hidden btn-primary px-4 py-2 rounded-lg text-xs">
+                Play Now
+              </Link>
+            )}
           </div>
 
           {/* Mobile Navigation Overlay */}
@@ -83,18 +113,35 @@ const Navbar = () => {
 
             <div className="mt-auto mb-12 flex flex-col gap-4">
               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Account</p>
-              <Link
-                href="/signin"
-                className="w-full text-center text-lg font-bold px-6 py-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all font-display uppercase tracking-wider"
-              >
-                Log In
-              </Link>
-              <Link
-                href="/signup"
-                className="w-full btn-primary px-6 py-4 rounded-xl text-lg text-center"
-              >
-                Create Account
-              </Link>
+              {showLoggedIn ? (
+                <>
+                  <Link
+                    href="/profile"
+                    className="w-full text-center text-lg font-bold px-6 py-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all font-display uppercase tracking-wider flex items-center justify-center gap-2"
+                  >
+                    <User className="size-5" />
+                    Account
+                  </Link>
+                  <Link href="/dashboard" className="w-full btn-primary px-6 py-4 rounded-xl text-lg text-center">
+                    Dashboard
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/signin"
+                    className="w-full text-center text-lg font-bold px-6 py-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all font-display uppercase tracking-wider"
+                  >
+                    Log In
+                  </Link>
+                  <Link
+                    href="/signup"
+                    className="w-full btn-primary px-6 py-4 rounded-xl text-lg text-center"
+                  >
+                    Create Account
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

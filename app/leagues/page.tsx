@@ -229,12 +229,16 @@ const LeagueDiscovery = () => {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
 
+    // Use preferred game version from profile when set (FC25 or FC26)
+    const preferredGameVersion = user?.profile?.preferredGameVersion ?? null;
+
     // Build query params
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
+        ...(preferredGameVersion && { gameVersion: preferredGameVersion }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, currentPage]);
+    }), [selectedTier, preferredGameVersion, currentPage]);
 
     // Fetch leagues with tier filter and pagination
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
@@ -294,7 +298,7 @@ const LeagueDiscovery = () => {
                     activePath="/leagues"
                 />
 
-                <main className="flex-1 overflow-y-auto overflow-x-hidden">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}

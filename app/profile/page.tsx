@@ -111,6 +111,7 @@ interface ProfileFormState {
     lastName: string;
     displayName: string;
     bio: string;
+    preferredGameVersion: GameVersion | "";
     phone: string;
     dob: string;
     gender: Gender | "";
@@ -142,6 +143,7 @@ const Profile = () => {
         lastName: "",
         displayName: "",
         bio: "",
+        preferredGameVersion: "",
         phone: "",
         dob: "",
         gender: "",
@@ -163,6 +165,7 @@ const Profile = () => {
                 lastName: user.lastName || "",
                 displayName: user.profile?.displayName || "",
                 bio: user.profile?.bio || "",
+                preferredGameVersion: user.profile?.preferredGameVersion || "",
                 phone: user.phone || "",
                 dob: user.dob ? new Date(user.dob).toISOString().split('T')[0] : "",
                 gender: user.gender || "",
@@ -191,6 +194,7 @@ const Profile = () => {
             if (formState.lastName) updateData.lastName = formState.lastName;
             if (formState.displayName) updateData.displayName = formState.displayName;
             if (formState.bio) updateData.bio = formState.bio;
+            updateData.preferredGameVersion = formState.preferredGameVersion || null;
             if (formState.phone) updateData.phone = formState.phone;
             if (formState.dob) updateData.dob = new Date(formState.dob).toISOString();
             if (formState.gender) updateData.gender = formState.gender;
@@ -376,6 +380,20 @@ const Profile = () => {
                                                     className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium resize-none"
                                                     placeholder="Tell other players about yourself..."
                                                 />
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Preferred game version</label>
+                                                <select
+                                                    name="preferredGameVersion"
+                                                    value={formState.preferredGameVersion}
+                                                    onChange={handleInputChange}
+                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
+                                                >
+                                                    <option value="">All (FC25 & FC26)</option>
+                                                    <option value="FC25">{gameVersionConfig.FC25.name}</option>
+                                                    <option value="FC26">{gameVersionConfig.FC26.name}</option>
+                                                </select>
+                                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Leagues will be shown for your selected version</p>
                                             </div>
                                         </div>
                                     </div>

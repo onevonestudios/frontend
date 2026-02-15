@@ -20,6 +20,7 @@ export interface UserProfile {
     displayName: string;
     avatarUrl: string | null;
     bio: string | null;
+    preferredGameVersion: GameVersion | null;
 }
 
 export interface OAuthAccount {
@@ -58,6 +59,7 @@ export interface UpdateProfileRequest {
     displayName?: string;
     bio?: string;
     avatarUrl?: string;
+    preferredGameVersion?: GameVersion | null;
 }
 
 export interface LinkPlatformRequest {
