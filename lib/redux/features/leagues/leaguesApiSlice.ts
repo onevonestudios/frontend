@@ -1,5 +1,5 @@
 import { apiSlice, transformResponse } from '../../api/apiSlice';
-import type { League, GetLeaguesParams, PaginatedLeaguesResponse } from '@/types';
+import type { League, GetLeaguesParams, PaginatedLeaguesResponse, MyLeagueWithUpcoming } from '@/types';
 
 export const leaguesApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
@@ -44,6 +44,14 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
+         * Get my leagues with upcoming matches (auth required)
+         */
+        getMyLeagues: builder.query<MyLeagueWithUpcoming[], void>({
+            query: () => '/leagues/me',
+            transformResponse: transformResponse<MyLeagueWithUpcoming[]>,
+        }),
+
+        /**
          * Get a single league by ID
          */
         getLeagueById: builder.query<League, string>({
@@ -59,12 +67,78 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/${leagueId}/register`,
                 method: 'POST',
             }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Approve a league registration (Admin only)
+         */
+        approveRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/approve`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Reject a league registration (Admin only)
+         */
+        rejectRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/reject`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Update league (Admin only) – status, season dates, registration dates
+         */
+        updateLeague: builder.mutation<League, { leagueId: string; body: UpdateLeagueBody }>({
+            query: ({ leagueId, body }) => ({
+                url: `/leagues/${leagueId}`,
+                method: 'PATCH',
+                body,
+            }),
+            transformResponse: transformResponse<League>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Generate round-robin fixtures for a league (Admin only). Only when status is REGISTRATION_CLOSED.
+         */
+        generateFixtures: builder.mutation<GenerateFixturesResponse, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/generate-fixtures`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GenerateFixturesResponse>,
+            invalidatesTags: ['Leagues', 'Matches'],
         }),
     }),
 });
 
+export interface GenerateFixturesResponse {
+    matchCount: number;
+    playerCount: number;
+}
+
+export interface UpdateLeagueBody {
+    status?: string;
+    seasonStartDate?: string;
+    seasonEndDate?: string;
+    registrationStartDate?: string | null;
+    registrationEndDate?: string | null;
+}
+
 export const {
     useGetLeaguesQuery,
     useGetLeagueByIdQuery,
+    useGetMyLeaguesQuery,
     useRegisterForLeagueMutation,
+    useApproveRegistrationMutation,
+    useRejectRegistrationMutation,
+    useUpdateLeagueMutation,
+    useGenerateFixturesMutation,
 } = leaguesApiSlice;

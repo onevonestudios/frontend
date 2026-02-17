@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
     Gamepad2, Search, Layers, Trophy, Award, RefreshCw, ChevronDown, Star, Loader2, AlertCircle
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague } from "@/types/league";
 
 // Static pricing - can be moved to config or backend later
 const TIER_PRICING: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
@@ -60,16 +60,18 @@ function getButtonText(tier: SkillTier, spotsAvailable: number): string {
 /**
  * League card component
  */
-function LeagueCard({ league }: { league: League }) {
+function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLeagues?: boolean }) {
     // Use the first tier for styling (leagues can have multiple tiers)
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
     const pricing = TIER_PRICING[primaryTier];
+    const joinStatus = canJoinLeague(league);
 
     const isPopular = league.spotsAvailable <= 2 && league.spotsAvailable > 0;
     const isFree = primaryTier === "BEGINNER";
     const isLive = league.status === "IN_PROGRESS";
     const capacityPercent = (league.currentPlayerCount / league.maxPlayers) * 100;
+    const canJoin = joinStatus.allowed && !atMaxLeagues;
 
     return (
         <div
@@ -170,17 +172,19 @@ function LeagueCard({ league }: { league: League }) {
 
                 <Link href={`/league/${league.id}`} className="w-full">
                     <button
-                        disabled={league.spotsAvailable <= 0 || league.status !== "REGISTRATION_OPEN"}
+                        disabled={!canJoin}
                         className={cn(
                             "w-full font-bold py-4 rounded-2xl transition-all active:scale-[0.98] uppercase tracking-wider text-sm",
-                            league.spotsAvailable <= 0 || league.status !== "REGISTRATION_OPEN"
+                            !canJoin
                                 ? "bg-muted text-muted-foreground cursor-not-allowed"
                                 : getButtonStyle(primaryTier, league.spotsAvailable)
                         )}
                     >
-                        {league.status !== "REGISTRATION_OPEN"
-                            ? "Registration Closed"
-                            : getButtonText(primaryTier, league.spotsAvailable)}
+                        {atMaxLeagues
+                            ? "Max 2 Leagues"
+                            : !joinStatus.allowed
+                              ? (joinStatus.reason ?? "Registration Closed")
+                              : getButtonText(primaryTier, league.spotsAvailable)}
                     </button>
                 </Link>
             </div>
@@ -228,22 +232,43 @@ const LeagueDiscovery = () => {
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    // When preferred game version returns 0 leagues, show all versions instead
+    const [fallbackToAllVersions, setFallbackToAllVersions] = useState(false);
 
     // Use preferred game version from profile when set (FC25 or FC26)
     const preferredGameVersion = user?.profile?.preferredGameVersion ?? null;
 
-    // Build query params
+    // Build query params (omit gameVersion when falling back so user sees some leagues)
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
-        ...(preferredGameVersion && { gameVersion: preferredGameVersion }),
+        ...(preferredGameVersion && !fallbackToAllVersions && { gameVersion: preferredGameVersion }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, preferredGameVersion, currentPage]);
+    }), [selectedTier, preferredGameVersion, currentPage, fallbackToAllVersions]);
 
     // Fetch leagues with tier filter and pagination
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
+    const { data: myLeagues } = useGetMyLeaguesQuery();
+
+    // Reset fallback when user changes preferred game version
+    useEffect(() => {
+        setFallbackToAllVersions(false);
+    }, [preferredGameVersion]);
+
+    // If we filtered by preferred game version and got 0 leagues, fall back to showing all
+    useEffect(() => {
+        if (
+            !isLeaguesLoading &&
+            leaguesResponse?.meta?.total === 0 &&
+            preferredGameVersion &&
+            !fallbackToAllVersions
+        ) {
+            setFallbackToAllVersions(true);
+        }
+    }, [isLeaguesLoading, leaguesResponse?.meta?.total, preferredGameVersion, fallbackToAllVersions]);
 
     const isNewUser = !user?.profile?.bio;
+    const atMaxLeagues = (myLeagues?.length ?? 0) >= 2;
 
     // Reset page when filters change
     const handleTierChange = (tier: SkillTier | null) => {
@@ -413,9 +438,11 @@ const LeagueDiscovery = () => {
                                         <Trophy className="size-16 text-muted-foreground/50 mb-4" />
                                         <h3 className="text-xl font-bold mb-2">No leagues found</h3>
                                         <p className="text-muted-foreground mb-6">
-                                            {searchQuery || selectedPlatform
+                                            {searchQuery || selectedPlatform || selectedTier
                                                 ? "Try adjusting your filters to find more leagues."
-                                                : "There are no leagues available at the moment. Check back soon!"}
+                                                : totalLeagues === 0
+                                                  ? "No leagues in the database yet. If you're setting up the app, run the backend seed: from the backend folder run `pnpm prisma db seed` (see docs/SETUP.md)."
+                                                  : "There are no leagues available at the moment. Check back soon!"}
                                         </p>
                                         {(searchQuery || selectedPlatform || selectedTier) && (
                                             <button
@@ -434,11 +461,23 @@ const LeagueDiscovery = () => {
 
                                 {/* League Cards */}
                                 {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
-                                        {filteredLeagues.map((league) => (
-                                            <LeagueCard key={league.id} league={league} />
-                                        ))}
-                                    </div>
+                                    <>
+                                        {fallbackToAllVersions && preferredGameVersion && (
+                                            <p className="text-sm text-muted-foreground mb-6 p-4 rounded-xl bg-muted/50 border border-border/50">
+                                                No leagues for {preferredGameVersion} yet. Showing all leagues.
+                                            </p>
+                                        )}
+                                        {atMaxLeagues && (
+                                            <p className="text-sm text-muted-foreground mb-6">
+                                                You have reached the maximum of 2 leagues. Leave a league to join another.
+                                            </p>
+                                        )}
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
+                                            {filteredLeagues.map((league) => (
+                                                <LeagueCard key={league.id} league={league} atMaxLeagues={atMaxLeagues} />
+                                            ))}
+                                        </div>
+                                    </>
                                 )}
 
                                 {/* Load More */}

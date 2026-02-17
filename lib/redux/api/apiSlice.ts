@@ -128,6 +128,8 @@ const baseQueryWithReauth: BaseQueryFn<
                             console.log('[Auth] Token refresh successful');
                             // Store new tokens
                             setTokens(response.data.accessToken, response.data.refreshToken);
+                            // Invalidate user-scoped cache so profile and leagues refetch with new token
+                            api.dispatch(apiSlice.util.invalidateTags(['User', 'Leagues']));
                             return true;
                         }
                     }
@@ -167,6 +169,8 @@ export const apiSlice = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
     tagTypes: ['User', 'Leagues', 'Matches', 'Stats'],
+    // Refetch when navigating to a page if data is older than 60s so nav clicks show updated content
+    refetchOnMountOrArgChange: 60,
     endpoints: (builder) => ({
         // Base endpoint that can be extended
     }),
