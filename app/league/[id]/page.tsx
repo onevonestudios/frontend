@@ -62,7 +62,7 @@ const LeagueDetails = () => {
 
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId, {
-        pollingInterval: 60_000, // Refetch every 60s so fixture status (SCHEDULED → LIVE → COMPLETED) updates without reload
+        pollingInterval: 30_000, // Refetch every 30s so fixture status (SCHEDULED → LIVE → COMPLETED) updates without reload
     });
     const { data: myLeagues } = useGetMyLeaguesQuery();
     const { data: standingsData } = useGetLeagueStandingsQuery(

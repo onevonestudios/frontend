@@ -42,7 +42,7 @@ const recentForm = ["W", "W", "L", "W", "W"];
 const Dashboard = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
-        pollingInterval: 60_000,
+        pollingInterval: 30_000,
     });
 
     const inProgressLeagues = useMemo(

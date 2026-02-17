@@ -19,7 +19,7 @@ const INITIAL_MATCHES = 2;
 const MyLeaguesPage = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetMyLeaguesQuery(undefined, {
-        pollingInterval: 60_000, // Refetch every 60s so live matches that finish (→ COMPLETED) drop off "Live now"
+        pollingInterval: 30_000, // Refetch every 30s so live matches that finish (→ COMPLETED) drop off "Live now"
     });
 
     const isNewUser = !user?.profile?.bio;
