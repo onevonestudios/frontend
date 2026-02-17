@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
+import type { GameVersion } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague } from "@/types/league";
 
 // Static pricing - can be moved to config or backend later
@@ -98,13 +99,21 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
                         {tierConfig.label}
                     </span>
                 </div>
-                {isLive && (
-                    <div className="absolute top-5 right-5">
-                        <span className="bg-accent/10 text-accent text-[9px] font-black px-2.5 py-1 rounded-full flex items-center gap-1 uppercase tracking-tighter">
+                <div className="absolute top-5 right-5 flex items-center gap-1.5">
+                    {isLive && (
+                        <span className="bg-accent/10 text-accent text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-tighter">
                             📹 LIVE
                         </span>
-                    </div>
-                )}
+                    )}
+                    {league.gameVersion && (
+                        <span className={cn(
+                            "text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider bg-card/80 backdrop-blur-sm",
+                            tierConfig.labelColor
+                        )}>
+                            {league.gameVersion}
+                        </span>
+                    )}
+                </div>
                 <p className={cn("text-[10px] font-bold uppercase tracking-[0.3em] mb-1", tierConfig.labelColor)}>
                     {league.name}
                 </p>
@@ -230,49 +239,45 @@ const LeagueDiscovery = () => {
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
+    const [selectedGameVersion, setSelectedGameVersion] = useState<GameVersion | "ALL">("ALL");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
-    // When preferred game version returns 0 leagues, show all versions instead
-    const [fallbackToAllVersions, setFallbackToAllVersions] = useState(false);
 
-    // Use preferred game version from profile when set (FC25 or FC26)
     const preferredGameVersion = user?.profile?.preferredGameVersion ?? null;
 
-    // Build query params (omit gameVersion when falling back so user sees some leagues)
+    // Build query params: gameVersion from dropdown (when not "ALL")
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
-        ...(preferredGameVersion && !fallbackToAllVersions && { gameVersion: preferredGameVersion }),
+        ...(selectedGameVersion !== "ALL" && { gameVersion: selectedGameVersion }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, preferredGameVersion, currentPage, fallbackToAllVersions]);
+    }), [selectedTier, selectedGameVersion, currentPage]);
 
     // Fetch leagues with tier filter and pagination
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
     const { data: myLeagues } = useGetMyLeaguesQuery();
 
-    // Reset fallback when user changes preferred game version
+    // Default game version dropdown to user preference when set (once)
     useEffect(() => {
-        setFallbackToAllVersions(false);
-    }, [preferredGameVersion]);
-
-    // If we filtered by preferred game version and got 0 leagues, fall back to showing all
-    useEffect(() => {
-        if (
-            !isLeaguesLoading &&
-            leaguesResponse?.meta?.total === 0 &&
-            preferredGameVersion &&
-            !fallbackToAllVersions
-        ) {
-            setFallbackToAllVersions(true);
+        if (preferredGameVersion && selectedGameVersion === "ALL") {
+            setSelectedGameVersion(preferredGameVersion);
         }
-    }, [isLeaguesLoading, leaguesResponse?.meta?.total, preferredGameVersion, fallbackToAllVersions]);
+    }, [preferredGameVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- only set default from preference once
 
     const isNewUser = !user?.profile?.bio;
-    const atMaxLeagues = (myLeagues?.length ?? 0) >= 2;
+    const activeLeagueCount = (myLeagues ?? []).filter(
+        (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
+    ).length;
+    const atMaxLeagues = activeLeagueCount >= 2;
 
     // Reset page when filters change
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
+        setCurrentPage(1);
+    };
+
+    const handleGameVersionChange = (version: GameVersion | "ALL") => {
+        setSelectedGameVersion(version);
         setCurrentPage(1);
     };
 
@@ -346,7 +351,19 @@ const LeagueDiscovery = () => {
                                             className="w-full bg-card border border-border/50 rounded-2xl h-14 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-4 w-full md:w-auto">
+                                    <div className="flex items-center gap-4 w-full md:w-auto flex-wrap">
+                                        <div className="relative flex-1 md:w-44">
+                                            <select
+                                                value={selectedGameVersion}
+                                                onChange={(e) => handleGameVersionChange((e.target.value || "ALL") as GameVersion | "ALL")}
+                                                className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
+                                            >
+                                                <option value="ALL">All game versions</option>
+                                                <option value="FC25">FC 25</option>
+                                                <option value="FC26">FC 26</option>
+                                            </select>
+                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                        </div>
                                         <div className="relative flex-1 md:w-52">
                                             <select
                                                 value={selectedPlatform}
@@ -438,17 +455,18 @@ const LeagueDiscovery = () => {
                                         <Trophy className="size-16 text-muted-foreground/50 mb-4" />
                                         <h3 className="text-xl font-bold mb-2">No leagues found</h3>
                                         <p className="text-muted-foreground mb-6">
-                                            {searchQuery || selectedPlatform || selectedTier
+                                            {searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL"
                                                 ? "Try adjusting your filters to find more leagues."
                                                 : totalLeagues === 0
                                                   ? "No leagues in the database yet. If you're setting up the app, run the backend seed: from the backend folder run `pnpm prisma db seed` (see docs/SETUP.md)."
                                                   : "There are no leagues available at the moment. Check back soon!"}
                                         </p>
-                                        {(searchQuery || selectedPlatform || selectedTier) && (
+                                        {(searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL") && (
                                             <button
                                                 onClick={() => {
                                                     setSearchQuery("");
                                                     setSelectedPlatform("");
+                                                    setSelectedGameVersion("ALL");
                                                     setSelectedTier(null);
                                                 }}
                                                 className="px-6 py-3 bg-card border border-border/50 rounded-xl font-bold"
@@ -462,11 +480,6 @@ const LeagueDiscovery = () => {
                                 {/* League Cards */}
                                 {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
                                     <>
-                                        {fallbackToAllVersions && preferredGameVersion && (
-                                            <p className="text-sm text-muted-foreground mb-6 p-4 rounded-xl bg-muted/50 border border-border/50">
-                                                No leagues for {preferredGameVersion} yet. Showing all leagues.
-                                            </p>
-                                        )}
                                         {atMaxLeagues && (
                                             <p className="text-sm text-muted-foreground mb-6">
                                                 You have reached the maximum of 2 leagues. Leave a league to join another.

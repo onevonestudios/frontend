@@ -80,7 +80,10 @@ const LeagueDetails = () => {
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
     const leaguesListHref = isAdmin ? "/admin/leagues" : "/leagues";
-    const atMaxLeagues = (myLeagues?.length ?? 0) >= 2;
+    const activeLeagueCount = (myLeagues ?? []).filter(
+        (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
+    ).length;
+    const atMaxLeagues = activeLeagueCount >= 2;
 
     const [showAllParticipants, setShowAllParticipants] = useState(false);
     const [fixtureSortOrder, setFixtureSortOrder] = useState<"asc" | "desc">("asc");
