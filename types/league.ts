@@ -98,8 +98,46 @@ export interface League {
     /** Per-league seasons (legacy). Use leagueSeasons when present. */
     seasons?: Season[];
     leagueSeasons?: Season[];
-    /** Top-level season (when league belongs to a season). */
-    seasonTier?: { season?: { id: string; name: string } };
+    /** Top-level season tier (when league belongs to a season), includes pricing. */
+    seasonTier?: {
+        id: string;
+        tier: SkillTier;
+        entryFeeCents: number;
+        grandPrizeCents: number;
+        currency: string;
+        season?: { id: string; name: string };
+    };
+}
+
+/** Fallback pricing when league has no seasonTier (legacy leagues). */
+export const TIER_PRICING_FALLBACK: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
+    ELITE: { entryFee: "$120", grandPrize: "$2,500" },
+    ADVANCED: { entryFee: "$60", grandPrize: "$1,200" },
+    INTERMEDIATE: { entryFee: "$25", grandPrize: "$500" },
+    BEGINNER: { entryFee: "FREE", grandPrize: "$150" },
+};
+
+function formatCentsToDisplay(cents: number, currency: string, isEntryFee: boolean): string {
+    if (isEntryFee && cents === 0) {
+        return "FREE";
+    }
+    const symbol = currency === "USD" ? "$" : currency + " ";
+    return symbol + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+/**
+ * Get display pricing for a league. Uses seasonTier when present, otherwise fallback by primary tier.
+ */
+export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string } {
+    const primaryTier = league.tiers?.[0] ?? league.seasonTier?.tier ?? "INTERMEDIATE";
+    const st = league.seasonTier;
+    if (st && typeof st.entryFeeCents === "number" && typeof st.grandPrizeCents === "number") {
+        return {
+            entryFee: formatCentsToDisplay(st.entryFeeCents, st.currency, true),
+            grandPrize: formatCentsToDisplay(st.grandPrizeCents, st.currency, false),
+        };
+    }
+    return TIER_PRICING_FALLBACK[primaryTier];
 }
 
 function startOfDay(d: Date): Date {

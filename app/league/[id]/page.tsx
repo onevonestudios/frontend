@@ -23,7 +23,7 @@ import {
 import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing } from "@/types/league";
 import type { LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -48,14 +48,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { SkillTier } from "@/types";
-
-// Static pricing - can be moved to config or backend later
-const TIER_PRICING: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
-    ELITE: { entryFee: "$120", grandPrize: "$2,500" },
-    ADVANCED: { entryFee: "$60", grandPrize: "$1,200" },
-    INTERMEDIATE: { entryFee: "$25", grandPrize: "$500" },
-    BEGINNER: { entryFee: "FREE", grandPrize: "$150" },
-};
 
 const LeagueDetails = () => {
     const params = useParams();
@@ -412,7 +404,7 @@ const LeagueDetails = () => {
 
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
-    const pricing = TIER_PRICING[primaryTier];
+    const pricing = getLeaguePricing(league);
 
     const joinStatus = canJoinLeague(league);
     const canJoin = joinStatus.allowed && !atMaxLeagues;

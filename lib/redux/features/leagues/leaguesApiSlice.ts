@@ -110,6 +110,19 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
+         * Bulk update league status (Admin only). Single request for many leagues to avoid rate limits.
+         */
+        updateLeaguesStatusBulk: builder.mutation<BulkUpdateStatusResult, { leagueIds: string[]; status: string }>({
+            query: ({ leagueIds, status }) => ({
+                url: '/leagues/bulk-status',
+                method: 'PATCH',
+                body: { leagueIds, status },
+            }),
+            transformResponse: transformResponse<BulkUpdateStatusResult>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
          * Generate round-robin fixtures for a league (Admin only). Only when status is REGISTRATION_CLOSED.
          */
         generateFixtures: builder.mutation<GenerateFixturesResponse, string>({
@@ -148,6 +161,11 @@ export interface UpdateLeagueBody {
     registrationEndDate?: string | null;
 }
 
+export interface BulkUpdateStatusResult {
+    updatedCount: number;
+    leagueIds: string[];
+}
+
 export const {
     useGetLeaguesQuery,
     useGetLeagueByIdQuery,
@@ -156,6 +174,7 @@ export const {
     useApproveRegistrationMutation,
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
+    useUpdateLeaguesStatusBulkMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } = leaguesApiSlice;
