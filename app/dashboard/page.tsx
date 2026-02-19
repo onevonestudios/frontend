@@ -11,6 +11,7 @@ import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/u
 import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -70,10 +71,15 @@ const Dashboard = () => {
     const { data: disputes = [] } = useGetDisputesQuery(undefined, { skip: !isAdmin });
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+    const { data: myEligibility } = useGetMyEligibilityQuery(undefined, { skip: isAdmin });
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
         return leaguesPage.data.reduce((sum, league) => sum + (league.pendingApprovalCount ?? 0), 0);
+    }, [leaguesPage?.data]);
+    const leaguesWithPending = useMemo(() => {
+        if (!leaguesPage?.data?.length) return [];
+        return leaguesPage.data.filter((league) => (league.pendingApprovalCount ?? 0) > 0);
     }, [leaguesPage?.data]);
     const openDisputesCount = useMemo(
         () => disputes.filter((d) => d.status === "PENDING").length,
@@ -167,20 +173,31 @@ const Dashboard = () => {
                                     </h3>
                                     <div className="flex flex-wrap gap-4 mb-6">
                                         {pendingRegistrationsCount > 0 && (
-                                            <Link
-                                                href="/admin/leagues"
-                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex flex-col gap-2"
-                                            >
-                                                <div className="flex items-center gap-4">
+                                            <div className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 flex flex-col gap-3">
+                                                <Link href="/admin/leagues" className="flex items-center gap-4 hover:opacity-90">
                                                     <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
                                                         {pendingRegistrationsCount}
                                                     </span>
                                                     <span className="text-sm font-bold">Registration{pendingRegistrationsCount !== 1 ? "s" : ""} to review</span>
-                                                </div>
+                                                </Link>
                                                 <p className="text-xs text-amber-700/80 dark:text-amber-300/80">
                                                     Use Approve all on each league page to approve in bulk.
                                                 </p>
-                                            </Link>
+                                                {leaguesWithPending.length > 0 && (
+                                                    <ul className="flex flex-col gap-2 mt-2">
+                                                        {leaguesWithPending.map((league) => (
+                                                            <li key={league.id}>
+                                                                <Link
+                                                                    href={`/league/${league.id}`}
+                                                                    className="text-sm font-medium text-amber-800 dark:text-amber-200 hover:underline"
+                                                                >
+                                                                    {league.name} — {league.pendingApprovalCount} pending
+                                                                </Link>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </div>
                                         )}
                                         {openDisputesCount > 0 && (
                                             <Link
@@ -368,6 +385,23 @@ const Dashboard = () => {
                                     )}
                                 </div>
                             </section>
+
+                            {/* Next season eligibility (players only) */}
+                            {!isAdmin && myEligibility && (
+                                <section>
+                                    <Link
+                                        href="/leagues"
+                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors"
+                                    >
+                                        <p className="text-sm font-medium text-primary">
+                                            Next season you&apos;re eligible for: <span className="font-bold">{myEligibility.label}</span>
+                                        </p>
+                                        <p className="text-xs text-muted-foreground mt-0.5">
+                                            Browse leagues for {myEligibility.seasonName} and join within your tier.
+                                        </p>
+                                    </Link>
+                                </section>
+                            )}
 
                             {/* Recent form & stats (visible in main content for non-admin) */}
                             {!isAdmin && !isNewUser && (
@@ -559,6 +593,7 @@ const Dashboard = () => {
                     isNewUser={isNewUser}
                     recentForm={recentForm}
                     personalStats={personalStats}
+                    nextSeasonEligibility={myEligibility?.label}
                 />
             </div>
         </RouteGuard>

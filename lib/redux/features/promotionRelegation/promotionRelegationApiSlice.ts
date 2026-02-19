@@ -45,6 +45,14 @@ export interface PromotionHistoryFilters {
     playerSearch?: string;
 }
 
+export interface MyEligibilityResponse {
+    seasonId: string;
+    seasonName: string;
+    skillTier: string;
+    allowedTierTypes: string[];
+    label: string;
+}
+
 export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         processSeasonEnd: builder.mutation<ProcessSeasonEndResult, string>({
@@ -81,6 +89,16 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
             },
             transformResponse: transformResponse<PromotionHistoryEntry[]>,
         }),
+
+        getMyEligibility: builder.query<MyEligibilityResponse | null, void>({
+            query: () => '/promotion-relegation/eligibility',
+            transformResponse: (response: { status?: boolean; data?: MyEligibilityResponse | null; message?: string }) => {
+                if (response.status === false) {
+                    throw new Error(response.message || 'API request failed');
+                }
+                return response.data ?? null;
+            },
+        }),
     }),
 });
 
@@ -88,4 +106,5 @@ export const {
     useProcessSeasonEndMutation,
     useProcessSeasonEndBulkMutation,
     useGetPromotionHistoryQuery,
+    useGetMyEligibilityQuery,
 } = promotionRelegationApiSlice;
