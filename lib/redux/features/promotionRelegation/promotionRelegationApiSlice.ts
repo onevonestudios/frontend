@@ -28,10 +28,21 @@ export interface PromotionHistoryEntry {
     fromLeagueId: string;
     toLeagueId: string;
     createdAt: string;
+    targetDescription?: string;
     user?: { id: string; profile?: { displayName?: string } };
     fromLeague?: { id: string; name: string };
     toLeague?: { id: string; name: string };
     season?: { id: string; name: string };
+}
+
+export interface PromotionHistoryFilters {
+    userId?: string;
+    seasonId?: string;
+    type?: string;
+    leagueId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    playerSearch?: string;
 }
 
 export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
@@ -55,11 +66,16 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['Leagues', 'Stats'],
         }),
 
-        getPromotionHistory: builder.query<PromotionHistoryEntry[], { userId?: string; seasonId?: string } | void>({
+        getPromotionHistory: builder.query<PromotionHistoryEntry[], PromotionHistoryFilters | void>({
             query: (params) => {
                 const sp = new URLSearchParams();
                 if (params?.userId) sp.append('userId', params.userId);
                 if (params?.seasonId) sp.append('seasonId', params.seasonId);
+                if (params?.type) sp.append('type', params.type);
+                if (params?.leagueId) sp.append('leagueId', params.leagueId);
+                if (params?.dateFrom) sp.append('dateFrom', params.dateFrom);
+                if (params?.dateTo) sp.append('dateTo', params.dateTo);
+                if (params?.playerSearch) sp.append('playerSearch', params.playerSearch);
                 const q = sp.toString();
                 return `/promotion-relegation/history/all${q ? `?${q}` : ''}`;
             },

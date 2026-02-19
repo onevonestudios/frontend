@@ -15,6 +15,7 @@ import {
     useGetMyLeaguesQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,
+    useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
@@ -65,6 +66,7 @@ const LeagueDetails = () => {
     );
     const [registerForLeague, { isLoading: isRegistering }] = useRegisterForLeagueMutation();
     const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
+    const [approveAllRegistrations, { isLoading: isApprovingAll }] = useApproveAllRegistrationsMutation();
     const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
     const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
     const [generateFixtures, { isLoading: isGeneratingFixtures }] = useGenerateFixturesMutation();
@@ -101,6 +103,7 @@ const LeagueDetails = () => {
     const [editRegStart, setEditRegStart] = useState("");
     const [editRegEnd, setEditRegEnd] = useState("");
     const [showDraftConfirm, setShowDraftConfirm] = useState(false);
+    const [showApproveAllConfirm, setShowApproveAllConfirm] = useState(false);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const isNewUser = !user?.profile?.displayName;
 
@@ -165,6 +168,22 @@ const LeagueDetails = () => {
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to reject");
+        }
+    };
+
+    const handleApproveAll = async () => {
+        if (!leagueId) return;
+        try {
+            const result = await approveAllRegistrations(leagueId).unwrap();
+            setShowApproveAllConfirm(false);
+            if (result.approvedCount > 0) {
+                toast.success(`${result.approvedCount} registration(s) approved`);
+            } else {
+                toast.info("No pending registrations to approve or league is full");
+            }
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to approve all");
         }
     };
 
@@ -745,6 +764,31 @@ const LeagueDetails = () => {
                         </DialogContent>
                     </Dialog>
 
+                    {/* Confirm approve all registrations */}
+                    <Dialog open={showApproveAllConfirm} onOpenChange={setShowApproveAllConfirm}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Approve all pending registrations?</DialogTitle>
+                                <DialogDescription>
+                                    This will approve all {pendingRegistrations.length} pending registration(s), up to the league cap of {league?.maxPlayers ?? 0} players. This action cannot be undone.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setShowApproveAllConfirm(false)}>
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={handleApproveAll}
+                                    disabled={isApprovingAll}
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                                >
+                                    {isApprovingAll ? <Loader2 className="size-4 animate-spin" /> : null}
+                                    Approve all
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
                     {/* Stats Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
                         <div className="bg-card p-8 rounded-[32px] border border-border/50 shadow-sm relative overflow-hidden group">
@@ -794,18 +838,30 @@ const LeagueDetails = () => {
 
                     {/* Registrations / Who joined */}
                     <div className="mb-16">
-                        <div className="flex items-center justify-between mb-8">
+                        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                             <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">
                                 {isAdmin ? "Registrations" : "Player Roster"}
                             </h2>
-                            <span className="text-sm text-muted-foreground font-medium">
-                                {approvedRegistrations.length}/{league.maxPlayers} approved
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-muted-foreground font-medium">
+                                    {approvedRegistrations.length}/{league.maxPlayers} approved
+                                    {isAdmin && pendingRegistrations.length > 0 && (
+                                        <span className="text-amber-600 font-semibold ml-2">
+                                            • {pendingRegistrations.length} pending
+                                        </span>
+                                    )}
+                                </span>
                                 {isAdmin && pendingRegistrations.length > 0 && (
-                                    <span className="text-amber-600 font-semibold ml-2">
-                                        • {pendingRegistrations.length} pending
-                                    </span>
+                                    <button
+                                        onClick={() => setShowApproveAllConfirm(true)}
+                                        disabled={isApprovingAll || isApproving || isRejecting}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 font-semibold text-sm transition-colors disabled:opacity-50"
+                                    >
+                                        <CheckCircle className="size-4" />
+                                        Approve all
+                                    </button>
                                 )}
-                            </span>
+                            </div>
                         </div>
 
                         {allRegistrations.length === 0 ? (
@@ -861,24 +917,26 @@ const LeagueDetails = () => {
                                                             {league.platform === "PC" ? <Monitor className="size-5" /> : <Gamepad2 className="size-5" />}
                                                         </span>
                                                     )}
-                                                    {isAdmin && isPending && (
+                                                    {isAdmin && (isPending || isRejected) && (
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => handleApproveRegistration(registration.id)}
                                                                 disabled={isApproving || isRejecting}
                                                                 className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
-                                                                title="Approve"
+                                                                title={isRejected ? "Accept" : "Approve"}
                                                             >
                                                                 {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
                                                             </button>
-                                                            <button
-                                                                onClick={() => handleRejectRegistration(registration.id)}
-                                                                disabled={isApproving || isRejecting}
-                                                                className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
-                                                                title="Reject"
-                                                            >
-                                                                {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
-                                                            </button>
+                                                            {isPending && (
+                                                                <button
+                                                                    onClick={() => handleRejectRegistration(registration.id)}
+                                                                    disabled={isApproving || isRejecting}
+                                                                    className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                                                                    title="Reject"
+                                                                >
+                                                                    {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>

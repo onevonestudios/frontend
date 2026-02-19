@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
-    ChevronRight, CalendarDays, Scale
+    ChevronRight, CalendarDays, Scale, ArrowUpDown
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -169,12 +169,17 @@ const Dashboard = () => {
                                         {pendingRegistrationsCount > 0 && (
                                             <Link
                                                 href="/admin/leagues"
-                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex items-center gap-4"
+                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex flex-col gap-2"
                                             >
-                                                <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
-                                                    {pendingRegistrationsCount}
-                                                </span>
-                                                <span className="text-sm font-bold">Registration{pendingRegistrationsCount !== 1 ? "s" : ""} to review</span>
+                                                <div className="flex items-center gap-4">
+                                                    <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
+                                                        {pendingRegistrationsCount}
+                                                    </span>
+                                                    <span className="text-sm font-bold">Registration{pendingRegistrationsCount !== 1 ? "s" : ""} to review</span>
+                                                </div>
+                                                <p className="text-xs text-amber-700/80 dark:text-amber-300/80">
+                                                    Use Approve all on each league page to approve in bulk.
+                                                </p>
                                             </Link>
                                         )}
                                         {openDisputesCount > 0 && (
@@ -249,6 +254,14 @@ const Dashboard = () => {
                                             <Scale className="size-8 text-primary mb-2" />
                                             <p className="font-bold font-heading">Disputes</p>
                                             <p className="text-xs text-muted-foreground mt-0.5">Review and resolve</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/promotion-relegation"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <ArrowUpDown className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Promotion & Relegation</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Process season end, view history</p>
                                         </Link>
                                     </div>
                                 </section>
@@ -479,7 +492,7 @@ const Dashboard = () => {
                                     </div>
                                 ) : (
                                     <div className="flex gap-6 overflow-x-auto pb-6">
-                                        {displayLeagues.map(({ league, liveMatches = [], upcomingMatches = [] }) => (
+                                        {displayLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches = [] }) => (
                                             <div
                                                 key={league.id}
                                                 className="flex-none w-72 bg-card rounded-3xl border border-border/30 overflow-hidden group hover:-translate-y-1 transition-all shadow-md"
@@ -492,14 +505,21 @@ const Dashboard = () => {
                                                     <p className="text-xs text-muted-foreground mb-3">
                                                         {league.division?.name ?? "—"} · {league.gameVersion}
                                                     </p>
-                                                    <span className={cn(
-                                                        "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider mb-4",
-                                                        league.status === "IN_PROGRESS" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-                                                        league.status === "REGISTRATION_OPEN" && "bg-primary/15 text-primary",
-                                                        (league.status === "REGISTRATION_CLOSED" || league.status === "COMPLETED" || !league.status) && "bg-muted text-muted-foreground"
-                                                    )}>
-                                                        {league.status === "IN_PROGRESS" ? "In progress" : league.status === "REGISTRATION_OPEN" ? "Registration open" : league.status ?? "—"}
-                                                    </span>
+                                                    <div className="flex flex-wrap gap-2 mb-4">
+                                                        <span className={cn(
+                                                            "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                                                            league.status === "IN_PROGRESS" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+                                                            league.status === "REGISTRATION_OPEN" && "bg-primary/15 text-primary",
+                                                            (league.status === "REGISTRATION_CLOSED" || league.status === "COMPLETED" || !league.status) && "bg-muted text-muted-foreground"
+                                                        )}>
+                                                            {league.status === "IN_PROGRESS" ? "In progress" : league.status === "REGISTRATION_OPEN" ? "Registration open" : league.status ?? "—"}
+                                                        </span>
+                                                        {registrationStatus === "PENDING" && (
+                                                            <span className="inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                                                                Pending approval
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     {league.status === "IN_PROGRESS" && (
                                                         <div className="space-y-2 mb-4">
                                                             {liveMatches.length > 0 && (

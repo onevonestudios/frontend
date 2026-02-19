@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, AlertCircle, ShieldCheck, ArrowUpDown, Play, History,
+    Loader2, AlertCircle, ShieldCheck, ArrowUpDown, Play, History, Search,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -13,6 +13,7 @@ import {
     useProcessSeasonEndBulkMutation,
     useGetPromotionHistoryQuery,
     type PromotionHistoryEntry,
+    type PromotionHistoryFilters,
 } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -25,6 +26,14 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -44,7 +53,9 @@ export default function AdminPromotionRelegationPage() {
     );
     const [processSeasonEnd, { isLoading: isProcessing }] = useProcessSeasonEndMutation();
     const [processSeasonEndBulk, { isLoading: isBulkProcessing }] = useProcessSeasonEndBulkMutation();
-    const { data: history = [], isLoading: isHistoryLoading } = useGetPromotionHistoryQuery();
+    const [historyFilters, setHistoryFilters] = useState<PromotionHistoryFilters>({});
+    const historyQueryParams = useMemo(() => ({ ...historyFilters }), [historyFilters]);
+    const { data: history = [], isLoading: isHistoryLoading, refetch: refetchHistory } = useGetPromotionHistoryQuery(historyQueryParams);
     const [confirmLeagueSeason, setConfirmLeagueSeason] = useState<{ league: League; seasonId: string; seasonName: string } | null>(null);
     const [confirmBulkSeasonIds, setConfirmBulkSeasonIds] = useState<string[] | null>(null);
     const [selectedSeasonIds, setSelectedSeasonIds] = useState<Set<string>>(new Set());
@@ -75,7 +86,7 @@ export default function AdminPromotionRelegationPage() {
             const result = await processSeasonEnd(confirmLeagueSeason.seasonId).unwrap();
             toast.success(`${result.message} (${result.promotions} promotions, ${result.relegations} relegations)`);
             setConfirmLeagueSeason(null);
-            refetchLeagues();
+            await Promise.all([refetchLeagues(), refetchHistory()]);
         } catch (err: unknown) {
             const message = err && typeof err === "object" && "data" in err && err.data && typeof (err.data as { message?: string }).message === "string"
                 ? (err.data as { message: string }).message
@@ -97,7 +108,7 @@ export default function AdminPromotionRelegationPage() {
             }
             setConfirmBulkSeasonIds(null);
             setSelectedSeasonIds(new Set());
-            refetchLeagues();
+            await Promise.all([refetchLeagues(), refetchHistory()]);
         } catch (err: unknown) {
             const message = err && typeof err === "object" && "data" in err && err.data && typeof (err.data as { message?: string }).message === "string"
                 ? (err.data as { message: string }).message
@@ -275,7 +286,73 @@ export default function AdminPromotionRelegationPage() {
                                                 <span className="text-muted-foreground font-normal text-sm">{showHistory ? "▼" : "▶"}</span>
                                             </button>
                                             {showHistory && (
-                                                isHistoryLoading ? (
+                                                <div className="space-y-4">
+                                                <div className="flex flex-wrap items-end gap-3 p-4 rounded-xl border border-border/50 bg-muted/20">
+                                                    <div className="min-w-[8rem]">
+                                                        <label className="text-xs font-medium text-muted-foreground block mb-1">Date from</label>
+                                                        <Input
+                                                            type="date"
+                                                            value={historyFilters.dateFrom ?? ""}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateFrom: e.target.value || undefined }))}
+                                                            className="h-9"
+                                                        />
+                                                    </div>
+                                                    <div className="min-w-[8rem]">
+                                                        <label className="text-xs font-medium text-muted-foreground block mb-1">Date to</label>
+                                                        <Input
+                                                            type="date"
+                                                            value={historyFilters.dateTo ?? ""}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateTo: e.target.value || undefined }))}
+                                                            className="h-9"
+                                                        />
+                                                    </div>
+                                                    <div className="min-w-[10rem]">
+                                                        <label className="text-xs font-medium text-muted-foreground block mb-1">Player</label>
+                                                        <div className="relative">
+                                                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                                                            <Input
+                                                                placeholder="Name or email"
+                                                                value={historyFilters.playerSearch ?? ""}
+                                                                onChange={(e) => setHistoryFilters((f) => ({ ...f, playerSearch: e.target.value || undefined }))}
+                                                                className="h-9 pl-8"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    <div className="min-w-[8rem]">
+                                                        <label className="text-xs font-medium text-muted-foreground block mb-1">Type</label>
+                                                        <Select
+                                                            value={historyFilters.type ?? "all"}
+                                                            onValueChange={(v) => setHistoryFilters((f) => ({ ...f, type: v === "all" ? undefined : v }))}
+                                                        >
+                                                            <SelectTrigger className="h-9">
+                                                                <SelectValue placeholder="All" />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="all">All</SelectItem>
+                                                                <SelectItem value="PROMOTION">Promotion</SelectItem>
+                                                                <SelectItem value="RELEGATION">Relegation</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="min-w-[8rem]">
+                                                        <label className="text-xs font-medium text-muted-foreground block mb-1">League ID</label>
+                                                        <Input
+                                                            placeholder="Filter by league ID"
+                                                            value={historyFilters.leagueId ?? ""}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, leagueId: e.target.value || undefined }))}
+                                                            className="h-9 font-mono text-xs"
+                                                        />
+                                                    </div>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="h-9"
+                                                        onClick={() => setHistoryFilters({})}
+                                                    >
+                                                        Clear filters
+                                                    </Button>
+                                                </div>
+                                                {isHistoryLoading ? (
                                                     <div className="rounded-2xl border border-border/50 bg-card p-8 flex justify-center">
                                                         <Loader2 className="size-8 animate-spin text-muted-foreground" />
                                                     </div>
@@ -309,13 +386,14 @@ export default function AdminPromotionRelegationPage() {
                                                                             </span>
                                                                         </td>
                                                                         <td className="p-3 text-sm">{h.fromLeague?.name ?? "—"}</td>
-                                                                        <td className="p-3 text-sm">{h.toLeague?.name ?? "—"}</td>
+                                                                        <td className="p-3 text-sm">{h.targetDescription ?? h.toLeague?.name ?? "—"}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>
                                                         </table>
                                                     </div>
-                                                )
+                                                )}
+                                                </div>
                                             )}
                                         </div>
                                     </>

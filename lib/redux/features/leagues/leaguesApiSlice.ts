@@ -97,6 +97,17 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
+         * Approve all pending registrations for a league (Admin only)
+         */
+        approveAllRegistrations: builder.mutation<{ approvedCount: number }, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/registrations/approve-all`,
+                method: 'POST',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
          * Update league (Admin only) – status, season dates, registration dates
          */
         updateLeague: builder.mutation<League, { leagueId: string; body: UpdateLeagueBody }>({
@@ -172,6 +183,7 @@ export const {
     useGetMyLeaguesQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,
+    useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
     useUpdateLeaguesStatusBulkMutation,
