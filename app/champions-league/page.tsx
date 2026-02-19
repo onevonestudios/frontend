@@ -38,7 +38,7 @@ const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
 
     // Determine if user is new based on profile completeness
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 

@@ -1,8 +1,8 @@
 import { createApi, fetchBaseQuery, BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-const ACCESS_TOKEN_KEY = 'accessToken';
-const REFRESH_TOKEN_KEY = 'refreshToken';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+export const ACCESS_TOKEN_KEY = 'accessToken';
+export const REFRESH_TOKEN_KEY = 'refreshToken';
 
 // Backend API response wrapper
 interface BackendApiResponse<T> {
@@ -19,14 +19,14 @@ const transformResponse = <T,>(response: BackendApiResponse<T>): T => {
     throw new Error(response.message || 'API request failed');
 };
 
-// Helper to get token from localStorage (client-side only)
-const getToken = (key: string): string | null => {
+// Helper to get token from localStorage (client-side only) – exported for session handler
+export const getToken = (key: string): string | null => {
     if (typeof window === 'undefined') return null;
     return localStorage.getItem(key);
 };
 
-// Helper to set tokens
-const setTokens = (accessToken: string, refreshToken?: string): void => {
+// Helper to set tokens – exported for session handler
+export const setTokens = (accessToken: string, refreshToken?: string): void => {
     if (typeof window === 'undefined') return;
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
     if (refreshToken) {
@@ -37,10 +37,11 @@ const setTokens = (accessToken: string, refreshToken?: string): void => {
     if (refreshToken) {
         document.cookie = `refreshToken=${refreshToken}; path=/; max-age=604800; SameSite=Lax`;
     }
+    window.dispatchEvent(new CustomEvent('auth-token-set'));
 };
 
-// Helper to clear tokens and redirect to signin
-const clearTokensAndRedirect = (): void => {
+// Helper to clear tokens and redirect to signin – exported for session handler
+export const clearTokensAndRedirect = (): void => {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
@@ -168,7 +169,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const apiSlice = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
-    tagTypes: ['User', 'Leagues', 'Matches', 'Stats'],
+    tagTypes: ['User', 'Leagues', 'Matches', 'Stats', 'Seasons', 'Divisions'],
     // Refetch when navigating to a page if data is older than 60s so nav clicks show updated content
     refetchOnMountOrArgChange: 60,
     endpoints: (builder) => ({

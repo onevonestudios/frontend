@@ -95,26 +95,50 @@ export interface League {
     spotsAvailable: number;
     // Relations
     registrations: LeagueRegistrationSummary[];
-    seasons: Season[];
+    /** Per-league seasons (legacy). Use leagueSeasons when present. */
+    seasons?: Season[];
+    leagueSeasons?: Season[];
+    /** Top-level season (when league belongs to a season). */
+    seasonTier?: { season?: { id: string; name: string } };
+}
+
+function startOfDay(d: Date): Date {
+    const out = new Date(d);
+    out.setUTCHours(0, 0, 0, 0);
+    return out;
+}
+
+function endOfDay(d: Date): Date {
+    const out = new Date(d);
+    out.setUTCHours(23, 59, 59, 999);
+    return out;
 }
 
 /**
  * Whether a user can join a league based on registration period and season start.
+ * When registrationStartDate/registrationEndDate exist, they define the window (start of day for start, end of day for end).
+ * When neither or only one exists, only REGISTRATION_OPEN status is required for the date side.
  */
 export function canJoinLeague(league: League): { allowed: boolean; reason?: string } {
+    if (league.status === "CANCELLED") {
+        return { allowed: false, reason: "League cancelled" };
+    }
     const now = new Date();
     const seasonStart = new Date(league.seasonStartDate);
     if (now > seasonStart) {
         return { allowed: false, reason: "Registration closed (season started)" };
     }
-    if (league.registrationEndDate && now > new Date(league.registrationEndDate)) {
-        return { allowed: false, reason: "Registration period ended" };
+    if (league.status !== "REGISTRATION_OPEN") {
+        if (league.registrationStartDate && now < startOfDay(new Date(league.registrationStartDate))) {
+            return { allowed: false, reason: "Registration not open yet" };
+        }
+        return { allowed: false, reason: "Registration closed" };
     }
-    if (league.registrationStartDate && now < new Date(league.registrationStartDate)) {
+    if (league.registrationStartDate && now < startOfDay(new Date(league.registrationStartDate))) {
         return { allowed: false, reason: "Registration not open yet" };
     }
-    if (league.status !== "REGISTRATION_OPEN") {
-        return { allowed: false, reason: "Registration closed" };
+    if (league.registrationEndDate && now > endOfDay(new Date(league.registrationEndDate))) {
+        return { allowed: false, reason: "Registration period ended" };
     }
     if (league.spotsAvailable <= 0) {
         return { allowed: false, reason: "League full" };
@@ -142,6 +166,7 @@ export interface MyLeagueWithUpcoming {
         gameVersion: GameVersion;
         division: Division;
         status: LeagueStatus;
+        season?: { id: string; name: string; startDate: string } | null;
     };
     registrationStatus: RegistrationStatus;
     liveMatches: MyLeagueUpcomingMatch[];
@@ -156,6 +181,7 @@ export interface GetLeaguesParams {
     platform?: Platform;
     gameVersion?: GameVersion;
     status?: LeagueStatus;
+    seasonId?: string;
     page?: number;
     limit?: number;
 }

@@ -1,19 +1,30 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, RefreshCw, ShieldCheck, Settings2
+    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useUpdateLeagueMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import type { League, SkillTier } from "@/types";
+import type { LeagueStatus } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS } from "@/types/league";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
@@ -24,96 +35,231 @@ const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier
     { icon: Star, label: "Beginner", value: "BEGINNER" },
 ];
 
-const ITEMS_PER_PAGE = 12;
+const LEAGUE_STATUS_OPTIONS: LeagueStatus[] = [
+    "DRAFT",
+    "REGISTRATION_OPEN",
+    "REGISTRATION_CLOSED",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+];
 
-function AdminLeagueCard({ league }: { league: League }) {
+const ITEMS_PER_PAGE = 50;
+
+function AdminLeagueRow({
+    league,
+    selected,
+    onToggleSelect,
+    onStatusChange,
+}: {
+    league: League;
+    selected: boolean;
+    onToggleSelect: () => void;
+    onStatusChange: (status: LeagueStatus) => void;
+}) {
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
-    const capacityPercent = league.maxPlayers > 0 ? (league.currentPlayerCount / league.maxPlayers) * 100 : 0;
 
     return (
-        <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md hover:shadow-xl transition-all">
-            <div className={cn("h-24 flex flex-col items-center justify-center", tierConfig.bgColor)}>
-                <span className={cn("text-[10px] font-black px-3 py-1 rounded-full uppercase", tierConfig.labelColor)}>
-                    {tierConfig.label}
-                </span>
-                <p className="text-sm font-bold text-foreground mt-1 truncate px-4 max-w-full">
+        <tr className={cn("border-b border-border/30 hover:bg-muted/20", selected && "bg-primary/5")}>
+            <td className="p-3">
+                <button
+                    type="button"
+                    onClick={onToggleSelect}
+                    disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
+                    className={cn(
+                        "p-1 rounded hover:bg-muted",
+                        (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-50 cursor-not-allowed"
+                    )}
+                    aria-label={league.status === "CANCELLED" || league.status === "COMPLETED" ? "Cannot select" : selected ? "Deselect" : "Select"}
+                >
+                    {selected ? (
+                        <CheckSquare className="size-5 text-primary" />
+                    ) : (
+                        <Square className="size-5 text-muted-foreground" />
+                    )}
+                </button>
+            </td>
+            <td className="p-3">
+                <span className="font-medium text-sm truncate block max-w-[12rem]" title={league.name}>
                     {league.name}
-                </p>
-            </div>
-            <div className="p-6">
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                    <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-muted text-muted-foreground uppercase tracking-wider">
-                        {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
+                </span>
+            </td>
+            <td className="p-3 text-sm text-muted-foreground">
+                {league.division?.name ?? "—"}
+            </td>
+            <td className="p-3 text-sm text-muted-foreground">
+                {league.seasonTier?.season?.name ?? "—"}
+            </td>
+            <td className="p-3">
+                <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full uppercase", tierConfig.labelColor, tierConfig.bgColor)}>
+                    {tierConfig.label.replace(" Tier", "")}
+                </span>
+            </td>
+            <td className="p-3 text-sm text-muted-foreground">
+                {league.platform ? PLATFORM_LABELS[league.platform] : "Cross-play"}
+            </td>
+            <td className="p-3">
+                <select
+                    value={league.status}
+                    onChange={(e) => onStatusChange(e.target.value as LeagueStatus)}
+                    disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
+                    className={cn(
+                        "rounded-lg border border-border/50 bg-card px-2 py-1.5 text-xs font-medium min-w-[8rem]",
+                        (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-70 cursor-not-allowed"
+                    )}
+                    title={league.status === "CANCELLED" || league.status === "COMPLETED" ? "Locked" : undefined}
+                >
+                    {LEAGUE_STATUS_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                            {LEAGUE_STATUS_LABELS[s]}
+                        </option>
+                    ))}
+                </select>
+            </td>
+            <td className="p-3 text-sm">
+                <span className="text-muted-foreground">
+                    {league.currentPlayerCount} / {league.maxPlayers}
+                </span>
+                {league.pendingApprovalCount != null && league.pendingApprovalCount > 0 && (
+                    <span className="ml-1 text-amber-600 dark:text-amber-400 font-medium text-xs">
+                        ({league.pendingApprovalCount} pending)
                     </span>
-                    {league.platform && (
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                            {PLATFORM_LABELS[league.platform]}
-                        </span>
-                    )}
-                </div>
-                <p className="text-xs text-muted-foreground mb-4 flex items-center justify-between gap-2">
-                    <span>{league.division?.name} • {league.currentPlayerCount} / {league.maxPlayers} players</span>
-                    {league.pendingApprovalCount != null && league.pendingApprovalCount > 0 && (
-                        <span className="text-amber-600 dark:text-amber-400 font-semibold shrink-0">{league.pendingApprovalCount} pending</span>
-                    )}
-                </p>
-                <div className="w-full bg-muted h-2 rounded-full overflow-hidden mb-6">
-                    <div
-                        className={cn("h-full rounded-full", capacityPercent >= 100 ? "bg-destructive" : "bg-primary")}
-                        style={{ width: `${Math.min(100, capacityPercent)}%` }}
-                    />
-                </div>
+                )}
+            </td>
+            <td className="p-3">
                 <Link
                     href={`/league/${league.id}`}
-                    className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-sm uppercase tracking-wider hover:bg-primary/90 transition-all active:scale-[0.98]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
                 >
-                    <Settings2 className="size-4" />
+                    <Settings2 className="size-3.5" />
                     Manage
                 </Link>
-            </div>
-        </div>
+            </td>
+        </tr>
     );
 }
 
-function LeagueCardSkeleton() {
-    return (
-        <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md animate-pulse">
-            <div className="h-24 bg-muted" />
-            <div className="p-6 space-y-4">
-                <div className="h-4 w-24 bg-muted rounded" />
-                <div className="h-3 w-full bg-muted rounded" />
-                <div className="h-2 w-full bg-muted rounded-full" />
-                <div className="h-12 w-full bg-muted rounded-2xl" />
-            </div>
-        </div>
-    );
+function latestSeasonId(seasons: { id: string; year: number; quarter: number }[]): string {
+    if (!seasons.length) return "";
+    const sorted = [...seasons].sort((a, b) => b.year !== a.year ? b.year - a.year : b.quarter - a.quarter);
+    return sorted[0].id;
 }
 
 export default function AdminLeaguesPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: seasons = [] } = useGetSeasonsQuery();
+    const latestId = useMemo(() => latestSeasonId(seasons), [seasons]);
+
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
+    const [selectedSeasonId, setSelectedSeasonId] = useState<string>(() => searchParams.get("seasonId") ?? "");
+    const [selectedLeagueIds, setSelectedLeagueIds] = useState<Set<string>>(new Set());
+    const [bulkStatus, setBulkStatus] = useState<LeagueStatus | "">("");
+    const [pendingDraftLeagueIds, setPendingDraftLeagueIds] = useState<string[] | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const userChoseAllSeasonsRef = useRef(false);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
+        ...(selectedSeasonId && { seasonId: selectedSeasonId }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, currentPage]);
+    }), [selectedTier, selectedSeasonId, currentPage]);
 
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
+    const [updateLeague, { isLoading: isBulkUpdating }] = useUpdateLeagueMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
             router.replace("/leagues");
         }
     }, [isUserLoading, user, isAdmin, router]);
+
+    useEffect(() => {
+        const sid = searchParams.get("seasonId");
+        if (sid !== null && sid !== "") {
+            setSelectedSeasonId(sid);
+            return;
+        }
+        if (latestId && selectedSeasonId === "" && !userChoseAllSeasonsRef.current) {
+            setSelectedSeasonId(latestId);
+        }
+    }, [searchParams, latestId, selectedSeasonId]);
+
+    const handleSeasonChange = useCallback(
+        (v: string) => {
+            if (v === "") userChoseAllSeasonsRef.current = true;
+            setSelectedSeasonId(v);
+            setCurrentPage(1);
+            const params = new URLSearchParams(searchParams?.toString() ?? "");
+            if (v) params.set("seasonId", v);
+            else params.delete("seasonId");
+            const qs = params.toString();
+            router.replace(qs ? `/admin/leagues?${qs}` : "/admin/leagues", { scroll: false });
+        },
+        [searchParams, router]
+    );
+
+    const handleStatusChange = useCallback(
+        (leagueId: string, status: LeagueStatus) => {
+            if (status === "DRAFT") {
+                setPendingDraftLeagueIds([leagueId]);
+                return;
+            }
+            updateLeague({ leagueId, body: { status } });
+        },
+        [updateLeague]
+    );
+
+    const handleBulkStatusUpdate = useCallback(async () => {
+        if (!bulkStatus || selectedLeagueIds.size === 0) return;
+        if (bulkStatus === "DRAFT") {
+            setPendingDraftLeagueIds(Array.from(selectedLeagueIds));
+            return;
+        }
+        for (const id of selectedLeagueIds) {
+            await updateLeague({ leagueId: id, body: { status: bulkStatus } });
+        }
+        setSelectedLeagueIds(new Set());
+        setBulkStatus("");
+    }, [bulkStatus, selectedLeagueIds, updateLeague]);
+
+    const handleConfirmDraftReset = useCallback(async () => {
+        if (!pendingDraftLeagueIds?.length) return;
+        for (const id of pendingDraftLeagueIds) {
+            await updateLeague({ leagueId: id, body: { status: "DRAFT" } });
+        }
+        setPendingDraftLeagueIds(null);
+        setSelectedLeagueIds(new Set());
+        setBulkStatus("");
+    }, [pendingDraftLeagueIds, updateLeague]);
+
+    const toggleLeagueSelection = useCallback((id: string) => {
+        setSelectedLeagueIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    }, []);
+
+    const toggleSelectAll = useCallback((leagues: League[]) => {
+        const ids = leagues.filter((l) => l.status !== "CANCELLED" && l.status !== "COMPLETED").map((l) => l.id);
+        setSelectedLeagueIds((prev) => {
+            const allSelected = ids.length > 0 && ids.every((id) => prev.has(id));
+            if (allSelected) return new Set();
+            return new Set(ids);
+        });
+    }, []);
+
+    const clearSelection = useCallback(() => setSelectedLeagueIds(new Set()), []);
 
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
@@ -137,9 +283,16 @@ export default function AdminLeaguesPage() {
         });
     }, [leaguesResponse?.data, searchQuery, selectedPlatform]);
 
+    const selectableLeagues = useMemo(
+        () => filteredLeagues.filter((l) => l.status !== "CANCELLED" && l.status !== "COMPLETED"),
+        [filteredLeagues]
+    );
+    const allSelectableSelected =
+        selectableLeagues.length > 0 && selectableLeagues.every((l) => selectedLeagueIds.has(l.id));
+
     const hasMore = leaguesResponse?.meta?.hasMore ?? false;
     const totalLeagues = leaguesResponse?.meta?.total ?? 0;
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
 
     if (!isUserLoading && user && !isAdmin) {
         return null;
@@ -196,6 +349,21 @@ export default function AdminLeaguesPage() {
                                         </select>
                                         <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
                                     </div>
+                                    <div className="relative w-full md:w-52">
+                                        <select
+                                            value={selectedSeasonId}
+                                            onChange={(e) => handleSeasonChange(e.target.value)}
+                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                                        >
+                                            <option value="">All Seasons</option>
+                                            {seasons.map((s) => (
+                                                <option key={s.id} value={s.id}>
+                                                    {s.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                    </div>
                                 </div>
                                 <div className="flex items-center gap-3 overflow-x-auto pb-2">
                                     {TIER_FILTERS.map((tier) => (
@@ -241,10 +409,37 @@ export default function AdminLeaguesPage() {
                                 )}
 
                                 {isLeaguesLoading && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                                        {[...Array(6)].map((_, i) => (
-                                            <LeagueCardSkeleton key={i} />
-                                        ))}
+                                    <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
+                                        <table className="w-full">
+                                            <thead>
+                                                <tr className="border-b border-border/50 bg-muted/30">
+                                                    <th className="text-left p-4 w-12" />
+                                                    <th className="text-left p-4">Name</th>
+                                                    <th className="text-left p-4">Division</th>
+                                                    <th className="text-left p-4">Season</th>
+                                                    <th className="text-left p-4">Tier</th>
+                                                    <th className="text-left p-4">Platform</th>
+                                                    <th className="text-left p-4">Status</th>
+                                                    <th className="text-left p-4">Players</th>
+                                                    <th className="text-left p-4 w-32">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {[...Array(8)].map((_, i) => (
+                                                    <tr key={i} className="border-b border-border/30">
+                                                        <td className="p-4"><div className="h-5 w-5 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-32 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-20 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-24 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
+                                                        <td className="p-4"><div className="h-9 w-20 bg-muted rounded animate-pulse" /></td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
                                     </div>
                                 )}
 
@@ -268,13 +463,88 @@ export default function AdminLeaguesPage() {
 
                                 {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
                                     <>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                                            {filteredLeagues.map((league) => (
-                                                <AdminLeagueCard key={league.id} league={league} />
-                                            ))}
+                                        {selectedLeagueIds.size > 0 && (
+                                            <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-primary/10 border border-primary/20 mb-6">
+                                                <span className="text-sm font-bold">
+                                                    {selectedLeagueIds.size} selected
+                                                </span>
+                                                <select
+                                                    value={bulkStatus}
+                                                    onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
+                                                    className="rounded-xl border border-border/50 bg-card px-4 py-2 text-sm font-medium"
+                                                >
+                                                    <option value="">Update status to...</option>
+                                                    {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                        <option key={s} value={s}>
+                                                            {LEAGUE_STATUS_LABELS[s]}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <button
+                                                    onClick={handleBulkStatusUpdate}
+                                                    disabled={!bulkStatus || isBulkUpdating}
+                                                    className={cn(
+                                                        "px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-bold",
+                                                        (!bulkStatus || isBulkUpdating) && "opacity-50 cursor-not-allowed"
+                                                    )}
+                                                >
+                                                    {isBulkUpdating ? (
+                                                        <Loader2 className="size-4 animate-spin inline mr-2" />
+                                                    ) : null}
+                                                    Apply
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={clearSelection}
+                                                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                                                >
+                                                    Clear selection
+                                                </button>
+                                            </div>
+                                        )}
+                                        <div className="rounded-2xl border border-border/50 bg-card overflow-hidden overflow-x-auto">
+                                            <table className="w-full min-w-[800px]">
+                                                <thead>
+                                                    <tr className="border-b border-border/50 bg-muted/30">
+                                                        <th className="text-left p-3 w-12">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleSelectAll(filteredLeagues)}
+                                                                className="p-1 rounded hover:bg-muted"
+                                                                title={allSelectableSelected ? "Deselect all" : "Select all (excluding cancelled)"}
+                                                            >
+                                                                {allSelectableSelected ? (
+                                                                    <CheckSquare className="size-5 text-primary" />
+                                                                ) : (
+                                                                    <Square className="size-5 text-muted-foreground" />
+                                                                )}
+                                                            </button>
+                                                        </th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Name</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Division</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Season</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Tier</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Platform</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Status</th>
+                                                        <th className="text-left p-3 font-semibold text-sm">Players</th>
+                                                        <th className="text-left p-3 font-semibold text-sm w-40">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {filteredLeagues.map((league) => (
+                                                        <AdminLeagueRow
+                                                            key={league.id}
+                                                            league={league}
+                                                            selected={selectedLeagueIds.has(league.id)}
+                                                            onToggleSelect={() => toggleLeagueSelection(league.id)}
+                                                            onStatusChange={(status) => handleStatusChange(league.id, status)}
+                                                        />
+                                                    ))}
+                                                </tbody>
+                                            </table>
                                         </div>
                                         {hasMore && (
-                                            <div className="flex justify-center mt-16">
+                                            <div className="flex justify-center mt-8">
                                                 <button
                                                     onClick={() => setCurrentPage((p) => p + 1)}
                                                     disabled={isFetching}
@@ -293,7 +563,7 @@ export default function AdminLeaguesPage() {
                                             </div>
                                         )}
                                         {!hasMore && totalLeagues > ITEMS_PER_PAGE && (
-                                            <p className="text-center text-muted-foreground text-sm mt-16">
+                                            <p className="text-center text-muted-foreground text-sm mt-8">
                                                 Showing all {totalLeagues} leagues
                                             </p>
                                         )}
@@ -304,6 +574,35 @@ export default function AdminLeaguesPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={pendingDraftLeagueIds !== null} onOpenChange={(open) => !open && setPendingDraftLeagueIds(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Reset league(s) to Draft?</DialogTitle>
+                        <DialogDescription>
+                            Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed so it can start afresh. Registration dates will be cleared. This cannot be undone.
+                            {pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 && (
+                                <span className="block mt-2 font-medium">
+                                    {pendingDraftLeagueIds.length} leagues selected.
+                                </span>
+                            )}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setPendingDraftLeagueIds(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handleConfirmDraftReset}
+                            disabled={isBulkUpdating}
+                        >
+                            {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </RouteGuard>
     );
 }

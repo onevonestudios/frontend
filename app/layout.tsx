@@ -3,6 +3,7 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import StoreProvider from "@/lib/redux/StoreProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
 
 export const metadata: Metadata = {
   title: "oneVone Play",
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <StoreProvider>
+          <AuthSessionHandler />
           <Providers>{children}</Providers>
           <Toaster />
         </StoreProvider>

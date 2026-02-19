@@ -13,6 +13,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 if (params?.platform) searchParams.append('platform', params.platform);
                 if (params?.gameVersion) searchParams.append('gameVersion', params.gameVersion);
                 if (params?.status) searchParams.append('status', params.status);
+                if (params?.seasonId) searchParams.append('seasonId', params.seasonId);
                 if (params?.page) searchParams.append('page', params.page.toString());
                 if (params?.limit) searchParams.append('limit', params.limit.toString());
                 
@@ -41,6 +42,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 // Force refetch when page changes
                 return currentArg?.page !== previousArg?.page;
             },
+            providesTags: ['Leagues'],
         }),
 
         /**
@@ -49,6 +51,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         getMyLeagues: builder.query<MyLeagueWithUpcoming[], void>({
             query: () => '/leagues/me',
             transformResponse: transformResponse<MyLeagueWithUpcoming[]>,
+            providesTags: ['Leagues'],
         }),
 
         /**
@@ -57,6 +60,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         getLeagueById: builder.query<League, string>({
             query: (id) => `/leagues/${id}`,
             transformResponse: transformResponse<League>,
+            providesTags: (_result, _error, id) => [{ type: 'Leagues' as const, id }],
         }),
 
         /**
@@ -114,7 +118,19 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
             }),
             transformResponse: transformResponse<GenerateFixturesResponse>,
-            invalidatesTags: ['Leagues', 'Matches'],
+            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+        }),
+
+        /**
+         * Regenerate fixtures when league is not in progress and all fixtures are SCHEDULED/CANCELLED/POSTPONED (Admin only).
+         */
+        regenerateFixtures: builder.mutation<GenerateFixturesResponse, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/regenerate-fixtures`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GenerateFixturesResponse>,
+            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
     }),
 });
@@ -141,4 +157,5 @@ export const {
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
+    useRegenerateFixturesMutation,
 } = leaguesApiSlice;

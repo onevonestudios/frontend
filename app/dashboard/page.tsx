@@ -2,53 +2,26 @@
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
-    Gamepad2, LayoutDashboard, Trophy, Calendar, Settings, BarChart3,
-    ShoppingBag, Search, Wallet, Bell, Video, Eye, ChevronLeft, ChevronRight, User, ShieldCheck, Layers, Radio, Clock, Users
+    Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
+    ChevronRight, CalendarDays, Scale
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 import { format } from "date-fns";
 
-const liveStreams = [
-    {
-        image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=225&fit=crop",
-        title: "Grand Finals: SniperElite vs DarkKnight",
-        channel: "oneVone Elite League",
-        viewers: "1.2k",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=400&h=225&fit=crop",
-        title: "FC 25 Meta Tactics Tutorial - Live",
-        channel: "Coach_Zizou",
-        viewers: "850",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=225&fit=crop",
-        title: "Global Qualifier: Group Stage A",
-        channel: "oneVone Play Official",
-        viewers: "3.4k",
-    },
-];
-
-const recentForm = ["W", "W", "L", "W", "W"];
-
 const Dashboard = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000,
     });
-
-    const inProgressLeagues = useMemo(
-        () => (myLeagues ?? []).filter((entry) => entry.league.status === "IN_PROGRESS"),
-        [myLeagues]
-    );
 
     const nextMatch = useMemo(() => {
         const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean }[] = [];
@@ -77,15 +50,15 @@ const Dashboard = () => {
         if (!nextMatch?.match?.scheduledDate) return null;
         const end = new Date(nextMatch.match.scheduledDate).getTime();
         const diff = Math.max(0, end - countdownNow);
-        const hrs = Math.floor(diff / (1000 * 60 * 60));
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hrs = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
         const min = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const sec = Math.floor((diff % (1000 * 60)) / 1000);
-        return { hrs, min, sec, isLive: diff <= 0 };
+        return { days, hrs, min, sec, isLive: diff <= 0 };
     }, [nextMatch?.match?.scheduledDate, countdownNow]);
 
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    const isSuperAdmin = user?.role === "SUPER_ADMIN";
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
@@ -93,6 +66,48 @@ const Dashboard = () => {
     const { data: leaguesInProgressMeta } = useGetLeaguesQuery({ status: "IN_PROGRESS", limit: 1 }, { skip: !isAdmin });
     const { data: leaguesRegistrationOpenMeta } = useGetLeaguesQuery({ status: "REGISTRATION_OPEN", limit: 1 }, { skip: !isAdmin });
     const { data: usersMeta } = useGetAllUsersQuery({ limit: 1 }, { skip: !isAdmin });
+    const { data: leaguesPage } = useGetLeaguesQuery({ limit: 100 }, { skip: !isAdmin });
+    const { data: disputes = [] } = useGetDisputesQuery(undefined, { skip: !isAdmin });
+    const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
+    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+
+    const pendingRegistrationsCount = useMemo(() => {
+        if (!leaguesPage?.data?.length) return 0;
+        return leaguesPage.data.reduce((sum, league) => sum + (league.pendingApprovalCount ?? 0), 0);
+    }, [leaguesPage?.data]);
+    const openDisputesCount = useMemo(
+        () => disputes.filter((d) => d.status === "PENDING").length,
+        [disputes]
+    );
+
+    const recentForm = useMemo(() => {
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
+        return myMatchHistory.slice(0, 5).map((h) =>
+            h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"
+        );
+    }, [myMatchHistory]);
+
+    const personalStats = useMemo(() => {
+        if (!myStats?.length) return null;
+        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
+        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
+        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        return { matchesPlayed: total, winRate };
+    }, [myStats]);
+
+    const displayLeagues = useMemo(() => {
+        const list = myLeagues ?? [];
+        const order: Record<string, number> = {
+            IN_PROGRESS: 0,
+            REGISTRATION_CLOSED: 1,
+            REGISTRATION_OPEN: 2,
+            COMPLETED: 3,
+            CANCELLED: 4,
+        };
+        return [...list].sort(
+            (a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99)
+        );
+    }, [myLeagues]);
 
     return (
         <RouteGuard requireAuth>
@@ -113,18 +128,7 @@ const Dashboard = () => {
                     />
 
                     <div className="p-8 space-y-8">
-                            {isNewUser && (
-                                <section>
-                                    <Link
-                                        href="/profile"
-                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors"
-                                    >
-                                        <p className="font-medium text-primary">Complete your profile</p>
-                                        <p className="text-sm text-muted-foreground mt-0.5">Add a bio so others can get to know you.</p>
-                                    </Link>
-                                </section>
-                            )}
-                            {/* Admin: Manage Leagues (visible to ADMIN / SUPER_ADMIN) */}
+                            {/* Admin: Manage Leagues at top (visible to ADMIN / SUPER_ADMIN); no complete-profile prompt for admins */}
                             {isAdmin && (
                                 <section>
                                     <Link
@@ -155,7 +159,40 @@ const Dashboard = () => {
                                 </section>
                             )}
 
-                            {/* Admin: Application overview (stats + league breakdown + quick links) */}
+                            {/* Admin: Pending actions */}
+                            {isAdmin && (pendingRegistrationsCount > 0 || openDisputesCount > 0) && (
+                                <section>
+                                    <h3 className="text-lg font-bold font-heading mb-4 flex items-center gap-2">
+                                        Pending actions
+                                    </h3>
+                                    <div className="flex flex-wrap gap-4 mb-6">
+                                        {pendingRegistrationsCount > 0 && (
+                                            <Link
+                                                href="/admin/leagues"
+                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex items-center gap-4"
+                                            >
+                                                <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
+                                                    {pendingRegistrationsCount}
+                                                </span>
+                                                <span className="text-sm font-bold">Registration{pendingRegistrationsCount !== 1 ? "s" : ""} to review</span>
+                                            </Link>
+                                        )}
+                                        {openDisputesCount > 0 && (
+                                            <Link
+                                                href="/admin/disputes"
+                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex items-center gap-4"
+                                            >
+                                                <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
+                                                    {openDisputesCount}
+                                                </span>
+                                                <span className="text-sm font-bold">Open dispute{openDisputesCount !== 1 ? "s" : ""}</span>
+                                            </Link>
+                                        )}
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Admin: Application overview (stats + quick links) */}
                             {isAdmin && (
                                 <section>
                                     <h3 className="text-lg font-bold font-heading mb-4 flex items-center gap-2">
@@ -180,7 +217,7 @@ const Dashboard = () => {
                                             <p className="text-2xl font-black tabular-nums text-primary">{leaguesRegistrationOpenMeta?.meta?.total ?? "—"}</p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                         <Link
                                             href="/admin/leagues"
                                             className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
@@ -197,6 +234,22 @@ const Dashboard = () => {
                                             <p className="font-bold font-heading">Manage Users</p>
                                             <p className="text-xs text-muted-foreground mt-0.5">Roles, skill tier</p>
                                         </Link>
+                                        <Link
+                                            href="/admin/seasons"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <CalendarDays className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Seasons</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Manage seasons</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/disputes"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <Scale className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Disputes</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Review and resolve</p>
+                                        </Link>
                                     </div>
                                 </section>
                             )}
@@ -204,6 +257,17 @@ const Dashboard = () => {
                             {/* Upcoming Match, Join Community, Browse Leagues, Active Leagues (users only) */}
                             {!isAdmin && (
                             <>
+                            {isNewUser && (
+                                <section>
+                                    <Link
+                                        href="/profile"
+                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors"
+                                    >
+                                        <p className="font-medium text-primary">Complete your profile</p>
+                                        <p className="text-sm text-muted-foreground mt-0.5">Add a bio so others can get to know you.</p>
+                                    </Link>
+                                </section>
+                            )}
                             <section>
                                 <div className="relative overflow-hidden rounded-3xl bg-card border border-border/30 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-lg group">
                                     <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/20 blur-[80px] rounded-full" />
@@ -259,7 +323,7 @@ const Dashboard = () => {
 
                                     {/* Countdown */}
                                     {nextMatch && (
-                                        <div className="relative z-10 bg-card/60 backdrop-blur-md p-8 rounded-3xl border border-border/50 w-full max-w-xs shadow-lg">
+                                        <div className="relative z-10 bg-card/60 backdrop-blur-md p-4 rounded-3xl border border-border/50 w-full max-w-xs shadow-lg">
                                             <p className="text-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-4">
                                                 {countdown?.isLive ? "Match in progress" : "Match begins in"}
                                             </p>
@@ -269,8 +333,11 @@ const Dashboard = () => {
                                                     Live
                                                 </div>
                                             ) : countdown ? (
-                                                <div className="flex gap-4 justify-center">
+                                                <div className="flex gap-2 justify-center flex-wrap">
                                                     {[
+                                                        ...(countdown.days > 0
+                                                            ? [{ value: String(countdown.days), label: "Days" }]
+                                                            : []),
                                                         { value: String(countdown.hrs).padStart(2, "0"), label: "Hrs" },
                                                         { value: String(countdown.min).padStart(2, "0"), label: "Min" },
                                                         { value: String(countdown.sec).padStart(2, "0"), label: "Sec" },
@@ -289,7 +356,50 @@ const Dashboard = () => {
                                 </div>
                             </section>
 
-                            {/* Join Community & Browse League */}
+                            {/* Recent form & stats (visible in main content for non-admin) */}
+                            {!isAdmin && !isNewUser && (
+                                <section className="rounded-2xl border border-border/50 bg-card p-5">
+                                    <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3">
+                                        Personal stats &amp; recent form
+                                    </h3>
+                                    <div className="flex flex-wrap items-center gap-6">
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <span className="text-muted-foreground">Matches:</span>
+                                            <span className="font-bold tabular-nums">{personalStats?.matchesPlayed ?? "—"}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <span className="text-muted-foreground">Win %:</span>
+                                            <span className="font-bold tabular-nums text-primary">
+                                                {personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-muted-foreground text-sm">Recent form:</span>
+                                            {recentForm.length > 0 ? (
+                                                <div className="flex gap-1.5">
+                                                    {recentForm.map((r, i) => (
+                                                        <span
+                                                            key={i}
+                                                            className={cn(
+                                                                "size-8 rounded-lg flex items-center justify-center text-xs font-bold",
+                                                                r === "W" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                                                                r === "L" && "bg-destructive/20 text-destructive",
+                                                                r === "D" && "bg-muted text-muted-foreground"
+                                                            )}
+                                                        >
+                                                            {r}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">No recent matches</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Join Community, Browse Leagues, My Leagues */}
                             <section>
                                 <div className="flex flex-col sm:flex-row gap-4">
                                     <Link
@@ -315,6 +425,19 @@ const Dashboard = () => {
                                         <div className="flex-1 min-w-0">
                                             <h3 className="text-lg font-bold font-heading">Browse Leagues</h3>
                                             <p className="text-sm text-muted-foreground">Discover and join leagues.</p>
+                                        </div>
+                                        <ChevronRight className="size-5 text-muted-foreground shrink-0" />
+                                    </Link>
+                                    <Link
+                                        href="/my-leagues"
+                                        className="flex-1 flex items-center gap-4 p-6 rounded-2xl border border-border/50 bg-card hover:bg-muted/30 transition-colors group"
+                                    >
+                                        <div className="size-14 rounded-2xl bg-muted flex items-center justify-center group-hover:scale-105 transition-transform">
+                                            <Trophy className="size-7 text-muted-foreground" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-lg font-bold font-heading">My Leagues</h3>
+                                            <p className="text-sm text-muted-foreground">Your leagues and schedule.</p>
                                         </div>
                                         <ChevronRight className="size-5 text-muted-foreground shrink-0" />
                                     </Link>
@@ -345,18 +468,18 @@ const Dashboard = () => {
                                             </div>
                                         ))}
                                     </div>
-                                ) : (inProgressLeagues.length === 0 && (!myLeagues || myLeagues.length === 0)) ? (
+                                ) : displayLeagues.length === 0 ? (
                                     <div className="rounded-3xl border border-border/30 bg-card p-8 text-center">
                                         <Trophy className="size-12 text-muted-foreground/50 mx-auto mb-3" />
-                                        <p className="text-muted-foreground font-medium">No active leagues</p>
-                                        <p className="text-sm text-muted-foreground mt-1">Leagues you join will appear here when the season is in progress.</p>
+                                        <p className="text-muted-foreground font-medium">No leagues yet</p>
+                                        <p className="text-sm text-muted-foreground mt-1">Leagues you join will appear here (in progress, registration closed, or open).</p>
                                         <Link href="/leagues" className="inline-block mt-4 px-6 py-2.5 bg-primary text-primary-foreground text-sm font-bold rounded-xl hover:bg-primary/90">
                                             Discover Leagues
                                         </Link>
                                     </div>
                                 ) : (
                                     <div className="flex gap-6 overflow-x-auto pb-6">
-                                        {(inProgressLeagues.length > 0 ? inProgressLeagues : myLeagues ?? []).map(({ league, liveMatches = [], upcomingMatches = [] }) => (
+                                        {displayLeagues.map(({ league, liveMatches = [], upcomingMatches = [] }) => (
                                             <div
                                                 key={league.id}
                                                 className="flex-none w-72 bg-card rounded-3xl border border-border/30 overflow-hidden group hover:-translate-y-1 transition-all shadow-md"
@@ -414,8 +537,8 @@ const Dashboard = () => {
                     isCollapsed={isRightCollapsed}
                     setIsCollapsed={setIsRightCollapsed}
                     isNewUser={isNewUser}
-                    liveStreams={liveStreams}
                     recentForm={recentForm}
+                    personalStats={personalStats}
                 />
             </div>
         </RouteGuard>

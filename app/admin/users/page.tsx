@@ -55,7 +55,7 @@ export default function AdminUsersPage() {
     const meta = usersResponse?.meta;
     const totalPages = meta?.totalPages ?? 1;
     const total = meta?.total ?? 0;
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
 
     const handleSetTier = async (userId: string) => {
         const tier = selectedTier[userId];

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
-    Gamepad2, Search, Layers, Trophy, Award, RefreshCw, ChevronDown, Star, Loader2, AlertCircle
+    Gamepad2, Search, Layers, Trophy, Award, RefreshCw, ChevronDown, Star, Loader2, AlertCircle, Radio
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -101,8 +101,10 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
                 </div>
                 <div className="absolute top-5 right-5 flex items-center gap-1.5">
                     {isLive && (
-                        <span className="bg-accent/10 text-accent text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-tighter">
-                            📹 LIVE
+                        <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-tighter border border-emerald-500/30">
+                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <Radio className="size-3 shrink-0" />
+                            LIVE
                         </span>
                     )}
                     {league.gameVersion && (
@@ -181,19 +183,23 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
 
                 <Link href={`/league/${league.id}`} className="w-full">
                     <button
-                        disabled={!canJoin}
+                        disabled={!canJoin || league.status === "CANCELLED"}
                         className={cn(
                             "w-full font-bold py-4 rounded-2xl transition-all active:scale-[0.98] uppercase tracking-wider text-sm",
-                            !canJoin
-                                ? "bg-muted text-muted-foreground cursor-not-allowed"
-                                : getButtonStyle(primaryTier, league.spotsAvailable)
+                            league.status === "CANCELLED"
+                                ? "bg-destructive/10 text-destructive cursor-not-allowed border border-destructive/30"
+                                : !canJoin
+                                    ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                    : getButtonStyle(primaryTier, league.spotsAvailable)
                         )}
                     >
-                        {atMaxLeagues
-                            ? "Max 2 Leagues"
-                            : !joinStatus.allowed
-                              ? (joinStatus.reason ?? "Registration Closed")
-                              : getButtonText(primaryTier, league.spotsAvailable)}
+                        {league.status === "CANCELLED"
+                            ? "League cancelled"
+                            : atMaxLeagues
+                                ? "Max 2 Leagues"
+                                : !joinStatus.allowed
+                                    ? (joinStatus.reason ?? "Registration Closed")
+                                    : getButtonText(primaryTier, league.spotsAvailable)}
                     </button>
                 </Link>
             </div>
@@ -254,8 +260,10 @@ const LeagueDiscovery = () => {
     }), [selectedTier, selectedGameVersion, currentPage]);
 
     // Fetch leagues with tier filter and pagination
-    const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
-    const { data: myLeagues } = useGetMyLeaguesQuery();
+    const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams, {
+        pollingInterval: 30_000,
+    });
+    const { data: myLeagues } = useGetMyLeaguesQuery(undefined, { pollingInterval: 30_000 });
 
     // Default game version dropdown to user preference when set (once)
     useEffect(() => {
@@ -264,7 +272,7 @@ const LeagueDiscovery = () => {
         }
     }, [preferredGameVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- only set default from preference once
 
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
     const activeLeagueCount = (myLeagues ?? []).filter(
         (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
     ).length;
@@ -458,7 +466,7 @@ const LeagueDiscovery = () => {
                                             {searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL"
                                                 ? "Try adjusting your filters to find more leagues."
                                                 : totalLeagues === 0
-                                                  ? "No leagues in the database yet. If you're setting up the app, run the backend seed: from the backend folder run `pnpm prisma db seed` (see docs/SETUP.md)."
+                                                  ? "There are no leagues available at the moment."
                                                   : "There are no leagues available at the moment. Check back soon!"}
                                         </p>
                                         {(searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL") && (

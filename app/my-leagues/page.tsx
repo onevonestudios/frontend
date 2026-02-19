@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
     Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio
@@ -8,8 +8,16 @@ import {
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
-import { LEAGUE_STATUS_LABELS } from "@/types/league";
+import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { LEAGUE_STATUS_LABELS, type LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { format } from "date-fns";
@@ -22,9 +30,28 @@ const MyLeaguesPage = () => {
         pollingInterval: 30_000, // Refetch every 30s so live matches that finish (→ COMPLETED) drop off "Live now"
     });
 
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
+    const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
+
+    const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
+    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+
+    const recentForm = useMemo(() => {
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
+        return myMatchHistory.slice(0, 5).map((h) =>
+            h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"
+        );
+    }, [myMatchHistory]);
+
+    const personalStats = useMemo(() => {
+        if (!myStats?.length) return null;
+        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
+        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
+        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        return { matchesPlayed: total, winRate };
+    }, [myStats]);
 
     const toggleLeagueMatches = (leagueId: string) => {
         setExpandedLeagues((prev) => {
@@ -37,6 +64,45 @@ const MyLeaguesPage = () => {
             return next;
         });
     };
+
+    const statusOrder: Record<string, number> = {
+        IN_PROGRESS: 0,
+        REGISTRATION_CLOSED: 1,
+        REGISTRATION_OPEN: 2,
+        COMPLETED: 3,
+        DRAFT: 4,
+        CANCELLED: 5,
+    };
+    const sortedMyLeagues = useMemo(() => {
+        if (!myLeagues?.length) return myLeagues ?? [];
+        return [...myLeagues].sort((a, b) => {
+            const aStart = a.league.season?.startDate ? new Date(a.league.season.startDate).getTime() : 0;
+            const bStart = b.league.season?.startDate ? new Date(b.league.season.startDate).getTime() : 0;
+            if (bStart !== aStart) {
+                return bStart - aStart;
+            }
+            const aRank = statusOrder[a.league.status] ?? 99;
+            const bRank = statusOrder[b.league.status] ?? 99;
+            return aRank - bRank;
+        });
+    }, [myLeagues]);
+
+    const visibleMyLeagues = useMemo(
+        () => sortedMyLeagues.filter(({ league }) => league.status !== "DRAFT"),
+        [sortedMyLeagues]
+    );
+
+    const filteredMyLeagues = useMemo(() => {
+        if (!statusFilter) {
+            return visibleMyLeagues;
+        }
+        return visibleMyLeagues.filter(({ league }) => league.status === statusFilter);
+    }, [visibleMyLeagues, statusFilter]);
+
+    const statusFilterOptions = useMemo(
+        () => (Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).filter((s) => s !== "DRAFT"),
+        []
+    );
 
     return (
         <RouteGuard requireAuth>
@@ -58,11 +124,70 @@ const MyLeaguesPage = () => {
                     <div className="flex flex-col min-h-screen">
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
-                                <div className="flex flex-col gap-2 mb-12">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">My Leagues</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
-                                        Your leagues and upcoming matches
-                                    </p>
+                                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12">
+                                    <div className="flex flex-col gap-2">
+                                        <h2 className="text-4xl font-black font-heading tracking-tight">My Leagues</h2>
+                                        <p className="text-muted-foreground font-medium text-lg">
+                                            Your leagues and upcoming matches
+                                        </p>
+                                        {!isNewUser && (
+                                            <div className="flex flex-wrap items-center gap-4 mt-2">
+                                                <div className="flex items-center gap-3 text-sm">
+                                                    <span className="text-muted-foreground">Matches:</span>
+                                                    <span className="font-bold tabular-nums">
+                                                        {personalStats?.matchesPlayed ?? "—"}
+                                                    </span>
+                                                    <span className="text-muted-foreground">Win %:</span>
+                                                    <span className="font-bold tabular-nums text-primary">
+                                                        {personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-muted-foreground text-sm">Recent form:</span>
+                                                    {recentForm.length > 0 ? (
+                                                        <div className="flex gap-1.5">
+                                                            {recentForm.map((r, i) => (
+                                                                <span
+                                                                    key={i}
+                                                                    className={cn(
+                                                                        "size-8 rounded-lg flex items-center justify-center text-xs font-bold",
+                                                                        r === "W" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                                                                        r === "L" && "bg-destructive/20 text-destructive",
+                                                                        r === "D" && "bg-muted text-muted-foreground"
+                                                                    )}
+                                                                >
+                                                                    {r}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">No recent matches</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {visibleMyLeagues.length > 0 && (
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="text-sm font-medium text-muted-foreground">Status:</span>
+                                            <Select
+                                                value={statusFilter || "all"}
+                                                onValueChange={(v) => setStatusFilter(v === "all" ? "" : (v as LeagueStatus))}
+                                            >
+                                                <SelectTrigger className="w-[12rem]">
+                                                    <SelectValue placeholder="All statuses" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">All statuses</SelectItem>
+                                                    {statusFilterOptions.map((status) => (
+                                                        <SelectItem key={status} value={status}>
+                                                            {LEAGUE_STATUS_LABELS[status]}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {leaguesError && (
@@ -103,9 +228,26 @@ const MyLeaguesPage = () => {
                                     </div>
                                 )}
 
-                                {!isLeaguesLoading && !leaguesError && myLeagues && myLeagues.length > 0 && (
+                                {!isLeaguesLoading && !leaguesError && visibleMyLeagues.length > 0 && filteredMyLeagues.length === 0 && (
+                                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                                        <Trophy className="size-16 text-muted-foreground/50 mb-4" />
+                                        <h3 className="text-xl font-bold mb-2">No leagues match this filter</h3>
+                                        <p className="text-muted-foreground mb-6">
+                                            Try selecting &quot;All statuses&quot; or another status.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setStatusFilter("")}
+                                            className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90"
+                                        >
+                                            Show all
+                                        </button>
+                                    </div>
+                                )}
+
+                                {!isLeaguesLoading && !leaguesError && visibleMyLeagues.length > 0 && filteredMyLeagues.length > 0 && (
                                     <div className="space-y-8">
-                                        {myLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches }) => (
+                                        {filteredMyLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches }) => (
                                             <div
                                                 key={league.id}
                                                 className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md"
@@ -123,6 +265,13 @@ const MyLeaguesPage = () => {
                                                                 {league.division.name} · {league.gameVersion}
                                                             </p>
                                                             <div className="flex flex-wrap items-center gap-2 mt-1">
+                                                                {league.status === "IN_PROGRESS" && (
+                                                                    <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-tighter border border-emerald-500/30">
+                                                                        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                                        <Radio className="size-3 shrink-0" />
+                                                                        LIVE
+                                                                    </span>
+                                                                )}
                                                                 <span className={cn(
                                                                     "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
                                                                     registrationStatus === "APPROVED"
@@ -136,7 +285,9 @@ const MyLeaguesPage = () => {
                                                                         "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
                                                                         league.status === "IN_PROGRESS"
                                                                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                                                            : "bg-muted text-muted-foreground"
+                                                                            : league.status === "CANCELLED"
+                                                                                ? "bg-destructive/10 text-destructive"
+                                                                                : "bg-muted text-muted-foreground"
                                                                     )}>
                                                                         {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
                                                                     </span>
