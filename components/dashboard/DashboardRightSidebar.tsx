@@ -1,22 +1,24 @@
 "use client";
 
-import { Bell, BarChart3, Video, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Bell, BarChart3, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DashboardRightSidebarProps {
     isCollapsed: boolean;
     setIsCollapsed: (collapsed: boolean) => void;
     isNewUser: boolean;
-    liveStreams: any[];
     recentForm: string[];
+    personalStats: { matchesPlayed: number; winRate: number } | null;
+    nextSeasonEligibility?: string | null;
 }
 
 export function DashboardRightSidebar({
     isCollapsed,
     setIsCollapsed,
     isNewUser,
-    liveStreams,
-    recentForm
+    recentForm,
+    personalStats,
+    nextSeasonEligibility,
 }: DashboardRightSidebarProps) {
     return (
         <aside
@@ -73,11 +75,15 @@ export function DashboardRightSidebar({
                                 <>
                                     <div className="flex justify-between items-center">
                                         <span className="text-xs text-muted-foreground">Matches</span>
-                                        <span className="text-sm font-bold">1.2k</span>
+                                        <span className="text-sm font-bold tabular-nums">
+                                            {personalStats?.matchesPlayed ?? "—"}
+                                        </span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-xs text-muted-foreground">Win Rate</span>
-                                        <span className="text-sm font-bold text-primary">68%</span>
+                                        <span className="text-sm font-bold text-primary tabular-nums">
+                                            {personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}
+                                        </span>
                                     </div>
                                 </>
                             ) : (
@@ -87,58 +93,59 @@ export function DashboardRightSidebar({
                     )}
                 </section>
 
-                {/* Community Live */}
-                <section className={cn("flex-1", isCollapsed ? "flex flex-col items-center" : "w-full")}>
-                    {!isCollapsed ? (
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Community Live</h3>
-                            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/10">
-                                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                                <span className="text-[9px] font-extrabold text-accent uppercase">124 Live</span>
-                            </span>
-                        </div>
-                    ) : (
-                        <div className="relative mb-6">
-                            <Video className="size-5 text-accent" />
-                            <span className="absolute -top-1 -right-1 size-2 bg-accent rounded-full border-2 border-card" />
-                        </div>
-                    )}
-
-                    <div className="space-y-6 w-full">
-                        {liveStreams.map((stream) => (
-                            <div key={stream.title} className="group cursor-pointer w-full text-center flex flex-col items-center">
-                                <div className={cn(
-                                    "relative rounded-2xl overflow-hidden shadow-md transition-all duration-500 shrink-0",
-                                    isCollapsed ? "size-12" : "aspect-video w-full mb-3"
-                                )}>
-                                    <img
-                                        alt="Stream preview"
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                        src={stream.image}
-                                    />
-                                    {!isCollapsed && (
-                                        <>
-                                            <div className="absolute top-3 left-3 bg-accent text-[8px] font-bold px-2 py-0.5 rounded-full text-accent-foreground uppercase">
-                                                Live
-                                            </div>
-                                            <div className="absolute bottom-3 left-3 bg-card/80 backdrop-blur-sm text-[9px] font-bold px-2 py-1 rounded-lg flex items-center gap-1">
-                                                <Eye className="size-3" /> {stream.viewers}
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
-                                {!isCollapsed && (
-                                    <div className="w-full text-left">
-                                        <p className="text-xs font-bold line-clamp-1 group-hover:text-accent transition-colors">
-                                            {stream.title}
-                                        </p>
-                                        <p className="text-[10px] text-muted-foreground mt-1 font-medium">{stream.channel}</p>
-                                    </div>
-                                )}
+                {/* Next season eligibility */}
+                {!isNewUser && nextSeasonEligibility && (
+                    <section className={cn(isCollapsed ? "flex flex-col items-center" : "w-full")}>
+                        {!isCollapsed ? (
+                            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
+                                    Next season
+                                </p>
+                                <p className="text-sm font-bold text-primary">{nextSeasonEligibility}</p>
                             </div>
-                        ))}
-                    </div>
-                </section>
+                        ) : (
+                            <div title={`Next season: ${nextSeasonEligibility}`}>
+                                <Trophy className="size-5 text-primary" />
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* Recent form */}
+                {!isNewUser && (
+                    <section className={cn("flex-1", isCollapsed ? "flex flex-col items-center" : "w-full")}>
+                        {!isCollapsed ? (
+                            <>
+                                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">
+                                    Recent form
+                                </h3>
+                                {recentForm.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {recentForm.map((r, i) => (
+                                            <span
+                                                key={i}
+                                                className={cn(
+                                                    "size-8 rounded-lg flex items-center justify-center text-xs font-bold",
+                                                    r === "W" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                                                    r === "L" && "bg-destructive/20 text-destructive",
+                                                    r === "D" && "bg-muted text-muted-foreground"
+                                                )}
+                                            >
+                                                {r}
+                                            </span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground">No recent matches</p>
+                                )}
+                            </>
+                        ) : (
+                            <div className="relative">
+                                <Trophy className="size-5 text-muted-foreground" />
+                            </div>
+                        )}
+                    </section>
+                )}
             </div>
         </aside>
     );

@@ -1,0 +1,192 @@
+import { apiSlice, transformResponse } from '../../api/apiSlice';
+import type { League, GetLeaguesParams, PaginatedLeaguesResponse, MyLeagueWithUpcoming } from '@/types';
+
+export const leaguesApiSlice = apiSlice.injectEndpoints({
+    endpoints: (builder) => ({
+        /**
+         * Get all leagues with optional filters and pagination
+         */
+        getLeagues: builder.query<PaginatedLeaguesResponse, GetLeaguesParams | void>({
+            query: (params) => {
+                const searchParams = new URLSearchParams();
+                if (params?.tier) searchParams.append('tier', params.tier);
+                if (params?.platform) searchParams.append('platform', params.platform);
+                if (params?.gameVersion) searchParams.append('gameVersion', params.gameVersion);
+                if (params?.status) searchParams.append('status', params.status);
+                if (params?.seasonId) searchParams.append('seasonId', params.seasonId);
+                if (params?.page) searchParams.append('page', params.page.toString());
+                if (params?.limit) searchParams.append('limit', params.limit.toString());
+                
+                const queryString = searchParams.toString();
+                return `/leagues${queryString ? `?${queryString}` : ''}`;
+            },
+            transformResponse: transformResponse<PaginatedLeaguesResponse>,
+            // Merge results for infinite scroll / load more
+            serializeQueryArgs: ({ queryArgs }) => {
+                // Create a cache key without the page number so we can merge pages
+                const { page, ...rest } = queryArgs || {};
+                return rest;
+            },
+            merge: (currentCache, newItems, { arg }) => {
+                // If it's page 1 or no page specified, replace the cache
+                if (!arg?.page || arg.page === 1) {
+                    return newItems;
+                }
+                // Otherwise, append the new data to existing data
+                return {
+                    ...newItems,
+                    data: [...currentCache.data, ...newItems.data],
+                };
+            },
+            forceRefetch: ({ currentArg, previousArg }) => {
+                // Force refetch when page changes
+                return currentArg?.page !== previousArg?.page;
+            },
+            providesTags: ['Leagues'],
+        }),
+
+        /**
+         * Get my leagues with upcoming matches (auth required)
+         */
+        getMyLeagues: builder.query<MyLeagueWithUpcoming[], void>({
+            query: () => '/leagues/me',
+            transformResponse: transformResponse<MyLeagueWithUpcoming[]>,
+            providesTags: ['Leagues'],
+        }),
+
+        /**
+         * Get a single league by ID
+         */
+        getLeagueById: builder.query<League, string>({
+            query: (id) => `/leagues/${id}`,
+            transformResponse: transformResponse<League>,
+            providesTags: (_result, _error, id) => [{ type: 'Leagues' as const, id }],
+        }),
+
+        /**
+         * Register the current user for a league
+         */
+        registerForLeague: builder.mutation<void, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/register`,
+                method: 'POST',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Approve a league registration (Admin only)
+         */
+        approveRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/approve`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Reject a league registration (Admin only)
+         */
+        rejectRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/reject`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Approve all pending registrations for a league (Admin only)
+         */
+        approveAllRegistrations: builder.mutation<{ approvedCount: number }, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/registrations/approve-all`,
+                method: 'POST',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Update league (Admin only) – status, season dates, registration dates
+         */
+        updateLeague: builder.mutation<League, { leagueId: string; body: UpdateLeagueBody }>({
+            query: ({ leagueId, body }) => ({
+                url: `/leagues/${leagueId}`,
+                method: 'PATCH',
+                body,
+            }),
+            transformResponse: transformResponse<League>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Bulk update league status (Admin only). Single request for many leagues to avoid rate limits.
+         */
+        updateLeaguesStatusBulk: builder.mutation<BulkUpdateStatusResult, { leagueIds: string[]; status: string }>({
+            query: ({ leagueIds, status }) => ({
+                url: '/leagues/bulk-status',
+                method: 'PATCH',
+                body: { leagueIds, status },
+            }),
+            transformResponse: transformResponse<BulkUpdateStatusResult>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Generate round-robin fixtures for a league (Admin only). Only when status is REGISTRATION_CLOSED.
+         */
+        generateFixtures: builder.mutation<GenerateFixturesResponse, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/generate-fixtures`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GenerateFixturesResponse>,
+            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+        }),
+
+        /**
+         * Regenerate fixtures when league is not in progress and all fixtures are SCHEDULED/CANCELLED/POSTPONED (Admin only).
+         */
+        regenerateFixtures: builder.mutation<GenerateFixturesResponse, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/regenerate-fixtures`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GenerateFixturesResponse>,
+            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+        }),
+    }),
+});
+
+export interface GenerateFixturesResponse {
+    matchCount: number;
+    playerCount: number;
+}
+
+export interface UpdateLeagueBody {
+    status?: string;
+    seasonStartDate?: string;
+    seasonEndDate?: string;
+    registrationStartDate?: string | null;
+    registrationEndDate?: string | null;
+}
+
+export interface BulkUpdateStatusResult {
+    updatedCount: number;
+    leagueIds: string[];
+}
+
+export const {
+    useGetLeaguesQuery,
+    useGetLeagueByIdQuery,
+    useGetMyLeaguesQuery,
+    useRegisterForLeagueMutation,
+    useApproveRegistrationMutation,
+    useApproveAllRegistrationsMutation,
+    useRejectRegistrationMutation,
+    useUpdateLeagueMutation,
+    useUpdateLeaguesStatusBulkMutation,
+    useGenerateFixturesMutation,
+    useRegenerateFixturesMutation,
+} = leaguesApiSlice;

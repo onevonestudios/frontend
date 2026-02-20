@@ -1,0 +1,110 @@
+import { apiSlice, transformResponse } from '../../api/apiSlice';
+
+export interface ProcessSeasonEndResult {
+    message: string;
+    promotions: number;
+    relegations: number;
+}
+
+export interface BulkProcessSeasonEndResult {
+    processed: number;
+    failed: number;
+    results: Array<{
+        seasonId: string;
+        success: boolean;
+        message?: string;
+        promotions?: number;
+        relegations?: number;
+        error?: string;
+    }>;
+}
+
+export interface PromotionHistoryEntry {
+    id: string;
+    userId: string;
+    leagueId: string;
+    seasonId: string;
+    type: string;
+    fromLeagueId: string;
+    toLeagueId: string;
+    createdAt: string;
+    targetDescription?: string;
+    user?: { id: string; profile?: { displayName?: string } };
+    fromLeague?: { id: string; name: string };
+    toLeague?: { id: string; name: string };
+    season?: { id: string; name: string };
+}
+
+export interface PromotionHistoryFilters {
+    userId?: string;
+    seasonId?: string;
+    type?: string;
+    leagueId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    playerSearch?: string;
+}
+
+export interface MyEligibilityResponse {
+    seasonId: string;
+    seasonName: string;
+    skillTier: string;
+    allowedTierTypes: string[];
+    label: string;
+}
+
+export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
+    endpoints: (builder) => ({
+        processSeasonEnd: builder.mutation<ProcessSeasonEndResult, string>({
+            query: (leagueSeasonId) => ({
+                url: `/promotion-relegation/seasons/${leagueSeasonId}/process`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<ProcessSeasonEndResult>,
+            invalidatesTags: ['Leagues', 'Stats'],
+        }),
+
+        processSeasonEndBulk: builder.mutation<BulkProcessSeasonEndResult, string[]>({
+            query: (seasonIds) => ({
+                url: '/promotion-relegation/seasons/bulk-process',
+                method: 'POST',
+                body: { seasonIds },
+            }),
+            transformResponse: transformResponse<BulkProcessSeasonEndResult>,
+            invalidatesTags: ['Leagues', 'Stats'],
+        }),
+
+        getPromotionHistory: builder.query<PromotionHistoryEntry[], PromotionHistoryFilters | void>({
+            query: (params) => {
+                const sp = new URLSearchParams();
+                if (params?.userId) sp.append('userId', params.userId);
+                if (params?.seasonId) sp.append('seasonId', params.seasonId);
+                if (params?.type) sp.append('type', params.type);
+                if (params?.leagueId) sp.append('leagueId', params.leagueId);
+                if (params?.dateFrom) sp.append('dateFrom', params.dateFrom);
+                if (params?.dateTo) sp.append('dateTo', params.dateTo);
+                if (params?.playerSearch) sp.append('playerSearch', params.playerSearch);
+                const q = sp.toString();
+                return `/promotion-relegation/history/all${q ? `?${q}` : ''}`;
+            },
+            transformResponse: transformResponse<PromotionHistoryEntry[]>,
+        }),
+
+        getMyEligibility: builder.query<MyEligibilityResponse | null, void>({
+            query: () => '/promotion-relegation/eligibility',
+            transformResponse: (response: { status?: boolean; data?: MyEligibilityResponse | null; message?: string }) => {
+                if (response.status === false) {
+                    throw new Error(response.message || 'API request failed');
+                }
+                return response.data ?? null;
+            },
+        }),
+    }),
+});
+
+export const {
+    useProcessSeasonEndMutation,
+    useProcessSeasonEndBulkMutation,
+    useGetPromotionHistoryQuery,
+    useGetMyEligibilityQuery,
+} = promotionRelegationApiSlice;

@@ -1,75 +1,119 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
-    Gamepad2, LayoutDashboard, Trophy, Calendar, Settings, BarChart3,
-    ShoppingBag, Search, Wallet, Bell, Video, Eye, ChevronLeft, ChevronRight, User
+    Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
+    ChevronRight, CalendarDays, Scale, ArrowUpDown
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
-import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import { cn } from "@/lib/utils";
-import { WelcomeJourney } from "@/components/dashboard/WelcomeJourney";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
-
-const leagues = [
-    {
-        image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400&h=200&fit=crop",
-        title: "oneVone Play Champions",
-        subtitle: "Season 12 • Global",
-        rank: "4th / 20",
-        prize: "$500.00",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1493711662062-fa541f7f3d24?w=400&h=200&fit=crop",
-        title: "Weekend Cup #84",
-        subtitle: "Time Limited • Entry: $10",
-        rank: "12th / 64",
-        prize: "$1,200.00",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1560253023-3ec5d502959f?w=400&h=200&fit=crop",
-        title: "oneVone Play Pro Elite",
-        subtitle: "Season 12 • Europe",
-        rank: "82nd / 500",
-        prize: "$2,500.00",
-    },
-];
-
-const liveStreams = [
-    {
-        image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=225&fit=crop",
-        title: "Grand Finals: SniperElite vs DarkKnight",
-        channel: "oneVone Elite League",
-        viewers: "1.2k",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=400&h=225&fit=crop",
-        title: "FC 25 Meta Tactics Tutorial - Live",
-        channel: "Coach_Zizou",
-        viewers: "850",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=225&fit=crop",
-        title: "Global Qualifier: Group Stage A",
-        channel: "oneVone Play Official",
-        viewers: "3.4k",
-    },
-];
-
-const recentForm = ["W", "W", "L", "W", "W"];
+import { format } from "date-fns";
 
 const Dashboard = () => {
-    // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
+        pollingInterval: 30_000,
+    });
 
-    // Determine if user is new based on profile completeness
-    const isNewUser = !user?.profile?.bio;
+    const nextMatch = useMemo(() => {
+        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean }[] = [];
+        (myLeagues ?? []).forEach((entry) => {
+            (entry.liveMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }));
+            (entry.upcomingMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }));
+        });
+        const now = Date.now();
+        const future = list.filter((x) => new Date(x.match.scheduledDate).getTime() >= now || x.isLive);
+        const byDate = future.sort((a, b) => {
+            if (a.isLive && !b.isLive) return -1;
+            if (!a.isLive && b.isLive) return 1;
+            return new Date(a.match.scheduledDate).getTime() - new Date(b.match.scheduledDate).getTime();
+        });
+        return byDate[0] ?? null;
+    }, [myLeagues]);
+
+    const [countdownNow, setCountdownNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!nextMatch) return;
+        const t = setInterval(() => setCountdownNow(Date.now()), 1000);
+        return () => clearInterval(t);
+    }, [nextMatch?.match?.id]);
+
+    const countdown = useMemo(() => {
+        if (!nextMatch?.match?.scheduledDate) return null;
+        const end = new Date(nextMatch.match.scheduledDate).getTime();
+        const diff = Math.max(0, end - countdownNow);
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hrs = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const min = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const sec = Math.floor((diff % (1000 * 60)) / 1000);
+        return { days, hrs, min, sec, isLive: diff <= 0 };
+    }, [nextMatch?.match?.scheduledDate, countdownNow]);
+
+    const isNewUser = !user?.profile?.displayName;
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
+
+    const { data: leaguesMeta } = useGetLeaguesQuery({ limit: 1 }, { skip: !isAdmin });
+    const { data: leaguesInProgressMeta } = useGetLeaguesQuery({ status: "IN_PROGRESS", limit: 1 }, { skip: !isAdmin });
+    const { data: leaguesRegistrationOpenMeta } = useGetLeaguesQuery({ status: "REGISTRATION_OPEN", limit: 1 }, { skip: !isAdmin });
+    const { data: usersMeta } = useGetAllUsersQuery({ limit: 1 }, { skip: !isAdmin });
+    const { data: leaguesPage } = useGetLeaguesQuery({ limit: 100 }, { skip: !isAdmin });
+    const { data: disputes = [] } = useGetDisputesQuery(undefined, { skip: !isAdmin });
+    const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
+    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+    const { data: myEligibility } = useGetMyEligibilityQuery(undefined, { skip: isAdmin });
+
+    const pendingRegistrationsCount = useMemo(() => {
+        if (!leaguesPage?.data?.length) return 0;
+        return leaguesPage.data.reduce((sum, league) => sum + (league.pendingApprovalCount ?? 0), 0);
+    }, [leaguesPage?.data]);
+    const leaguesWithPending = useMemo(() => {
+        if (!leaguesPage?.data?.length) return [];
+        return leaguesPage.data.filter((league) => (league.pendingApprovalCount ?? 0) > 0);
+    }, [leaguesPage?.data]);
+    const openDisputesCount = useMemo(
+        () => disputes.filter((d) => d.status === "PENDING").length,
+        [disputes]
+    );
+
+    const recentForm = useMemo(() => {
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
+        return myMatchHistory.slice(0, 5).map((h) =>
+            h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"
+        );
+    }, [myMatchHistory]);
+
+    const personalStats = useMemo(() => {
+        if (!myStats?.length) return null;
+        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
+        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
+        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        return { matchesPlayed: total, winRate };
+    }, [myStats]);
+
+    const displayLeagues = useMemo(() => {
+        const list = myLeagues ?? [];
+        const order: Record<string, number> = {
+            IN_PROGRESS: 0,
+            REGISTRATION_CLOSED: 1,
+            REGISTRATION_OPEN: 2,
+            COMPLETED: 3,
+            CANCELLED: 4,
+        };
+        return [...list].sort(
+            (a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99)
+        );
+    }, [myLeagues]);
 
     return (
         <RouteGuard requireAuth>
@@ -89,116 +133,467 @@ const Dashboard = () => {
                         isNewUser={isNewUser}
                     />
 
-                    {isNewUser ? (
-                        <WelcomeJourney />
-                    ) : (
-                        <div className="p-8 space-y-8">
-                            {/* Upcoming Match Card */}
+                    <div className="p-8 space-y-8">
+                            {/* Admin: Manage Leagues at top (visible to ADMIN / SUPER_ADMIN); no complete-profile prompt for admins */}
+                            {isAdmin && (
+                                <section>
+                                    <Link
+                                        href="/admin/leagues"
+                                        className="block relative overflow-hidden rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 p-8 hover:bg-amber-500/15 transition-colors group"
+                                    >
+                                        <div className="absolute -top-12 -right-12 w-40 h-40 bg-amber-500/20 blur-[60px] rounded-full" />
+                                        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="size-14 rounded-2xl bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
+                                                    <ShieldCheck className="size-8" />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-2xl font-black font-heading text-amber-800 dark:text-amber-200 mb-1">
+                                                        Manage Leagues
+                                                    </h2>
+                                                    <p className="text-sm text-amber-700/80 dark:text-amber-300/80">
+                                                        View all leagues, registrations, standings, and fixtures. Approve or reject sign-ups.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <span className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-amber-950 font-bold rounded-xl shadow-md group-hover:bg-amber-400 transition-colors shrink-0">
+                                                <Layers className="size-5" />
+                                                Go to Leagues
+                                            </span>
+                                        </div>
+                                    </Link>
+                                </section>
+                            )}
+
+                            {/* Admin: Pending actions */}
+                            {isAdmin && (pendingRegistrationsCount > 0 || openDisputesCount > 0) && (
+                                <section>
+                                    <h3 className="text-lg font-bold font-heading mb-4 flex items-center gap-2">
+                                        Pending actions
+                                    </h3>
+                                    <div className="flex flex-wrap gap-4 mb-6">
+                                        {pendingRegistrationsCount > 0 && (
+                                            <div className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 flex flex-col gap-3">
+                                                <Link href="/admin/leagues" className="flex items-center gap-4 hover:opacity-90">
+                                                    <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
+                                                        {pendingRegistrationsCount}
+                                                    </span>
+                                                    <span className="text-sm font-bold">Registration{pendingRegistrationsCount !== 1 ? "s" : ""} to review</span>
+                                                </Link>
+                                                <p className="text-xs text-amber-700/80 dark:text-amber-300/80">
+                                                    Use Approve all on each league page to approve in bulk.
+                                                </p>
+                                                {leaguesWithPending.length > 0 && (
+                                                    <ul className="flex flex-col gap-2 mt-2">
+                                                        {leaguesWithPending.map((league) => (
+                                                            <li key={league.id}>
+                                                                <Link
+                                                                    href={`/league/${league.id}`}
+                                                                    className="text-sm font-medium text-amber-800 dark:text-amber-200 hover:underline"
+                                                                >
+                                                                    {league.name} — {league.pendingApprovalCount} pending
+                                                                </Link>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        )}
+                                        {openDisputesCount > 0 && (
+                                            <Link
+                                                href="/admin/disputes"
+                                                className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-5 hover:bg-amber-500/15 transition-colors flex items-center gap-4"
+                                            >
+                                                <span className="text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
+                                                    {openDisputesCount}
+                                                </span>
+                                                <span className="text-sm font-bold">Open dispute{openDisputesCount !== 1 ? "s" : ""}</span>
+                                            </Link>
+                                        )}
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Admin: Application overview (stats + quick links) */}
+                            {isAdmin && (
+                                <section>
+                                    <h3 className="text-lg font-bold font-heading mb-4 flex items-center gap-2">
+                                        <BarChart3 className="size-5 text-muted-foreground" />
+                                        Application overview
+                                    </h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                                        <div className="rounded-2xl border border-border/50 bg-card p-5">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total users</p>
+                                            <p className="text-2xl font-black tabular-nums">{usersMeta?.meta?.total ?? "—"}</p>
+                                        </div>
+                                        <div className="rounded-2xl border border-border/50 bg-card p-5">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total leagues</p>
+                                            <p className="text-2xl font-black tabular-nums">{leaguesMeta?.meta?.total ?? "—"}</p>
+                                        </div>
+                                        <div className="rounded-2xl border border-border/50 bg-card p-5">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">In progress</p>
+                                            <p className="text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-400">{leaguesInProgressMeta?.meta?.total ?? "—"}</p>
+                                        </div>
+                                        <div className="rounded-2xl border border-border/50 bg-card p-5">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Registration open</p>
+                                            <p className="text-2xl font-black tabular-nums text-primary">{leaguesRegistrationOpenMeta?.meta?.total ?? "—"}</p>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                        <Link
+                                            href="/admin/leagues"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <Layers className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Manage Leagues</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Fixtures, registrations, status</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/users"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <Users className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Manage Users</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Roles, skill tier</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/seasons"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <CalendarDays className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Seasons</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Manage seasons</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/disputes"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <Scale className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Disputes</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Review and resolve</p>
+                                        </Link>
+                                        <Link
+                                            href="/admin/promotion-relegation"
+                                            className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition-colors flex flex-col justify-center"
+                                        >
+                                            <ArrowUpDown className="size-8 text-primary mb-2" />
+                                            <p className="font-bold font-heading">Promotion & Relegation</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">Process season end, view history</p>
+                                        </Link>
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Upcoming Match, Join Community, Browse Leagues, Active Leagues (users only) */}
+                            {!isAdmin && (
+                            <>
+                            {isNewUser && (
+                                <section>
+                                    <Link
+                                        href="/profile"
+                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors"
+                                    >
+                                        <p className="font-medium text-primary">Complete your profile</p>
+                                        <p className="text-sm text-muted-foreground mt-0.5">Add a bio so others can get to know you.</p>
+                                    </Link>
+                                </section>
+                            )}
                             <section>
                                 <div className="relative overflow-hidden rounded-3xl bg-card border border-border/30 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-lg group">
                                     <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/20 blur-[80px] rounded-full" />
                                     <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-accent/10 blur-[80px] rounded-full" />
 
                                     <div className="relative z-10 flex-1">
-                                        <div className="flex items-center gap-2 mb-4">
-                                            <span className="px-3 py-1 rounded-full bg-primary/20 text-foreground text-[10px] font-bold uppercase tracking-widest">
-                                                Upcoming Match
-                                            </span>
-                                            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                                            <span className="text-muted-foreground text-xs font-semibold">oneVone Play Elite Division</span>
-                                        </div>
-                                        <h2 className="text-3xl font-bold mb-2 font-heading">Next Match vs. X-Slayer_99</h2>
-                                        <p className="text-muted-foreground max-w-md mb-6 leading-relaxed">
-                                            Battle for the top spot in the weekly qualifier. Winner takes 250 points and advances to Semi-Finals.
-                                        </p>
-                                        <div className="flex items-center gap-4">
-                                            <button className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold flex items-center gap-2 transition-all shadow-md">
-                                                <Video className="size-5" />
-                                                Go Live
-                                            </button>
-                                            <button className="px-6 py-3 bg-card hover:bg-muted text-foreground rounded-xl font-bold border border-border/50 shadow-sm transition-all">
-                                                Lobby Info
-                                            </button>
-                                        </div>
+                                        {nextMatch ? (
+                                            <>
+                                                <div className="flex items-center gap-2 mb-4">
+                                                    <span className={cn(
+                                                        "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
+                                                        nextMatch.isLive ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-primary/20 text-foreground"
+                                                    )}>
+                                                        {nextMatch.isLive ? "Live now" : "Upcoming Match"}
+                                                    </span>
+                                                    {nextMatch.isLive && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
+                                                    <span className="text-muted-foreground text-xs font-semibold">{nextMatch.leagueName}</span>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-2 font-heading">
+                                                    {nextMatch.isLive ? "Live" : "Next match"} vs. {nextMatch.match.opponent?.profile?.displayName ?? "Opponent"}
+                                                </h2>
+                                                <p className="text-muted-foreground max-w-md mb-6 leading-relaxed">
+                                                    {nextMatch.isLive
+                                                        ? "Your match is in progress. Submit your result after the match ends."
+                                                        : `Scheduled ${format(new Date(nextMatch.match.scheduledDate), "EEE, MMM d, yyyy · HH:mm")}`}
+                                                </p>
+                                                <Link href={`/league/${nextMatch.leagueId}`} className="inline-block">
+                                                    <span className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-all shadow-md">
+                                                        <Video className="size-5" />
+                                                        {nextMatch.isLive ? "Go to match" : "View league"}
+                                                    </span>
+                                                </Link>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="flex items-center gap-2 mb-4">
+                                                    <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
+                                                        Upcoming Match
+                                                    </span>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-2 font-heading">No upcoming match</h2>
+                                                <p className="text-muted-foreground max-w-md mb-6 leading-relaxed">
+                                                    Join a league and wait for fixtures to be generated, or check My Leagues for your schedule.
+                                                </p>
+                                                <Link href="/my-leagues" className="inline-block">
+                                                    <span className="inline-flex items-center gap-2 px-6 py-3 bg-muted hover:bg-muted/80 text-foreground rounded-xl font-bold border border-border/50 transition-all">
+                                                        My Leagues
+                                                    </span>
+                                                </Link>
+                                            </>
+                                        )}
                                     </div>
 
                                     {/* Countdown */}
-                                    <div className="relative z-10 bg-card/60 backdrop-blur-md p-8 rounded-3xl border border-border/50 w-full max-w-xs shadow-lg">
-                                        <p className="text-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-4">
-                                            Match Begins In
-                                        </p>
-                                        <div className="flex gap-4 justify-center">
-                                            {[
-                                                { value: "00", label: "Hrs" },
-                                                { value: "14", label: "Min" },
-                                                { value: "05", label: "Sec" },
-                                            ].map((item) => (
-                                                <div key={item.label} className="flex flex-col items-center">
-                                                    <div className="w-14 h-14 bg-card flex items-center justify-center rounded-2xl border border-border/50 shadow-sm">
-                                                        <p className="text-2xl font-bold">{item.value}</p>
-                                                    </div>
-                                                    <p className="text-[10px] mt-2 text-muted-foreground font-bold uppercase">{item.label}</p>
+                                    {nextMatch && (
+                                        <div className="relative z-10 bg-card/60 backdrop-blur-md p-4 rounded-3xl border border-border/50 w-full max-w-xs shadow-lg">
+                                            <p className="text-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-4">
+                                                {countdown?.isLive ? "Match in progress" : "Match begins in"}
+                                            </p>
+                                            {countdown?.isLive ? (
+                                                <div className="flex items-center justify-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
+                                                    <span className="inline-block size-3 rounded-full bg-emerald-500 animate-pulse" />
+                                                    Live
                                                 </div>
-                                            ))}
+                                            ) : countdown ? (
+                                                <div className="flex gap-2 justify-center flex-wrap">
+                                                    {[
+                                                        ...(countdown.days > 0
+                                                            ? [{ value: String(countdown.days), label: "Days" }]
+                                                            : []),
+                                                        { value: String(countdown.hrs).padStart(2, "0"), label: "Hrs" },
+                                                        { value: String(countdown.min).padStart(2, "0"), label: "Min" },
+                                                        { value: String(countdown.sec).padStart(2, "0"), label: "Sec" },
+                                                    ].map((item) => (
+                                                        <div key={item.label} className="flex flex-col items-center">
+                                                            <div className="w-14 h-14 bg-card flex items-center justify-center rounded-2xl border border-border/50 shadow-sm">
+                                                                <p className="text-2xl font-bold tabular-nums">{item.value}</p>
+                                                            </div>
+                                                            <p className="text-[10px] mt-2 text-muted-foreground font-bold uppercase">{item.label}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : null}
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             </section>
 
-                            {/* Active Leagues */}
+                            {/* Next season eligibility (players only) */}
+                            {!isAdmin && myEligibility && (
+                                <section>
+                                    <Link
+                                        href="/leagues"
+                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors"
+                                    >
+                                        <p className="text-sm font-medium text-primary">
+                                            Next season you&apos;re eligible for: <span className="font-bold">{myEligibility.label}</span>
+                                        </p>
+                                        <p className="text-xs text-muted-foreground mt-0.5">
+                                            Browse leagues for {myEligibility.seasonName} and join within your tier.
+                                        </p>
+                                    </Link>
+                                </section>
+                            )}
+
+                            {/* Recent form & stats (visible in main content for non-admin) */}
+                            {!isAdmin && !isNewUser && (
+                                <section className="rounded-2xl border border-border/50 bg-card p-5">
+                                    <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3">
+                                        Personal stats &amp; recent form
+                                    </h3>
+                                    <div className="flex flex-wrap items-center gap-6">
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <span className="text-muted-foreground">Matches:</span>
+                                            <span className="font-bold tabular-nums">{personalStats?.matchesPlayed ?? "—"}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <span className="text-muted-foreground">Win %:</span>
+                                            <span className="font-bold tabular-nums text-primary">
+                                                {personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-muted-foreground text-sm">Recent form:</span>
+                                            {recentForm.length > 0 ? (
+                                                <div className="flex gap-1.5">
+                                                    {recentForm.map((r, i) => (
+                                                        <span
+                                                            key={i}
+                                                            className={cn(
+                                                                "size-8 rounded-lg flex items-center justify-center text-xs font-bold",
+                                                                r === "W" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                                                                r === "L" && "bg-destructive/20 text-destructive",
+                                                                r === "D" && "bg-muted text-muted-foreground"
+                                                            )}
+                                                        >
+                                                            {r}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">No recent matches</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Join Community, Browse Leagues, My Leagues */}
+                            <section>
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <Link
+                                        href="/community"
+                                        className="flex-1 flex items-center gap-4 p-6 rounded-2xl border-2 border-primary/40 bg-primary/10 hover:bg-primary/15 transition-colors group"
+                                    >
+                                        <div className="size-14 rounded-2xl bg-primary/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                            <Users className="size-7 text-primary" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-lg font-bold font-heading">Join Community</h3>
+                                            <p className="text-sm text-muted-foreground">Connect with players and stay updated.</p>
+                                        </div>
+                                        <ChevronRight className="size-5 text-primary shrink-0" />
+                                    </Link>
+                                    <Link
+                                        href="/leagues"
+                                        className="flex-1 flex items-center gap-4 p-6 rounded-2xl border border-border/50 bg-card hover:bg-muted/30 transition-colors group"
+                                    >
+                                        <div className="size-14 rounded-2xl bg-muted flex items-center justify-center group-hover:scale-105 transition-transform">
+                                            <Trophy className="size-7 text-muted-foreground" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-lg font-bold font-heading">Browse Leagues</h3>
+                                            <p className="text-sm text-muted-foreground">Discover and join leagues.</p>
+                                        </div>
+                                        <ChevronRight className="size-5 text-muted-foreground shrink-0" />
+                                    </Link>
+                                    <Link
+                                        href="/my-leagues"
+                                        className="flex-1 flex items-center gap-4 p-6 rounded-2xl border border-border/50 bg-card hover:bg-muted/30 transition-colors group"
+                                    >
+                                        <div className="size-14 rounded-2xl bg-muted flex items-center justify-center group-hover:scale-105 transition-transform">
+                                            <Trophy className="size-7 text-muted-foreground" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-lg font-bold font-heading">My Leagues</h3>
+                                            <p className="text-sm text-muted-foreground">Your leagues and schedule.</p>
+                                        </div>
+                                        <ChevronRight className="size-5 text-muted-foreground shrink-0" />
+                                    </Link>
+                                </div>
+                            </section>
+
+                            {/* Active Leagues (in progress) */}
                             <section>
                                 <div className="flex items-center justify-between mb-6">
                                     <h3 className="text-xl font-bold flex items-center gap-2 font-heading">
                                         <Trophy className="size-5 text-accent" />
                                         Active Leagues
                                     </h3>
-                                    <Link className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors" href="/leagues">
-                                        View All
+                                    <Link className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors" href="/my-leagues">
+                                        My Leagues
                                     </Link>
                                 </div>
-                                <div className="flex gap-6 overflow-x-auto pb-6">
-                                    {leagues.map((league) => (
-                                        <div
-                                            key={league.title}
-                                            className="flex-none w-72 bg-card rounded-3xl border border-border/30 overflow-hidden group hover:-translate-y-1 transition-all shadow-md"
-                                        >
-                                            <div
-                                                className="h-32 w-full bg-cover bg-center"
-                                                style={{ backgroundImage: `url('${league.image}')` }}
-                                            />
-                                            <div className="p-5">
-                                                <h4 className="font-bold mb-1">{league.title}</h4>
-                                                <p className="text-xs text-muted-foreground mb-4">{league.subtitle}</p>
-                                                <div className="flex justify-between items-center text-sm mb-4">
-                                                    <div>
-                                                        <p className="text-[10px] uppercase text-muted-foreground font-bold">Rank</p>
-                                                        <p className="font-bold">{league.rank}</p>
-                                                    </div>
-                                                    <div className="text-right">
-                                                        <p className="text-[10px] uppercase text-muted-foreground font-bold">Prize Pool</p>
-                                                        <p className="font-bold text-primary">{league.prize}</p>
-                                                    </div>
+                                {isLeaguesLoading ? (
+                                    <div className="flex gap-6 overflow-x-auto pb-6">
+                                        {[1, 2].map((i) => (
+                                            <div key={i} className="flex-none w-72 bg-card rounded-3xl border border-border/30 overflow-hidden animate-pulse">
+                                                <div className="h-28 bg-muted/50" />
+                                                <div className="p-5 space-y-3">
+                                                    <div className="h-5 bg-muted/50 rounded w-3/4" />
+                                                    <div className="h-3 bg-muted/50 rounded w-1/2" />
+                                                    <div className="h-8 bg-muted/50 rounded" />
                                                 </div>
-                                                <Link href="/league/1" className="w-full">
-                                                    <button className="w-full py-2.5 bg-muted hover:bg-primary/20 text-foreground text-xs font-bold rounded-xl transition-colors">
-                                                        Enter Hub
-                                                    </button>
-                                                </Link>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                ) : displayLeagues.length === 0 ? (
+                                    <div className="rounded-3xl border border-border/30 bg-card p-8 text-center">
+                                        <Trophy className="size-12 text-muted-foreground/50 mx-auto mb-3" />
+                                        <p className="text-muted-foreground font-medium">No leagues yet</p>
+                                        <p className="text-sm text-muted-foreground mt-1">Leagues you join will appear here (in progress, registration closed, or open).</p>
+                                        <Link href="/leagues" className="inline-block mt-4 px-6 py-2.5 bg-primary text-primary-foreground text-sm font-bold rounded-xl hover:bg-primary/90">
+                                            Discover Leagues
+                                        </Link>
+                                    </div>
+                                ) : (
+                                    <div className="flex gap-6 overflow-x-auto pb-6">
+                                        {displayLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches = [] }) => (
+                                            <div
+                                                key={league.id}
+                                                className="flex-none w-72 bg-card rounded-3xl border border-border/30 overflow-hidden group hover:-translate-y-1 transition-all shadow-md"
+                                            >
+                                                <div className="h-28 bg-gradient-to-br from-primary/20 to-emerald-500/20 flex items-center justify-center">
+                                                    <Trophy className="size-12 text-primary/60" />
+                                                </div>
+                                                <div className="p-5">
+                                                    <h4 className="font-bold mb-1">{league.name}</h4>
+                                                    <p className="text-xs text-muted-foreground mb-3">
+                                                        {league.division?.name ?? "—"} · {league.gameVersion}
+                                                    </p>
+                                                    <div className="flex flex-wrap gap-2 mb-4">
+                                                        <span className={cn(
+                                                            "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                                                            league.status === "IN_PROGRESS" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+                                                            league.status === "REGISTRATION_OPEN" && "bg-primary/15 text-primary",
+                                                            (league.status === "REGISTRATION_CLOSED" || league.status === "COMPLETED" || !league.status) && "bg-muted text-muted-foreground"
+                                                        )}>
+                                                            {league.status === "IN_PROGRESS" ? "In progress" : league.status === "REGISTRATION_OPEN" ? "Registration open" : league.status ?? "—"}
+                                                        </span>
+                                                        {registrationStatus === "PENDING" && (
+                                                            <span className="inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                                                                Pending approval
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {league.status === "IN_PROGRESS" && (
+                                                        <div className="space-y-2 mb-4">
+                                                            {liveMatches.length > 0 && (
+                                                                <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                                                                    <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                                    <Radio className="size-3.5" />
+                                                                    {liveMatches.length} live match{liveMatches.length !== 1 ? "es" : ""}
+                                                                </div>
+                                                            )}
+                                                            {upcomingMatches.length > 0 && liveMatches.length === 0 && (
+                                                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                                    <Clock className="size-3.5" />
+                                                                    Next: {format(new Date(upcomingMatches[0].scheduledDate), "EEE, HH:mm")}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    <Link href={`/league/${league.id}`} className="block">
+                                                        <button className="w-full py-2.5 bg-muted hover:bg-primary/20 text-foreground text-xs font-bold rounded-xl transition-colors">
+                                                            Enter Hub
+                                                        </button>
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </section>
+                            </>
+                            )}
                         </div>
-                    )}
                 </main>
 
                 <DashboardRightSidebar
                     isCollapsed={isRightCollapsed}
                     setIsCollapsed={setIsRightCollapsed}
                     isNewUser={isNewUser}
-                    liveStreams={liveStreams}
                     recentForm={recentForm}
+                    personalStats={personalStats}
+                    nextSeasonEligibility={myEligibility?.label}
                 />
             </div>
         </RouteGuard>

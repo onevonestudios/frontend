@@ -95,6 +95,21 @@ This document outlines the tests that should be written once a testing framework
   - Should show error if passwords don't match
   - Should validate password strength
 
+### Navbar Component Tests (`frontend/components/Navbar.tsx`)
+- **Test**: Authenticated user sees dropdown menu
+  - Should render Avatar instead of Login/Signup buttons
+  - Should render DropdownMenuContent when clicked
+  - Should display user name/email in dropdown
+  - Should have Dashboard, Settings, and Log out options
+  
+- **Test**: Unauthenticated user sees login/signup buttons
+  - Should render "Log In" and "Play Now" buttons
+  - Should not render Avatar
+  
+- **Test**: Logout functionality
+  - Should call logout() from useAuth hook
+  - Should redirect to /signin (handled by logout function)
+
 ### API Slice Tests (`frontend/lib/redux/api/apiSlice.ts`)
 - **Test**: transformResponse unwraps ApiResponse correctly
   - Should return data from { status: true, message: "...", data: {...} }
