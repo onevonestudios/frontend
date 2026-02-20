@@ -27,14 +27,14 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     return (
         <aside
             className={cn(
-                "flex flex-col border-r border-border/50 bg-card/80 backdrop-blur-md transition-all duration-300 ease-in-out relative",
+                "flex flex-col border-r border-border/50 bg-card/80 backdrop-blur-md transition-all duration-300 ease-in-out relative z-30 shrink-0",
                 isCollapsed ? "w-20" : "w-64"
             )}
         >
-            {/* Toggle Button */}
+            {/* Toggle Button - above page content (e.g. leagues filter bar) */}
             <button
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className="absolute -right-3 top-20 z-20 size-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                className="absolute -right-3 top-20 z-40 size-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
             >
                 {isCollapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
             </button>
