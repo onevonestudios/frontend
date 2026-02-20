@@ -1,18 +1,51 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useMemo } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-    Share2, Trophy, Users, Calendar, ChevronRight, ChevronLeft,
-    Monitor, Gamepad2, Bell, Clock, Info, Loader2, AlertCircle, ArrowLeft
+    Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
-import { useGetLeagueByIdQuery, useRegisterForLeagueMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import {
+    useGetLeagueByIdQuery,
+    useGetMyLeaguesQuery,
+    useRegisterForLeagueMutation,
+    useApproveRegistrationMutation,
+    useRejectRegistrationMutation,
+    useUpdateLeagueMutation,
+    useGenerateFixturesMutation,
+} from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useSubmitResultMutation, useConfirmResultMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS } from "@/types/league";
+import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS } from "@/types/league";
+import type { LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import type { SkillTier } from "@/types";
 
 // Static pricing - can be moved to config or backend later
@@ -25,14 +58,58 @@ const TIER_PRICING: Record<SkillTier, { entryFee: string; grandPrize: string }> 
 
 const LeagueDetails = () => {
     const params = useParams();
-    const router = useRouter();
     const leagueId = params.id as string;
 
-    const { data: user } = useGetMeQuery();
-    const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId);
+    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId, {
+        pollingInterval: 30_000, // Refetch every 30s so fixture status (SCHEDULED → LIVE → COMPLETED) updates without reload
+    });
+    const { data: myLeagues } = useGetMyLeaguesQuery();
+    const { data: standingsData } = useGetLeagueStandingsQuery(
+        { leagueId },
+        { skip: !leagueId }
+    );
     const [registerForLeague, { isLoading: isRegistering }] = useRegisterForLeagueMutation();
+    const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
+    const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
+    const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
+    const [generateFixtures, { isLoading: isGeneratingFixtures }] = useGenerateFixturesMutation();
+    const [submitResult, { isLoading: isSubmittingResult }] = useSubmitResultMutation();
+    const [confirmResult, { isLoading: isConfirmingResult }] = useConfirmResultMutation();
+
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
+    const leaguesListHref = isAdmin ? "/admin/leagues" : "/leagues";
+    const activeLeagueCount = (myLeagues ?? []).filter(
+        (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
+    ).length;
+    const atMaxLeagues = activeLeagueCount >= 2;
 
     const [showAllParticipants, setShowAllParticipants] = useState(false);
+    const [fixtureSortOrder, setFixtureSortOrder] = useState<"asc" | "desc">("asc");
+    const [showMyFixturesOnly, setShowMyFixturesOnly] = useState(false);
+    const [submitModalMatch, setSubmitModalMatch] = useState<any>(null);
+    const [submitScoreP1, setSubmitScoreP1] = useState(0);
+    const [submitScoreP2, setSubmitScoreP2] = useState(0);
+    const [submitScreenshot, setSubmitScreenshot] = useState<File | null>(null);
+
+    // Admin edit form state (initialized from league)
+    const [editStatus, setEditStatus] = useState<string>("");
+    const [editSeasonStart, setEditSeasonStart] = useState("");
+    const [editSeasonEnd, setEditSeasonEnd] = useState("");
+    const [editRegStart, setEditRegStart] = useState("");
+    const [editRegEnd, setEditRegEnd] = useState("");
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const isNewUser = !user?.profile?.bio;
+
+    useEffect(() => {
+        if (!league) return;
+        setEditStatus(league.status);
+        setEditSeasonStart(league.seasonStartDate ? format(new Date(league.seasonStartDate), "yyyy-MM-dd") : "");
+        setEditSeasonEnd(league.seasonEndDate ? format(new Date(league.seasonEndDate), "yyyy-MM-dd") : "");
+        setEditRegStart(league.registrationStartDate ? format(new Date(league.registrationStartDate), "yyyy-MM-dd") : "");
+        setEditRegEnd(league.registrationEndDate ? format(new Date(league.registrationEndDate), "yyyy-MM-dd") : "");
+    }, [league]);
 
     const handleRegister = async () => {
         try {
@@ -69,15 +146,134 @@ const LeagueDetails = () => {
         }
     };
 
+    const handleApproveRegistration = async (registrationId: string) => {
+        try {
+            await approveRegistration(registrationId).unwrap();
+            toast.success("Registration approved");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to approve");
+        }
+    };
+
+    const handleRejectRegistration = async (registrationId: string) => {
+        try {
+            await rejectRegistration(registrationId).unwrap();
+            toast.success("Registration rejected");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to reject");
+        }
+    };
+
+    const handleUpdateLeague = async () => {
+        if (!leagueId) return;
+        const body: Record<string, string | null> = {};
+        if (editStatus) body.status = editStatus;
+        if (editSeasonStart) body.seasonStartDate = `${editSeasonStart}T12:00:00.000Z`;
+        if (editSeasonEnd) body.seasonEndDate = `${editSeasonEnd}T12:00:00.000Z`;
+        body.registrationStartDate = editRegStart ? `${editRegStart}T12:00:00.000Z` : null;
+        body.registrationEndDate = editRegEnd ? `${editRegEnd}T12:00:00.000Z` : null;
+        try {
+            await updateLeague({ leagueId, body }).unwrap();
+            toast.success("League updated");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update league");
+        }
+    };
+
+    const handleGenerateFixtures = async () => {
+        if (!leagueId) return;
+        try {
+            const result = await generateFixtures(leagueId).unwrap();
+            toast.success("Fixtures generated", {
+                description: `${result.matchCount} matches created for ${result.playerCount} players.`,
+            });
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to generate fixtures");
+        }
+    };
+
+    const openSubmitModal = (match: any) => {
+        setSubmitModalMatch(match);
+        setSubmitScoreP1(match.result?.player1Score ?? 0);
+        setSubmitScoreP2(match.result?.player2Score ?? 0);
+        setSubmitScreenshot(null);
+    };
+
+    const closeSubmitModal = () => {
+        setSubmitModalMatch(null);
+        setSubmitScoreP1(0);
+        setSubmitScoreP2(0);
+        setSubmitScreenshot(null);
+    };
+
+    const handleSubmitResult = async () => {
+        if (!submitModalMatch) return;
+        try {
+            await submitResult({
+                matchId: submitModalMatch.id,
+                player1Score: submitScoreP1,
+                player2Score: submitScoreP2,
+                screenshot: submitScreenshot ?? undefined,
+            }).unwrap();
+            toast.success("Result submitted", {
+                description: "Your opponent can confirm the score. Standings will update once confirmed.",
+            });
+            closeSubmitModal();
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to submit result");
+        }
+    };
+
+    const handleConfirmResult = async (resultId: string) => {
+        try {
+            await confirmResult(resultId).unwrap();
+            toast.success("Result confirmed", { description: "Standings have been updated." });
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to confirm result");
+        }
+    };
+
+    const matches = (league as any)?.matches ?? [];
+    const sortedAndFilteredMatches = useMemo(() => {
+        let list = matches as any[];
+        if (showMyFixturesOnly && user?.id) {
+            list = list.filter(
+                (m: any) => m.player1Id === user.id || m.player2Id === user.id
+            );
+        }
+        return [...list].sort((a, b) => {
+            const dA = new Date(a.scheduledDate ?? a.scheduledAt ?? 0).getTime();
+            const dB = new Date(b.scheduledDate ?? b.scheduledAt ?? 0).getTime();
+            return fixtureSortOrder === "asc" ? dA - dB : dB - dA;
+        });
+    }, [matches, showMyFixturesOnly, user?.id, fixtureSortOrder]);
+
     // Loading state
     if (isLoading) {
         return (
             <RouteGuard requireAuth>
-                <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-                    <div className="text-center">
-                        <Loader2 className="size-12 animate-spin text-primary mx-auto mb-4" />
-                        <p className="text-muted-foreground font-medium">Loading league details...</p>
-                    </div>
+                <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+                    <DashboardSidebar
+                        isCollapsed={isLeftCollapsed}
+                        setIsCollapsed={setIsLeftCollapsed}
+                        isNewUser={isNewUser}
+                        activePath="/leagues"
+                    />
+                    <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
+                        <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
+                        <div className="min-h-screen flex items-center justify-center">
+                            <div className="text-center">
+                                <Loader2 className="size-12 animate-spin text-primary mx-auto mb-4" />
+                                <p className="text-muted-foreground font-medium">Loading league details...</p>
+                            </div>
+                        </div>
+                    </main>
                 </div>
             </RouteGuard>
         );
@@ -87,21 +283,32 @@ const LeagueDetails = () => {
     if (error || !league) {
         return (
             <RouteGuard requireAuth>
-                <div className="min-h-screen bg-muted/30 flex items-center justify-center p-6">
-                    <div className="text-center max-w-md">
-                        <AlertCircle className="size-16 text-destructive mx-auto mb-4" />
-                        <h2 className="text-2xl font-bold mb-2">League Not Found</h2>
-                        <p className="text-muted-foreground mb-6">
-                            The league you're looking for doesn't exist or has been removed.
-                        </p>
-                        <Link
-                            href="/leagues"
-                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-bold hover:bg-primary/90 transition-all"
-                        >
-                            <ArrowLeft className="size-5" />
-                            Back to Leagues
-                        </Link>
-                    </div>
+                <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+                    <DashboardSidebar
+                        isCollapsed={isLeftCollapsed}
+                        setIsCollapsed={setIsLeftCollapsed}
+                        isNewUser={isNewUser}
+                        activePath="/leagues"
+                    />
+                    <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
+                        <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
+                        <div className="min-h-screen flex items-center justify-center p-6">
+                            <div className="text-center max-w-md">
+                                <AlertCircle className="size-16 text-destructive mx-auto mb-4" />
+                                <h2 className="text-2xl font-bold mb-2">League Not Found</h2>
+                                <p className="text-muted-foreground mb-6">
+                                    The league you're looking for doesn't exist or has been removed.
+                                </p>
+                                <Link
+                                    href={user?.role === "ADMIN" || user?.role === "SUPER_ADMIN" ? "/admin/leagues" : "/leagues"}
+                                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-bold hover:bg-primary/90 transition-all"
+                                >
+                                    <ArrowLeft className="size-5" />
+                                    Back to Leagues
+                                </Link>
+                            </div>
+                        </div>
+                    </main>
                 </div>
             </RouteGuard>
         );
@@ -111,9 +318,14 @@ const LeagueDetails = () => {
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
     const pricing = TIER_PRICING[primaryTier];
 
+    const joinStatus = canJoinLeague(league);
+    const canJoin = joinStatus.allowed && !atMaxLeagues;
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
+    const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
     const isUserRegistered = league.registrations?.some((reg: any) => reg.userId === user?.id);
+    const hasRegistrationPeriod =
+        league.registrationStartDate != null || league.registrationEndDate != null;
 
     // Calculate days remaining
     const daysRemaining = league.seasonEndDate
@@ -124,21 +336,45 @@ const LeagueDetails = () => {
         : 1;
     const progressPercent = Math.max(0, Math.min(100, ((totalDays - daysRemaining) / totalDays) * 100));
 
-    const approvedRegistrations = league.registrations?.filter((reg: any) => reg.status === "APPROVED") || [];
-    const displayedParticipants = showAllParticipants ? approvedRegistrations : approvedRegistrations.slice(0, 6);
+    const allRegistrations = league.registrations ?? [];
+    const approvedRegistrations = allRegistrations.filter((reg: any) => reg.status === "APPROVED");
+    const pendingRegistrations = allRegistrations.filter((reg: any) => reg.status === "PENDING");
+    const displayedRegistrations = showAllParticipants
+        ? allRegistrations
+        : allRegistrations.slice(0, 10);
+    const standings = standingsData?.standings ?? [];
+
+    const getPlayerDisplayName = (player: any) =>
+        player?.profile?.displayName || player?.email || "Unknown";
 
     return (
         <RouteGuard requireAuth>
-            <div className="min-h-screen bg-muted/30 text-foreground font-display">
-                <main className="max-w-7xl mx-auto px-6 py-12">
+            <div className="flex h-screen overflow-hidden bg-muted/30 text-foreground font-display">
+                <DashboardSidebar
+                    isCollapsed={isLeftCollapsed}
+                    setIsCollapsed={setIsLeftCollapsed}
+                    isNewUser={isNewUser}
+                    activePath="/leagues"
+                />
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
+                    <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
+                    <div className="max-w-7xl mx-auto px-6 py-12">
                     {/* Back Button */}
-                    <Link
-                        href="/leagues"
-                        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 font-medium"
-                    >
-                        <ArrowLeft className="size-5" />
-                        Back to Leagues
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-4 mb-8">
+                        <Link
+                            href={leaguesListHref}
+                            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-medium"
+                        >
+                            <ArrowLeft className="size-5" />
+                            Back to Leagues
+                        </Link>
+                        {isAdmin && (
+                            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
+                                <ShieldCheck className="size-4" />
+                                Admin view – managing league
+                            </span>
+                        )}
+                    </div>
 
                     {/* League Header */}
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
@@ -154,47 +390,232 @@ const LeagueDetails = () => {
                                 )}>
                                     {tierConfig.label}
                                 </span>
-                                {isRegistrationOpen && (
-                                    <span className="bg-emerald-500/10 text-emerald-600 text-[10px] font-black px-4 py-1.5 rounded-full border border-emerald-500/20 uppercase tracking-widest shadow-sm">
-                                        Registration Open
-                                    </span>
-                                )}
+                                <span className={cn(
+                                    "text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-sm border",
+                                    league.status === "IN_PROGRESS"
+                                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                        : league.status === "REGISTRATION_OPEN"
+                                            ? "bg-primary/10 text-primary border-primary/20"
+                                            : "bg-muted text-muted-foreground border-border/50"
+                                )}>
+                                    {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
+                                </span>
                             </div>
                             <p className="text-muted-foreground font-bold text-lg">
                                 {league.division?.name} • {league.platform ? PLATFORM_LABELS[league.platform] : "Cross-Platform"}
                             </p>
                         </div>
                         <div className="flex gap-4">
+                            <Link
+                                href={leaguesListHref}
+                                className={cn(
+                                    "flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-wider transition-all active:scale-95",
+                                    isAdmin
+                                        ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
+                                        : "bg-card border border-border/50 shadow-sm hover:bg-muted"
+                                )}
+                            >
+                                <ArrowLeft className="size-4" />
+                                {isAdmin ? "All Leagues" : "Back"}
+                            </Link>
                             <button
                                 onClick={handleShare}
                                 className="flex items-center gap-2 px-6 py-3 bg-card border border-border/50 rounded-2xl font-black text-sm shadow-sm hover:bg-muted transition-all active:scale-95 uppercase tracking-wider"
                             >
                                 <Share2 className="size-4" /> Share
                             </button>
-                            {isUserRegistered ? (
-                                <button
-                                    disabled
-                                    className="px-8 py-3 rounded-2xl text-sm font-black bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
-                                >
-                                    Already Registered
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={handleRegister}
-                                    disabled={!isRegistrationOpen || isFull || isRegistering}
-                                    className={cn(
-                                        "px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2",
-                                        !isRegistrationOpen || isFull
-                                            ? "bg-muted text-muted-foreground cursor-not-allowed"
-                                            : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
-                                    )}
-                                >
-                                    {isRegistering && <Loader2 className="size-4 animate-spin" />}
-                                    {isFull ? "League Full" : isRegistrationOpen ? "Join League" : "Registration Closed"}
-                                </button>
+                            {!isAdmin && (
+                                isUserRegistered ? (
+                                    <button
+                                        disabled
+                                        className="px-8 py-3 rounded-2xl text-sm font-black bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
+                                    >
+                                        Already Registered
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={handleRegister}
+                                        disabled={!canJoin || isRegistering}
+                                        className={cn(
+                                            "px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2",
+                                            !canJoin
+                                                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                                : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                                        )}
+                                    >
+                                        {isRegistering && <Loader2 className="size-4 animate-spin" />}
+                                        {atMaxLeagues
+                                            ? "Max 2 Leagues"
+                                            : !joinStatus.allowed
+                                              ? (joinStatus.reason ?? "Registration Closed")
+                                              : "Join League"}
+                                    </button>
+                                )
                             )}
                         </div>
                     </div>
+
+                    {/* Registration: open period or closed */}
+                    {hasRegistrationPeriod && !showRegistrationClosedAndSeason && (
+                        <div className="mb-8 p-6 rounded-2xl border border-border/50 bg-card">
+                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">Registration period</p>
+                            <div className="flex flex-wrap gap-6 text-sm">
+                                {league.registrationStartDate && (
+                                    <span>
+                                        <strong className="text-muted-foreground">Opens:</strong>{" "}
+                                        {format(new Date(league.registrationStartDate), "PPP")}
+                                    </span>
+                                )}
+                                {league.registrationEndDate ? (
+                                    <span>
+                                        <strong className="text-muted-foreground">Closes:</strong>{" "}
+                                        {format(new Date(league.registrationEndDate), "PPP")}
+                                    </span>
+                                ) : (
+                                    <span>
+                                        <strong className="text-muted-foreground">Closes:</strong> when season starts (
+                                        {format(new Date(league.seasonStartDate), "PPP")})
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* When registration is closed: show Closed and Season duration */}
+                    {showRegistrationClosedAndSeason && (
+                        <div className="flex flex-col sm:flex-row gap-6 mb-8">
+                            <div className="flex-1 p-6 rounded-2xl border border-border/50 bg-card">
+                                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Registration</p>
+                                <p className="text-sm font-bold flex items-center gap-2 text-red-600 dark:text-red-400">
+                                    <span className="inline-block size-2 rounded-full bg-red-500 shrink-0" />
+                                    Closed
+                                    {league.registrationEndDate && (
+                                        <span className="text-muted-foreground font-normal">
+                                            ({format(new Date(league.registrationEndDate), "PPP")})
+                                        </span>
+                                    )}
+                                </p>
+                            </div>
+                            <div className={cn(
+                                "flex-1 p-6 rounded-2xl border bg-card",
+                                league.status === "IN_PROGRESS"
+                                    ? "border-emerald-500/40 bg-emerald-500/5"
+                                    : "border-border/50"
+                            )}>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+                                    {league.status === "IN_PROGRESS" && (
+                                        <span className="inline-block size-2 rounded-full bg-emerald-500 shrink-0" />
+                                    )}
+                                    <span className={league.status === "IN_PROGRESS" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}>
+                                        Season duration
+                                    </span>
+                                </p>
+                                <div className="flex flex-wrap gap-4 text-sm">
+                                    <span>
+                                        <strong className="text-muted-foreground">Start:</strong>{" "}
+                                        {format(new Date(league.seasonStartDate), "PPP")}
+                                    </span>
+                                    <span>
+                                        <strong className="text-muted-foreground">End:</strong>{" "}
+                                        {format(new Date(league.seasonEndDate), "PPP")}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Admin: Edit league (status + dates) */}
+                    {isAdmin && (
+                        <div className="mb-12 p-8 rounded-2xl border-2 border-amber-500/30 bg-amber-500/5">
+                            <div className="flex items-center gap-2 mb-6">
+                                <Settings2 className="size-6 text-amber-600 dark:text-amber-400" />
+                                <h2 className="text-xl font-bold tracking-tight font-heading uppercase">Edit league</h2>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Status</Label>
+                                    <select
+                                        value={editStatus}
+                                        onChange={(e) => setEditStatus(e.target.value)}
+                                        className="w-full h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                    >
+                                        {(Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).map((s) => (
+                                            <option key={s} value={s}>
+                                                {LEAGUE_STATUS_LABELS[s]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div />
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
+                                    <Input
+                                        type="date"
+                                        value={editSeasonStart}
+                                        onChange={(e) => setEditSeasonStart(e.target.value)}
+                                        className="h-11 rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
+                                    <Input
+                                        type="date"
+                                        value={editSeasonEnd}
+                                        onChange={(e) => setEditSeasonEnd(e.target.value)}
+                                        className="h-11 rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Registration opens (optional)</Label>
+                                    <Input
+                                        type="date"
+                                        value={editRegStart}
+                                        onChange={(e) => setEditRegStart(e.target.value)}
+                                        className="h-11 rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Registration closes (optional)</Label>
+                                    <Input
+                                        type="date"
+                                        value={editRegEnd}
+                                        onChange={(e) => setEditRegEnd(e.target.value)}
+                                        className="h-11 rounded-xl"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                    onClick={handleUpdateLeague}
+                                    disabled={isUpdatingLeague}
+                                    className={cn(
+                                        "flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-amber-600 text-white hover:bg-amber-700 transition-all disabled:opacity-60",
+                                        isUpdatingLeague && "cursor-not-allowed"
+                                    )}
+                                >
+                                    {isUpdatingLeague ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
+                                    Save changes
+                                </button>
+                                <button
+                                    onClick={handleGenerateFixtures}
+                                    disabled={!isRegistrationClosed || isGeneratingFixtures}
+                                    title={!isRegistrationClosed ? "Close registration first to generate fixtures" : "Generate round-robin fixtures"}
+                                    className={cn(
+                                        "flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-60 disabled:cursor-not-allowed",
+                                        isGeneratingFixtures && "cursor-not-allowed"
+                                    )}
+                                >
+                                    {isGeneratingFixtures ? <Loader2 className="size-4 animate-spin" /> : <CalendarPlus className="size-4" />}
+                                    Generate fixtures
+                                </button>
+                            </div>
+                            {!isRegistrationClosed && isAdmin && (
+                                <p className="text-xs text-muted-foreground mt-2">
+                                    Set status to &quot;Registration closed&quot; and save, then you can generate fixtures.
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     {/* Stats Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
@@ -243,19 +664,26 @@ const LeagueDetails = () => {
                         </div>
                     </div>
 
-                    {/* Player Roster */}
+                    {/* Registrations / Who joined */}
                     <div className="mb-16">
                         <div className="flex items-center justify-between mb-8">
-                            <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">Player Roster</h2>
+                            <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">
+                                {isAdmin ? "Registrations" : "Player Roster"}
+                            </h2>
                             <span className="text-sm text-muted-foreground font-medium">
-                                {approvedRegistrations.length} {approvedRegistrations.length === 1 ? "Player" : "Players"}
+                                {approvedRegistrations.length}/{league.maxPlayers} approved
+                                {isAdmin && pendingRegistrations.length > 0 && (
+                                    <span className="text-amber-600 font-semibold ml-2">
+                                        • {pendingRegistrations.length} pending
+                                    </span>
+                                )}
                             </span>
                         </div>
 
-                        {approvedRegistrations.length === 0 ? (
+                        {allRegistrations.length === 0 ? (
                             <div className="bg-card rounded-[40px] border border-border/50 shadow-sm p-12 text-center">
                                 <Users className="size-16 text-muted-foreground/50 mx-auto mb-4" />
-                                <h3 className="text-xl font-bold mb-2">No Players Yet</h3>
+                                <h3 className="text-xl font-bold mb-2">No Registrations Yet</h3>
                                 <p className="text-muted-foreground">
                                     Be the first to join this league!
                                 </p>
@@ -263,23 +691,26 @@ const LeagueDetails = () => {
                         ) : (
                             <div className="bg-card rounded-[40px] border border-border/50 shadow-sm p-8">
                                 <div className="flex flex-col gap-6">
-                                    {displayedParticipants.map((registration: any, i: number) => {
+                                    {displayedRegistrations.map((registration: any) => {
                                         const player = registration.user;
-                                        const skillVerification = player.skillVerifications?.[0];
+                                        const skillVerification = player?.skillVerifications?.[0];
+                                        const isPending = registration.status === "PENDING";
+                                        const isRejected = registration.status === "REJECTED";
 
                                         return (
-                                            <div key={registration.id} className="flex items-center justify-between group cursor-pointer hover:bg-muted/50 p-4 rounded-2xl transition-colors">
+                                            <div
+                                                key={registration.id}
+                                                className="flex items-center justify-between group hover:bg-muted/50 p-4 rounded-2xl transition-colors"
+                                            >
                                                 <div className="flex items-center gap-4">
-                                                    <div className="relative">
-                                                        <div className="size-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/10 overflow-hidden group-hover:scale-105 transition-transform flex items-center justify-center">
-                                                            <span className="text-lg font-black text-primary">
-                                                                {player.profile?.username?.charAt(0).toUpperCase() || "?"}
-                                                            </span>
-                                                        </div>
+                                                    <div className="size-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/10 overflow-hidden flex items-center justify-center">
+                                                        <span className="text-lg font-black text-primary">
+                                                            {player?.profile?.username?.charAt(0).toUpperCase() || player?.email?.charAt(0).toUpperCase() || "?"}
+                                                        </span>
                                                     </div>
                                                     <div>
                                                         <p className="font-black text-base leading-none mb-1.5">
-                                                            {player.profile?.username || player.email}
+                                                            {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
                                                         </p>
                                                         {skillVerification && (
                                                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
@@ -288,69 +719,340 @@ const LeagueDetails = () => {
                                                         )}
                                                     </div>
                                                 </div>
-                                                <div className="text-muted-foreground group-hover:text-primary transition-colors">
-                                                    {league.platform === "PC" ? <Monitor className="size-5" /> : <Gamepad2 className="size-5" />}
+                                                <div className="flex items-center gap-3">
+                                                    <span className={cn(
+                                                        "text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
+                                                        registration.status === "APPROVED" && "bg-emerald-500/10 text-emerald-600",
+                                                        registration.status === "PENDING" && "bg-amber-500/10 text-amber-600",
+                                                        registration.status === "REJECTED" && "bg-destructive/10 text-destructive"
+                                                    )}>
+                                                        {registration.status}
+                                                    </span>
+                                                    {league.platform && (
+                                                        <span className="text-muted-foreground">
+                                                            {league.platform === "PC" ? <Monitor className="size-5" /> : <Gamepad2 className="size-5" />}
+                                                        </span>
+                                                    )}
+                                                    {isAdmin && isPending && (
+                                                        <div className="flex gap-2">
+                                                            <button
+                                                                onClick={() => handleApproveRegistration(registration.id)}
+                                                                disabled={isApproving || isRejecting}
+                                                                className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                                                                title="Approve"
+                                                            >
+                                                                {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleRejectRegistration(registration.id)}
+                                                                disabled={isApproving || isRejecting}
+                                                                className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                                                                title="Reject"
+                                                            >
+                                                                {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         );
                                     })}
                                 </div>
-                                {approvedRegistrations.length > 6 && (
+                                {allRegistrations.length > 10 && (
                                     <button
                                         onClick={() => setShowAllParticipants(!showAllParticipants)}
                                         className="w-full mt-6 py-4 text-[11px] font-black text-primary uppercase tracking-[0.2em] hover:bg-primary/5 rounded-2xl transition-all active:scale-95"
                                     >
-                                        {showAllParticipants ? "Show Less" : `View All ${approvedRegistrations.length} Participants`}
+                                        {showAllParticipants ? "Show Less" : `View All ${allRegistrations.length} Registrations`}
                                     </button>
                                 )}
                             </div>
                         )}
                     </div>
 
-                    {/* Upcoming Matches */}
-                    {league.matches && league.matches.length > 0 && (
-                        <div>
-                            <div className="flex items-center justify-between mb-10">
-                                <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">Upcoming Matches</h2>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {league.matches.slice(0, 6).map((match: any) => (
-                                    <div key={match.id} className="bg-card rounded-[32px] border border-border/50 shadow-sm p-6 hover:border-primary/30 transition-all group cursor-pointer">
-                                        <div className="flex justify-between items-center mb-6">
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-                                                {new Date(match.scheduledAt).toLocaleDateString()}
-                                            </p>
-                                            <span className={cn(
-                                                "text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
-                                                match.status === "SCHEDULED" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
-                                            )}>
-                                                {match.status}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-4">
-                                            <div className="flex flex-col items-center gap-2 flex-1">
-                                                <div className="size-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center font-black text-sm">
-                                                    {match.player1?.profile?.username?.substring(0, 2).toUpperCase() || "P1"}
-                                                </div>
-                                                <p className="text-xs font-bold text-center truncate w-full">
-                                                    {match.player1?.profile?.username || "Player 1"}
-                                                </p>
-                                            </div>
-                                            <span className="text-xs font-black text-muted-foreground">VS</span>
-                                            <div className="flex flex-col items-center gap-2 flex-1">
-                                                <div className="size-12 rounded-xl bg-muted flex items-center justify-center font-black text-sm">
-                                                    {match.player2?.profile?.username?.substring(0, 2).toUpperCase() || "P2"}
-                                                </div>
-                                                <p className="text-xs font-bold text-center truncate w-full">
-                                                    {match.player2?.profile?.username || "Player 2"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                    {/* Standings / Table */}
+                    <div className="mb-16">
+                        <div className="flex items-center gap-2 mb-8">
+                            <ListOrdered className="size-8 text-primary" />
+                            <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">Standings</h2>
                         </div>
-                    )}
+                        {standings.length === 0 ? (
+                            <div className="bg-card rounded-[40px] border border-border/50 shadow-sm p-12 text-center">
+                                <Trophy className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">No Standings Yet</h3>
+                                <p className="text-muted-foreground">
+                                    Standings will appear once matches are played and results recorded.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="bg-card rounded-[40px] border border-border/50 shadow-sm overflow-hidden">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-14">#</TableHead>
+                                            <TableHead>Player</TableHead>
+                                            <TableHead className="text-center">P</TableHead>
+                                            <TableHead className="text-center">W</TableHead>
+                                            <TableHead className="text-center">D</TableHead>
+                                            <TableHead className="text-center">L</TableHead>
+                                            <TableHead className="text-center">GF</TableHead>
+                                            <TableHead className="text-center">GA</TableHead>
+                                            <TableHead className="text-center">GD</TableHead>
+                                            <TableHead className="text-right font-black">Pts</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {standings.map((row) => {
+                                            const isCurrentUser = row.player.id === user?.id;
+                                            return (
+                                            <TableRow
+                                                key={row.player.id}
+                                                className={cn(
+                                                    row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5",
+                                                    row.isRelegationZone && !isCurrentUser && "bg-destructive/5",
+                                                    isCurrentUser && "bg-primary/10 border-l-4 border-l-primary"
+                                                )}
+                                            >
+                                                <TableCell className={cn("font-bold", isCurrentUser && "text-primary font-black")}>{row.position}</TableCell>
+                                                <TableCell className={cn("font-medium", isCurrentUser && "font-bold text-primary")}>{row.player.displayName}</TableCell>
+                                                <TableCell className="text-center">{row.matchesPlayed}</TableCell>
+                                                <TableCell className="text-center">{row.wins}</TableCell>
+                                                <TableCell className="text-center">{row.draws}</TableCell>
+                                                <TableCell className="text-center">{row.losses}</TableCell>
+                                                <TableCell className="text-center">{row.goalsFor}</TableCell>
+                                                <TableCell className="text-center">{row.goalsAgainst}</TableCell>
+                                                <TableCell className="text-center">{row.goalDifference >= 0 ? `+${row.goalDifference}` : row.goalDifference}</TableCell>
+                                                <TableCell className={cn("text-right font-black", isCurrentUser && "text-primary")}>{row.points}</TableCell>
+                                            </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Fixtures */}
+                    <div>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+                            <div className="flex items-center gap-2">
+                                <Calendar className="size-8 text-primary" />
+                                <h2 className="text-3xl font-bold tracking-tight font-heading uppercase">Fixtures</h2>
+                            </div>
+                            {matches.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <div className="flex items-center gap-2 rounded-xl border border-border/50 bg-card px-3 py-2">
+                                        <span className="text-xs font-bold text-muted-foreground uppercase">Date</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setFixtureSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
+                                            className="flex items-center gap-1.5 text-sm font-bold text-primary hover:bg-primary/10 rounded-lg px-2 py-1 transition-colors"
+                                            title={fixtureSortOrder === "asc" ? "Earliest first (click for latest first)" : "Latest first (click for earliest first)"}
+                                        >
+                                            <ArrowUpDown className="size-4" />
+                                            {fixtureSortOrder === "asc" ? "Earliest" : "Latest"}
+                                        </button>
+                                    </div>
+                                    {user?.id && !isAdmin && (
+                                        <label className="flex items-center gap-2 cursor-pointer rounded-xl border border-border/50 bg-card px-3 py-2 hover:bg-muted/50 transition-colors">
+                                            <input
+                                                type="checkbox"
+                                                checked={showMyFixturesOnly}
+                                                onChange={(e) => setShowMyFixturesOnly(e.target.checked)}
+                                                className="rounded border-border"
+                                            />
+                                            <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                                <User className="size-4 text-primary" />
+                                                My fixtures only
+                                            </span>
+                                        </label>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        {matches.length === 0 ? (
+                            <div className="bg-card rounded-[40px] border border-border/50 shadow-sm p-12 text-center">
+                                <Calendar className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">No Fixtures Yet</h3>
+                                <p className="text-muted-foreground">
+                                    Fixtures will appear when the schedule is generated for this league.
+                                </p>
+                            </div>
+                        ) : sortedAndFilteredMatches.length === 0 ? (
+                            <div className="bg-card rounded-[40px] border border-border/50 shadow-sm p-12 text-center">
+                                <User className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">No fixtures match the filter</h3>
+                                <p className="text-muted-foreground">
+                                    You have no fixtures in this league, or try turning off &quot;My fixtures only&quot;.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {sortedAndFilteredMatches.map((match: any) => {
+                                    const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
+                                    const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
+                                    const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
+                                    const p1Name = getPlayerDisplayName(match.player1);
+                                    const p2Name = getPlayerDisplayName(match.player2);
+                                    return (
+                                        <div
+                                            key={match.id}
+                                            className={cn(
+                                                "rounded-[32px] border shadow-sm p-6 transition-all group cursor-pointer relative",
+                                                match.status === "SCHEDULED" && "bg-blue-500/8 border border-blue-500/30 hover:border-blue-500/50",
+                                                match.status === "IN_PROGRESS" && "bg-emerald-500/8 border border-emerald-500/30 hover:border-emerald-500/50",
+                                                match.status === "COMPLETED" && "bg-slate-500/8 border border-slate-400/25 hover:border-slate-400/40",
+                                                (match.status === "CANCELLED" || match.status === "POSTPONED") && "bg-muted/30 border border-border/50 hover:border-muted-foreground/30",
+                                                !["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "POSTPONED"].includes(match.status) && "bg-card border border-border/50 hover:border-primary/30",
+                                                isMyFixture && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background border-l-4 border-l-primary shadow-md"
+                                            )}
+                                        >
+                                            <div className="flex justify-between items-center mb-6">
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+                                                    {format(matchDate, "MMM do, yyyy")} · {format(matchDate, "HH:mm")}
+                                                </p>
+                                                <span className={cn(
+                                                    "inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
+                                                    match.status === "SCHEDULED" && "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+                                                    match.status === "IN_PROGRESS" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                                                    match.status === "COMPLETED" && "bg-slate-500/15 text-slate-600 dark:text-slate-400",
+                                                    (match.status === "CANCELLED" || match.status === "POSTPONED") && "bg-muted text-muted-foreground"
+                                                )}>
+                                                    {match.status === "IN_PROGRESS" ? (
+                                                        <>
+                                                            <span className="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0 animate-blink" />
+                                                            Live
+                                                        </>
+                                                    ) : match.status === "COMPLETED" ? "Completed" : match.status}
+                                                </span>
+                                            </div>
+                                                <div className="flex items-center justify-between gap-4">
+                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
+                                                    <div className={cn(
+                                                        "size-12 rounded-xl flex items-center justify-center font-black text-sm shrink-0",
+                                                        match.player1Id === user?.id ? "bg-primary/20 text-primary" : "bg-gradient-to-br from-primary/20 to-primary/10"
+                                                    )}>
+                                                        {p1Name.substring(0, 2).toUpperCase()}
+                                                    </div>
+                                                    <p className="text-xs font-bold text-center truncate w-full" title={p1Name}>
+                                                        {p1Name}
+                                                    </p>
+                                                </div>
+                                                <span className="inline-flex items-center justify-center gap-1.5 shrink-0 self-center">
+                                                    {match.result?.status === "CONFIRMED" ? (
+                                                        <>
+                                                            <span className="text-3xl font-black tabular-nums">{match.result.player1Score}</span>
+                                                            <span className="text-xs font-black text-muted-foreground">VS</span>
+                                                            <span className="text-3xl font-black tabular-nums">{match.result.player2Score}</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs font-black text-muted-foreground">VS</span>
+                                                    )}
+                                                </span>
+                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
+                                                    <div className={cn(
+                                                        "size-12 rounded-xl flex items-center justify-center font-black text-sm shrink-0",
+                                                        match.player2Id === user?.id ? "bg-primary/20 text-primary" : "bg-muted"
+                                                    )}>
+                                                        {p2Name.substring(0, 2).toUpperCase()}
+                                                    </div>
+                                                    <p className="text-xs font-bold text-center truncate w-full" title={p2Name}>
+                                                        {p2Name}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
+                                                <div className="mt-4 pt-4 border-t border-border/50 space-y-2">
+                                                    {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
+                                                        <>
+                                                            <p className="text-center text-xs text-muted-foreground mb-2">
+                                                                Reported: {match.result.player1Score} – {match.result.player2Score}
+                                                            </p>
+                                                            <Button
+                                                                size="sm"
+                                                                className="w-full"
+                                                                onClick={() => handleConfirmResult(match.result.id)}
+                                                                disabled={isConfirmingResult}
+                                                            >
+                                                                {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                                                                Confirm result
+                                                            </Button>
+                                                        </>
+                                                    ) : (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="w-full"
+                                                            onClick={() => openSubmitModal(match)}
+                                                        >
+                                                            <Send className="size-4" />
+                                                            Submit result
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                <Dialog open={!!submitModalMatch} onOpenChange={(open) => !open && closeSubmitModal()}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Submit match result</DialogTitle>
+                            <DialogDescription>
+                                Enter the final score. Your opponent will be asked to confirm.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {submitModalMatch && (
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="score-p1">{getPlayerDisplayName(submitModalMatch.player1)}</Label>
+                                        <Input
+                                            id="score-p1"
+                                            type="number"
+                                            min={0}
+                                            value={submitScoreP1}
+                                            onChange={(e) => setSubmitScoreP1(parseInt(e.target.value, 10) || 0)}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="score-p2">{getPlayerDisplayName(submitModalMatch.player2)}</Label>
+                                        <Input
+                                            id="score-p2"
+                                            type="number"
+                                            min={0}
+                                            value={submitScoreP2}
+                                            onChange={(e) => setSubmitScoreP2(parseInt(e.target.value, 10) || 0)}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="screenshot">Screenshot (optional)</Label>
+                                    <Input
+                                        id="screenshot"
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setSubmitScreenshot(e.target.files?.[0] ?? null)}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                        <DialogFooter>
+                            <Button variant="outline" onClick={closeSubmitModal}>
+                                Cancel
+                            </Button>
+                            <Button onClick={handleSubmitResult} disabled={isSubmittingResult}>
+                                {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                                Submit
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                    </div>
                 </main>
             </div>
         </RouteGuard>

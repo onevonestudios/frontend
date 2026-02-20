@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useDispatch } from "react-redux";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLoginMutation } from "@/lib/redux/features/auth/authApiSlice";
+import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { signinSchema, type SigninFormValues } from "@/lib/validations/auth";
 import { getErrorMessage } from "@/lib/utils/error";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -35,6 +37,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 export default function SignInPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const dispatch = useDispatch();
     const { setTokens } = useAuth();
     const [login, { isLoading }] = useLoginMutation();
 
@@ -57,6 +60,9 @@ export default function SignInPage() {
             if (result.accessToken) {
                 setTokens(result.accessToken, result.refreshToken);
             }
+
+            // Invalidate user-scoped cache so profile and leagues refetch for the new user
+            dispatch(apiSlice.util.invalidateTags(["User", "Leagues"]));
 
             toast.success("Welcome back!", {
                 description: "You have successfully signed in.",

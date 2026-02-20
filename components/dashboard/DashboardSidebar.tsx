@@ -3,13 +3,15 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 
 const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-    { icon: Trophy, label: "My Leagues", href: "/leagues" },
+    { icon: Trophy, label: "My Leagues", href: "/my-leagues" },
+    { icon: Layers, label: "Discover Leagues", href: "/leagues" },
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
     { icon: Settings, label: "Stream Settings", href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
@@ -24,6 +26,9 @@ interface DashboardSidebarProps {
 }
 
 export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activePath }: DashboardSidebarProps) {
+    const { data: user } = useGetMeQuery();
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+
     return (
         <aside
             className={cn(
@@ -54,9 +59,66 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                 )}
             </div>
 
-            {/* Navigation */}
+            {/* Admin: Manage Leagues (visible to ADMIN / SUPER_ADMIN) */}
+            {isAdmin && (
+                <nav className="px-4 mt-2 mb-2">
+                    <div className="mb-2 px-2">
+                        {!isCollapsed && (
+                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                                Admin
+                            </p>
+                        )}
+                    </div>
+                    <Link
+                        href="/dashboard"
+                        title={isCollapsed ? "Dashboard" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border",
+                            activePath === "/dashboard"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <LayoutDashboard className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Dashboard</p>}
+                    </Link>
+                    <Link
+                        href="/admin/leagues"
+                        title={isCollapsed ? "Manage Leagues" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/leagues"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <ShieldCheck className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Manage Leagues</p>}
+                    </Link>
+                    <Link
+                        href="/admin/users"
+                        title={isCollapsed ? "Manage Users" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/users"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <Users className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Manage Users</p>}
+                    </Link>
+                </nav>
+            )}
+
+            {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin) */}
             <nav className="flex-1 px-4 space-y-1 mt-4 overflow-hidden">
-                {navItems.map((item) => {
+                {navItems
+                    .filter((item) => !isAdmin || !["/dashboard", "/my-leagues", "/leagues"].includes(item.href))
+                    .map((item) => {
                     const isActive = activePath === item.href;
                     return (
                         <Link

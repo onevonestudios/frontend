@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
     Fingerprint, CheckCircle2, Link2,
     Gamepad2, BarChart3, User,
@@ -619,7 +620,7 @@ const Profile = () => {
                                     </div>
 
                                     {/* Skill Tier Card */}
-                                    {user?.skillTier && (
+                                    {user?.skillTier ? (
                                         <div className="bg-card border border-border/50 p-6 rounded-2xl shadow-sm">
                                             <h3 className="text-lg font-bold flex items-center gap-2 font-heading mb-4">
                                                 <BarChart3 className="w-5 h-5 text-primary" />
@@ -636,6 +637,28 @@ const Profile = () => {
                                                     <p className="text-xs text-muted-foreground">Verified skill tier</p>
                                                 </div>
                                             </div>
+                                            <Link
+                                                href="/profile/verify"
+                                                className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
+                                            >
+                                                Request re-verification
+                                            </Link>
+                                        </div>
+                                    ) : (
+                                        <div className="bg-card border border-border/50 p-6 rounded-2xl shadow-sm">
+                                            <h3 className="text-lg font-bold flex items-center gap-2 font-heading mb-4">
+                                                <BarChart3 className="w-5 h-5 text-primary" />
+                                                Skill Rating
+                                            </h3>
+                                            <p className="text-muted-foreground text-sm mb-4">
+                                                Get verified to join tiered leagues and show your skill level.
+                                            </p>
+                                            <Link
+                                                href="/profile/verify"
+                                                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm uppercase tracking-wider hover:bg-primary/90 transition-all"
+                                            >
+                                                Get verified
+                                            </Link>
                                         </div>
                                     )}
                                 </div>

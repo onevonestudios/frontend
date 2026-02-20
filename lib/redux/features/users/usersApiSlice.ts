@@ -68,6 +68,26 @@ export interface LinkPlatformRequest {
     gameVersion: GameVersion;
 }
 
+export interface AdminUserListItem {
+    id: string;
+    email: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    role: string;
+    profile: UserProfile | null;
+    skillTier: string | null;
+}
+
+export interface GetAllUsersResponse {
+    data: AdminUserListItem[];
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+    };
+}
+
 export const usersApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getMe: builder.query<GetMeResponse, void>({
@@ -103,6 +123,27 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['User'],
         }),
+
+        getAllUsers: builder.query<GetAllUsersResponse, { page?: number; limit?: number }>({
+            query: (params) => {
+                const searchParams = new URLSearchParams();
+                if (params?.page) searchParams.append('page', params.page.toString());
+                if (params?.limit) searchParams.append('limit', params.limit.toString());
+                const q = searchParams.toString();
+                return `/users${q ? `?${q}` : ''}`;
+            },
+            providesTags: ['User'],
+        }),
+
+        setUserSkillTier: builder.mutation<GetMeResponse, { userId: string; skillTier: string; gameVersion?: string }>({
+            query: ({ userId, skillTier, gameVersion }) => ({
+                url: `/users/${userId}/skill-tier`,
+                method: 'PUT',
+                body: gameVersion ? { skillTier, gameVersion } : { skillTier },
+            }),
+            transformResponse: transformResponse<GetMeResponse>,
+            invalidatesTags: ['User'],
+        }),
     }),
 });
 
@@ -111,4 +152,6 @@ export const {
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
+    useGetAllUsersQuery,
+    useSetUserSkillTierMutation,
 } = usersApiSlice;

@@ -82,6 +82,8 @@ export interface League {
     platform: Platform | null;
     seasonStartDate: string;
     seasonEndDate: string;
+    registrationStartDate: string | null;
+    registrationEndDate: string | null;
     status: LeagueStatus;
     maxPlayers: number;
     description: string | null;
@@ -89,10 +91,61 @@ export interface League {
     updatedAt: string;
     // Computed fields from backend
     currentPlayerCount: number;
+    pendingApprovalCount?: number;
     spotsAvailable: number;
     // Relations
     registrations: LeagueRegistrationSummary[];
     seasons: Season[];
+}
+
+/**
+ * Whether a user can join a league based on registration period and season start.
+ */
+export function canJoinLeague(league: League): { allowed: boolean; reason?: string } {
+    const now = new Date();
+    const seasonStart = new Date(league.seasonStartDate);
+    if (now > seasonStart) {
+        return { allowed: false, reason: "Registration closed (season started)" };
+    }
+    if (league.registrationEndDate && now > new Date(league.registrationEndDate)) {
+        return { allowed: false, reason: "Registration period ended" };
+    }
+    if (league.registrationStartDate && now < new Date(league.registrationStartDate)) {
+        return { allowed: false, reason: "Registration not open yet" };
+    }
+    if (league.status !== "REGISTRATION_OPEN") {
+        return { allowed: false, reason: "Registration closed" };
+    }
+    if (league.spotsAvailable <= 0) {
+        return { allowed: false, reason: "League full" };
+    }
+    return { allowed: true };
+}
+
+/**
+ * Upcoming match with opponent (from my leagues / schedule)
+ */
+export interface MyLeagueUpcomingMatch {
+    id: string;
+    scheduledDate: string;
+    status: string;
+    opponent: { id: string; profile: { displayName?: string } | null } | null;
+}
+
+/**
+ * My league entry with live and upcoming matches (GET /leagues/me)
+ */
+export interface MyLeagueWithUpcoming {
+    league: {
+        id: string;
+        name: string;
+        gameVersion: GameVersion;
+        division: Division;
+        status: LeagueStatus;
+    };
+    registrationStatus: RegistrationStatus;
+    liveMatches: MyLeagueUpcomingMatch[];
+    upcomingMatches: MyLeagueUpcomingMatch[];
 }
 
 /**

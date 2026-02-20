@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useDispatch } from "react-redux";
 import { User, Wallet, Bell, LogOut, Settings, User as UserIcon, ChevronDown, Sparkles, CreditCard, LifeBuoy } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { apiSlice } from "@/lib/redux/api/apiSlice";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -20,7 +22,13 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({ user, isUserLoading, isNewUser }: DashboardHeaderProps) {
+    const dispatch = useDispatch();
     const { logout } = useAuth();
+
+    const handleLogout = () => {
+        dispatch(apiSlice.util.resetApiState());
+        logout();
+    };
 
     return (
         <header className="sticky top-0 z-10 flex items-center justify-between px-8 py-4 bg-card/60 backdrop-blur-lg border-b border-border/30">
@@ -155,7 +163,7 @@ export function DashboardHeader({ user, isUserLoading, isNewUser }: DashboardHea
                                 </Link>
                             </DropdownMenuItem>
 
-                            <DropdownMenuItem onClick={() => logout()} className="rounded-xl p-3 text-red-600 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-700 cursor-pointer transition-colors mt-1">
+                            <DropdownMenuItem onClick={handleLogout} className="rounded-xl p-3 text-red-600 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-700 cursor-pointer transition-colors mt-1">
                                 <div className="flex items-center gap-3">
                                     <div className="p-1.5 rounded-lg bg-red-50 dark:bg-red-900/10">
                                         <LogOut className="size-4" />
