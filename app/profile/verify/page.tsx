@@ -31,7 +31,7 @@ export default function ProfileVerifyPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [submitSuccess, setSubmitSuccess] = useState(false);
 
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
     const currentTier = user?.skillTier ?? null;
     const pendingForVersion = verifications?.find(
         (v) => v.status === "PENDING" && v.gameVersion === gameVersion

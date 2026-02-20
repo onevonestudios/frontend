@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import {
-    Gamepad2, LayoutDashboard, Trophy, Calendar, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users
+    Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users, Scale
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -28,6 +28,7 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activePath }: DashboardSidebarProps) {
     const { data: user } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
     return (
         <aside
@@ -84,6 +85,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Dashboard</p>}
                     </Link>
                     <Link
+                        href="/admin/seasons"
+                        title={isCollapsed ? "Seasons" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/seasons"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <CalendarRange className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Seasons</p>}
+                    </Link>
+                    <Link
                         href="/admin/leagues"
                         title={isCollapsed ? "Manage Leagues" : ""}
                         className={cn(
@@ -111,13 +126,31 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         <Users className="size-5 shrink-0" />
                         {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Manage Users</p>}
                     </Link>
+                    <Link
+                        href="/admin/disputes"
+                        title={isCollapsed ? "Disputes" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/disputes"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <Scale className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Disputes</p>}
+                    </Link>
                 </nav>
             )}
 
-            {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin) */}
+            {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin; hide all for SUPER_ADMIN) */}
             <nav className="flex-1 px-4 space-y-1 mt-4 overflow-hidden">
                 {navItems
-                    .filter((item) => !isAdmin || !["/dashboard", "/my-leagues", "/leagues"].includes(item.href))
+                    .filter((item) => {
+                        if (isSuperAdmin) return false;
+                        if (isAdmin) return !["/dashboard", "/my-leagues", "/leagues"].includes(item.href);
+                        return true;
+                    })
                     .map((item) => {
                     const isActive = activePath === item.href;
                     return (

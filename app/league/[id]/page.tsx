@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -18,8 +18,9 @@ import {
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
+    useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
-import { useSubmitResultMutation, useConfirmResultMutation } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS } from "@/types/league";
@@ -62,7 +63,8 @@ const LeagueDetails = () => {
 
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId, {
-        pollingInterval: 30_000, // Refetch every 30s so fixture status (SCHEDULED → LIVE → COMPLETED) updates without reload
+        skip: !leagueId,
+        pollingInterval: leagueId ? 30_000 : 0,
     });
     const { data: myLeagues } = useGetMyLeaguesQuery();
     const { data: standingsData } = useGetLeagueStandingsQuery(
@@ -74,8 +76,15 @@ const LeagueDetails = () => {
     const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
     const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
     const [generateFixtures, { isLoading: isGeneratingFixtures }] = useGenerateFixturesMutation();
+    const [regenerateFixtures, { isLoading: isRegeneratingFixtures }] = useRegenerateFixturesMutation();
     const [submitResult, { isLoading: isSubmittingResult }] = useSubmitResultMutation();
     const [confirmResult, { isLoading: isConfirmingResult }] = useConfirmResultMutation();
+    const [fileDispute, { isLoading: isFilingDispute }] = useFileDisputeMutation();
+
+    const [confirmResultId, setConfirmResultId] = useState<string | null>(null);
+    const [disputeResult, setDisputeResult] = useState<{ resultId: string; reportedScore: string } | null>(null);
+    const [disputeReason, setDisputeReason] = useState("");
+    const [disputeEvidence, setDisputeEvidence] = useState<File | null>(null);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
@@ -99,8 +108,9 @@ const LeagueDetails = () => {
     const [editSeasonEnd, setEditSeasonEnd] = useState("");
     const [editRegStart, setEditRegStart] = useState("");
     const [editRegEnd, setEditRegEnd] = useState("");
+    const [showDraftConfirm, setShowDraftConfirm] = useState(false);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
-    const isNewUser = !user?.profile?.bio;
+    const isNewUser = !user?.profile?.displayName;
 
     useEffect(() => {
         if (!league) return;
@@ -166,6 +176,18 @@ const LeagueDetails = () => {
         }
     };
 
+    const submitLeagueUpdate = async (body: Record<string, string | null>) => {
+        if (!leagueId) return;
+        try {
+            await updateLeague({ leagueId, body }).unwrap();
+            toast.success("League updated");
+            setShowDraftConfirm(false);
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update league");
+        }
+    };
+
     const handleUpdateLeague = async () => {
         if (!leagueId) return;
         const body: Record<string, string | null> = {};
@@ -174,13 +196,16 @@ const LeagueDetails = () => {
         if (editSeasonEnd) body.seasonEndDate = `${editSeasonEnd}T12:00:00.000Z`;
         body.registrationStartDate = editRegStart ? `${editRegStart}T12:00:00.000Z` : null;
         body.registrationEndDate = editRegEnd ? `${editRegEnd}T12:00:00.000Z` : null;
-        try {
-            await updateLeague({ leagueId, body }).unwrap();
-            toast.success("League updated");
-            refetch();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to update league");
+        if (editStatus === "DRAFT") {
+            setShowDraftConfirm(true);
+            return;
         }
+        await submitLeagueUpdate(body);
+    };
+
+    const handleConfirmDraftReset = async () => {
+        if (!leagueId) return;
+        await submitLeagueUpdate({ status: "DRAFT" });
     };
 
     const handleGenerateFixtures = async () => {
@@ -229,13 +254,42 @@ const LeagueDetails = () => {
         }
     };
 
-    const handleConfirmResult = async (resultId: string) => {
+    const handleConfirmResultClick = (resultId: string) => {
+        setConfirmResultId(resultId);
+    };
+
+    const handleConfirmResultConfirm = async () => {
+        if (!confirmResultId) return;
         try {
-            await confirmResult(resultId).unwrap();
+            await confirmResult(confirmResultId).unwrap();
             toast.success("Result confirmed", { description: "Standings have been updated." });
+            setConfirmResultId(null);
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to confirm result");
+        }
+    };
+
+    const handleDisputeSubmit = async () => {
+        if (!disputeResult || !disputeReason.trim() || disputeReason.trim().length < 10) {
+            toast.error("Please provide a reason (at least 10 characters).");
+            return;
+        }
+        try {
+            await fileDispute({
+                matchResultId: disputeResult.resultId,
+                reason: disputeReason.trim(),
+                evidence: disputeEvidence ?? undefined,
+            }).unwrap();
+            toast.success("Dispute filed", {
+                description: "An admin will review your dispute. You will be notified of the outcome.",
+            });
+            setDisputeResult(null);
+            setDisputeReason("");
+            setDisputeEvidence(null);
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to file dispute");
         }
     };
 
@@ -253,6 +307,29 @@ const LeagueDetails = () => {
             return fixtureSortOrder === "asc" ? dA - dB : dB - dA;
         });
     }, [matches, showMyFixturesOnly, user?.id, fixtureSortOrder]);
+
+    const canRegenerateFixtures =
+        isAdmin &&
+        league?.status !== "IN_PROGRESS" &&
+        league?.status !== "COMPLETED" &&
+        league?.status !== "CANCELLED" &&
+        matches.length > 0 &&
+        (matches as any[]).every((m: any) =>
+            ["SCHEDULED", "CANCELLED", "POSTPONED"].includes(m.status)
+        );
+
+    const handleRegenerateFixtures = async () => {
+        if (!leagueId || !canRegenerateFixtures) return;
+        try {
+            await regenerateFixtures(leagueId).unwrap();
+            await refetch();
+            toast.success("Fixtures regenerated", {
+                description: "New schedule is based on the season start and end dates.",
+            });
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to regenerate fixtures");
+        }
+    };
 
     // Loading state
     if (isLoading) {
@@ -279,8 +356,27 @@ const LeagueDetails = () => {
         );
     }
 
-    // Error state
-    if (error || !league) {
+    // No id yet (e.g. route not ready) – avoid requesting /leagues/undefined
+    if (!leagueId) {
+        return (
+            <RouteGuard requireAuth>
+                <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+                    <DashboardSidebar
+                        isCollapsed={isLeftCollapsed}
+                        setIsCollapsed={setIsLeftCollapsed}
+                        isNewUser={isNewUser}
+                        activePath="/leagues"
+                    />
+                    <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex items-center justify-center">
+                        <Loader2 className="size-10 animate-spin text-muted-foreground" />
+                    </main>
+                </div>
+            </RouteGuard>
+        );
+    }
+
+    // Error state (fetch attempted but failed or league missing)
+    if (error || (!isLoading && !league)) {
         return (
             <RouteGuard requireAuth>
                 <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
@@ -425,7 +521,14 @@ const LeagueDetails = () => {
                                 <Share2 className="size-4" /> Share
                             </button>
                             {!isAdmin && (
-                                isUserRegistered ? (
+                                league.status === "CANCELLED" ? (
+                                    <button
+                                        disabled
+                                        className="px-8 py-3 rounded-2xl text-sm font-black bg-destructive/10 text-destructive cursor-not-allowed uppercase tracking-wider border border-destructive/30"
+                                    >
+                                        League cancelled
+                                    </button>
+                                ) : isUserRegistered ? (
                                     <button
                                         disabled
                                         className="px-8 py-3 rounded-2xl text-sm font-black bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
@@ -530,6 +633,9 @@ const LeagueDetails = () => {
                             <div className="flex items-center gap-2 mb-6">
                                 <Settings2 className="size-6 text-amber-600 dark:text-amber-400" />
                                 <h2 className="text-xl font-bold tracking-tight font-heading uppercase">Edit league</h2>
+                                {(league?.status === "CANCELLED" || league?.status === "COMPLETED") && (
+                                    <span className="text-xs font-bold uppercase text-muted-foreground ml-2">(Dates and status are locked)</span>
+                                )}
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                                 <div className="space-y-2">
@@ -537,7 +643,8 @@ const LeagueDetails = () => {
                                     <select
                                         value={editStatus}
                                         onChange={(e) => setEditStatus(e.target.value)}
-                                        className="w-full h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="w-full h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-60 disabled:cursor-not-allowed"
                                     >
                                         {(Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).map((s) => (
                                             <option key={s} value={s}>
@@ -553,7 +660,8 @@ const LeagueDetails = () => {
                                         type="date"
                                         value={editSeasonStart}
                                         onChange={(e) => setEditSeasonStart(e.target.value)}
-                                        className="h-11 rounded-xl"
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -562,7 +670,8 @@ const LeagueDetails = () => {
                                         type="date"
                                         value={editSeasonEnd}
                                         onChange={(e) => setEditSeasonEnd(e.target.value)}
-                                        className="h-11 rounded-xl"
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -571,7 +680,8 @@ const LeagueDetails = () => {
                                         type="date"
                                         value={editRegStart}
                                         onChange={(e) => setEditRegStart(e.target.value)}
-                                        className="h-11 rounded-xl"
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -580,17 +690,18 @@ const LeagueDetails = () => {
                                         type="date"
                                         value={editRegEnd}
                                         onChange={(e) => setEditRegEnd(e.target.value)}
-                                        className="h-11 rounded-xl"
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-3">
                                 <button
                                     onClick={handleUpdateLeague}
-                                    disabled={isUpdatingLeague}
+                                    disabled={isUpdatingLeague || league?.status === "CANCELLED" || league?.status === "COMPLETED"}
                                     className={cn(
-                                        "flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-amber-600 text-white hover:bg-amber-700 transition-all disabled:opacity-60",
-                                        isUpdatingLeague && "cursor-not-allowed"
+                                        "flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-amber-600 text-white hover:bg-amber-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed",
+                                        (isUpdatingLeague || league?.status === "CANCELLED" || league?.status === "COMPLETED") && "cursor-not-allowed"
                                     )}
                                 >
                                     {isUpdatingLeague ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
@@ -616,6 +727,31 @@ const LeagueDetails = () => {
                             )}
                         </div>
                     )}
+
+                    {/* Confirm reset to Draft */}
+                    <Dialog open={showDraftConfirm} onOpenChange={setShowDraftConfirm}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Reset league to Draft?</DialogTitle>
+                                <DialogDescription>
+                                    Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed so the league can start afresh. Registration dates will be cleared. This cannot be undone.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setShowDraftConfirm(false)}>
+                                    Cancel
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={handleConfirmDraftReset}
+                                    disabled={isUpdatingLeague}
+                                >
+                                    {isUpdatingLeague ? <Loader2 className="size-4 animate-spin" /> : null}
+                                    Yes, reset league
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
 
                     {/* Stats Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
@@ -841,6 +977,22 @@ const LeagueDetails = () => {
                             </div>
                             {matches.length > 0 && (
                                 <div className="flex flex-wrap items-center gap-3">
+                                    {canRegenerateFixtures && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleRegenerateFixtures}
+                                            disabled={isRegeneratingFixtures}
+                                            className="rounded-xl border-border/50"
+                                        >
+                                            {isRegeneratingFixtures ? (
+                                                <Loader2 className="size-4 animate-spin" />
+                                            ) : (
+                                                <RefreshCw className="size-4" />
+                                            )}
+                                            <span className="ml-1.5">Regenerate fixtures</span>
+                                        </Button>
+                                    )}
                                     <div className="flex items-center gap-2 rounded-xl border border-border/50 bg-card px-3 py-2">
                                         <span className="text-xs font-bold text-muted-foreground uppercase">Date</span>
                                         <button
@@ -902,7 +1054,8 @@ const LeagueDetails = () => {
                                                 match.status === "SCHEDULED" && "bg-blue-500/8 border border-blue-500/30 hover:border-blue-500/50",
                                                 match.status === "IN_PROGRESS" && "bg-emerald-500/8 border border-emerald-500/30 hover:border-emerald-500/50",
                                                 match.status === "COMPLETED" && "bg-slate-500/8 border border-slate-400/25 hover:border-slate-400/40",
-                                                (match.status === "CANCELLED" || match.status === "POSTPONED") && "bg-muted/30 border border-border/50 hover:border-muted-foreground/30",
+                                                match.status === "CANCELLED" && "bg-destructive/10 border border-destructive/40 hover:border-destructive/50",
+                                                match.status === "POSTPONED" && "bg-muted/30 border border-border/50 hover:border-muted-foreground/30",
                                                 !["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "POSTPONED"].includes(match.status) && "bg-card border border-border/50 hover:border-primary/30",
                                                 isMyFixture && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background border-l-4 border-l-primary shadow-md"
                                             )}
@@ -916,7 +1069,8 @@ const LeagueDetails = () => {
                                                     match.status === "SCHEDULED" && "bg-blue-500/15 text-blue-600 dark:text-blue-400",
                                                     match.status === "IN_PROGRESS" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
                                                     match.status === "COMPLETED" && "bg-slate-500/15 text-slate-600 dark:text-slate-400",
-                                                    (match.status === "CANCELLED" || match.status === "POSTPONED") && "bg-muted text-muted-foreground"
+                                                    match.status === "CANCELLED" && "bg-destructive/20 text-destructive border border-destructive/50",
+                                                    match.status === "POSTPONED" && "bg-muted text-muted-foreground"
                                                 )}>
                                                     {match.status === "IN_PROGRESS" ? (
                                                         <>
@@ -938,12 +1092,23 @@ const LeagueDetails = () => {
                                                         {p1Name}
                                                     </p>
                                                 </div>
-                                                <span className="inline-flex items-center justify-center gap-1.5 shrink-0 self-center">
+                                                <span className="inline-flex flex-col items-center justify-center gap-0.5 shrink-0 self-center">
                                                     {match.result?.status === "CONFIRMED" ? (
-                                                        <>
+                                                        <span className="inline-flex items-center justify-center gap-3">
                                                             <span className="text-3xl font-black tabular-nums">{match.result.player1Score}</span>
                                                             <span className="text-xs font-black text-muted-foreground">VS</span>
                                                             <span className="text-3xl font-black tabular-nums">{match.result.player2Score}</span>
+                                                        </span>
+                                                    ) : match.result?.status === "PENDING" ? (
+                                                        <>
+                                                            <span className="inline-flex items-center justify-center gap-2 text-xl font-bold tabular-nums text-muted-foreground">
+                                                                <span>{match.result.player1Score}</span>
+                                                                <span>–</span>
+                                                                <span>{match.result.player2Score}</span>
+                                                            </span>
+                                                            <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                                                                Pending confirmation
+                                                            </span>
                                                         </>
                                                     ) : (
                                                         <span className="text-xs font-black text-muted-foreground">VS</span>
@@ -966,28 +1131,50 @@ const LeagueDetails = () => {
                                                     {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
                                                         <>
                                                             <p className="text-center text-xs text-muted-foreground mb-2">
-                                                                Reported: {match.result.player1Score} – {match.result.player2Score}
+                                                                Opponent reported: {match.result.player1Score} – {match.result.player2Score}. Confirm or dispute below.
                                                             </p>
-                                                            <Button
-                                                                size="sm"
-                                                                className="w-full"
-                                                                onClick={() => handleConfirmResult(match.result.id)}
-                                                                disabled={isConfirmingResult}
-                                                            >
-                                                                {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                                                                Confirm result
-                                                            </Button>
+                                                            <div className="flex gap-2">
+                                                                <Button
+                                                                    size="sm"
+                                                                    className="flex-1"
+                                                                    onClick={() => handleConfirmResultClick(match.result.id)}
+                                                                    disabled={isConfirmingResult}
+                                                                >
+                                                                    {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                                                                    Confirm result
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="flex-1 border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
+                                                                    onClick={() => setDisputeResult({
+                                                                        resultId: match.result.id,
+                                                                        reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
+                                                                    })}
+                                                                >
+                                                                    Dispute result
+                                                                </Button>
+                                                            </div>
                                                         </>
                                                     ) : (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="w-full"
-                                                            onClick={() => openSubmitModal(match)}
-                                                        >
-                                                            <Send className="size-4" />
-                                                            Submit result
-                                                        </Button>
+                                                        <>
+                                                            {match.result?.status === "PENDING" && match.result.submittedBy === user?.id && (
+                                                                <p className="text-center text-xs text-amber-600 dark:text-amber-400 font-medium">
+                                                                    Result submitted – awaiting opponent confirmation. You can update the score below if needed.
+                                                                </p>
+                                                            )}
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="w-full"
+                                                                onClick={() => openSubmitModal(match)}
+                                                            >
+                                                                <Send className="size-4" />
+                                                                {match.result?.status === "PENDING" && match.result.submittedBy === user?.id
+                                                                    ? "Update result"
+                                                                    : "Submit result"}
+                                                            </Button>
+                                                        </>
                                                     )}
                                                 </div>
                                             )}
@@ -1048,6 +1235,76 @@ const LeagueDetails = () => {
                             <Button onClick={handleSubmitResult} disabled={isSubmittingResult}>
                                 {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                                 Submit
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={confirmResultId !== null} onOpenChange={(open) => !open && setConfirmResultId(null)}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Confirm result?</DialogTitle>
+                            <DialogDescription>
+                                Confirming will lock the result and update standings. This action cannot be undone.
+                                If the reported score is wrong, close this and use &quot;Dispute result&quot; instead so an admin can review.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setConfirmResultId(null)}>
+                                Cancel
+                            </Button>
+                            <Button onClick={handleConfirmResultConfirm} disabled={isConfirmingResult}>
+                                {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                                Confirm result
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={disputeResult !== null} onOpenChange={(open) => !open && (setDisputeResult(null), setDisputeReason(""), setDisputeEvidence(null))}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Dispute result</DialogTitle>
+                            <DialogDescription>
+                                The reported score was {disputeResult?.reportedScore}. Explain why you are disputing (min 10 characters). An admin will review your dispute.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {disputeResult && (
+                            <div className="grid gap-4 py-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="dispute-reason">Reason (required)</Label>
+                                    <textarea
+                                        id="dispute-reason"
+                                        className="flex min-h-[100px] w-full rounded-xl border border-border bg-card px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                        placeholder="Describe why the reported score is incorrect..."
+                                        value={disputeReason}
+                                        onChange={(e) => setDisputeReason(e.target.value)}
+                                        maxLength={1000}
+                                    />
+                                    <p className="text-xs text-muted-foreground">{disputeReason.length}/1000 (min 10)</p>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="dispute-evidence">Evidence (optional)</Label>
+                                    <Input
+                                        id="dispute-evidence"
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setDisputeEvidence(e.target.files?.[0] ?? null)}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => { setDisputeResult(null); setDisputeReason(""); setDisputeEvidence(null); }}>
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleDisputeSubmit}
+                                disabled={isFilingDispute || !disputeReason.trim() || disputeReason.trim().length < 10}
+                                className="border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
+                            >
+                                {isFilingDispute ? <Loader2 className="size-4 animate-spin" /> : null}
+                                Submit dispute
                             </Button>
                         </DialogFooter>
                     </DialogContent>
