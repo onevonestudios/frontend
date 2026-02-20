@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
-    Gamepad2, Search, Layers, Trophy, Award, RefreshCw, ChevronDown, Star, Loader2, AlertCircle, Radio
+    Gamepad2, Search, Layers, Trophy, Award, RefreshCw, ChevronDown, Star, Loader2, AlertCircle, Radio, LayoutGrid, List
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -14,6 +14,14 @@ import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
 import type { GameVersion } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing } from "@/types/league";
+
+// Tier left-border accent for cards (B)
+const TIER_BORDER_L: Record<SkillTier, string> = {
+    ELITE: "border-l-4 border-l-purple-500",
+    ADVANCED: "border-l-4 border-l-blue-500",
+    INTERMEDIATE: "border-l-4 border-l-orange-500",
+    BEGINNER: "border-l-4 border-l-emerald-500",
+};
 
 // Tier filter configuration
 const TIER_FILTERS: Array<{
@@ -29,16 +37,22 @@ const TIER_FILTERS: Array<{
     ];
 
 /**
- * Get button styling based on tier
+ * Get button styling based on tier – clear, visible CTAs
  */
 function getButtonStyle(tier: SkillTier, spotsAvailable: number): string {
     if (tier === "BEGINNER") {
-        return "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-100";
+        return "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/30 border-2 border-emerald-600/50";
     }
     if (tier === "ELITE") {
-        return "bg-foreground text-background hover:bg-foreground/90";
+        return "bg-foreground text-background hover:bg-foreground/90 shadow-lg border-2 border-foreground/20";
     }
-    return "bg-muted text-foreground hover:bg-muted/80 border border-border/50";
+    if (tier === "ADVANCED") {
+        return "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25 border-2 border-primary/80";
+    }
+    if (tier === "INTERMEDIATE") {
+        return "bg-primary/90 text-primary-foreground hover:bg-primary shadow-md shadow-primary/20 border-2 border-primary";
+    }
+    return "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md border-2 border-primary/80";
 }
 
 /**
@@ -51,9 +65,9 @@ function getButtonText(tier: SkillTier, spotsAvailable: number): string {
 }
 
 /**
- * League card component
+ * League card component (with tier left-border accent)
  */
-function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLeagues?: boolean }) {
+function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league: League; atMaxLeagues?: boolean; featured?: boolean }) {
     // Use the first tier for styling (leagues can have multiple tiers)
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
@@ -66,11 +80,16 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
     const capacityPercent = (league.currentPlayerCount / league.maxPlayers) * 100;
     const canJoin = joinStatus.allowed && !atMaxLeagues;
 
+    const primaryTierKey = primaryTier as SkillTier;
+    const tierBorder = TIER_BORDER_L[primaryTierKey];
+
     return (
         <div
             className={cn(
                 "bg-card border rounded-[2rem] overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 relative",
-                isPopular ? "border-2 border-primary/30" : "border-border/50"
+                tierBorder,
+                isPopular ? "border-2 border-t border-r border-b border-primary/30" : "border border-border/50",
+                featured && "md:col-span-2"
             )}
         >
             {isPopular && (
@@ -173,15 +192,15 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
                     )}
                 </div>
 
-                <Link href={`/league/${league.id}`} className="w-full">
+                <Link href={`/league/${league.id}`} className="w-full block">
                     <button
                         disabled={!canJoin || league.status === "CANCELLED"}
                         className={cn(
-                            "w-full font-bold py-4 rounded-2xl transition-all active:scale-[0.98] uppercase tracking-wider text-sm",
+                            "w-full font-bold py-4 rounded-2xl transition-all active:scale-[0.98] uppercase tracking-wider text-sm shadow-md",
                             league.status === "CANCELLED"
-                                ? "bg-destructive/10 text-destructive cursor-not-allowed border border-destructive/30"
+                                ? "bg-destructive/10 text-destructive cursor-not-allowed border-2 border-destructive/40"
                                 : !canJoin
-                                    ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                    ? "bg-muted text-muted-foreground cursor-not-allowed border-2 border-border"
                                     : getButtonStyle(primaryTier, league.spotsAvailable)
                         )}
                     >
@@ -195,6 +214,82 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
                     </button>
                 </Link>
             </div>
+        </div>
+    );
+}
+
+/**
+ * Single league row for list view (C)
+ */
+function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMaxLeagues?: boolean }) {
+    const primaryTier = league.tiers[0] || "INTERMEDIATE";
+    const tierConfig = SKILL_TIER_CONFIG[primaryTier];
+    const pricing = getLeaguePricing(league);
+    const joinStatus = canJoinLeague(league);
+    const canJoin = joinStatus.allowed && !atMaxLeagues;
+    const tierBorder = TIER_BORDER_L[primaryTier as SkillTier];
+
+    return (
+        <div
+            className={cn(
+                "flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-card border border-border/50 hover:shadow-md transition-all",
+                tierBorder
+            )}
+        >
+            <div className="min-w-0 flex-1">
+                <p className="font-bold text-foreground truncate">{league.name}</p>
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className={cn("text-[10px] font-black px-2.5 py-1 rounded-full uppercase", tierConfig.bgColor, tierConfig.labelColor)}>
+                        {tierConfig.label}
+                    </span>
+                    {league.platform && (
+                        <span className="text-[10px] text-muted-foreground font-medium">
+                            {PLATFORM_LABELS[league.platform]}
+                        </span>
+                    )}
+                    {league.status === "IN_PROGRESS" && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            LIVE
+                        </span>
+                    )}
+                </div>
+            </div>
+            <div className="flex items-center gap-6 text-sm">
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Prize</p>
+                    <p className="font-bold">{pricing.grandPrize}</p>
+                </div>
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Entry</p>
+                    <p className="font-bold">{pricing.entryFee}</p>
+                </div>
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Capacity</p>
+                    <p className="font-bold">{league.currentPlayerCount} / {league.maxPlayers}</p>
+                </div>
+            </div>
+            <Link href={`/league/${league.id}`} className="shrink-0">
+                <button
+                    disabled={!canJoin || league.status === "CANCELLED"}
+                    className={cn(
+                        "font-bold py-2.5 px-5 rounded-xl transition-all active:scale-[0.98] uppercase tracking-wider text-xs",
+                        league.status === "CANCELLED"
+                            ? "bg-destructive/10 text-destructive cursor-not-allowed"
+                            : !canJoin
+                                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                : getButtonStyle(primaryTier as SkillTier, league.spotsAvailable)
+                    )}
+                >
+                    {league.status === "CANCELLED"
+                        ? "Cancelled"
+                        : atMaxLeagues
+                            ? "Max 2"
+                            : !joinStatus.allowed
+                                ? (joinStatus.reason ?? "Closed")
+                                : getButtonText(primaryTier as SkillTier, league.spotsAvailable)}
+                </button>
+            </Link>
         </div>
     );
 }
@@ -240,6 +335,7 @@ const LeagueDiscovery = () => {
     const [selectedGameVersion, setSelectedGameVersion] = useState<GameVersion | "ALL">("ALL");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
     const preferredGameVersion = user?.profile?.preferredGameVersion ?? null;
 
@@ -317,6 +413,10 @@ const LeagueDiscovery = () => {
 
     const hasMore = leaguesResponse?.meta.hasMore ?? false;
     const totalLeagues = leaguesResponse?.meta.total ?? 0;
+    const openForRegistrationCount = useMemo(
+        () => filteredLeagues.filter((l) => l.status === "REGISTRATION_OPEN").length,
+        [filteredLeagues]
+    );
 
     return (
         <RouteGuard requireAuth>
@@ -389,10 +489,10 @@ const LeagueDiscovery = () => {
                                                 key={tier.label}
                                                 onClick={() => handleTierChange(tier.value)}
                                                 className={cn(
-                                                    "flex items-center gap-3 px-6 py-3 rounded-2xl border transition-all whitespace-nowrap",
+                                                    "flex items-center gap-3 px-6 py-3 rounded-2xl border-2 transition-all whitespace-nowrap font-bold",
                                                     selectedTier === tier.value
                                                         ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20 scale-[1.02]"
-                                                        : "bg-card border-border/50 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                                                        : "bg-card border-border text-foreground/80 hover:border-primary hover:bg-primary/5 hover:text-foreground shadow-sm"
                                                 )}
                                             >
                                                 <tier.icon className="size-5" />
@@ -412,14 +512,59 @@ const LeagueDiscovery = () => {
                             </div>
                         </div>
 
-                        {/* Leagues Grid */}
+                        {/* Hero strip (A) */}
+                        <div className="relative overflow-hidden bg-gradient-to-r from-primary/15 via-primary/10 to-primary/5 border-b border-border/30">
+                            <div className="max-w-6xl mx-auto px-8 py-8 md:py-10">
+                                <p className="text-center text-lg md:text-xl font-bold text-foreground/90 tracking-tight">
+                                    Find your league. Compete. Win.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Leagues section: title + context strip + view toggle (A, C) */}
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
-                                <div className="flex flex-col gap-2 mb-12">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">League Discovery</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
-                                        Master the fields and claim your share of the prizes
-                                    </p>
+                                <div className="bg-card/60 backdrop-blur-sm border border-border/40 rounded-2xl p-6 md:p-8 mb-10">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                        <div>
+                                            <h2 className="text-4xl font-black font-heading tracking-tight">League Discovery</h2>
+                                            <p className="text-muted-foreground font-medium text-lg mt-1">
+                                                Master the fields and claim your share of the prizes
+                                            </p>
+                                            <p className="text-sm text-muted-foreground mt-3">
+                                                {filteredLeagues.length} leagues
+                                                {openForRegistrationCount >= 0 && (
+                                                    <span> • {openForRegistrationCount} open for registration</span>
+                                                )}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                                onClick={() => setViewMode("grid")}
+                                                className={cn(
+                                                    "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-bold text-sm transition-all",
+                                                    viewMode === "grid"
+                                                        ? "bg-primary text-primary-foreground border-primary"
+                                                        : "bg-card border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                                                )}
+                                            >
+                                                <LayoutGrid className="size-4" />
+                                                Grid
+                                            </button>
+                                            <button
+                                                onClick={() => setViewMode("list")}
+                                                className={cn(
+                                                    "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-bold text-sm transition-all",
+                                                    viewMode === "list"
+                                                        ? "bg-primary text-primary-foreground border-primary"
+                                                        : "bg-card border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                                                )}
+                                            >
+                                                <List className="size-4" />
+                                                List
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 {/* Error State */}
@@ -432,7 +577,7 @@ const LeagueDiscovery = () => {
                                         </p>
                                         <button
                                             onClick={() => refetch()}
-                                            className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
+                                            className="px-8 py-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-2xl font-bold flex items-center gap-2 shadow-lg border-2 border-primary/80 uppercase tracking-wider"
                                         >
                                             <RefreshCw className="size-5" />
                                             Try Again
@@ -477,7 +622,7 @@ const LeagueDiscovery = () => {
                                     </div>
                                 )}
 
-                                {/* League Cards */}
+                                {/* League Cards (B: featured first in grid) / List view (C) */}
                                 {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
                                     <>
                                         {atMaxLeagues && (
@@ -485,11 +630,24 @@ const LeagueDiscovery = () => {
                                                 You have reached the maximum of 2 leagues. Leave a league to join another.
                                             </p>
                                         )}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
-                                            {filteredLeagues.map((league) => (
-                                                <LeagueCard key={league.id} league={league} atMaxLeagues={atMaxLeagues} />
-                                            ))}
-                                        </div>
+                                        {viewMode === "list" ? (
+                                            <div className="space-y-3">
+                                                {filteredLeagues.map((league) => (
+                                                    <LeagueListRow key={league.id} league={league} atMaxLeagues={atMaxLeagues} />
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                                                {filteredLeagues.map((league, index) => (
+                                                    <LeagueCard
+                                                        key={league.id}
+                                                        league={league}
+                                                        atMaxLeagues={atMaxLeagues}
+                                                        featured={index === 0}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
                                     </>
                                 )}
 
@@ -500,7 +658,7 @@ const LeagueDiscovery = () => {
                                             onClick={handleLoadMore}
                                             disabled={isFetching}
                                             className={cn(
-                                                "px-10 py-4 bg-card hover:bg-muted text-foreground font-bold rounded-2xl border border-border/50 transition-all flex items-center gap-3 shadow-sm hover:shadow-md uppercase tracking-wider text-xs",
+                                                "px-12 py-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-2xl font-bold border-2 border-primary/80 transition-all flex items-center gap-3 shadow-lg hover:shadow-xl uppercase tracking-wider text-sm",
                                                 isFetching && "opacity-70 cursor-not-allowed"
                                             )}
                                         >

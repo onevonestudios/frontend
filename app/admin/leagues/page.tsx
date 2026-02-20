@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square
+    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation, useUpdateLeaguesBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -23,9 +23,12 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { League, SkillTier } from "@/types";
 import type { LeagueStatus } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS } from "@/types/league";
+import { toast } from "sonner";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
     { icon: Layers, label: "All Leagues", value: null },
@@ -161,6 +164,12 @@ export default function AdminLeaguesPage() {
     const [bulkStatus, setBulkStatus] = useState<LeagueStatus | "">("");
     const [pendingDraftLeagueIds, setPendingDraftLeagueIds] = useState<string[] | null>(null);
     const [pendingStatusChange, setPendingStatusChange] = useState<{ leagueIds: string[]; newStatus: LeagueStatus } | null>(null);
+    const [showBulkEditDates, setShowBulkEditDates] = useState(false);
+    const [bulkEditStatus, setBulkEditStatus] = useState<LeagueStatus | "">("");
+    const [bulkSeasonStart, setBulkSeasonStart] = useState("");
+    const [bulkSeasonEnd, setBulkSeasonEnd] = useState("");
+    const [bulkRegStart, setBulkRegStart] = useState("");
+    const [bulkRegEnd, setBulkRegEnd] = useState("");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const userChoseAllSeasonsRef = useRef(false);
@@ -177,6 +186,7 @@ export default function AdminLeaguesPage() {
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
     const [updateLeague] = useUpdateLeagueMutation();
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
+    const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -276,6 +286,48 @@ export default function AdminLeaguesPage() {
     }, []);
 
     const clearSelection = useCallback(() => setSelectedLeagueIds(new Set()), []);
+
+    const openBulkEditDates = useCallback(() => {
+        setBulkEditStatus(bulkStatus);
+        setBulkSeasonStart("");
+        setBulkSeasonEnd("");
+        setBulkRegStart("");
+        setBulkRegEnd("");
+        setShowBulkEditDates(true);
+    }, [bulkStatus]);
+
+    const handleBulkEditDatesSubmit = useCallback(async () => {
+        const leagueIds = Array.from(selectedLeagueIds);
+        if (leagueIds.length === 0) return;
+        const body: {
+            leagueIds: string[];
+            status?: string;
+            seasonStartDate?: string;
+            seasonEndDate?: string;
+            registrationStartDate?: string | null;
+            registrationEndDate?: string | null;
+        } = { leagueIds };
+        if (bulkEditStatus) body.status = bulkEditStatus;
+        if (bulkSeasonStart.trim()) body.seasonStartDate = `${bulkSeasonStart}T12:00:00.000Z`;
+        if (bulkSeasonEnd.trim()) body.seasonEndDate = `${bulkSeasonEnd}T12:00:00.000Z`;
+        if (bulkRegStart.trim()) body.registrationStartDate = `${bulkRegStart}T12:00:00.000Z`;
+        if (bulkRegEnd.trim()) body.registrationEndDate = `${bulkRegEnd}T12:00:00.000Z`;
+        const hasAny = body.status !== undefined || body.seasonStartDate !== undefined || body.seasonEndDate !== undefined || body.registrationStartDate !== undefined || body.registrationEndDate !== undefined;
+        if (!hasAny) return;
+        try {
+            const result = await updateLeaguesBulk(body).unwrap();
+            setShowBulkEditDates(false);
+            setSelectedLeagueIds(new Set());
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) updated`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated (e.g. completed/cancelled are skipped)");
+            }
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update leagues");
+        }
+    }, [selectedLeagueIds, bulkEditStatus, bulkSeasonStart, bulkSeasonEnd, bulkRegStart, bulkRegEnd, updateLeaguesBulk, refetch]);
 
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
@@ -484,6 +536,15 @@ export default function AdminLeaguesPage() {
                                                 <span className="text-sm font-bold">
                                                     {selectedLeagueIds.size} selected
                                                 </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={openBulkEditDates}
+                                                    disabled={isBulkUpdating || isBulkEditUpdating}
+                                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border/50 bg-card text-sm font-bold hover:bg-muted/50 disabled:opacity-50"
+                                                >
+                                                    <Calendar className="size-4" />
+                                                    Set dates
+                                                </button>
                                                 <select
                                                     value={bulkStatus}
                                                     onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
@@ -645,6 +706,70 @@ export default function AdminLeaguesPage() {
                         >
                             {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
                             Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showBulkEditDates} onOpenChange={setShowBulkEditDates}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Set dates for {selectedLeagueIds.size} league(s)</DialogTitle>
+                        <DialogDescription>
+                            Set the same season and registration dates for all selected leagues. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Registration opens (optional)</Label>
+                            <Input
+                                type="date"
+                                value={bulkRegStart}
+                                onChange={(e) => setBulkRegStart(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Registration closes (optional)</Label>
+                            <Input
+                                type="date"
+                                value={bulkRegEnd}
+                                onChange={(e) => setBulkRegEnd(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
+                            <Input
+                                type="date"
+                                value={bulkSeasonStart}
+                                onChange={(e) => setBulkSeasonStart(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
+                            <Input
+                                type="date"
+                                value={bulkSeasonEnd}
+                                onChange={(e) => setBulkSeasonEnd(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowBulkEditDates(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleBulkEditDatesSubmit}
+                            disabled={
+                                isBulkEditUpdating ||
+                                (!bulkEditStatus && !bulkSeasonStart && !bulkSeasonEnd && !bulkRegStart && !bulkRegEnd)
+                            }
+                        >
+                            {isBulkEditUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Apply to selected
                         </Button>
                     </DialogFooter>
                 </DialogContent>

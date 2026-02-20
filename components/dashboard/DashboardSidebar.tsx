@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users, Scale, ArrowUpDown
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -12,6 +12,7 @@ const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
     { icon: Trophy, label: "My Leagues", href: "/my-leagues" },
     { icon: Layers, label: "Discover Leagues", href: "/leagues" },
+    { icon: Wallet, label: "Wallet", href: "/wallet" },
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
     { icon: Settings, label: "Stream Settings", href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
@@ -105,12 +106,12 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/leagues"
                                 ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                                : "bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 border-amber-500/30",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
-                        <ShieldCheck className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Manage Leagues</p>}
+                        <Layers className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-bold whitespace-nowrap">Manage Leagues</p>}
                     </Link>
                     <Link
                         href="/admin/users"
@@ -154,6 +155,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         <ArrowUpDown className="size-5 shrink-0" />
                         {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Promotion & Relegation</p>}
                     </Link>
+                    <Link
+                        href="/admin/analytics"
+                        title={isCollapsed ? "Analytics" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/analytics"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <PieChart className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Analytics</p>}
+                    </Link>
                 </nav>
             )}
 
@@ -167,6 +182,7 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                     })
                     .map((item) => {
                     const isActive = activePath === item.href;
+                    const isLeagues = item.href === "/leagues" || item.href === "/my-leagues";
                     return (
                         <Link
                             key={item.label}
@@ -176,7 +192,9 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                                 "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all",
                                 isActive
                                     ? "bg-primary/20 text-foreground font-semibold shadow-sm"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-card",
+                                    : isLeagues
+                                        ? "text-foreground font-semibold hover:bg-primary/10 hover:text-primary"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-card",
                                 isCollapsed ? "justify-center px-0" : ""
                             )}
                         >

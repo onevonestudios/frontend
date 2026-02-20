@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -17,14 +17,16 @@ import {
     useApproveRegistrationMutation,
     useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
+    useConfirmRegistrationPaymentMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing, type RegistrationPayment } from "@/types/league";
 import type { LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -49,6 +51,67 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { SkillTier } from "@/types";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+
+const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+
+function LeaguePaymentForm({
+    leagueId,
+    amountCents,
+    onSuccess,
+    onCancel,
+}: {
+    leagueId: string;
+    amountCents: number;
+    onSuccess: () => void;
+    onCancel: () => void;
+}) {
+    const stripe = useStripe();
+    const elements = useElements();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!stripe || !elements) return;
+        setIsSubmitting(true);
+        try {
+            const returnUrl = typeof window !== "undefined" ? `${window.location.origin}/league/${leagueId}?payment=success` : "/leagues";
+            const { error } = await stripe.confirmPayment({
+                elements,
+                confirmParams: {
+                    return_url: returnUrl,
+                    payment_method_data: {},
+                },
+            });
+            if (error) {
+                toast.error(error.message || "Payment failed");
+            } else {
+                onSuccess();
+            }
+        } catch {
+            toast.error("Payment failed");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+                Amount: ${(amountCents / 100).toFixed(2)}
+            </p>
+            <PaymentElement />
+            <DialogFooter>
+                <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                <Button type="submit" disabled={!stripe || isSubmitting}>
+                    {isSubmitting ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : "Pay"}
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
 
 const LeagueDetails = () => {
     const params = useParams();
@@ -60,6 +123,7 @@ const LeagueDetails = () => {
         pollingInterval: leagueId ? 30_000 : 0,
     });
     const { data: myLeagues } = useGetMyLeaguesQuery();
+    const { data: wallet } = useGetWalletQuery(undefined, { skip: !leagueId || !user });
     const { data: standingsData } = useGetLeagueStandingsQuery(
         { leagueId },
         { skip: !leagueId }
@@ -68,6 +132,7 @@ const LeagueDetails = () => {
     const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
     const [approveAllRegistrations, { isLoading: isApprovingAll }] = useApproveAllRegistrationsMutation();
     const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
+    const [confirmRegistrationPayment, { isLoading: isConfirmingPayment }] = useConfirmRegistrationPaymentMutation();
     const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
     const [generateFixtures, { isLoading: isGeneratingFixtures }] = useGenerateFixturesMutation();
     const [regenerateFixtures, { isLoading: isRegeneratingFixtures }] = useRegenerateFixturesMutation();
@@ -104,8 +169,16 @@ const LeagueDetails = () => {
     const [editRegEnd, setEditRegEnd] = useState("");
     const [showDraftConfirm, setShowDraftConfirm] = useState(false);
     const [showApproveAllConfirm, setShowApproveAllConfirm] = useState(false);
+    const [showWalletConfirm, setShowWalletConfirm] = useState(false);
+    const [confirmPaymentRegistrationId, setConfirmPaymentRegistrationId] = useState<string | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [stripeClientSecret, setStripeClientSecret] = useState<{ clientSecret: string; amountCents: number } | null>(null);
     const isNewUser = !user?.profile?.displayName;
+
+    const pricing = league ? getLeaguePricing(league) : null;
+    const entryFeeCents = pricing?.entryFeeCents ?? 0;
+    const balanceCents = wallet?.balanceCents ?? 0;
+    const canPayWithWallet = entryFeeCents > 0 && balanceCents >= entryFeeCents;
 
     useEffect(() => {
         if (!league) return;
@@ -116,13 +189,31 @@ const LeagueDetails = () => {
         setEditRegEnd(league.registrationEndDate ? format(new Date(league.registrationEndDate), "yyyy-MM-dd") : "");
     }, [league]);
 
-    const handleRegister = async () => {
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("payment") === "success") {
+            refetch();
+            window.history.replaceState({}, "", window.location.pathname);
+        }
+    }, [refetch]);
+
+    const handleRegister = async (payWithWallet?: boolean) => {
         try {
-            await registerForLeague(leagueId).unwrap();
+            const result = await registerForLeague({
+                leagueId,
+                payWithWallet: entryFeeCents > 0 ? payWithWallet : undefined,
+            }).unwrap();
+            const data = result as { registration?: unknown; clientSecret?: string; amountCents?: number };
+            if (data?.clientSecret && data?.amountCents != null) {
+                setStripeClientSecret({ clientSecret: data.clientSecret, amountCents: data.amountCents });
+                return;
+            }
             toast.success("Registration Successful!", {
-                description: "Your registration is pending admin approval. You'll be notified once approved.",
+                description: entryFeeCents > 0
+                    ? "Payment succeeded. Your registration is approved."
+                    : "Your registration is pending admin approval. You'll be notified once approved.",
             });
-            // Refetch league data to update registration status
             refetch();
         } catch (err: any) {
             const errorMessage = err?.data?.message || "Failed to register for league";
@@ -168,6 +259,18 @@ const LeagueDetails = () => {
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to reject");
+        }
+    };
+
+    const handleConfirmPayment = async () => {
+        if (!confirmPaymentRegistrationId) return;
+        try {
+            await confirmRegistrationPayment(confirmPaymentRegistrationId).unwrap();
+            toast.success("Payment confirmed from Stripe. You can now approve the registration.");
+            setConfirmPaymentRegistrationId(null);
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to confirm payment");
         }
     };
 
@@ -423,14 +526,17 @@ const LeagueDetails = () => {
 
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
-    const pricing = getLeaguePricing(league);
 
     const joinStatus = canJoinLeague(league);
     const canJoin = joinStatus.allowed && !atMaxLeagues;
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
     const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
-    const isUserRegistered = league.registrations?.some((reg: any) => reg.userId === user?.id);
+    const userRegistration = league.registrations?.find((reg: any) => reg.userId === user?.id);
+    const paymentSucceeded = (userRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
+    const isUserRegistered = userRegistration && (entryFeeCents === 0 || paymentSucceeded);
+    const hasPendingPayment = userRegistration && entryFeeCents > 0 && !paymentSucceeded;
+    const canJoinOrCompletePayment = (canJoin && !atMaxLeagues) || hasPendingPayment;
     const hasRegistrationPeriod =
         league.registrationStartDate != null || league.registrationEndDate != null;
 
@@ -465,40 +571,40 @@ const LeagueDetails = () => {
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
-                    <div className="max-w-7xl mx-auto px-6 py-12">
-                    {/* Back Button */}
-                    <div className="flex flex-wrap items-center gap-4 mb-8">
+                    <div className="max-w-7xl mx-auto px-6 py-6 md:py-8">
+                    {/* Back + Admin badge */}
+                    <div className="flex flex-wrap items-center gap-3 mb-4">
                         <Link
                             href={leaguesListHref}
-                            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-medium"
+                            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors font-medium"
                         >
-                            <ArrowLeft className="size-5" />
+                            <ArrowLeft className="size-4" />
                             Back to Leagues
                         </Link>
                         {isAdmin && (
-                            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
-                                <ShieldCheck className="size-4" />
-                                Admin view – managing league
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-xs font-bold uppercase tracking-wider">
+                                <ShieldCheck className="size-3.5" />
+                                Admin
                             </span>
                         )}
                     </div>
 
-                    {/* League Header */}
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-                        <div>
-                            <div className="flex items-center gap-4 mb-2 flex-wrap">
-                                <h1 className="text-4xl md:text-5xl font-black tracking-tight font-heading uppercase">
+                    {/* League title + actions */}
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                                <h1 className="text-2xl md:text-3xl font-black tracking-tight font-heading uppercase truncate">
                                     {league.name}
                                 </h1>
                                 <span className={cn(
-                                    "text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-sm",
+                                    "text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-widest shrink-0",
                                     tierConfig.bgColor,
                                     tierConfig.labelColor
                                 )}>
                                     {tierConfig.label}
                                 </span>
                                 <span className={cn(
-                                    "text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-sm border",
+                                    "text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-widest border shrink-0",
                                     league.status === "IN_PROGRESS"
                                         ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                                         : league.status === "REGISTRATION_OPEN"
@@ -508,60 +614,93 @@ const LeagueDetails = () => {
                                     {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
                                 </span>
                             </div>
-                            <p className="text-muted-foreground font-bold text-lg">
+                            <p className="text-muted-foreground text-sm font-medium">
                                 {league.division?.name} • {league.platform ? PLATFORM_LABELS[league.platform] : "Cross-Platform"}
                             </p>
                         </div>
-                        <div className="flex gap-4">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <Link
                                 href={leaguesListHref}
                                 className={cn(
-                                    "flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-wider transition-all active:scale-95",
+                                    "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98]",
                                     isAdmin
-                                        ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
-                                        : "bg-card border border-border/50 shadow-sm hover:bg-muted"
+                                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                        : "bg-card border border-border/50 hover:bg-muted"
                                 )}
                             >
-                                <ArrowLeft className="size-4" />
+                                <ArrowLeft className="size-3.5" />
                                 {isAdmin ? "All Leagues" : "Back"}
                             </Link>
                             <button
                                 onClick={handleShare}
-                                className="flex items-center gap-2 px-6 py-3 bg-card border border-border/50 rounded-2xl font-black text-sm shadow-sm hover:bg-muted transition-all active:scale-95 uppercase tracking-wider"
+                                type="button"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-card border border-border/50 hover:bg-muted transition-all active:scale-[0.98] uppercase tracking-wider"
                             >
-                                <Share2 className="size-4" /> Share
+                                <Share2 className="size-3.5" /> Share
                             </button>
                             {!isAdmin && (
                                 league.status === "CANCELLED" ? (
                                     <button
+                                        type="button"
                                         disabled
-                                        className="px-8 py-3 rounded-2xl text-sm font-black bg-destructive/10 text-destructive cursor-not-allowed uppercase tracking-wider border border-destructive/30"
+                                        className="px-4 py-2 rounded-xl text-xs font-bold bg-destructive/10 text-destructive cursor-not-allowed uppercase tracking-wider border border-destructive/30"
                                     >
-                                        League cancelled
+                                        Cancelled
                                     </button>
                                 ) : isUserRegistered ? (
                                     <button
+                                        type="button"
                                         disabled
-                                        className="px-8 py-3 rounded-2xl text-sm font-black bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
+                                        className="px-4 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
                                     >
-                                        Already Registered
+                                        Registered
                                     </button>
+                                ) : entryFeeCents > 0 ? (
+                                    <>
+                                        {canPayWithWallet && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowWalletConfirm(true)}
+                                                disabled={!canJoinOrCompletePayment || isRegistering}
+                                                className={cn(
+                                                    "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98]",
+                                                    !canJoinOrCompletePayment ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                                                )}
+                                            >
+                                                {isRegistering && <Loader2 className="size-3.5 animate-spin" />}
+                                                {hasPendingPayment ? "Complete payment (Wallet)" : `Wallet (${pricing?.entryFee})`}
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRegister(false)}
+                                            disabled={!canJoinOrCompletePayment || isRegistering}
+                                            className={cn(
+                                                "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] border",
+                                                !canJoinOrCompletePayment ? "bg-muted text-muted-foreground cursor-not-allowed border-muted" : "bg-card hover:bg-muted border-border"
+                                            )}
+                                        >
+                                            {isRegistering && <Loader2 className="size-3.5 animate-spin" />}
+                                            {hasPendingPayment ? "Complete payment (Card)" : (canPayWithWallet ? "Card" : `Join — ${pricing?.entryFee}`)}
+                                        </button>
+                                    </>
                                 ) : (
                                     <button
-                                        onClick={handleRegister}
+                                        type="button"
+                                        onClick={() => handleRegister()}
                                         disabled={!canJoin || isRegistering}
                                         className={cn(
-                                            "px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2",
+                                            "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98]",
                                             !canJoin
                                                 ? "bg-muted text-muted-foreground cursor-not-allowed"
-                                                : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                                                : "bg-primary text-primary-foreground hover:bg-primary/90"
                                         )}
                                     >
-                                        {isRegistering && <Loader2 className="size-4 animate-spin" />}
+                                        {isRegistering && <Loader2 className="size-3.5 animate-spin" />}
                                         {atMaxLeagues
                                             ? "Max 2 Leagues"
                                             : !joinStatus.allowed
-                                              ? (joinStatus.reason ?? "Registration Closed")
+                                              ? (joinStatus.reason ?? "Closed")
                                               : "Join League"}
                                     </button>
                                 )
@@ -666,26 +805,6 @@ const LeagueDetails = () => {
                                 </div>
                                 <div />
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
-                                    <Input
-                                        type="date"
-                                        value={editSeasonStart}
-                                        onChange={(e) => setEditSeasonStart(e.target.value)}
-                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
-                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
-                                    <Input
-                                        type="date"
-                                        value={editSeasonEnd}
-                                        onChange={(e) => setEditSeasonEnd(e.target.value)}
-                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
-                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
-                                    />
-                                </div>
-                                <div className="space-y-2">
                                     <Label className="text-xs font-bold uppercase tracking-wider">Registration opens (optional)</Label>
                                     <Input
                                         type="date"
@@ -701,6 +820,26 @@ const LeagueDetails = () => {
                                         type="date"
                                         value={editRegEnd}
                                         onChange={(e) => setEditRegEnd(e.target.value)}
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
+                                    <Input
+                                        type="date"
+                                        value={editSeasonStart}
+                                        onChange={(e) => setEditSeasonStart(e.target.value)}
+                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                        className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
+                                    <Input
+                                        type="date"
+                                        value={editSeasonEnd}
+                                        onChange={(e) => setEditSeasonEnd(e.target.value)}
                                         disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
                                         className="h-11 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
@@ -789,6 +928,60 @@ const LeagueDetails = () => {
                         </DialogContent>
                     </Dialog>
 
+                    {/* Confirm payment from Stripe (admin) */}
+                    <Dialog open={!!confirmPaymentRegistrationId} onOpenChange={(open) => !open && setConfirmPaymentRegistrationId(null)}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Confirm payment received?</DialogTitle>
+                                <DialogDescription>
+                                    This will check Stripe and update the record so you can then approve the registration. Only use when you have verified the payment succeeded in Stripe but the roster still shows &quot;Pending payment&quot;.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setConfirmPaymentRegistrationId(null)}>
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={handleConfirmPayment}
+                                    disabled={isConfirmingPayment}
+                                    className="bg-primary text-primary-foreground"
+                                >
+                                    {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : null}
+                                    Confirm payment
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
+                    {/* Confirm pay with wallet */}
+                    <Dialog open={showWalletConfirm} onOpenChange={setShowWalletConfirm}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Pay with Wallet?</DialogTitle>
+                                <DialogDescription>
+                                    {pricing?.entryFee != null
+                                        ? `${pricing.entryFee} will be deducted from your wallet to register for this league.`
+                                        : "The entry fee will be deducted from your wallet to register for this league."}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setShowWalletConfirm(false)}>
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={async () => {
+                                        setShowWalletConfirm(false);
+                                        await handleRegister(true);
+                                    }}
+                                    disabled={!canJoin || isRegistering}
+                                >
+                                    {isRegistering ? <Loader2 className="size-4 animate-spin" /> : null}
+                                    Confirm
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
                     {/* Stats Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
                         <div className="bg-card p-8 rounded-[32px] border border-border/50 shadow-sm relative overflow-hidden group">
@@ -806,7 +999,7 @@ const LeagueDetails = () => {
                         <div className="bg-card p-8 rounded-[32px] border border-border/50 shadow-sm relative overflow-hidden group">
                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Entry Fee</p>
                             <div className="flex items-end justify-between">
-                                <h3 className="text-3xl font-bold font-heading">{pricing.entryFee}</h3>
+                                <h3 className="text-3xl font-bold font-heading">{pricing?.entryFee}</h3>
                                 <div className="size-8 bg-primary/10 rounded-xl flex items-center justify-center">
                                     <Info className="size-4 text-primary" />
                                 </div>
@@ -815,7 +1008,7 @@ const LeagueDetails = () => {
                         <div className="bg-card p-8 rounded-[32px] border border-border/50 shadow-sm relative overflow-hidden group">
                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Prize Pool</p>
                             <div className="flex items-end justify-between">
-                                <h3 className="text-3xl font-bold font-heading">{pricing.grandPrize}</h3>
+                                <h3 className="text-3xl font-bold font-heading">{pricing?.grandPrize}</h3>
                             </div>
                         </div>
                         <div className="bg-card p-8 rounded-[32px] border border-border/50 shadow-sm border-l-[6px] border-l-primary relative overflow-hidden group">
@@ -904,6 +1097,15 @@ const LeagueDetails = () => {
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-3">
+                                                    {isAdmin && entryFeeCents > 0 && (
+                                                        <span className="text-[10px] font-medium text-muted-foreground">
+                                                            {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED"
+                                                                ? `Paid $${(((registration as { payment?: RegistrationPayment | null }).payment?.amountCents ?? 0) / 100).toFixed(0)}`
+                                                                : (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING"
+                                                                    ? "Pending payment"
+                                                                    : "—"}
+                                                        </span>
+                                                    )}
                                                     <span className={cn(
                                                         "text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
                                                         registration.status === "APPROVED" && "bg-emerald-500/10 text-emerald-600",
@@ -917,7 +1119,17 @@ const LeagueDetails = () => {
                                                             {league.platform === "PC" ? <Monitor className="size-5" /> : <Gamepad2 className="size-5" />}
                                                         </span>
                                                     )}
-                                                    {isAdmin && (isPending || isRejected) && (
+                                                    {isAdmin && entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
+                                                        <button
+                                                            onClick={() => setConfirmPaymentRegistrationId(registration.id)}
+                                                            disabled={isConfirmingPayment}
+                                                            className="p-2 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
+                                                            title="Confirm payment from Stripe"
+                                                        >
+                                                            {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+                                                        </button>
+                                                    )}
+                                                    {isAdmin && (isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => handleApproveRegistration(registration.id)}
@@ -1357,6 +1569,27 @@ const LeagueDetails = () => {
                                 Submit dispute
                             </Button>
                         </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={!!stripeClientSecret} onOpenChange={(open) => { if (!open) setStripeClientSecret(null); }}>
+                    <DialogContent className="max-h-[90vh] flex flex-col overflow-hidden">
+                        <DialogHeader className="shrink-0">
+                            <DialogTitle>Pay entry fee</DialogTitle>
+                            <DialogDescription>Complete payment to register for this league.</DialogDescription>
+                        </DialogHeader>
+                        {stripeClientSecret && stripePromise && (
+                            <div className="min-h-0 overflow-y-auto flex-1 pr-1">
+                                <Elements stripe={stripePromise} options={{ clientSecret: stripeClientSecret.clientSecret }}>
+                                    <LeaguePaymentForm
+                                        leagueId={leagueId}
+                                        amountCents={stripeClientSecret.amountCents}
+                                        onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
+                                        onCancel={() => setStripeClientSecret(null)}
+                                    />
+                                </Elements>
+                            </div>
+                        )}
                     </DialogContent>
                 </Dialog>
                     </div>

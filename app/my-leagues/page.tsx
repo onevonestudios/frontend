@@ -247,7 +247,7 @@ const MyLeaguesPage = () => {
 
                                 {!isLeaguesLoading && !leaguesError && visibleMyLeagues.length > 0 && filteredMyLeagues.length > 0 && (
                                     <div className="space-y-8">
-                                        {filteredMyLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches }) => (
+                                        {filteredMyLeagues.map(({ league, registrationStatus, payment, liveMatches = [], upcomingMatches }) => (
                                             <div
                                                 key={league.id}
                                                 className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md"
@@ -280,6 +280,16 @@ const MyLeaguesPage = () => {
                                                                 )}>
                                                                     {registrationStatus}
                                                                 </span>
+                                                                {payment?.status === "SUCCEEDED" && (
+                                                                    <span className="text-[10px] font-medium text-muted-foreground">
+                                                                        Paid ${(payment.amountCents / 100).toFixed(0)}
+                                                                    </span>
+                                                                )}
+                                                                {payment?.status === "PENDING" && (
+                                                                    <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                                                                        Pending payment
+                                                                    </span>
+                                                                )}
                                                                 {league.status && (
                                                                     <span className={cn(
                                                                         "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",

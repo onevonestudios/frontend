@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
-    ChevronRight, CalendarDays, Scale, ArrowUpDown
+    ChevronRight, CalendarDays, Scale, ArrowUpDown, DollarSign, PieChart
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -12,6 +12,7 @@ import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/l
 import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
+import { useGetAnalyticsOverviewQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -72,6 +73,7 @@ const Dashboard = () => {
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
     const { data: myEligibility } = useGetMyEligibilityQuery(undefined, { skip: isAdmin });
+    const { data: analyticsOverview } = useGetAnalyticsOverviewQuery(undefined, { skip: !isAdmin });
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
@@ -159,6 +161,45 @@ const Dashboard = () => {
                                             <span className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-amber-950 font-bold rounded-xl shadow-md group-hover:bg-amber-400 transition-colors shrink-0">
                                                 <Layers className="size-5" />
                                                 Go to Leagues
+                                            </span>
+                                        </div>
+                                    </Link>
+                                </section>
+                            )}
+
+                            {/* Admin: Payment overview */}
+                            {isAdmin && (
+                                <section>
+                                    <Link
+                                        href="/admin/analytics"
+                                        className="block relative overflow-hidden rounded-3xl bg-emerald-500/10 border-2 border-emerald-500/30 p-8 hover:bg-emerald-500/15 transition-colors group"
+                                    >
+                                        <div className="absolute -top-12 -right-12 w-40 h-40 bg-emerald-500/20 blur-[60px] rounded-full" />
+                                        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="size-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                                                    <DollarSign className="size-8" />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-2xl font-black font-heading text-emerald-800 dark:text-emerald-200 mb-1">
+                                                        Payment overview
+                                                    </h2>
+                                                    <div className="flex flex-wrap gap-4 text-sm mt-2">
+                                                        <span className="text-emerald-700 dark:text-emerald-300">
+                                                            Total revenue: <strong>${((analyticsOverview?.totalRevenueCents ?? 0) / 100).toLocaleString()}</strong>
+                                                        </span>
+                                                        <span className="text-emerald-700 dark:text-emerald-300">
+                                                            This season: <strong>${((analyticsOverview?.revenueThisSeasonCents ?? 0) / 100).toLocaleString()}</strong>
+                                                        </span>
+                                                        <span className="text-emerald-700 dark:text-emerald-300">
+                                                            Paid registrations: <strong>{analyticsOverview?.paidRegistrationCount ?? 0}</strong>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-500 text-emerald-950 font-bold rounded-xl shadow-md group-hover:bg-emerald-400 transition-colors shrink-0">
+                                                <PieChart className="size-5" />
+                                                Analytics
                                             </span>
                                         </div>
                                     </Link>

@@ -393,13 +393,13 @@ export default function AdminSeasonsPage() {
                                                 />
                                             </div>
                                             <div>
-                                                <label className="block text-sm font-medium mb-1">Quarter (1–4)</label>
+                                                <label className="block text-sm font-medium mb-1">Quarter (1–6)</label>
                                                 <select
                                                     value={form.quarter}
                                                     onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
                                                     className="w-full rounded-xl border border-border/50 bg-background px-4 py-2 text-sm"
                                                 >
-                                                    {[1, 2, 3, 4].map((q) => (
+                                                    {[1, 2, 3, 4, 5, 6].map((q) => (
                                                         <option key={q} value={q}>Q{q}</option>
                                                     ))}
                                                 </select>

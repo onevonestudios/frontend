@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,6 +22,7 @@ import {
     type Gender,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -129,6 +130,7 @@ const Profile = () => {
 
     // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: myStats = [] } = useGetMyStatisticsQuery(undefined, { pollingInterval: 30_000 });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
@@ -276,12 +278,20 @@ const Profile = () => {
         window.location.href = `${backendUrl}/auth/${provider}?${params.toString()}`;
     };
 
-    const careerStats = [
-        { label: "Lifetime Wins", value: "1,284", sub: "+12 this week", subColor: "text-green-500" },
-        { label: "Total Goals", value: "4,592", sub: "3.2 Goals / Game", subColor: "text-muted-foreground" },
-        { label: "Promotions", value: "18", sub: "Elite Tier Reached", subColor: "text-primary" },
-        { label: "Win Rate", value: "74.2", suffix: "%", progress: 74 },
-    ];
+    const careerStats = useMemo(() => {
+        const totalMatches = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
+        const totalWins = myStats.reduce((acc, s) => acc + s.wins, 0);
+        const totalGoals = myStats.reduce((acc, s) => acc + s.goalsFor, 0);
+        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 1000) / 10 : 0;
+        const goalsPerGame = totalMatches > 0 ? (totalGoals / totalMatches).toFixed(1) : "0";
+        const leaguesOrSeasons = new Set(myStats.map((s) => s.leagueId)).size;
+        return [
+            { label: "Lifetime Wins", value: totalWins.toLocaleString(), sub: totalMatches > 0 ? `${totalMatches} matches` : "No matches yet", subColor: "text-muted-foreground" },
+            { label: "Total Goals", value: totalGoals.toLocaleString(), sub: totalMatches > 0 ? `${goalsPerGame} Goals / Game` : "—", subColor: "text-muted-foreground" },
+            { label: "Leagues", value: String(leaguesOrSeasons), sub: "Leagues played", subColor: "text-primary" },
+            { label: "Win Rate", value: String(winRate), suffix: "%", progress: Math.round(winRate) },
+        ];
+    }, [myStats]);
 
     return (
         <RouteGuard requireAuth>
@@ -670,7 +680,7 @@ const Profile = () => {
                                     <div className="bg-primary/5 px-8 py-5 border-b border-border/50 flex justify-between items-center">
                                         <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <BarChart3 className="w-5 h-5 text-primary" />
-                                            FC 25 Career Summary
+                                            Career Summary
                                         </h3>
                                         <div className="flex gap-4">
                                             <div className="flex items-center gap-1.5 bg-primary/20 px-3 py-1 rounded-full border border-primary/20">

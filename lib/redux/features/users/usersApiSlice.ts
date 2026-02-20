@@ -68,6 +68,13 @@ export interface LinkPlatformRequest {
     gameVersion: GameVersion;
 }
 
+export interface NextSeasonEligibility {
+    forSeasonId: string;
+    forSeasonName: string;
+    skillTier: string;
+    allowedTierTypes: string[];
+}
+
 export interface AdminUserListItem {
     id: string;
     email: string | null;
@@ -76,6 +83,9 @@ export interface AdminUserListItem {
     role: string;
     profile: UserProfile | null;
     skillTier: string | null;
+    disabledAt: string | null;
+    nextSeasonEligibility: NextSeasonEligibility | null;
+    lastPromotionRelegation: 'PROMOTION' | 'RELEGATION' | null;
 }
 
 export interface GetAllUsersResponse {
@@ -124,11 +134,17 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['User'],
         }),
 
-        getAllUsers: builder.query<GetAllUsersResponse, { page?: number; limit?: number }>({
+        getAllUsers: builder.query<
+            GetAllUsersResponse,
+            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string }
+        >({
             query: (params) => {
                 const searchParams = new URLSearchParams();
                 if (params?.page) searchParams.append('page', params.page.toString());
                 if (params?.limit) searchParams.append('limit', params.limit.toString());
+                if (params?.role) searchParams.append('role', params.role);
+                if (params?.skillTier) searchParams.append('skillTier', params.skillTier);
+                if (params?.search) searchParams.append('search', params.search);
                 const q = searchParams.toString();
                 return `/users${q ? `?${q}` : ''}`;
             },
@@ -144,6 +160,26 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<GetMeResponse>,
             invalidatesTags: ['User'],
         }),
+
+        disableUsers: builder.mutation<{ updatedCount: number }, { userIds: string[] }>({
+            query: (body) => ({
+                url: '/users/disable',
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<{ updatedCount: number }>,
+            invalidatesTags: ['User'],
+        }),
+
+        enableUsers: builder.mutation<{ updatedCount: number }, { userIds: string[] }>({
+            query: (body) => ({
+                url: '/users/enable',
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<{ updatedCount: number }>,
+            invalidatesTags: ['User'],
+        }),
     }),
 });
 
@@ -154,4 +190,6 @@ export const {
     useUnlinkPlatformMutation,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
+    useDisableUsersMutation,
+    useEnableUsersMutation,
 } = usersApiSlice;

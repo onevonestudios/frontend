@@ -1,0 +1,154 @@
+import { apiSlice, transformResponse } from '../../api/apiSlice';
+
+export interface WalletBalance {
+    balanceCents: number;
+}
+
+export interface WalletTransaction {
+    id: string;
+    userId: string;
+    amountCents: number;
+    type: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    balanceCentsAfter: number | null;
+    createdAt: string;
+}
+
+export interface WalletTransactionsResult {
+    items: WalletTransaction[];
+    total: number;
+}
+
+export interface AddFundsResult {
+    clientSecret: string;
+    paymentIntentId: string;
+    amountCents: number;
+}
+
+export interface AnalyticsOverview {
+    totalRevenueCents: number;
+    revenueThisSeasonCents: number;
+    paidRegistrationCount: number;
+}
+
+export interface PaymentWithRegistration {
+    id: string;
+    amountCents: number;
+    currency: string;
+    status: string;
+    paidAt: string | null;
+    createdAt: string;
+    paymentMethod?: 'WALLET' | 'CARD';
+    tier?: string | null;
+    tierType?: string | null;
+    leagueRegistration: {
+        user: { id: string; profile: { displayName: string | null } | null };
+        league: {
+            id: string;
+            name: string;
+            division: { name: string };
+            season: { name: string; year: number; quarter: number } | null;
+        };
+    };
+}
+
+export interface AnalyticsPaymentsResult {
+    items: PaymentWithRegistration[];
+    total: number;
+    totalRevenueCents: number;
+    succeededCount: number;
+}
+
+export interface AnalyticsBreakdownResult {
+    byTier: Record<string, { revenueCents: number; count: number }>;
+    byTierType: Record<string, { revenueCents: number; count: number }>;
+}
+
+export const walletApiSlice = apiSlice.injectEndpoints({
+    endpoints: (builder) => ({
+        getWallet: builder.query<WalletBalance, void>({
+            query: () => '/wallet',
+            transformResponse: transformResponse<WalletBalance>,
+            providesTags: ['Wallet'],
+        }),
+
+        getWalletTransactions: builder.query<
+            WalletTransactionsResult,
+            { limit?: number; offset?: number }
+        >({
+            query: ({ limit = 50, offset = 0 }) =>
+                `/wallet/transactions?limit=${limit}&offset=${offset}`,
+            transformResponse: transformResponse<WalletTransactionsResult>,
+            providesTags: ['Wallet'],
+        }),
+
+        addFunds: builder.mutation<AddFundsResult, { amountCents: number }>({
+            query: (body) => ({
+                url: '/wallet/add-funds',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<AddFundsResult>,
+        }),
+
+        getAnalyticsOverview: builder.query<AnalyticsOverview, void>({
+            query: () => '/admin/analytics/overview',
+            transformResponse: transformResponse<AnalyticsOverview>,
+            providesTags: ['Wallet'],
+        }),
+
+        getAnalyticsPayments: builder.query<
+            AnalyticsPaymentsResult,
+            { seasonId?: string; dateFrom?: string; dateTo?: string; leagueId?: string; limit?: number; offset?: number }
+        >({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params?.seasonId) search.set('seasonId', params.seasonId);
+                if (params?.dateFrom) search.set('dateFrom', params.dateFrom);
+                if (params?.dateTo) search.set('dateTo', params.dateTo);
+                if (params?.leagueId) search.set('leagueId', params.leagueId);
+                if (params?.limit != null) search.set('limit', String(params.limit));
+                if (params?.offset != null) search.set('offset', String(params.offset));
+                return `/admin/analytics/payments?${search.toString()}`;
+            },
+            transformResponse: transformResponse<AnalyticsPaymentsResult>,
+            providesTags: ['Wallet'],
+        }),
+
+        getAnalyticsBreakdown: builder.query<
+            AnalyticsBreakdownResult,
+            { seasonId?: string; dateFrom?: string; dateTo?: string; leagueId?: string }
+        >({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params?.seasonId) search.set('seasonId', params.seasonId);
+                if (params?.dateFrom) search.set('dateFrom', params.dateFrom);
+                if (params?.dateTo) search.set('dateTo', params.dateTo);
+                if (params?.leagueId) search.set('leagueId', params.leagueId);
+                return `/admin/analytics/breakdown?${search.toString()}`;
+            },
+            transformResponse: transformResponse<AnalyticsBreakdownResult>,
+            providesTags: ['Wallet'],
+        }),
+
+        resetWallets: builder.mutation<{ updatedCount: number }, void>({
+            query: () => ({
+                url: '/admin/wallets/reset',
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ updatedCount: number }>,
+            invalidatesTags: ['Wallet'],
+        }),
+    }),
+});
+
+export const {
+    useGetWalletQuery,
+    useGetWalletTransactionsQuery,
+    useAddFundsMutation,
+    useGetAnalyticsOverviewQuery,
+    useGetAnalyticsPaymentsQuery,
+    useGetAnalyticsBreakdownQuery,
+    useResetWalletsMutation,
+} = walletApiSlice;

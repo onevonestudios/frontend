@@ -60,6 +60,17 @@ export interface Season {
     updatedAt: string;
 }
 
+/** Payment status for a league registration */
+export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "REFUNDED";
+
+export interface RegistrationPayment {
+    id: string;
+    amountCents: number;
+    currency: string;
+    status: PaymentStatus;
+    paidAt: string | null;
+}
+
 /**
  * League registration summary (for list views)
  */
@@ -67,6 +78,7 @@ export interface LeagueRegistrationSummary {
     id: string;
     userId: string;
     status: RegistrationStatus;
+    payment?: RegistrationPayment | null;
 }
 
 /**
@@ -87,6 +99,7 @@ export interface League {
     status: LeagueStatus;
     maxPlayers: number;
     description: string | null;
+    entryFeeCentsAtCreation?: number | null;
     createdAt: string;
     updatedAt: string;
     // Computed fields from backend
@@ -128,16 +141,23 @@ function formatCentsToDisplay(cents: number, currency: string, isEntryFee: boole
 /**
  * Get display pricing for a league. Uses seasonTier when present, otherwise fallback by primary tier.
  */
-export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string } {
+export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string; entryFeeCents: number } {
     const primaryTier = league.tiers?.[0] ?? league.seasonTier?.tier ?? "INTERMEDIATE";
     const st = league.seasonTier;
+    const entryFeeCents = league.entryFeeCentsAtCreation ?? st?.entryFeeCents ?? 0;
+    const currency = st?.currency ?? "USD";
     if (st && typeof st.entryFeeCents === "number" && typeof st.grandPrizeCents === "number") {
         return {
-            entryFee: formatCentsToDisplay(st.entryFeeCents, st.currency, true),
-            grandPrize: formatCentsToDisplay(st.grandPrizeCents, st.currency, false),
+            entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
+            grandPrize: formatCentsToDisplay(st.grandPrizeCents, currency, false),
+            entryFeeCents,
         };
     }
-    return TIER_PRICING_FALLBACK[primaryTier];
+    return {
+        entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
+        grandPrize: TIER_PRICING_FALLBACK[primaryTier].grandPrize,
+        entryFeeCents,
+    };
 }
 
 function startOfDay(d: Date): Date {
@@ -207,6 +227,7 @@ export interface MyLeagueWithUpcoming {
         season?: { id: string; name: string; startDate: string } | null;
     };
     registrationStatus: RegistrationStatus;
+    payment?: RegistrationPayment | null;
     liveMatches: MyLeagueUpcomingMatch[];
     upcomingMatches: MyLeagueUpcomingMatch[];
 }
@@ -220,6 +241,7 @@ export interface GetLeaguesParams {
     gameVersion?: GameVersion;
     status?: LeagueStatus;
     seasonId?: string;
+    allSeasons?: boolean;
     page?: number;
     limit?: number;
 }

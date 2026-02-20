@@ -169,7 +169,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const apiSlice = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
-    tagTypes: ['User', 'Leagues', 'Matches', 'Stats', 'Seasons', 'Divisions'],
+    tagTypes: ['User', 'Leagues', 'Matches', 'Stats', 'Seasons', 'Divisions', 'Wallet'],
     // Refetch when navigating to a page if data is older than 60s so nav clicks show updated content
     refetchOnMountOrArgChange: 60,
     endpoints: (builder) => ({
