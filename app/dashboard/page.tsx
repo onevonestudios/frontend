@@ -150,7 +150,7 @@ const Dashboard = () => {
                                                     <ShieldCheck className="size-8" />
                                                 </div>
                                                 <div>
-                                                    <h2 className="text-2xl font-black font-heading text-amber-800 dark:text-amber-200 mb-1">
+                                                    <h2 className="text-xl font-black font-heading text-amber-800 dark:text-amber-200 mb-1">
                                                         Manage Leagues
                                                     </h2>
                                                     <p className="text-sm text-amber-700/80 dark:text-amber-300/80">
@@ -181,7 +181,7 @@ const Dashboard = () => {
                                                     <DollarSign className="size-8" />
                                                 </div>
                                                 <div>
-                                                    <h2 className="text-2xl font-black font-heading text-emerald-800 dark:text-emerald-200 mb-1">
+                                                    <h2 className="text-xl font-black font-heading text-emerald-800 dark:text-emerald-200 mb-1">
                                                         Payment overview
                                                     </h2>
                                                     <div className="flex flex-wrap gap-4 text-sm mt-2">

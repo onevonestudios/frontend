@@ -95,8 +95,8 @@ export default function AdminDisputesPage() {
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">Disputes</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight">Disputes</h2>
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         Review and resolve match result disputes filed by players.
                                     </p>
                                 </div>

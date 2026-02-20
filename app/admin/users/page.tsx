@@ -205,8 +205,8 @@ export default function AdminUsersPage() {
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">Manage Users</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight">Manage Users</h2>
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         View all users and set skill tier (Elite, Advanced, Intermediate, Beginner).
                                     </p>
                                 </div>

@@ -30,6 +30,7 @@ import {
 
 const TIER_OPTIONS = ["", "ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
 const TYPE_OPTIONS = ["", "PREMIER", "CONFERENCE", "REGIONAL", "ACADEMY"] as const;
+const METHOD_OPTIONS = ["", "CARD", "WALLET"] as const;
 
 function formatCents(cents: number): string {
     return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -56,22 +57,44 @@ export default function AdminAnalyticsPage() {
     const [dateTo, setDateTo] = useState("");
     const [filterTier, setFilterTier] = useState("");
     const [filterType, setFilterType] = useState("");
+    const [filterMethod, setFilterMethod] = useState("");
     const [leagueId, setLeagueId] = useState("");
     const [paymentsPage, setPaymentsPage] = useState(0);
 
     const PAYMENTS_PAGE_SIZE = 20;
-    const filterParams = { seasonId: seasonId || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined, leagueId: leagueId || undefined };
-    const { data: overview, isLoading: overviewLoading } = useGetAnalyticsOverviewQuery(undefined, {
-        skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN",
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const filterParams = useMemo(
+        () => ({
+            seasonId: seasonId || undefined,
+            dateFrom: dateFrom || undefined,
+            dateTo: dateTo || undefined,
+            leagueId: leagueId || undefined,
+            tier: filterTier || undefined,
+            type: filterType || undefined,
+            paymentMethod: filterMethod || undefined,
+        }),
+        [seasonId, dateFrom, dateTo, leagueId, filterTier, filterType, filterMethod]
+    );
+    const paymentsQueryArg = useMemo(
+        () => ({
+            ...filterParams,
+            limit: PAYMENTS_PAGE_SIZE,
+            offset: paymentsPage * PAYMENTS_PAGE_SIZE,
+        }),
+        [filterParams, paymentsPage]
+    );
+    const overviewArg = useMemo(() => (seasonId ? { seasonId } : undefined), [seasonId]);
+    const { data: overview, isLoading: overviewLoading } = useGetAnalyticsOverviewQuery(overviewArg, {
+        skip: !isAdmin,
     });
-    const { data: paymentsData, isLoading: paymentsLoading } = useGetAnalyticsPaymentsQuery(
-        { ...filterParams, limit: PAYMENTS_PAGE_SIZE, offset: paymentsPage * PAYMENTS_PAGE_SIZE },
-        { skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" }
-    );
-    const { data: breakdownData, isLoading: breakdownLoading } = useGetAnalyticsBreakdownQuery(
-        filterParams,
-        { skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" }
-    );
+    const { data: paymentsData, isLoading: paymentsLoading } = useGetAnalyticsPaymentsQuery(paymentsQueryArg, {
+        skip: !isAdmin,
+        refetchOnMountOrArgChange: true,
+    });
+    const { data: breakdownData, isLoading: breakdownLoading } = useGetAnalyticsBreakdownQuery(filterParams, {
+        skip: !isAdmin,
+        refetchOnMountOrArgChange: true,
+    });
     const { data: leaguesResponse } = useGetLeaguesQuery({ limit: 500, allSeasons: true }, { skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" });
     const { data: seasonsResponse } = useGetSeasonsQuery(undefined, { skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" });
 
@@ -113,20 +136,20 @@ export default function AdminAnalyticsPage() {
         setDateTo("");
         setFilterTier("");
         setFilterType("");
+        setFilterMethod("");
         setLeagueId("");
         setPaymentsPage(0);
     };
 
-    const hasActiveFilters = seasonId || dateFrom || dateTo || filterTier || filterType || leagueId;
+    const hasActiveFilters = seasonId || dateFrom || dateTo || filterTier || filterType || filterMethod || leagueId;
 
     const paymentsTotal = paymentsData?.total ?? 0;
     const paymentsTotalPages = Math.ceil(paymentsTotal / PAYMENTS_PAGE_SIZE) || 1;
 
     useEffect(() => {
         setPaymentsPage(0);
-    }, [seasonId, dateFrom, dateTo, leagueId]);
+    }, [seasonId, dateFrom, dateTo, leagueId, filterTier, filterType, filterMethod]);
 
-    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
 
     if (!isAdmin) {
@@ -166,8 +189,12 @@ export default function AdminAnalyticsPage() {
                                     <p className="text-2xl font-bold">{formatCents(overview?.totalRevenueCents ?? 0)}</p>
                                 </div>
                                 <div className="p-4 rounded-xl border bg-card">
-                                    <p className="text-sm text-muted-foreground">This season</p>
-                                    <p className="text-2xl font-bold">{formatCents(overview?.revenueThisSeasonCents ?? 0)}</p>
+                                    <p className="text-sm text-muted-foreground">{seasonId ? "This season" : "This season (select a season)"}</p>
+                                    <p className="text-2xl font-bold">
+                                        {seasonId
+                                            ? formatCents(overview?.revenueThisSeasonCents ?? 0)
+                                            : "—"}
+                                    </p>
                                 </div>
                                 <div className="p-4 rounded-xl border bg-card">
                                     <p className="text-sm text-muted-foreground">Paid registrations</p>
@@ -232,6 +259,19 @@ export default function AdminAnalyticsPage() {
                                     <option value="">All</option>
                                     {TYPE_OPTIONS.filter((t) => t).map((t) => (
                                         <option key={t} value={t}>{t}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Method</Label>
+                                <select
+                                    className="flex h-9 w-32 rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                                    value={filterMethod}
+                                    onChange={(e) => setFilterMethod(e.target.value)}
+                                >
+                                    <option value="">All</option>
+                                    {METHOD_OPTIONS.filter((m) => m).map((m) => (
+                                        <option key={m} value={m}>{m}</option>
                                     ))}
                                 </select>
                             </div>
@@ -309,7 +349,7 @@ export default function AdminAnalyticsPage() {
                             </div>
                         ) : null)}
 
-                        {/* Payments table */}
+                        {/* Payments table – paginated, most recent first */}
                         <div>
                             <h2 className="text-lg font-semibold mb-3">Payments</h2>
                             {paymentsLoading ? (
@@ -320,9 +360,6 @@ export default function AdminAnalyticsPage() {
                                 <p className="text-muted-foreground py-6">No payments match the filters.</p>
                             ) : (
                                 <>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                        Total: {formatCents(paymentsData.totalRevenueCents)} ({paymentsData.succeededCount} succeeded)
-                                    </p>
                                     <Table>
                                         <TableHeader>
                                             <TableRow>

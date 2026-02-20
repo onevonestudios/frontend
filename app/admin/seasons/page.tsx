@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, ChevronDown, ChevronUp, Save,
+    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -31,6 +31,12 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { SkillTier } from "@/types/league";
 
@@ -180,6 +186,12 @@ export default function AdminSeasonsPage() {
     const [deleteSeason, { isLoading: isDeleting }] = useDeleteSeasonMutation();
     const [deletingSeasonId, setDeletingSeasonId] = useState<string | null>(null);
     const [seasonToDelete, setSeasonToDelete] = useState<{ id: string; name: string } | null>(null);
+    const [pendingStatusChange, setPendingStatusChange] = useState<{
+        seasonId: string;
+        seasonName: string;
+        currentStatus: SeasonPeriodStatus;
+        newStatus: SeasonPeriodStatus;
+    } | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [editingTierId, setEditingTierId] = useState<string | null>(null);
@@ -214,6 +226,19 @@ export default function AdminSeasonsPage() {
             setShowCreateForm(false);
             setForm({ name: "", year: new Date().getFullYear(), quarter: 1, startDate: "", endDate: "" });
             setTierPricingDollars({});
+        } catch {
+            // Error handled by mutation
+        }
+    };
+
+    const handleConfirmStatusChange = async () => {
+        if (!pendingStatusChange) return;
+        try {
+            await updateSeason({
+                seasonId: pendingStatusChange.seasonId,
+                body: { status: pendingStatusChange.newStatus },
+            }).unwrap();
+            setPendingStatusChange(null);
         } catch {
             // Error handled by mutation
         }
@@ -291,11 +316,11 @@ export default function AdminSeasonsPage() {
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">Seasons</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight">Seasons</h2>
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         Create seasons to auto-generate division leagues (DRAFT). Open registration per league when ready.
                                     </p>
-                                    <p className="flex items-center gap-2 text-sm text-muted-foreground mt-1" title="Status is derived from league statuses. Change league status in Manage Leagues to open or close registration.">
+                                    <p className="flex items-center gap-2 text-xs text-muted-foreground mt-1" title="Status is derived from league statuses. Change league status in Manage Leagues to open or close registration.">
                                         <Info className="size-4 shrink-0" />
                                         Season status is derived from leagues: Active if any league has registration open or in progress; Ended if all leagues completed/cancelled. To change status, manage leagues below.
                                     </p>
@@ -327,7 +352,7 @@ export default function AdminSeasonsPage() {
                                                     <th className="text-left p-4">End</th>
                                                     <th className="text-left p-4">Leagues</th>
                                                     <th className="text-left p-4">Status</th>
-                                                    <th className="text-left p-4 w-32">Actions</th>
+                                                    <th className="text-left p-4 w-14">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -495,7 +520,7 @@ export default function AdminSeasonsPage() {
                                                     <th className="text-left p-3 font-semibold text-sm">End</th>
                                                     <th className="text-left p-3 font-semibold text-sm">Leagues</th>
                                                     <th className="text-left p-3 font-semibold text-sm">Status</th>
-                                                    <th className="text-left p-3 font-semibold text-sm w-44">Actions</th>
+                                                    <th className="text-left p-3 font-semibold text-sm w-14">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -512,10 +537,20 @@ export default function AdminSeasonsPage() {
                                                             <td className="p-3 text-sm">{leagueCount}</td>
                                                             <td className="p-3">
                                                                 <select
-                                                                    value={season.status}
+                                                                    value={
+                                                                        pendingStatusChange?.seasonId === season.id
+                                                                            ? pendingStatusChange.newStatus
+                                                                            : season.status
+                                                                    }
                                                                     onChange={(e) => {
-                                                                        const status = e.target.value as SeasonPeriodStatus;
-                                                                        updateSeason({ seasonId: season.id, body: { status } });
+                                                                        const newStatus = e.target.value as SeasonPeriodStatus;
+                                                                        if (newStatus === season.status) return;
+                                                                        setPendingStatusChange({
+                                                                            seasonId: season.id,
+                                                                            seasonName: season.name,
+                                                                            currentStatus: season.status,
+                                                                            newStatus,
+                                                                        });
                                                                     }}
                                                                     disabled={isUpdatingSeason}
                                                                     className={cn(
@@ -538,33 +573,49 @@ export default function AdminSeasonsPage() {
                                                                 )}
                                                             </td>
                                                             <td className="p-3">
-                                                                <div className="flex items-center gap-2 flex-wrap">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => setExpandedSeasonId((id) => (id === season.id ? null : season.id))}
-                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/50 bg-muted/30 text-xs font-bold uppercase tracking-wider hover:bg-muted/50"
-                                                                    >
-                                                                        {expandedSeasonId === season.id ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-                                                                        Pricing
-                                                                    </button>
-                                                                    <Link
-                                                                        href={`/admin/leagues?seasonId=${season.id}`}
-                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
-                                                                    >
-                                                                        View Leagues
-                                                                        <ChevronRight className="size-3.5" />
-                                                                    </Link>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => setSeasonToDelete({ id: season.id, name: season.name })}
-                                                                        disabled={deletingSeasonId !== null}
-                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-destructive/50 text-destructive text-xs font-bold uppercase tracking-wider hover:bg-destructive/10 disabled:opacity-50"
-                                                                        title="Delete season and all associated data"
-                                                                    >
-                                                                        {deletingSeasonId === season.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-                                                                        Delete
-                                                                    </button>
-                                                                </div>
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="inline-flex items-center justify-center p-2 rounded-lg border border-border/50 bg-muted/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+                                                                            aria-label="Season actions"
+                                                                        >
+                                                                            <MoreVertical className="size-5" />
+                                                                        </button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end" className="min-w-[10rem]">
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() => setExpandedSeasonId((id) => (id === season.id ? null : season.id))}
+                                                                            className="flex items-center gap-2 cursor-pointer"
+                                                                        >
+                                                                            <DollarSign className="size-4" />
+                                                                            {expandedSeasonId === season.id ? "Hide pricing" : "Show Pricing"}
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem asChild>
+                                                                            <Link
+                                                                                href={`/admin/leagues?seasonId=${season.id}`}
+                                                                                className="flex items-center gap-2 cursor-pointer"
+                                                                            >
+                                                                                <List className="size-4" />
+                                                                                View Leagues
+                                                                                <ChevronRight className="size-3.5 ml-auto" />
+                                                                            </Link>
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() => setSeasonToDelete({ id: season.id, name: season.name })}
+                                                                            disabled={deletingSeasonId !== null}
+                                                                            className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                                                                            title="Delete season and all associated data"
+                                                                        >
+                                                                            {deletingSeasonId === season.id ? (
+                                                                                <Loader2 className="size-4 animate-spin" />
+                                                                            ) : (
+                                                                                <Trash2 className="size-4" />
+                                                                            )}
+                                                                            Delete
+                                                                        </DropdownMenuItem>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
                                                             </td>
                                                         </tr>
                                                         {expandedSeasonId === season.id && (
@@ -595,6 +646,31 @@ export default function AdminSeasonsPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Change season status?</DialogTitle>
+                        <DialogDescription>
+                            Change status of &quot;{pendingStatusChange?.seasonName}&quot; from{" "}
+                            <strong>{pendingStatusChange && STATUS_LABELS[pendingStatusChange.currentStatus]}</strong> to{" "}
+                            <strong>{pendingStatusChange && STATUS_LABELS[pendingStatusChange.newStatus]}</strong>?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setPendingStatusChange(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleConfirmStatusChange}
+                            disabled={isUpdatingSeason}
+                        >
+                            {isUpdatingSeason ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={seasonToDelete !== null} onOpenChange={(open) => !open && setSeasonToDelete(null)}>
                 <DialogContent className="sm:max-w-md">

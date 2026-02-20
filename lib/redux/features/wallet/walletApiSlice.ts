@@ -92,15 +92,22 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<AddFundsResult>,
         }),
 
-        getAnalyticsOverview: builder.query<AnalyticsOverview, void>({
-            query: () => '/admin/analytics/overview',
+        getAnalyticsOverview: builder.query<AnalyticsOverview, { seasonId?: string } | void>({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params && typeof params === 'object' && params.seasonId) {
+                    search.set('seasonId', params.seasonId);
+                }
+                const qs = search.toString();
+                return `/admin/analytics/overview${qs ? `?${qs}` : ''}`;
+            },
             transformResponse: transformResponse<AnalyticsOverview>,
             providesTags: ['Wallet'],
         }),
 
         getAnalyticsPayments: builder.query<
             AnalyticsPaymentsResult,
-            { seasonId?: string; dateFrom?: string; dateTo?: string; leagueId?: string; limit?: number; offset?: number }
+            { seasonId?: string; dateFrom?: string; dateTo?: string; leagueId?: string; tier?: string; type?: string; paymentMethod?: string; limit?: number; offset?: number }
         >({
             query: (params) => {
                 const search = new URLSearchParams();
@@ -108,8 +115,13 @@ export const walletApiSlice = apiSlice.injectEndpoints({
                 if (params?.dateFrom) search.set('dateFrom', params.dateFrom);
                 if (params?.dateTo) search.set('dateTo', params.dateTo);
                 if (params?.leagueId) search.set('leagueId', params.leagueId);
-                if (params?.limit != null) search.set('limit', String(params.limit));
-                if (params?.offset != null) search.set('offset', String(params.offset));
+                if (params?.tier) search.set('tier', params.tier);
+                if (params?.type) search.set('type', params.type);
+                if (params?.paymentMethod) search.set('paymentMethod', params.paymentMethod);
+                const limit = params?.limit ?? 20;
+                const offset = params?.offset ?? 0;
+                search.set('limit', String(limit));
+                search.set('offset', String(offset));
                 return `/admin/analytics/payments?${search.toString()}`;
             },
             transformResponse: transformResponse<AnalyticsPaymentsResult>,

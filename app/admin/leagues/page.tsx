@@ -159,6 +159,7 @@ export default function AdminLeaguesPage() {
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
+    const [selectedStatus, setSelectedStatus] = useState<LeagueStatus | "">("");
     const [selectedSeasonId, setSelectedSeasonId] = useState<string>(() => searchParams.get("seasonId") ?? "");
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<Set<string>>(new Set());
     const [bulkStatus, setBulkStatus] = useState<LeagueStatus | "">("");
@@ -178,10 +179,11 @@ export default function AdminLeaguesPage() {
 
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
+        ...(selectedStatus && { status: selectedStatus }),
         ...(selectedSeasonId && { seasonId: selectedSeasonId }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, selectedSeasonId, currentPage]);
+    }), [selectedTier, selectedStatus, selectedSeasonId, currentPage]);
 
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
     const [updateLeague] = useUpdateLeagueMutation();
@@ -334,6 +336,11 @@ export default function AdminLeaguesPage() {
         setCurrentPage(1);
     };
 
+    const handleStatusFilterChange = (status: LeagueStatus | "") => {
+        setSelectedStatus(status);
+        setCurrentPage(1);
+    };
+
     const filteredLeagues = useMemo(() => {
         if (!leaguesResponse?.data) return [];
         return leaguesResponse.data.filter((league) => {
@@ -419,6 +426,21 @@ export default function AdminLeaguesPage() {
                                     </div>
                                     <div className="relative w-full md:w-52">
                                         <select
+                                            value={selectedStatus}
+                                            onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
+                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                                        >
+                                            <option value="">All Statuses</option>
+                                            {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {LEAGUE_STATUS_LABELS[s]}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                    </div>
+                                    <div className="relative w-full md:w-52">
+                                        <select
                                             value={selectedSeasonId}
                                             onChange={(e) => handleSeasonChange(e.target.value)}
                                             className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
@@ -456,8 +478,8 @@ export default function AdminLeaguesPage() {
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-12">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">Manage Leagues</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight">Manage Leagues</h2>
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         View and manage all leagues, registrations, standings, and fixtures.
                                     </p>
                                 </div>

@@ -163,11 +163,11 @@ export default function AdminPromotionRelegationPage() {
                         <section className="p-8 md:p-12 lg:p-16">
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight flex items-center gap-3">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight flex items-center gap-3">
                                         <ArrowUpDown className="size-9" />
                                         Promotion & Relegation
                                     </h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         Process season end for leagues in progress. This marks the league season as completed, applies top-3 promotions and bottom-3 relegations, and records history.
                                     </p>
                                 </div>
