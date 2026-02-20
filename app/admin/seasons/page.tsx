@@ -1,19 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2,
+    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, ChevronDown, ChevronUp, Save,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetSeasonsQuery,
+    useGetSeasonTiersQuery,
     useCreateSeasonMutation,
     useUpdateSeasonMutation,
+    useUpdateSeasonTierMutation,
     useDeleteSeasonMutation,
     type SeasonDto,
+    type SeasonTierDto,
     type CreateSeasonBody,
     type SeasonPeriodStatus,
 } from "@/lib/redux/features/seasons/seasonsApiSlice";
@@ -29,6 +32,123 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { SkillTier } from "@/types/league";
+
+const SKILL_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"];
+
+function formatCentsToDisplay(cents: number, isEntryFee: boolean): string {
+    if (isEntryFee && cents === 0) return "FREE";
+    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function SeasonTiersPricing({
+    seasonId,
+    tiers,
+    editingTierId,
+    setEditingTierId,
+    tierEditDraft,
+    setTierEditDraft,
+    onSave,
+    isUpdatingTier,
+}: {
+    seasonId: string;
+    tiers: SeasonTierDto[];
+    editingTierId: string | null;
+    setEditingTierId: (id: string | null) => void;
+    tierEditDraft: { entryFeeCents: number; grandPrizeCents: number };
+    setTierEditDraft: (d: { entryFeeCents: number; grandPrizeCents: number }) => void;
+    onSave: (seasonId: string, tier: SeasonTierDto) => Promise<void>;
+    isUpdatingTier: boolean;
+}) {
+    if (tiers.length === 0) {
+        return <p className="text-sm text-muted-foreground">No tiers. Tiers are created with the season.</p>;
+    }
+    return (
+        <div className="max-w-2xl">
+            <h4 className="text-sm font-semibold mb-2">Tier pricing</h4>
+            <table className="w-full text-sm border border-border/50 rounded-lg overflow-hidden">
+                <thead>
+                    <tr className="bg-muted/30 border-b border-border/50">
+                        <th className="text-left p-2 font-semibold">Tier</th>
+                        <th className="text-left p-2 font-semibold">Entry fee</th>
+                        <th className="text-left p-2 font-semibold">Grand prize</th>
+                        <th className="text-left p-2 w-24">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {tiers.map((tier) => {
+                        const isEditing = editingTierId === tier.id;
+                        const grandPrizeCents = tier.grandPrizeCents ?? 0;
+                        return (
+                            <tr key={tier.id} className="border-b border-border/30">
+                                <td className="p-2 font-medium">{tier.tier}</td>
+                                {isEditing ? (
+                                    <>
+                                        <td className="p-2">
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                step={100}
+                                                value={tierEditDraft.entryFeeCents / 100}
+                                                onChange={(e) => setTierEditDraft((d) => ({ ...d, entryFeeCents: Math.round(parseFloat(e.target.value || "0") * 100) }))}
+                                                className="w-24 rounded border border-border/50 px-2 py-1 text-xs"
+                                            />
+                                        </td>
+                                        <td className="p-2">
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                step={100}
+                                                value={tierEditDraft.grandPrizeCents / 100}
+                                                onChange={(e) => setTierEditDraft((d) => ({ ...d, grandPrizeCents: Math.round(parseFloat(e.target.value || "0") * 100) }))}
+                                                className="w-24 rounded border border-border/50 px-2 py-1 text-xs"
+                                            />
+                                        </td>
+                                        <td className="p-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => onSave(seasonId, tier)}
+                                                disabled={isUpdatingTier}
+                                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-primary-foreground text-xs font-bold"
+                                            >
+                                                {isUpdatingTier ? <Loader2 className="size-3 animate-spin" /> : <Save className="size-3" />}
+                                                Save
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingTierId(null)}
+                                                className="ml-1 px-2 py-1 rounded border border-border/50 text-xs"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </td>
+                                    </>
+                                ) : (
+                                    <>
+                                        <td className="p-2">{formatCentsToDisplay(tier.entryFeeCents, true)}</td>
+                                        <td className="p-2">{formatCentsToDisplay(grandPrizeCents, false)}</td>
+                                        <td className="p-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditingTierId(tier.id);
+                                                    setTierEditDraft({ entryFeeCents: tier.entryFeeCents, grandPrizeCents });
+                                                }}
+                                                className="px-2 py-1 rounded border border-border/50 text-xs hover:bg-muted/50"
+                                            >
+                                                Edit
+                                            </button>
+                                        </td>
+                                    </>
+                                )}
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}
 
 const STATUS_LABELS: Record<string, string> = {
     DRAFT: "Draft",
@@ -52,13 +172,18 @@ export default function AdminSeasonsPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: seasons = [], isLoading: isSeasonsLoading, error: seasonsError, refetch } = useGetSeasonsQuery();
+    const [expandedSeasonId, setExpandedSeasonId] = useState<string | null>(null);
+    const { data: expandedTiers } = useGetSeasonTiersQuery(expandedSeasonId ?? "", { skip: !expandedSeasonId });
     const [createSeason, { isLoading: isCreating }] = useCreateSeasonMutation();
     const [updateSeason, { isLoading: isUpdatingSeason }] = useUpdateSeasonMutation();
+    const [updateSeasonTier, { isLoading: isUpdatingTier }] = useUpdateSeasonTierMutation();
     const [deleteSeason, { isLoading: isDeleting }] = useDeleteSeasonMutation();
     const [deletingSeasonId, setDeletingSeasonId] = useState<string | null>(null);
     const [seasonToDelete, setSeasonToDelete] = useState<{ id: string; name: string } | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [showCreateForm, setShowCreateForm] = useState(false);
+    const [editingTierId, setEditingTierId] = useState<string | null>(null);
+    const [tierEditDraft, setTierEditDraft] = useState<{ entryFeeCents: number; grandPrizeCents: number }>({ entryFeeCents: 0, grandPrizeCents: 0 });
     const [form, setForm] = useState<CreateSeasonBody>({
         name: "",
         year: new Date().getFullYear(),
@@ -66,16 +191,42 @@ export default function AdminSeasonsPage() {
         startDate: "",
         endDate: "",
     });
+    const [tierPricingDollars, setTierPricingDollars] = useState<Partial<Record<SkillTier, { entryFee: number; grandPrize: number }>>>({});
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!form.name || !form.startDate || !form.endDate) return;
+        const tierEntryFees: CreateSeasonBody["tierEntryFees"] = {};
+        for (const tier of SKILL_TIERS) {
+            const d = tierPricingDollars[tier];
+            if (d && (d.entryFee > 0 || d.grandPrize > 0)) {
+                tierEntryFees[tier] = {
+                    entryFeeCents: Math.round((d.entryFee ?? 0) * 100),
+                    grandPrizeCents: Math.round((d.grandPrize ?? 0) * 100),
+                    currency: "USD",
+                };
+            }
+        }
         try {
-            await createSeason(form).unwrap();
+            await createSeason({ ...form, ...(Object.keys(tierEntryFees).length > 0 ? { tierEntryFees } : {}) }).unwrap();
             setShowCreateForm(false);
             setForm({ name: "", year: new Date().getFullYear(), quarter: 1, startDate: "", endDate: "" });
+            setTierPricingDollars({});
+        } catch {
+            // Error handled by mutation
+        }
+    };
+
+    const handleSaveTierPricing = async (seasonId: string, tier: SeasonTierDto) => {
+        try {
+            await updateSeasonTier({
+                seasonId,
+                tierId: tier.id,
+                body: { entryFeeCents: tierEditDraft.entryFeeCents, grandPrizeCents: tierEditDraft.grandPrizeCents },
+            }).unwrap();
+            setEditingTierId(null);
         } catch {
             // Error handled by mutation
         }
@@ -274,6 +425,44 @@ export default function AdminSeasonsPage() {
                                                 required
                                             />
                                         </div>
+                                        <div className="border-t border-border/50 pt-4 mt-4">
+                                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                                                <DollarSign className="size-4" />
+                                                Tier pricing (optional)
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mb-3">Set entry fee and grand prize per tier in USD. Leave 0 for free.</p>
+                                            <div className="space-y-2">
+                                                {SKILL_TIERS.map((tier) => (
+                                                    <div key={tier} className="grid grid-cols-3 gap-2 items-center text-sm">
+                                                        <span className="font-medium">{tier}</span>
+                                                        <input
+                                                            type="number"
+                                                            min={0}
+                                                            step={0.01}
+                                                            placeholder="Entry $"
+                                                            value={tierPricingDollars[tier]?.entryFee ?? ""}
+                                                            onChange={(e) => setTierPricingDollars((prev) => ({
+                                                                ...prev,
+                                                                [tier]: { ...(prev[tier] ?? {}), entryFee: parseFloat(e.target.value) || 0 },
+                                                            }))}
+                                                            className="rounded-lg border border-border/50 bg-background px-2 py-1.5 text-xs"
+                                                        />
+                                                        <input
+                                                            type="number"
+                                                            min={0}
+                                                            step={0.01}
+                                                            placeholder="Grand prize $"
+                                                            value={tierPricingDollars[tier]?.grandPrize ?? ""}
+                                                            onChange={(e) => setTierPricingDollars((prev) => ({
+                                                                ...prev,
+                                                                [tier]: { ...(prev[tier] ?? {}), grandPrize: parseFloat(e.target.value) || 0 },
+                                                            }))}
+                                                            className="rounded-lg border border-border/50 bg-background px-2 py-1.5 text-xs"
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
                                         <div className="flex gap-3">
                                             <button
                                                 type="submit"
@@ -313,7 +502,8 @@ export default function AdminSeasonsPage() {
                                                 {seasons.map((season) => {
                                                     const leagueCount = season.leagueCount ?? season._count?.leagues ?? 0;
                                                     return (
-                                                        <tr key={season.id} className="border-b border-border/30 hover:bg-muted/20">
+                                                        <Fragment key={season.id}>
+                                                        <tr className="border-b border-border/30 hover:bg-muted/20">
                                                             <td className="p-3 font-medium text-sm">{season.name}</td>
                                                             <td className="p-3 text-sm text-muted-foreground">{season.year}</td>
                                                             <td className="p-3 text-sm text-muted-foreground">Q{season.quarter}</td>
@@ -349,6 +539,14 @@ export default function AdminSeasonsPage() {
                                                             </td>
                                                             <td className="p-3">
                                                                 <div className="flex items-center gap-2 flex-wrap">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setExpandedSeasonId((id) => (id === season.id ? null : season.id))}
+                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/50 bg-muted/30 text-xs font-bold uppercase tracking-wider hover:bg-muted/50"
+                                                                    >
+                                                                        {expandedSeasonId === season.id ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                                                                        Pricing
+                                                                    </button>
                                                                     <Link
                                                                         href={`/admin/leagues?seasonId=${season.id}`}
                                                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
@@ -369,6 +567,23 @@ export default function AdminSeasonsPage() {
                                                                 </div>
                                                             </td>
                                                         </tr>
+                                                        {expandedSeasonId === season.id && (
+                                                            <tr className="bg-muted/20 border-b border-border/30">
+                                                                <td colSpan={8} className="p-4">
+                                                                    <SeasonTiersPricing
+                                                                        seasonId={season.id}
+                                                                        tiers={expandedSeasonId === season.id ? (expandedTiers ?? season.tiers ?? []) : []}
+                                                                        editingTierId={editingTierId}
+                                                                        setEditingTierId={setEditingTierId}
+                                                                        tierEditDraft={tierEditDraft}
+                                                                        setTierEditDraft={setTierEditDraft}
+                                                                        onSave={handleSaveTierPricing}
+                                                                        isUpdatingTier={isUpdatingTier}
+                                                                    />
+                                                                </td>
+                                                            </tr>
+                                                        )}
+                                                        </Fragment>
                                                     );
                                                 })}
                                             </tbody>

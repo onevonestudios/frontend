@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery, useUpdateLeagueMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -160,6 +160,7 @@ export default function AdminLeaguesPage() {
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<Set<string>>(new Set());
     const [bulkStatus, setBulkStatus] = useState<LeagueStatus | "">("");
     const [pendingDraftLeagueIds, setPendingDraftLeagueIds] = useState<string[] | null>(null);
+    const [pendingStatusChange, setPendingStatusChange] = useState<{ leagueIds: string[]; newStatus: LeagueStatus } | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const userChoseAllSeasonsRef = useRef(false);
@@ -174,7 +175,8 @@ export default function AdminLeaguesPage() {
     }), [selectedTier, selectedSeasonId, currentPage]);
 
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
-    const [updateLeague, { isLoading: isBulkUpdating }] = useUpdateLeagueMutation();
+    const [updateLeague] = useUpdateLeagueMutation();
+    const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -213,33 +215,47 @@ export default function AdminLeaguesPage() {
                 setPendingDraftLeagueIds([leagueId]);
                 return;
             }
-            updateLeague({ leagueId, body: { status } });
+            setPendingStatusChange({ leagueIds: [leagueId], newStatus: status });
         },
-        [updateLeague]
+        []
     );
 
-    const handleBulkStatusUpdate = useCallback(async () => {
+    const handleBulkStatusUpdate = useCallback(() => {
         if (!bulkStatus || selectedLeagueIds.size === 0) return;
         if (bulkStatus === "DRAFT") {
             setPendingDraftLeagueIds(Array.from(selectedLeagueIds));
             return;
         }
-        for (const id of selectedLeagueIds) {
-            await updateLeague({ leagueId: id, body: { status: bulkStatus } });
+        setPendingStatusChange({ leagueIds: Array.from(selectedLeagueIds), newStatus: bulkStatus });
+    }, [bulkStatus, selectedLeagueIds]);
+
+    const handleConfirmStatusChange = useCallback(async () => {
+        if (!pendingStatusChange?.leagueIds.length) return;
+        try {
+            await updateLeaguesStatusBulk({
+                leagueIds: pendingStatusChange.leagueIds,
+                status: pendingStatusChange.newStatus,
+            }).unwrap();
+        } finally {
+            setPendingStatusChange(null);
+            setSelectedLeagueIds(new Set());
+            setBulkStatus("");
         }
-        setSelectedLeagueIds(new Set());
-        setBulkStatus("");
-    }, [bulkStatus, selectedLeagueIds, updateLeague]);
+    }, [pendingStatusChange, updateLeaguesStatusBulk]);
 
     const handleConfirmDraftReset = useCallback(async () => {
         if (!pendingDraftLeagueIds?.length) return;
-        for (const id of pendingDraftLeagueIds) {
-            await updateLeague({ leagueId: id, body: { status: "DRAFT" } });
+        try {
+            await updateLeaguesStatusBulk({
+                leagueIds: pendingDraftLeagueIds,
+                status: "DRAFT",
+            }).unwrap();
+        } finally {
+            setPendingDraftLeagueIds(null);
+            setSelectedLeagueIds(new Set());
+            setBulkStatus("");
         }
-        setPendingDraftLeagueIds(null);
-        setSelectedLeagueIds(new Set());
-        setBulkStatus("");
-    }, [pendingDraftLeagueIds, updateLeague]);
+    }, [pendingDraftLeagueIds, updateLeaguesStatusBulk]);
 
     const toggleLeagueSelection = useCallback((id: string) => {
         setSelectedLeagueIds((prev) => {
@@ -599,6 +615,36 @@ export default function AdminLeaguesPage() {
                         >
                             {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
                             Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Change league status?</DialogTitle>
+                        <DialogDescription>
+                            {pendingStatusChange && (
+                                <>
+                                    Change status to <strong>{LEAGUE_STATUS_LABELS[pendingStatusChange.newStatus]}</strong>
+                                    {pendingStatusChange.leagueIds.length === 1
+                                        ? " for this league?"
+                                        : ` for ${pendingStatusChange.leagueIds.length} leagues?`}
+                                </>
+                            )}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setPendingStatusChange(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleConfirmStatusChange}
+                            disabled={isBulkUpdating}
+                        >
+                            {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Confirm
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -13,15 +13,7 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
 import type { GameVersion } from "@/types/league";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague } from "@/types/league";
-
-// Static pricing - can be moved to config or backend later
-const TIER_PRICING: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
-    ELITE: { entryFee: "$120", grandPrize: "$2,500" },
-    ADVANCED: { entryFee: "$60", grandPrize: "$1,200" },
-    INTERMEDIATE: { entryFee: "$25", grandPrize: "$500" },
-    BEGINNER: { entryFee: "FREE", grandPrize: "$150" },
-};
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing } from "@/types/league";
 
 // Tier filter configuration
 const TIER_FILTERS: Array<{
@@ -65,7 +57,7 @@ function LeagueCard({ league, atMaxLeagues = false }: { league: League; atMaxLea
     // Use the first tier for styling (leagues can have multiple tiers)
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
-    const pricing = TIER_PRICING[primaryTier];
+    const pricing = getLeaguePricing(league);
     const joinStatus = canJoinLeague(league);
 
     const isPopular = league.spotsAvailable <= 2 && league.spotsAvailable > 0;

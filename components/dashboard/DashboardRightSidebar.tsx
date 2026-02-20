@@ -9,6 +9,7 @@ interface DashboardRightSidebarProps {
     isNewUser: boolean;
     recentForm: string[];
     personalStats: { matchesPlayed: number; winRate: number } | null;
+    nextSeasonEligibility?: string | null;
 }
 
 export function DashboardRightSidebar({
@@ -17,6 +18,7 @@ export function DashboardRightSidebar({
     isNewUser,
     recentForm,
     personalStats,
+    nextSeasonEligibility,
 }: DashboardRightSidebarProps) {
     return (
         <aside
@@ -90,6 +92,24 @@ export function DashboardRightSidebar({
                         </div>
                     )}
                 </section>
+
+                {/* Next season eligibility */}
+                {!isNewUser && nextSeasonEligibility && (
+                    <section className={cn(isCollapsed ? "flex flex-col items-center" : "w-full")}>
+                        {!isCollapsed ? (
+                            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
+                                    Next season
+                                </p>
+                                <p className="text-sm font-bold text-primary">{nextSeasonEligibility}</p>
+                            </div>
+                        ) : (
+                            <div title={`Next season: ${nextSeasonEligibility}`}>
+                                <Trophy className="size-5 text-primary" />
+                            </div>
+                        )}
+                    </section>
+                )}
 
                 {/* Recent form */}
                 {!isNewUser && (

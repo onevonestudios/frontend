@@ -8,6 +8,7 @@ export interface SeasonTierDto {
     seasonId: string;
     tier: SkillTier;
     entryFeeCents: number;
+    grandPrizeCents: number;
     currency: string;
     _count?: { leagues: number };
 }
@@ -34,13 +35,19 @@ export interface DivisionDto {
     order: number;
 }
 
+export interface TierFeeInput {
+    entryFeeCents: number;
+    grandPrizeCents?: number;
+    currency: string;
+}
+
 export interface CreateSeasonBody {
     name: string;
     year: number;
     quarter: number;
     startDate: string;
     endDate: string;
-    tierEntryFees?: Partial<Record<SkillTier, { entryFeeCents: number; currency: string }>>;
+    tierEntryFees?: Partial<Record<SkillTier, TierFeeInput>>;
 }
 
 export const seasonsApiSlice = apiSlice.injectEndpoints({
@@ -103,6 +110,19 @@ export const seasonsApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<{ id: string; name: string }>,
             invalidatesTags: ['Seasons', 'Leagues'],
         }),
+
+        updateSeasonTier: builder.mutation<
+            SeasonTierDto,
+            { seasonId: string; tierId: string; body: { entryFeeCents?: number; grandPrizeCents?: number; currency?: string } }
+        >({
+            query: ({ seasonId, tierId, body }) => ({
+                url: `/seasons/${seasonId}/tiers/${tierId}`,
+                method: 'PATCH',
+                body,
+            }),
+            transformResponse: transformResponse<SeasonTierDto>,
+            invalidatesTags: (_result, _err, { seasonId }) => ['Seasons', 'Leagues', { type: 'Seasons', id: `tiers-${seasonId}` }],
+        }),
     }),
 });
 
@@ -114,4 +134,5 @@ export const {
     useCreateSeasonMutation,
     useUpdateSeasonMutation,
     useDeleteSeasonMutation,
+    useUpdateSeasonTierMutation,
 } = seasonsApiSlice;

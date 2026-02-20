@@ -97,6 +97,17 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
+         * Approve all pending registrations for a league (Admin only)
+         */
+        approveAllRegistrations: builder.mutation<{ approvedCount: number }, string>({
+            query: (leagueId) => ({
+                url: `/leagues/${leagueId}/registrations/approve-all`,
+                method: 'POST',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
          * Update league (Admin only) – status, season dates, registration dates
          */
         updateLeague: builder.mutation<League, { leagueId: string; body: UpdateLeagueBody }>({
@@ -106,6 +117,19 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<League>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Bulk update league status (Admin only). Single request for many leagues to avoid rate limits.
+         */
+        updateLeaguesStatusBulk: builder.mutation<BulkUpdateStatusResult, { leagueIds: string[]; status: string }>({
+            query: ({ leagueIds, status }) => ({
+                url: '/leagues/bulk-status',
+                method: 'PATCH',
+                body: { leagueIds, status },
+            }),
+            transformResponse: transformResponse<BulkUpdateStatusResult>,
             invalidatesTags: ['Leagues'],
         }),
 
@@ -148,14 +172,21 @@ export interface UpdateLeagueBody {
     registrationEndDate?: string | null;
 }
 
+export interface BulkUpdateStatusResult {
+    updatedCount: number;
+    leagueIds: string[];
+}
+
 export const {
     useGetLeaguesQuery,
     useGetLeagueByIdQuery,
     useGetMyLeaguesQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,
+    useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
     useUpdateLeagueMutation,
+    useUpdateLeaguesStatusBulkMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } = leaguesApiSlice;

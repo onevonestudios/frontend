@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users, Scale
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, ShieldCheck, Users, Scale, ArrowUpDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -139,6 +139,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                     >
                         <Scale className="size-5 shrink-0" />
                         {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Disputes</p>}
+                    </Link>
+                    <Link
+                        href="/admin/promotion-relegation"
+                        title={isCollapsed ? "Promotion & Relegation" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/promotion-relegation"
+                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <ArrowUpDown className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Promotion & Relegation</p>}
                     </Link>
                 </nav>
             )}
