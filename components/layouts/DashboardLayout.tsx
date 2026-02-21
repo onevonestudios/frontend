@@ -22,7 +22,7 @@ const sidebarNavItems = [
     { icon: Calendar, label: "Matches", href: "/match-lobby" },
     { icon: Settings, label: "Settings", href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
-    { icon: ShoppingBag, label: "Store", href: "#" },
+    { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 
 interface DashboardLayoutProps {

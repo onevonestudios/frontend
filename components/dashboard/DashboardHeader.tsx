@@ -134,7 +134,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             </DropdownMenuItem>
 
                             <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/dashboard/settings" className="flex items-center gap-3">
+                                <Link href="/profile" className="flex items-center gap-3">
                                     <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
                                         <Settings className="size-4" />
                                     </div>

@@ -16,7 +16,7 @@ const navItems = [
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
     { icon: Settings, label: "Stream Settings", href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
-    { icon: ShoppingBag, label: "Store", href: "#" },
+    { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 
 interface DashboardSidebarProps {
@@ -77,13 +77,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border",
                             activePath === "/dashboard"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <LayoutDashboard className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Dashboard</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Dashboard</p>}
                     </Link>
                     <Link
                         href="/admin/seasons"
@@ -91,13 +91,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/seasons"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <CalendarRange className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Seasons</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Seasons</p>}
                     </Link>
                     <Link
                         href="/admin/leagues"
@@ -105,13 +105,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/leagues"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
-                                : "bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 border-amber-500/30",
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <Layers className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-bold whitespace-nowrap">Manage Leagues</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Manage Leagues</p>}
                     </Link>
                     <Link
                         href="/admin/users"
@@ -119,13 +119,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/users"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <Users className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Manage Users</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Manage Users</p>}
                     </Link>
                     <Link
                         href="/admin/disputes"
@@ -133,13 +133,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/disputes"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <Scale className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Disputes</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Disputes</p>}
                     </Link>
                     <Link
                         href="/admin/promotion-relegation"
@@ -147,13 +147,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/promotion-relegation"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <ArrowUpDown className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Promotion & Relegation</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Promotion & Relegation</p>}
                     </Link>
                     <Link
                         href="/admin/analytics"
@@ -161,13 +161,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/analytics"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <PieChart className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Analytics</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Analytics</p>}
                     </Link>
                     <Link
                         href="/admin/reporting"
@@ -175,13 +175,13 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
                             activePath === "/admin/reporting"
-                                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40 shadow-sm"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
                                 : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
                             isCollapsed ? "justify-center px-0" : ""
                         )}
                     >
                         <FileBarChart className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-semibold whitespace-nowrap">Reporting</p>}
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Reporting</p>}
                     </Link>
                 </nav>
             )}
@@ -196,7 +196,6 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                     })
                     .map((item) => {
                     const isActive = activePath === item.href;
-                    const isLeagues = item.href === "/leagues" || item.href === "/my-leagues";
                     return (
                         <Link
                             key={item.label}
@@ -205,10 +204,8 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                             className={cn(
                                 "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all",
                                 isActive
-                                    ? "bg-primary/20 text-foreground font-semibold shadow-sm"
-                                    : isLeagues
-                                        ? "text-foreground font-semibold hover:bg-primary/10 hover:text-primary"
-                                        : "text-muted-foreground hover:text-foreground hover:bg-card",
+                                    ? "bg-primary/35 text-primary font-bold shadow-md ring-1 ring-primary/30 border border-primary/40"
+                                    : "text-foreground font-medium hover:bg-primary/10 hover:text-primary",
                                 isCollapsed ? "justify-center px-0" : ""
                             )}
                         >
@@ -219,40 +216,43 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                 })}
             </nav>
 
-            {/* Rank Card & Upgrade */}
-            <div className={cn(
-                "p-4 mt-auto border-t border-border/50 transition-all",
-                isCollapsed ? "p-2 items-center" : ""
-            )}>
-                {!isCollapsed ? (
-                    <>
-                        <div className="bg-gradient-to-br from-primary/20 to-muted/50 p-4 rounded-2xl border border-border/30 mb-4 shadow-sm">
+            {/* Rank Card (hidden for admin) */}
+            {!isAdmin && (
+                <div className={cn(
+                    "p-4 mt-auto border-t border-border/50 transition-all",
+                    isCollapsed ? "p-2 items-center" : ""
+                )}>
+                    {!isCollapsed ? (
+                        <div className="bg-gradient-to-br from-primary/20 to-muted/50 p-4 rounded-2xl border border-border/30 shadow-sm">
                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                                 {isNewUser ? "Onboarding Progress" : "Current Rank"}
                             </p>
-                            <p className="text-lg font-bold text-foreground mb-2">
-                                {isNewUser ? "Getting Started" : "Elite Tier #42"}
+                            <p className="text-lg font-bold text-foreground">
+                                {isNewUser
+                                    ? "Getting Started"
+                                    : user?.skillTier
+                                        ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
+                                        : "Unranked"}
                             </p>
-                            <div className="w-full bg-background/50 h-2 rounded-full overflow-hidden">
-                                <div
-                                    className="bg-primary h-full rounded-full transition-all duration-1000"
-                                    style={{ width: isNewUser ? "15%" : "75%" }}
-                                />
+                            {isNewUser && (
+                                <div className="w-full bg-background/50 h-2 rounded-full overflow-hidden mt-2">
+                                    <div
+                                        className="bg-primary h-full rounded-full transition-all duration-1000"
+                                        style={{ width: "15%" }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="size-10 bg-primary/20 rounded-xl flex items-center justify-center text-primary shadow-sm hover:scale-110 transition-transform cursor-pointer">
+                                <Trophy className="size-5" />
                             </div>
+                            <div className="size-1 w-full bg-border/50" />
                         </div>
-                        <button className="w-full py-3 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold text-sm transition-all shadow-md font-heading uppercase tracking-wider">
-                            {isNewUser ? "Join Community" : "Upgrade Pro"}
-                        </button>
-                    </>
-                ) : (
-                    <div className="flex flex-col items-center gap-4">
-                        <div className="size-10 bg-primary/20 rounded-xl flex items-center justify-center text-primary shadow-sm hover:scale-110 transition-transform cursor-pointer">
-                            <Trophy className="size-5" />
-                        </div>
-                        <div className="size-1 w-full bg-border/50" />
-                    </div>
-                )}
-            </div>
+                    )}
+                </div>
+            )}
         </aside>
     );
 }

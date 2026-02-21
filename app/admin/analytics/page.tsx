@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { Loader2, PieChart, DollarSign, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, PieChart, DollarSign, X, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
@@ -40,6 +40,25 @@ function normalize(s: string | null | undefined): string {
     return (s ?? "").toString().trim().toUpperCase();
 }
 
+function escapeCsvCell(v: string | number): string {
+    const s = String(v);
+    if (/[",\n\r]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+}
+
+function downloadCsv(filename: string, rows: string[][]) {
+    const lines = rows.map((r) => r.map(escapeCsvCell).join(","));
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
 type LeagueWithTierType = {
     id: string;
     name: string;
@@ -51,7 +70,7 @@ type LeagueWithTierType = {
 
 export default function AdminAnalyticsPage() {
     const { data: user } = useGetMeQuery();
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [seasonId, setSeasonId] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
@@ -145,10 +164,31 @@ export default function AdminAnalyticsPage() {
 
     const paymentsTotal = paymentsData?.total ?? 0;
     const paymentsTotalPages = Math.ceil(paymentsTotal / PAYMENTS_PAGE_SIZE) || 1;
+    const paymentsStart = paymentsTotal === 0 ? 0 : paymentsPage * PAYMENTS_PAGE_SIZE + 1;
+    const paymentsEnd = Math.min((paymentsPage + 1) * PAYMENTS_PAGE_SIZE, paymentsTotal);
 
     useEffect(() => {
         setPaymentsPage(0);
     }, [seasonId, dateFrom, dateTo, leagueId, filterTier, filterType, filterMethod]);
+
+    const handleExportPaymentsCsv = () => {
+        const items = paymentsData?.items ?? [];
+        const rows: string[][] = [
+            ["Date", "User", "League", "Season", "Tier", "Type", "Method", "Amount", "Status"],
+            ...items.map((p) => [
+                format(new Date(p.createdAt), "yyyy-MM-dd HH:mm"),
+                p.leagueRegistration?.user?.profile?.displayName ?? p.leagueRegistration?.user?.id ?? "",
+                p.leagueRegistration?.league?.name ?? "",
+                p.leagueRegistration?.league?.season?.name ?? "",
+                p.tier ?? "",
+                p.tierType ?? "Other",
+                p.paymentMethod === "CARD" ? "Card" : p.paymentMethod === "WALLET" ? "Wallet" : "",
+                formatCents(p.amountCents),
+                p.status,
+            ]),
+        ];
+        downloadCsv(`analytics-payments-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    };
 
     const isNewUser = !user?.profile?.displayName;
 
@@ -351,7 +391,15 @@ export default function AdminAnalyticsPage() {
 
                         {/* Payments table – paginated, most recent first */}
                         <div>
-                            <h2 className="text-lg font-semibold mb-3">Payments</h2>
+                            <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+                                <h2 className="text-lg font-semibold">Payments</h2>
+                                {!paymentsLoading && (paymentsData?.items?.length ?? 0) > 0 && (
+                                    <Button type="button" variant="outline" size="sm" onClick={handleExportPaymentsCsv} className="gap-2">
+                                        <Download className="size-4" />
+                                        Export CSV
+                                    </Button>
+                                )}
+                            </div>
                             {paymentsLoading ? (
                                 <div className="flex justify-center py-8">
                                     <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -398,33 +446,34 @@ export default function AdminAnalyticsPage() {
                                             ))}
                                         </TableBody>
                                     </Table>
-                                    {paymentsTotalPages > 1 && (
-                                        <div className="flex items-center justify-between mt-4">
-                                            <p className="text-sm text-muted-foreground">
-                                                Page {paymentsPage + 1} of {paymentsTotalPages} ({paymentsTotal} total)
-                                            </p>
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setPaymentsPage((p) => Math.max(0, p - 1))}
-                                                    disabled={paymentsPage === 0}
-                                                >
-                                                    <ChevronLeft className="size-4" />
-                                                    Previous
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setPaymentsPage((p) => Math.min(paymentsTotalPages - 1, p + 1))}
-                                                    disabled={paymentsPage >= paymentsTotalPages - 1}
-                                                >
-                                                    Next
-                                                    <ChevronRight className="size-4" />
-                                                </Button>
-                                            </div>
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4 pt-4 border-t border-border/50">
+                                        <p className="text-sm text-muted-foreground">
+                                            Showing {paymentsStart}–{paymentsEnd} of {paymentsTotal} payment{paymentsTotal !== 1 ? "s" : ""}
+                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setPaymentsPage((p) => Math.max(0, p - 1))}
+                                                disabled={paymentsPage === 0 || paymentsLoading}
+                                            >
+                                                <ChevronLeft className="size-4" />
+                                                Previous
+                                            </Button>
+                                            <span className="text-sm font-medium px-3">
+                                                Page {paymentsPage + 1} of {paymentsTotalPages}
+                                            </span>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setPaymentsPage((p) => Math.min(paymentsTotalPages - 1, p + 1))}
+                                                disabled={paymentsPage >= paymentsTotalPages - 1 || paymentsLoading}
+                                            >
+                                                Next
+                                                <ChevronRight className="size-4" />
+                                            </Button>
                                         </div>
-                                    )}
+                                    </div>
                                 </>
                             )}
                         </div>

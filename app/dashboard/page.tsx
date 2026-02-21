@@ -61,7 +61,7 @@ const Dashboard = () => {
 
     const isNewUser = !user?.profile?.displayName;
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     const { data: leaguesMeta } = useGetLeaguesQuery({ limit: 1 }, { skip: !isAdmin });
@@ -628,14 +628,16 @@ const Dashboard = () => {
                         </div>
                 </main>
 
-                <DashboardRightSidebar
-                    isCollapsed={isRightCollapsed}
-                    setIsCollapsed={setIsRightCollapsed}
-                    isNewUser={isNewUser}
-                    recentForm={recentForm}
-                    personalStats={personalStats}
-                    nextSeasonEligibility={myEligibility?.label}
-                />
+                {!isAdmin && (
+                    <DashboardRightSidebar
+                        isCollapsed={isRightCollapsed}
+                        setIsCollapsed={setIsRightCollapsed}
+                        isNewUser={isNewUser}
+                        recentForm={recentForm}
+                        personalStats={personalStats}
+                        nextSeasonEligibility={myEligibility?.label}
+                    />
+                )}
             </div>
         </RouteGuard>
     );

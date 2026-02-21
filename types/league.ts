@@ -226,6 +226,7 @@ export interface MyLeagueWithUpcoming {
         status: LeagueStatus;
         season?: { id: string; name: string; startDate: string } | null;
     };
+    registrationId?: string;
     registrationStatus: RegistrationStatus;
     payment?: RegistrationPayment | null;
     liveMatches: MyLeagueUpcomingMatch[];
@@ -244,6 +245,8 @@ export interface GetLeaguesParams {
     allSeasons?: boolean;
     page?: number;
     limit?: number;
+    /** When true, each page replaces the list (for admin pagination); when false, pages merge for infinite scroll */
+    replaceCache?: boolean;
 }
 
 /**

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar
+    ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -47,7 +47,7 @@ const LEAGUE_STATUS_OPTIONS: LeagueStatus[] = [
     "CANCELLED",
 ];
 
-const ITEMS_PER_PAGE = 50;
+const ITEMS_PER_PAGE = 30;
 
 function AdminLeagueRow({
     league,
@@ -171,7 +171,7 @@ export default function AdminLeaguesPage() {
     const [bulkSeasonEnd, setBulkSeasonEnd] = useState("");
     const [bulkRegStart, setBulkRegStart] = useState("");
     const [bulkRegEnd, setBulkRegEnd] = useState("");
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const userChoseAllSeasonsRef = useRef(false);
 
@@ -183,6 +183,7 @@ export default function AdminLeaguesPage() {
         ...(selectedSeasonId && { seasonId: selectedSeasonId }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
+        replaceCache: true,
     }), [selectedTier, selectedStatus, selectedSeasonId, currentPage]);
 
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
@@ -244,30 +245,52 @@ export default function AdminLeaguesPage() {
     const handleConfirmStatusChange = useCallback(async () => {
         if (!pendingStatusChange?.leagueIds.length) return;
         try {
-            await updateLeaguesStatusBulk({
+            const result = await updateLeaguesStatusBulk({
                 leagueIds: pendingStatusChange.leagueIds,
                 status: pendingStatusChange.newStatus,
             }).unwrap();
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) updated`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated (e.g. completed/cancelled are skipped)");
+            }
+        } catch (err: unknown) {
+            const message = err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                ? (err as { data: { message: string } }).data.message
+                : "Failed to update leagues";
+            toast.error(message);
         } finally {
             setPendingStatusChange(null);
             setSelectedLeagueIds(new Set());
             setBulkStatus("");
         }
-    }, [pendingStatusChange, updateLeaguesStatusBulk]);
+    }, [pendingStatusChange, updateLeaguesStatusBulk, refetch]);
 
     const handleConfirmDraftReset = useCallback(async () => {
         if (!pendingDraftLeagueIds?.length) return;
         try {
-            await updateLeaguesStatusBulk({
+            const result = await updateLeaguesStatusBulk({
                 leagueIds: pendingDraftLeagueIds,
                 status: "DRAFT",
             }).unwrap();
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) reset to Draft`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated");
+            }
+        } catch (err: unknown) {
+            const message = err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                ? (err as { data: { message: string } }).data.message
+                : "Failed to reset leagues";
+            toast.error(message);
         } finally {
             setPendingDraftLeagueIds(null);
             setSelectedLeagueIds(new Set());
             setBulkStatus("");
         }
-    }, [pendingDraftLeagueIds, updateLeaguesStatusBulk]);
+    }, [pendingDraftLeagueIds, updateLeaguesStatusBulk, refetch]);
 
     const toggleLeagueSelection = useCallback((id: string) => {
         setSelectedLeagueIds((prev) => {
@@ -365,8 +388,12 @@ export default function AdminLeaguesPage() {
     const allSelectableSelected =
         selectableLeagues.length > 0 && selectableLeagues.every((l) => selectedLeagueIds.has(l.id));
 
-    const hasMore = leaguesResponse?.meta?.hasMore ?? false;
-    const totalLeagues = leaguesResponse?.meta?.total ?? 0;
+    const meta = leaguesResponse?.meta;
+    const totalLeagues = meta?.total ?? 0;
+    const totalPages = meta?.totalPages ?? 1;
+    const currentPageFromMeta = meta?.page ?? 1;
+    const startItem = totalLeagues === 0 ? 0 : (currentPageFromMeta - 1) * ITEMS_PER_PAGE + 1;
+    const endItem = Math.min(currentPageFromMeta * ITEMS_PER_PAGE, totalLeagues);
     const isNewUser = !user?.profile?.displayName;
 
     if (!isUserLoading && user && !isAdmin) {
@@ -392,7 +419,7 @@ export default function AdminLeaguesPage() {
 
                     <div className="flex flex-col min-h-screen">
                         <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-6xl mx-auto flex flex-col gap-6">
+                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
                                 <div className="flex items-center gap-3">
                                     <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
                                         <ShieldCheck className="size-4" />
@@ -475,8 +502,8 @@ export default function AdminLeaguesPage() {
                             </div>
                         </div>
 
-                        <section className="p-8 md:p-12 lg:p-16">
-                            <div className="max-w-6xl mx-auto">
+                        <section className="p-8 md:p-12 lg:p-8">
+                            <div className="max-w-8xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-12">
                                     <h2 className="text-2xl font-black font-heading tracking-tight">Manage Leagues</h2>
                                     <p className="text-muted-foreground font-medium text-sm">
@@ -642,30 +669,36 @@ export default function AdminLeaguesPage() {
                                                 </tbody>
                                             </table>
                                         </div>
-                                        {hasMore && (
-                                            <div className="flex justify-center mt-8">
-                                                <button
-                                                    onClick={() => setCurrentPage((p) => p + 1)}
-                                                    disabled={isFetching}
-                                                    className={cn(
-                                                        "px-10 py-4 bg-card hover:bg-muted font-bold rounded-2xl border border-border/50 flex items-center gap-3",
-                                                        isFetching && "opacity-70 cursor-not-allowed"
-                                                    )}
-                                                >
-                                                    {isFetching ? (
-                                                        <Loader2 className="size-5 animate-spin" />
-                                                    ) : (
-                                                        <RefreshCw className="size-5" />
-                                                    )}
-                                                    Load More
-                                                </button>
-                                            </div>
-                                        )}
-                                        {!hasMore && totalLeagues > ITEMS_PER_PAGE && (
-                                            <p className="text-center text-muted-foreground text-sm mt-8">
-                                                Showing all {totalLeagues} leagues
+                                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-border/50">
+                                            <p className="text-sm text-muted-foreground">
+                                                Showing {startItem}–{endItem} of {totalLeagues} league{totalLeagues !== 1 ? "s" : ""}
                                             </p>
-                                        )}
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                                    disabled={currentPageFromMeta <= 1 || isFetching}
+                                                    className="gap-1"
+                                                >
+                                                    <ChevronLeft className="size-4" />
+                                                    Previous
+                                                </Button>
+                                                <span className="text-sm font-medium px-3">
+                                                    Page {currentPageFromMeta} of {totalPages || 1}
+                                                </span>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setCurrentPage((p) => p + 1)}
+                                                    disabled={currentPageFromMeta >= totalPages || isFetching}
+                                                    className="gap-1"
+                                                >
+                                                    Next
+                                                    <ChevronRight className="size-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
                             </div>

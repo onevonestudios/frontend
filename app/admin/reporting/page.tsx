@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
     Loader2, Users, Layers, DollarSign, CreditCard, Scale, CalendarRange,
-    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart,
+    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download,
 } from "lucide-react";
 import {
     BarChart,
@@ -67,13 +67,52 @@ const CHART_COLORS = [
     "hsl(var(--chart-5))",
 ];
 
+/** Revenue share by tier – violet palette */
+const REVENUE_SHARE_TIER_COLORS = [
+    "hsl(263 70% 50%)",
+    "hsl(263 70% 60%)",
+    "hsl(263 60% 70%)",
+    "hsl(263 50% 80%)",
+];
+
+/** Leagues by status – rose/slate palette */
+const LEAGUE_STATUS_CHART_COLORS = [
+    "hsl(347 77% 50%)",
+    "hsl(347 77% 58%)",
+    "hsl(347 70% 65%)",
+    "hsl(347 65% 72%)",
+    "hsl(347 60% 78%)",
+    "hsl(347 55% 85%)",
+];
+
 function formatCents(cents: number): string {
     return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function escapeCsvCell(v: string | number): string {
+    const s = String(v);
+    if (/[",\n\r]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+}
+
+function downloadCsv(filename: string, rows: string[][]) {
+    const header = rows[0];
+    const body = rows.slice(1);
+    const lines = [header.map(escapeCsvCell).join(","), ...body.map((r) => r.map(escapeCsvCell).join(","))];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
 export default function AdminReportingPage() {
     const { data: user } = useGetMeQuery();
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [seasonId, setSeasonId] = useState("");
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -171,6 +210,38 @@ export default function AdminReportingPage() {
         []
     );
 
+    const handleExportCsv = () => {
+        const rows: string[][] = [
+            ["Metric", "Value"],
+            ["Total users", String(overview?.totalUsers ?? 0)],
+            ["Total leagues", String(overview?.totalLeagues ?? 0)],
+            ["Total revenue (cents)", String(overview?.totalRevenueCents ?? 0)],
+            ["Total revenue", formatCents(overview?.totalRevenueCents ?? 0)],
+            ["Paid registrations", String(overview?.paidRegistrationCount ?? 0)],
+            ["Open disputes", String(overview?.openDisputesCount ?? 0)],
+            ["Resolved disputes", String(overview?.resolvedDisputesCount ?? 0)],
+            ["Seasons count", String(overview?.seasonsCount ?? 0)],
+        ];
+        if (overview?.leaguesByStatus) {
+            rows.push([""], ["Leagues by status", "Count"]);
+            LEAGUE_STATUS_ORDER.forEach((s) => {
+                const count = overview.leaguesByStatus[s] ?? 0;
+                if (count > 0) {
+                    rows.push([LEAGUE_STATUS_LABEL[s] ?? s, String(count)]);
+                }
+            });
+        }
+        if (breakdown?.byTier && Object.keys(breakdown.byTier).length > 0) {
+            rows.push([""], ["Revenue by tier", "Revenue (cents)", "Count"]);
+            TIER_ORDER.filter((t) => breakdown.byTier[t]).forEach((tier) => {
+                const { revenueCents, count } = breakdown.byTier[tier];
+                rows.push([tier, String(revenueCents), String(count)]);
+            });
+        }
+        const seasonLabel = seasonId ? (Array.isArray(seasons) ? seasons.find((s: { id: string }) => s.id === seasonId)?.name : null) ?? "filtered" : "all";
+        downloadCsv(`reporting-overview-${seasonLabel.replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    };
+
     if (!isAdmin) {
         return (
             <RouteGuard requireAuth>
@@ -220,6 +291,16 @@ export default function AdminReportingPage() {
                                 <p className="text-sm text-sky-700/90 dark:text-sky-300/90">
                                     Showing data for selected season only. Revenue, leagues, and disputes are filtered.
                                 </p>
+                            )}
+                            {!overviewLoading && overview && (
+                                <button
+                                    type="button"
+                                    onClick={handleExportCsv}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-sky-500/40 bg-sky-500/20 text-sky-800 dark:text-sky-200 text-sm font-medium hover:bg-sky-500/30"
+                                >
+                                    <Download className="size-4" />
+                                    Export CSV
+                                </button>
                             )}
                         </div>
 
@@ -300,9 +381,9 @@ export default function AdminReportingPage() {
                                     </ChartContainer>
                                 )}
                             </div>
-                            <div className="p-4 rounded-xl border-2 border-teal-500/30 bg-teal-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-teal-800 dark:text-teal-200">
-                                    <PieChartIcon className="size-4 text-teal-600 dark:text-teal-400" />
+                            <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5">
+                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-violet-800 dark:text-violet-200">
+                                    <PieChartIcon className="size-4 text-violet-600 dark:text-violet-400" />
                                     Revenue share by tier
                                 </h3>
                                 {breakdownLoading ? (
@@ -333,7 +414,7 @@ export default function AdminReportingPage() {
                                                 label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                                             >
                                                 {revenueByTierPieData.map((_, index) => (
-                                                    <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                                    <Cell key={index} fill={REVENUE_SHARE_TIER_COLORS[index % REVENUE_SHARE_TIER_COLORS.length]} />
                                                 ))}
                                             </Pie>
                                         </PieChart>
@@ -344,9 +425,9 @@ export default function AdminReportingPage() {
 
                         {/* Leagues by status + Disputes */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="p-4 rounded-xl border-2 border-blue-500/30 bg-blue-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-blue-800 dark:text-blue-200">
-                                    <Layers className="size-4 text-blue-600 dark:text-blue-400" />
+                            <div className="p-4 rounded-xl border-2 border-rose-500/30 bg-rose-500/5">
+                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-rose-800 dark:text-rose-200">
+                                    <Layers className="size-4 text-rose-600 dark:text-rose-400" />
                                     Leagues by status
                                 </h3>
                                 {overviewLoading ? (
@@ -362,7 +443,11 @@ export default function AdminReportingPage() {
                                             <XAxis type="number" tick={{ fontSize: 12 }} />
                                             <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
                                             <Tooltip content={<ChartTooltipContent />} />
-                                            <Bar dataKey="count" radius={[0, 4, 4, 0]} fill="hsl(var(--chart-1))" />
+                                            <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                                                {leaguesByStatusData.map((_, index) => (
+                                                    <Cell key={index} fill={LEAGUE_STATUS_CHART_COLORS[index % LEAGUE_STATUS_CHART_COLORS.length]} />
+                                                ))}
+                                            </Bar>
                                         </BarChart>
                                     </ChartContainer>
                                 )}

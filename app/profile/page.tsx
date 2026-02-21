@@ -135,9 +135,9 @@ const Profile = () => {
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
 
-    // Determine if user is new based on profile completeness
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     // Form state
@@ -721,13 +721,15 @@ const Profile = () => {
                     </div>
                 </main>
 
-                <DashboardRightSidebar
-                    isCollapsed={isRightCollapsed}
-                    setIsCollapsed={setIsRightCollapsed}
-                    isNewUser={isNewUser}
-                    liveStreams={liveStreams}
-                    recentForm={recentForm}
-                />
+                {!isAdmin && (
+                    <DashboardRightSidebar
+                        isCollapsed={isRightCollapsed}
+                        setIsCollapsed={setIsRightCollapsed}
+                        isNewUser={isNewUser}
+                        liveStreams={liveStreams}
+                        recentForm={recentForm}
+                    />
+                )}
 
                 {/* Link Platform Modal */}
                 {showLinkModal && (

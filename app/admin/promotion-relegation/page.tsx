@@ -59,7 +59,7 @@ export default function AdminPromotionRelegationPage() {
     const [confirmLeagueSeason, setConfirmLeagueSeason] = useState<{ league: League; seasonId: string; seasonName: string } | null>(null);
     const [confirmBulkSeasonIds, setConfirmBulkSeasonIds] = useState<string[] | null>(null);
     const [selectedSeasonIds, setSelectedSeasonIds] = useState<Set<string>>(new Set());
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [showHistory, setShowHistory] = useState(true);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -152,7 +152,7 @@ export default function AdminPromotionRelegationPage() {
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
                     <div className="flex flex-col min-h-screen">
                         <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-6xl mx-auto flex flex-col gap-6">
+                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
                                 <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
                                     <ShieldCheck className="size-4" />
                                     Admin
@@ -160,8 +160,8 @@ export default function AdminPromotionRelegationPage() {
                             </div>
                         </div>
 
-                        <section className="p-8 md:p-12 lg:p-16">
-                            <div className="max-w-6xl mx-auto">
+                        <section className="p-8 md:p-12 lg:p-8">
+                            <div className="max-w-8xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
                                     <h2 className="text-2xl font-black font-heading tracking-tight flex items-center gap-3">
                                         <ArrowUpDown className="size-9" />

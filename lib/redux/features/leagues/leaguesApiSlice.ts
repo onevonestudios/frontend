@@ -24,16 +24,16 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<PaginatedLeaguesResponse>,
             // Merge results for infinite scroll / load more
             serializeQueryArgs: ({ queryArgs }) => {
-                // Create a cache key without the page number so we can merge pages
-                const { page, ...rest } = queryArgs || {};
-                return rest;
+                const { page, replaceCache, ...rest } = queryArgs || {};
+                return { ...rest, replaceCache: !!replaceCache };
             },
             merge: (currentCache, newItems, { arg }) => {
-                // If it's page 1 or no page specified, replace the cache
+                if (arg?.replaceCache) {
+                    return newItems;
+                }
                 if (!arg?.page || arg.page === 1) {
                     return newItems;
                 }
-                // Otherwise, append the new data to existing data
                 return {
                     ...newItems,
                     data: [...currentCache.data, ...newItems.data],
@@ -96,6 +96,17 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         rejectRegistration: builder.mutation<void, string>({
             query: (registrationId) => ({
                 url: `/leagues/registrations/${registrationId}/reject`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Leave league (withdraw own registration). Allowed only while league registration is open.
+         */
+        withdrawRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/withdraw`,
                 method: 'PUT',
             }),
             invalidatesTags: ['Leagues'],
@@ -224,6 +235,7 @@ export const {
     useApproveRegistrationMutation,
     useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
+    useWithdrawRegistrationMutation,
     useConfirmRegistrationPaymentMutation,
     useUpdateLeagueMutation,
     useUpdateLeaguesStatusBulkMutation,

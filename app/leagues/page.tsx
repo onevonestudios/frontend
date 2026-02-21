@@ -333,7 +333,7 @@ const LeagueDiscovery = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
     const [selectedGameVersion, setSelectedGameVersion] = useState<GameVersion | "ALL">("ALL");
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 

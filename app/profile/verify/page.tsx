@@ -28,7 +28,7 @@ export default function ProfileVerifyPage() {
     const [gameVersion, setGameVersion] = useState<GameVersion>("FC25");
     const [file, setFile] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
 
     const isNewUser = !user?.profile?.displayName;

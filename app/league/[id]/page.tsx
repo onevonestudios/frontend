@@ -17,6 +17,7 @@ import {
     useApproveRegistrationMutation,
     useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
+    useWithdrawRegistrationMutation,
     useConfirmRegistrationPaymentMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
@@ -131,6 +132,7 @@ const LeagueDetails = () => {
     const [registerForLeague, { isLoading: isRegistering }] = useRegisterForLeagueMutation();
     const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
     const [approveAllRegistrations, { isLoading: isApprovingAll }] = useApproveAllRegistrationsMutation();
+    const [withdrawRegistration, { isLoading: isWithdrawing }] = useWithdrawRegistrationMutation();
     const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
     const [confirmRegistrationPayment, { isLoading: isConfirmingPayment }] = useConfirmRegistrationPaymentMutation();
     const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
@@ -171,7 +173,7 @@ const LeagueDetails = () => {
     const [showApproveAllConfirm, setShowApproveAllConfirm] = useState(false);
     const [showWalletConfirm, setShowWalletConfirm] = useState(false);
     const [confirmPaymentRegistrationId, setConfirmPaymentRegistrationId] = useState<string | null>(null);
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [stripeClientSecret, setStripeClientSecret] = useState<{ clientSecret: string; amountCents: number } | null>(null);
     const isNewUser = !user?.profile?.displayName;
 
@@ -259,6 +261,17 @@ const LeagueDetails = () => {
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to reject");
+        }
+    };
+
+    const handleWithdrawRegistration = async () => {
+        if (!userRegistration?.id) return;
+        try {
+            await withdrawRegistration(userRegistration.id).unwrap();
+            toast.success("You have left the league");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to leave league");
         }
     };
 
@@ -648,13 +661,25 @@ const LeagueDetails = () => {
                                         Cancelled
                                     </button>
                                 ) : isUserRegistered ? (
-                                    <button
-                                        type="button"
-                                        disabled
-                                        className="px-4 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
-                                    >
-                                        Registered
-                                    </button>
+                                    isRegistrationOpen ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleWithdrawRegistration}
+                                            disabled={isWithdrawing}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 transition-all active:scale-[0.98]"
+                                        >
+                                            {isWithdrawing && <Loader2 className="size-3.5 animate-spin" />}
+                                            Leave league
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            disabled
+                                            className="px-4 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground cursor-not-allowed uppercase tracking-wider"
+                                        >
+                                            Registered
+                                        </button>
+                                    )
                                 ) : entryFeeCents > 0 ? (
                                     <>
                                         {canPayWithWallet && (

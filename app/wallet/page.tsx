@@ -118,7 +118,7 @@ const WalletPage = () => {
     const [addFundsAmount, setAddFundsAmount] = useState("10");
     const [clientSecret, setClientSecret] = useState<string | null>(null);
     const [addFundsAmountCents, setAddFundsAmountCents] = useState(0);
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const hasHandledSuccessRef = useRef(false);
 
     useEffect(() => {
@@ -179,7 +179,7 @@ const WalletPage = () => {
                     isNewUser={!user?.profile?.displayName}
                     activePath="/wallet"
                 />
-                <main className={cn("flex-1 flex flex-col", isLeftCollapsed ? "ml-20" : "ml-4")}>
+                <main className="flex-1 flex flex-col ml-4">
                     <DashboardHeader
                         title="Wallet"
                         subtitle="Balance and transaction history"
