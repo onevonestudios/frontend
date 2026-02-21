@@ -179,7 +179,7 @@ const WalletPage = () => {
                     isNewUser={!user?.profile?.displayName}
                     activePath="/wallet"
                 />
-                <main className={cn("flex-1 flex flex-col", isLeftCollapsed ? "ml-20" : "ml-64")}>
+                <main className={cn("flex-1 flex flex-col", isLeftCollapsed ? "ml-20" : "ml-4")}>
                     <DashboardHeader
                         title="Wallet"
                         subtitle="Balance and transaction history"

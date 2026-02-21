@@ -65,6 +65,17 @@ export interface AnalyticsBreakdownResult {
     byTierType: Record<string, { revenueCents: number; count: number }>;
 }
 
+export interface ReportingOverviewData {
+    totalUsers: number;
+    totalLeagues: number;
+    leaguesByStatus: Record<string, number>;
+    totalRevenueCents: number;
+    paidRegistrationCount: number;
+    openDisputesCount: number;
+    resolvedDisputesCount: number;
+    seasonsCount: number;
+}
+
 export const walletApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getWallet: builder.query<WalletBalance, void>({
@@ -144,6 +155,19 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Wallet'],
         }),
 
+        getReportingOverview: builder.query<ReportingOverviewData, { seasonId?: string } | void>({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params && typeof params === 'object' && params.seasonId) {
+                    search.set('seasonId', params.seasonId);
+                }
+                const qs = search.toString();
+                return `/admin/reporting/overview${qs ? `?${qs}` : ''}`;
+            },
+            transformResponse: transformResponse<ReportingOverviewData>,
+            providesTags: ['Wallet'],
+        }),
+
         resetWallets: builder.mutation<{ updatedCount: number }, void>({
             query: () => ({
                 url: '/admin/wallets/reset',
@@ -162,5 +186,6 @@ export const {
     useGetAnalyticsOverviewQuery,
     useGetAnalyticsPaymentsQuery,
     useGetAnalyticsBreakdownQuery,
+    useGetReportingOverviewQuery,
     useResetWalletsMutation,
 } = walletApiSlice;

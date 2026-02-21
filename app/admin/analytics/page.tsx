@@ -171,7 +171,7 @@ export default function AdminAnalyticsPage() {
                     isNewUser={isNewUser}
                     activePath="/admin/analytics"
                 />
-                <main className={cn("flex-1 flex flex-col", isLeftCollapsed ? "ml-20" : "ml-64")}>
+                <main className="flex-1 flex flex-col ml-4">
                     <DashboardHeader
                         title="Analytics & Payments"
                         subtitle="Payment overview and wallet management"
