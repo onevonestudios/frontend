@@ -232,6 +232,7 @@ export default function AdminPromotionRelegationPage() {
                                                                 </th>
                                                                 <th className="text-left p-3 font-semibold text-sm">League</th>
                                                                 <th className="text-left p-3 font-semibold text-sm">Season</th>
+                                                                <th className="text-left p-3 font-semibold text-sm tabular-nums">Results confirmed</th>
                                                                 <th className="text-left p-3 font-semibold text-sm w-44">Action</th>
                                                             </tr>
                                                         </thead>
@@ -239,6 +240,10 @@ export default function AdminPromotionRelegationPage() {
                                                             {leaguesWithSeason.map((league) => {
                                                                 const season = league.leagueSeasons![0] as { id: string; name: string; status: string };
                                                                 const isSelected = selectedSeasonIds.has(season.id);
+                                                                const progress = (league as { matchProgress?: { total: number; confirmed: number } }).matchProgress;
+                                                                const total = progress?.total ?? 0;
+                                                                const confirmed = progress?.confirmed ?? 0;
+                                                                const readyForProcessing = total > 0 && confirmed === total;
                                                                 return (
                                                                     <tr key={league.id} className="border-b border-border/30 hover:bg-muted/20">
                                                                         <td className="p-3">
@@ -251,6 +256,16 @@ export default function AdminPromotionRelegationPage() {
                                                                         </td>
                                                                         <td className="p-3 font-medium text-sm">{league.name}</td>
                                                                         <td className="p-3 text-sm text-muted-foreground">{season.name}</td>
+                                                                        <td className="p-3 text-sm tabular-nums">
+                                                                            {total > 0 ? (
+                                                                                <span className={cn(readyForProcessing && "font-medium text-emerald-600 dark:text-emerald-400")}>
+                                                                                    {confirmed}/{total}
+                                                                                    {readyForProcessing && " (ready)"}
+                                                                                </span>
+                                                                            ) : (
+                                                                                "—"
+                                                                            )}
+                                                                        </td>
                                                                         <td className="p-3">
                                                                             <Button
                                                                                 size="sm"

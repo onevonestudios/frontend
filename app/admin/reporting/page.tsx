@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
     Loader2, Users, Layers, DollarSign, CreditCard, Scale, CalendarRange,
-    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download, AlertTriangle, Radio,
+    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download, Radio,
 } from "lucide-react";
 import {
     BarChart,
@@ -22,7 +22,6 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetReportingOverviewQuery,
     useGetAnalyticsBreakdownQuery,
-    useResetWalletsMutation,
 } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetLiveMatchesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
@@ -40,16 +39,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 
 const LEAGUE_STATUS_ORDER = [
     "REGISTRATION_OPEN",
@@ -126,8 +115,6 @@ export default function AdminReportingPage() {
     const { data: user } = useGetMeQuery();
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [seasonId, setSeasonId] = useState("");
-    const [resetWalletsDialogOpen, setResetWalletsDialogOpen] = useState(false);
-    const [resetWallets, { isLoading: isResettingWallets }] = useResetWalletsMutation();
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
@@ -623,34 +610,6 @@ export default function AdminReportingPage() {
                             )}
                         </div>
 
-                        {/* Danger zone – SUPER_ADMIN only */}
-                        {user?.role === "SUPER_ADMIN" && (
-                            <div className="p-4 rounded-xl border-2 border-red-500/30 bg-red-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-red-800 dark:text-red-200">
-                                    <AlertTriangle className="size-4 text-red-600 dark:text-red-400" />
-                                    Danger zone
-                                </h3>
-                                <p className="text-sm text-red-700/80 dark:text-red-300/80 mb-3">
-                                    Reset all user wallet balances to zero. This cannot be undone.
-                                </p>
-                                <Button
-                                    variant="destructive"
-                                    size="sm"
-                                    onClick={() => setResetWalletsDialogOpen(true)}
-                                    disabled={isResettingWallets}
-                                >
-                                    {isResettingWallets ? (
-                                        <>
-                                            <Loader2 className="size-4 animate-spin mr-2" />
-                                            Resetting…
-                                        </>
-                                    ) : (
-                                        "Reset all wallets"
-                                    )}
-                                </Button>
-                            </div>
-                        )}
-
                         {/* Quick links */}
                         <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5">
                             <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-violet-800 dark:text-violet-200">
@@ -703,51 +662,6 @@ export default function AdminReportingPage() {
                             </div>
                         </div>
                     </div>
-
-                    <Dialog open={resetWalletsDialogOpen} onOpenChange={setResetWalletsDialogOpen}>
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Reset all wallets</DialogTitle>
-                                <DialogDescription>
-                                    This will set every user&apos;s wallet balance to zero. Transactions are not deleted. This action cannot be undone.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setResetWalletsDialogOpen(false)}
-                                    disabled={isResettingWallets}
-                                >
-                                    Cancel
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={async () => {
-                                        try {
-                                            const result = await resetWallets().unwrap();
-                                            setResetWalletsDialogOpen(false);
-                                            toast.success(`${result.updatedCount} wallet(s) reset`);
-                                        } catch (e: unknown) {
-                                            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
-                                                ? (e.data as { message: string }).message
-                                                : "Failed to reset wallets";
-                                            toast.error(message);
-                                        }
-                                    }}
-                                    disabled={isResettingWallets}
-                                >
-                                    {isResettingWallets ? (
-                                        <>
-                                            <Loader2 className="size-4 animate-spin mr-2" />
-                                            Resetting…
-                                        </>
-                                    ) : (
-                                        "Reset all wallets"
-                                    )}
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </main>
             </div>
         </RouteGuard>

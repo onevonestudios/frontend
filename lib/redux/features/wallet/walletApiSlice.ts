@@ -167,15 +167,6 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<ReportingOverviewData>,
             providesTags: ['Wallet'],
         }),
-
-        resetWallets: builder.mutation<{ updatedCount: number }, void>({
-            query: () => ({
-                url: '/admin/wallets/reset',
-                method: 'POST',
-            }),
-            transformResponse: transformResponse<{ updatedCount: number }>,
-            invalidatesTags: ['Wallet'],
-        }),
     }),
 });
 
@@ -187,5 +178,4 @@ export const {
     useGetAnalyticsPaymentsQuery,
     useGetAnalyticsBreakdownQuery,
     useGetReportingOverviewQuery,
-    useResetWalletsMutation,
 } = walletApiSlice;
