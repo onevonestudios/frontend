@@ -59,7 +59,7 @@ export default function AdminPromotionRelegationPage() {
     const [confirmLeagueSeason, setConfirmLeagueSeason] = useState<{ league: League; seasonId: string; seasonName: string } | null>(null);
     const [confirmBulkSeasonIds, setConfirmBulkSeasonIds] = useState<string[] | null>(null);
     const [selectedSeasonIds, setSelectedSeasonIds] = useState<Set<string>>(new Set());
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [showHistory, setShowHistory] = useState(true);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -152,7 +152,7 @@ export default function AdminPromotionRelegationPage() {
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
                     <div className="flex flex-col min-h-screen">
                         <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-6xl mx-auto flex flex-col gap-6">
+                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
                                 <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
                                     <ShieldCheck className="size-4" />
                                     Admin
@@ -160,14 +160,14 @@ export default function AdminPromotionRelegationPage() {
                             </div>
                         </div>
 
-                        <section className="p-8 md:p-12 lg:p-16">
-                            <div className="max-w-6xl mx-auto">
+                        <section className="p-8 md:p-12 lg:p-8">
+                            <div className="max-w-8xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight flex items-center gap-3">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight flex items-center gap-3">
                                         <ArrowUpDown className="size-9" />
                                         Promotion & Relegation
                                     </h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         Process season end for leagues in progress. This marks the league season as completed, applies top-3 promotions and bottom-3 relegations, and records history.
                                     </p>
                                 </div>
@@ -232,6 +232,7 @@ export default function AdminPromotionRelegationPage() {
                                                                 </th>
                                                                 <th className="text-left p-3 font-semibold text-sm">League</th>
                                                                 <th className="text-left p-3 font-semibold text-sm">Season</th>
+                                                                <th className="text-left p-3 font-semibold text-sm tabular-nums">Results confirmed</th>
                                                                 <th className="text-left p-3 font-semibold text-sm w-44">Action</th>
                                                             </tr>
                                                         </thead>
@@ -239,6 +240,10 @@ export default function AdminPromotionRelegationPage() {
                                                             {leaguesWithSeason.map((league) => {
                                                                 const season = league.leagueSeasons![0] as { id: string; name: string; status: string };
                                                                 const isSelected = selectedSeasonIds.has(season.id);
+                                                                const progress = (league as { matchProgress?: { total: number; confirmed: number } }).matchProgress;
+                                                                const total = progress?.total ?? 0;
+                                                                const confirmed = progress?.confirmed ?? 0;
+                                                                const readyForProcessing = total > 0 && confirmed === total;
                                                                 return (
                                                                     <tr key={league.id} className="border-b border-border/30 hover:bg-muted/20">
                                                                         <td className="p-3">
@@ -251,6 +256,16 @@ export default function AdminPromotionRelegationPage() {
                                                                         </td>
                                                                         <td className="p-3 font-medium text-sm">{league.name}</td>
                                                                         <td className="p-3 text-sm text-muted-foreground">{season.name}</td>
+                                                                        <td className="p-3 text-sm tabular-nums">
+                                                                            {total > 0 ? (
+                                                                                <span className={cn(readyForProcessing && "font-medium text-emerald-600 dark:text-emerald-400")}>
+                                                                                    {confirmed}/{total}
+                                                                                    {readyForProcessing && " (ready)"}
+                                                                                </span>
+                                                                            ) : (
+                                                                                "—"
+                                                                            )}
+                                                                        </td>
                                                                         <td className="p-3">
                                                                             <Button
                                                                                 size="sm"

@@ -60,6 +60,17 @@ export interface Season {
     updatedAt: string;
 }
 
+/** Payment status for a league registration */
+export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "REFUNDED";
+
+export interface RegistrationPayment {
+    id: string;
+    amountCents: number;
+    currency: string;
+    status: PaymentStatus;
+    paidAt: string | null;
+}
+
 /**
  * League registration summary (for list views)
  */
@@ -67,6 +78,7 @@ export interface LeagueRegistrationSummary {
     id: string;
     userId: string;
     status: RegistrationStatus;
+    payment?: RegistrationPayment | null;
 }
 
 /**
@@ -79,6 +91,7 @@ export interface League {
     division: Division;
     tiers: SkillTier[];
     gameVersion: GameVersion;
+    tierType?: string | null;
     platform: Platform | null;
     seasonStartDate: string;
     seasonEndDate: string;
@@ -87,6 +100,7 @@ export interface League {
     status: LeagueStatus;
     maxPlayers: number;
     description: string | null;
+    entryFeeCentsAtCreation?: number | null;
     createdAt: string;
     updatedAt: string;
     // Computed fields from backend
@@ -109,6 +123,39 @@ export interface League {
     };
 }
 
+/**
+ * Build a URL slug for a league for SEO: e.g. "2026-q2-conference-fc26".
+ * Uses season name (e.g. 2026 Q2), division/tier (e.g. Conference), and game version (e.g. FC26).
+ */
+export function buildLeagueSlug(league: {
+    seasonTier?: { season?: { name: string } } | null;
+    division?: { name: string } | null;
+    gameVersion?: string | null;
+    tierType?: string | null;
+    season?: { name: string } | null;
+}): string {
+    const seasonName = league.seasonTier?.season?.name ?? league.season?.name ?? "";
+    const tierPart = league.division?.name ?? league.tierType ?? "";
+    const gamePart = league.gameVersion ?? "";
+    const parts = [seasonName, tierPart, gamePart].filter(Boolean).join(" ");
+    const slug = parts
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "");
+    return slug || "league";
+}
+
+/**
+ * Full path for a league page with SEO slug: /league/[id]/[slug]
+ */
+export function getLeaguePath(
+    id: string,
+    league: Parameters<typeof buildLeagueSlug>[0]
+): string {
+    const slug = buildLeagueSlug(league);
+    return `/league/${id}/${slug}`;
+}
+
 /** Fallback pricing when league has no seasonTier (legacy leagues). */
 export const TIER_PRICING_FALLBACK: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
     ELITE: { entryFee: "$120", grandPrize: "$2,500" },
@@ -128,16 +175,23 @@ function formatCentsToDisplay(cents: number, currency: string, isEntryFee: boole
 /**
  * Get display pricing for a league. Uses seasonTier when present, otherwise fallback by primary tier.
  */
-export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string } {
+export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string; entryFeeCents: number } {
     const primaryTier = league.tiers?.[0] ?? league.seasonTier?.tier ?? "INTERMEDIATE";
     const st = league.seasonTier;
+    const entryFeeCents = league.entryFeeCentsAtCreation ?? st?.entryFeeCents ?? 0;
+    const currency = st?.currency ?? "USD";
     if (st && typeof st.entryFeeCents === "number" && typeof st.grandPrizeCents === "number") {
         return {
-            entryFee: formatCentsToDisplay(st.entryFeeCents, st.currency, true),
-            grandPrize: formatCentsToDisplay(st.grandPrizeCents, st.currency, false),
+            entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
+            grandPrize: formatCentsToDisplay(st.grandPrizeCents, currency, false),
+            entryFeeCents,
         };
     }
-    return TIER_PRICING_FALLBACK[primaryTier];
+    return {
+        entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
+        grandPrize: TIER_PRICING_FALLBACK[primaryTier].grandPrize,
+        entryFeeCents,
+    };
 }
 
 function startOfDay(d: Date): Date {
@@ -206,7 +260,9 @@ export interface MyLeagueWithUpcoming {
         status: LeagueStatus;
         season?: { id: string; name: string; startDate: string } | null;
     };
+    registrationId?: string;
     registrationStatus: RegistrationStatus;
+    payment?: RegistrationPayment | null;
     liveMatches: MyLeagueUpcomingMatch[];
     upcomingMatches: MyLeagueUpcomingMatch[];
 }
@@ -220,8 +276,11 @@ export interface GetLeaguesParams {
     gameVersion?: GameVersion;
     status?: LeagueStatus;
     seasonId?: string;
+    allSeasons?: boolean;
     page?: number;
     limit?: number;
+    /** When true, each page replaces the list (for admin pagination); when false, pages merge for infinite scroll */
+    replaceCache?: boolean;
 }
 
 /**

@@ -1,19 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload, ChevronRight, Lock, CheckCircle, ArrowRight } from "lucide-react";
+import { Upload, ChevronRight, Lock, CheckCircle, ArrowRight, Loader2 } from "lucide-react";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { useGetMeQuery, useUpdateProfileMutation } from "@/lib/redux/features/users/usersApiSlice";
+import { toast } from "sonner";
 
 const OnboardingProfile = () => {
     const router = useRouter();
+    const { data: user } = useGetMeQuery();
+    const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [displayName, setDisplayName] = useState("");
 
-    const handleContinue = () => {
+    useEffect(() => {
+        if (user?.profile?.displayName) {
+            setDisplayName(user.profile.displayName);
+        }
+    }, [user?.profile?.displayName]);
+
+    const handleContinue = async () => {
+        const trimmed = displayName.trim();
+        if (trimmed) {
+            try {
+                await updateProfile({ displayName: trimmed }).unwrap();
+            } catch {
+                toast.error("Failed to save display name. You can update it later in Profile.");
+            }
+        }
+        router.push("/onboarding/streaming");
+    };
+
+    const handleSkip = () => {
         router.push("/onboarding/streaming");
     };
 
     return (
+        <RouteGuard requireAuth>
         <div className="min-h-screen bg-muted flex items-center justify-center relative overflow-hidden">
             {/* Background Decoration */}
             <div className="absolute inset-0 z-0 opacity-40 pointer-events-none overflow-hidden">
@@ -141,15 +165,23 @@ const OnboardingProfile = () => {
 
                     {/* Footer Actions */}
                     <div className="bg-gray-50/50 p-6 sm:px-12 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 border-t border-gray-100">
-                        <button className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors">
+                        <button
+                            type="button"
+                            onClick={handleSkip}
+                            disabled={isUpdating}
+                            className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors disabled:opacity-50"
+                        >
                             Skip for now
                         </button>
                         <button
+                            type="button"
                             onClick={handleContinue}
-                            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-primary/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                            disabled={isUpdating}
+                            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-primary/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-70"
                         >
+                            {isUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
                             Confirm Identity & Continue
-                            <ArrowRight className="size-4" />
+                            {!isUpdating && <ArrowRight className="size-4" />}
                         </button>
                     </div>
                 </div>
@@ -160,6 +192,7 @@ const OnboardingProfile = () => {
                 </p>
             </div>
         </div>
+        </RouteGuard>
     );
 };
 

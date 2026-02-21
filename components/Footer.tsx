@@ -1,7 +1,7 @@
 import { Globe, Users, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand";
-import { SITE_CONFIG } from "@/lib/constants";
+import { SITE_CONFIG, EXTERNAL_LINKS } from "@/lib/constants";
 
 const Footer = () => {
   return (
@@ -13,13 +13,13 @@ const Footer = () => {
             {SITE_CONFIG.description} {SITE_CONFIG.tagline}
           </p>
           <div className="flex gap-4">
-            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href="#">
+            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href={EXTERNAL_LINKS.discord} aria-label="Discord">
               <Globe className="w-5 h-5" />
             </a>
-            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href="#">
+            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href={EXTERNAL_LINKS.twitter} aria-label="Twitter">
               <Users className="w-5 h-5" />
             </a>
-            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href="#">
+            <a className="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm" href={EXTERNAL_LINKS.support} aria-label="Support">
               <MessageCircle className="w-5 h-5" />
             </a>
           </div>
@@ -32,18 +32,18 @@ const Footer = () => {
             <Link href="/champions-league" className="text-muted-foreground hover:text-primary font-medium transition-colors">Champions League</Link>
             <Link href="/rules" className="text-muted-foreground hover:text-primary font-medium transition-colors">Tournament Rules</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms</Link>
-            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href="#">Leaderboards</a>
-            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href="#">Streaming Guide</a>
+            <Link href="/tournament-bracket" className="text-muted-foreground hover:text-primary font-medium transition-colors">Leaderboards</Link>
+            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>Streaming Guide</a>
           </div>
         </div>
 
         <div className="flex flex-col gap-8">
           <h4 className="font-black uppercase text-lg tracking-wider font-heading">Company</h4>
           <div className="flex flex-col gap-4 font-display text-sm">
-            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href="#">About Us</a>
+            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>About Us</a>
             <Link href="/privacy" className="text-muted-foreground hover:text-primary font-medium transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms of Service</Link>
-            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href="#">Support Center</a>
+            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>Support Center</a>
           </div>
         </div>
       </div>

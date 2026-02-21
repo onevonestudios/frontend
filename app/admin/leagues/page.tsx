@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square
+    ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar, BarChart3,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation, useUpdateLeaguesBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useRecalculateLeagueStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -23,9 +24,12 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { League, SkillTier } from "@/types";
 import type { LeagueStatus } from "@/types/league";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS, getLeaguePath } from "@/types/league";
+import { toast } from "sonner";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
     { icon: Layers, label: "All Leagues", value: null },
@@ -44,18 +48,22 @@ const LEAGUE_STATUS_OPTIONS: LeagueStatus[] = [
     "CANCELLED",
 ];
 
-const ITEMS_PER_PAGE = 50;
+const ITEMS_PER_PAGE = 30;
 
 function AdminLeagueRow({
     league,
     selected,
     onToggleSelect,
     onStatusChange,
+    onRecalcStats,
+    isRecalculating,
 }: {
     league: League;
     selected: boolean;
     onToggleSelect: () => void;
     onStatusChange: (status: LeagueStatus) => void;
+    onRecalcStats?: (leagueId: string, leagueName: string) => void;
+    isRecalculating?: boolean;
 }) {
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
@@ -128,13 +136,28 @@ function AdminLeagueRow({
                 )}
             </td>
             <td className="p-3">
-                <Link
-                    href={`/league/${league.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
-                >
-                    <Settings2 className="size-3.5" />
-                    Manage
-                </Link>
+                <div className="flex items-center gap-2">
+                    <Link
+                        href={getLeaguePath(league.id, league)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
+                    >
+                        <Settings2 className="size-3.5" />
+                        Manage
+                    </Link>
+                    {onRecalcStats && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs gap-1"
+                            onClick={() => onRecalcStats(league.id, league.name)}
+                            disabled={isRecalculating}
+                            title="Recalculate standings and stats for this league"
+                        >
+                            {isRecalculating ? <Loader2 className="size-3.5 animate-spin" /> : <BarChart3 className="size-3.5" />}
+                            Recalc stats
+                        </Button>
+                    )}
+                </div>
             </td>
         </tr>
     );
@@ -156,27 +179,39 @@ export default function AdminLeaguesPage() {
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
+    const [selectedStatus, setSelectedStatus] = useState<LeagueStatus | "">("");
     const [selectedSeasonId, setSelectedSeasonId] = useState<string>(() => searchParams.get("seasonId") ?? "");
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<Set<string>>(new Set());
     const [bulkStatus, setBulkStatus] = useState<LeagueStatus | "">("");
     const [pendingDraftLeagueIds, setPendingDraftLeagueIds] = useState<string[] | null>(null);
     const [pendingStatusChange, setPendingStatusChange] = useState<{ leagueIds: string[]; newStatus: LeagueStatus } | null>(null);
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [showBulkEditDates, setShowBulkEditDates] = useState(false);
+    const [bulkEditStatus, setBulkEditStatus] = useState<LeagueStatus | "">("");
+    const [bulkSeasonStart, setBulkSeasonStart] = useState("");
+    const [bulkSeasonEnd, setBulkSeasonEnd] = useState("");
+    const [bulkRegStart, setBulkRegStart] = useState("");
+    const [bulkRegEnd, setBulkRegEnd] = useState("");
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
+    const [recalcLeague, setRecalcLeague] = useState<{ id: string; name: string } | null>(null);
     const userChoseAllSeasonsRef = useRef(false);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
     const queryParams = useMemo(() => ({
         ...(selectedTier && { tier: selectedTier }),
+        ...(selectedStatus && { status: selectedStatus }),
         ...(selectedSeasonId && { seasonId: selectedSeasonId }),
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-    }), [selectedTier, selectedSeasonId, currentPage]);
+        replaceCache: true,
+    }), [selectedTier, selectedStatus, selectedSeasonId, currentPage]);
 
     const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
     const [updateLeague] = useUpdateLeagueMutation();
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
+    const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
+    const [recalculateLeagueStatistics, { isLoading: isRecalculatingLeague }] = useRecalculateLeagueStatisticsMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -232,30 +267,67 @@ export default function AdminLeaguesPage() {
     const handleConfirmStatusChange = useCallback(async () => {
         if (!pendingStatusChange?.leagueIds.length) return;
         try {
-            await updateLeaguesStatusBulk({
+            const result = await updateLeaguesStatusBulk({
                 leagueIds: pendingStatusChange.leagueIds,
                 status: pendingStatusChange.newStatus,
             }).unwrap();
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) updated`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated (e.g. completed/cancelled are skipped)");
+            }
+        } catch (err: unknown) {
+            const message = err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                ? (err as { data: { message: string } }).data.message
+                : "Failed to update leagues";
+            toast.error(message);
         } finally {
             setPendingStatusChange(null);
             setSelectedLeagueIds(new Set());
             setBulkStatus("");
         }
-    }, [pendingStatusChange, updateLeaguesStatusBulk]);
+    }, [pendingStatusChange, updateLeaguesStatusBulk, refetch]);
 
     const handleConfirmDraftReset = useCallback(async () => {
         if (!pendingDraftLeagueIds?.length) return;
         try {
-            await updateLeaguesStatusBulk({
+            const result = await updateLeaguesStatusBulk({
                 leagueIds: pendingDraftLeagueIds,
                 status: "DRAFT",
             }).unwrap();
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) reset to Draft`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated");
+            }
+        } catch (err: unknown) {
+            const message = err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                ? (err as { data: { message: string } }).data.message
+                : "Failed to reset leagues";
+            toast.error(message);
         } finally {
             setPendingDraftLeagueIds(null);
             setSelectedLeagueIds(new Set());
             setBulkStatus("");
         }
-    }, [pendingDraftLeagueIds, updateLeaguesStatusBulk]);
+    }, [pendingDraftLeagueIds, updateLeaguesStatusBulk, refetch]);
+
+    const handleConfirmRecalcLeague = useCallback(async () => {
+        if (!recalcLeague) return;
+        try {
+            await recalculateLeagueStatistics(recalcLeague.id).unwrap();
+            toast.success("League statistics recalculated");
+            setRecalcLeague(null);
+            refetch();
+        } catch (e: unknown) {
+            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                ? (e.data as { message: string }).message
+                : "Failed to recalculate statistics";
+            toast.error(message);
+        }
+    }, [recalcLeague, recalculateLeagueStatistics, refetch]);
 
     const toggleLeagueSelection = useCallback((id: string) => {
         setSelectedLeagueIds((prev) => {
@@ -277,8 +349,55 @@ export default function AdminLeaguesPage() {
 
     const clearSelection = useCallback(() => setSelectedLeagueIds(new Set()), []);
 
+    const openBulkEditDates = useCallback(() => {
+        setBulkEditStatus(bulkStatus);
+        setBulkSeasonStart("");
+        setBulkSeasonEnd("");
+        setBulkRegStart("");
+        setBulkRegEnd("");
+        setShowBulkEditDates(true);
+    }, [bulkStatus]);
+
+    const handleBulkEditDatesSubmit = useCallback(async () => {
+        const leagueIds = Array.from(selectedLeagueIds);
+        if (leagueIds.length === 0) return;
+        const body: {
+            leagueIds: string[];
+            status?: string;
+            seasonStartDate?: string;
+            seasonEndDate?: string;
+            registrationStartDate?: string | null;
+            registrationEndDate?: string | null;
+        } = { leagueIds };
+        if (bulkEditStatus) body.status = bulkEditStatus;
+        if (bulkSeasonStart.trim()) body.seasonStartDate = `${bulkSeasonStart}T12:00:00.000Z`;
+        if (bulkSeasonEnd.trim()) body.seasonEndDate = `${bulkSeasonEnd}T12:00:00.000Z`;
+        if (bulkRegStart.trim()) body.registrationStartDate = `${bulkRegStart}T12:00:00.000Z`;
+        if (bulkRegEnd.trim()) body.registrationEndDate = `${bulkRegEnd}T12:00:00.000Z`;
+        const hasAny = body.status !== undefined || body.seasonStartDate !== undefined || body.seasonEndDate !== undefined || body.registrationStartDate !== undefined || body.registrationEndDate !== undefined;
+        if (!hasAny) return;
+        try {
+            const result = await updateLeaguesBulk(body).unwrap();
+            setShowBulkEditDates(false);
+            setSelectedLeagueIds(new Set());
+            if (result.updatedCount > 0) {
+                toast.success(`${result.updatedCount} league(s) updated`);
+                refetch();
+            } else {
+                toast.info("No leagues could be updated (e.g. completed/cancelled are skipped)");
+            }
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update leagues");
+        }
+    }, [selectedLeagueIds, bulkEditStatus, bulkSeasonStart, bulkSeasonEnd, bulkRegStart, bulkRegEnd, updateLeaguesBulk, refetch]);
+
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
+        setCurrentPage(1);
+    };
+
+    const handleStatusFilterChange = (status: LeagueStatus | "") => {
+        setSelectedStatus(status);
         setCurrentPage(1);
     };
 
@@ -306,8 +425,12 @@ export default function AdminLeaguesPage() {
     const allSelectableSelected =
         selectableLeagues.length > 0 && selectableLeagues.every((l) => selectedLeagueIds.has(l.id));
 
-    const hasMore = leaguesResponse?.meta?.hasMore ?? false;
-    const totalLeagues = leaguesResponse?.meta?.total ?? 0;
+    const meta = leaguesResponse?.meta;
+    const totalLeagues = meta?.total ?? 0;
+    const totalPages = meta?.totalPages ?? 1;
+    const currentPageFromMeta = meta?.page ?? 1;
+    const startItem = totalLeagues === 0 ? 0 : (currentPageFromMeta - 1) * ITEMS_PER_PAGE + 1;
+    const endItem = Math.min(currentPageFromMeta * ITEMS_PER_PAGE, totalLeagues);
     const isNewUser = !user?.profile?.displayName;
 
     if (!isUserLoading && user && !isAdmin) {
@@ -333,7 +456,7 @@ export default function AdminLeaguesPage() {
 
                     <div className="flex flex-col min-h-screen">
                         <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-6xl mx-auto flex flex-col gap-6">
+                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
                                 <div className="flex items-center gap-3">
                                     <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
                                         <ShieldCheck className="size-4" />
@@ -362,6 +485,21 @@ export default function AdminLeaguesPage() {
                                             <option value="PS5">PlayStation 5</option>
                                             <option value="XBOX">Xbox Series X|S</option>
                                             <option value="PC">PC Only</option>
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                    </div>
+                                    <div className="relative w-full md:w-52">
+                                        <select
+                                            value={selectedStatus}
+                                            onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
+                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                                        >
+                                            <option value="">All Statuses</option>
+                                            {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {LEAGUE_STATUS_LABELS[s]}
+                                                </option>
+                                            ))}
                                         </select>
                                         <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
                                     </div>
@@ -401,11 +539,11 @@ export default function AdminLeaguesPage() {
                             </div>
                         </div>
 
-                        <section className="p-8 md:p-12 lg:p-16">
-                            <div className="max-w-6xl mx-auto">
+                        <section className="p-8 md:p-12 lg:p-8">
+                            <div className="max-w-8xl mx-auto">
                                 <div className="flex flex-col gap-2 mb-12">
-                                    <h2 className="text-4xl font-black font-heading tracking-tight">Manage Leagues</h2>
-                                    <p className="text-muted-foreground font-medium text-lg">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight">Manage Leagues</h2>
+                                    <p className="text-muted-foreground font-medium text-sm">
                                         View and manage all leagues, registrations, standings, and fixtures.
                                     </p>
                                 </div>
@@ -484,6 +622,15 @@ export default function AdminLeaguesPage() {
                                                 <span className="text-sm font-bold">
                                                     {selectedLeagueIds.size} selected
                                                 </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={openBulkEditDates}
+                                                    disabled={isBulkUpdating || isBulkEditUpdating}
+                                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border/50 bg-card text-sm font-bold hover:bg-muted/50 disabled:opacity-50"
+                                                >
+                                                    <Calendar className="size-4" />
+                                                    Set dates
+                                                </button>
                                                 <select
                                                     value={bulkStatus}
                                                     onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
@@ -554,35 +701,43 @@ export default function AdminLeaguesPage() {
                                                             selected={selectedLeagueIds.has(league.id)}
                                                             onToggleSelect={() => toggleLeagueSelection(league.id)}
                                                             onStatusChange={(status) => handleStatusChange(league.id, status)}
+                                                            onRecalcStats={(id, name) => setRecalcLeague({ id, name })}
+                                                            isRecalculating={isRecalculatingLeague}
                                                         />
                                                     ))}
                                                 </tbody>
                                             </table>
                                         </div>
-                                        {hasMore && (
-                                            <div className="flex justify-center mt-8">
-                                                <button
-                                                    onClick={() => setCurrentPage((p) => p + 1)}
-                                                    disabled={isFetching}
-                                                    className={cn(
-                                                        "px-10 py-4 bg-card hover:bg-muted font-bold rounded-2xl border border-border/50 flex items-center gap-3",
-                                                        isFetching && "opacity-70 cursor-not-allowed"
-                                                    )}
-                                                >
-                                                    {isFetching ? (
-                                                        <Loader2 className="size-5 animate-spin" />
-                                                    ) : (
-                                                        <RefreshCw className="size-5" />
-                                                    )}
-                                                    Load More
-                                                </button>
-                                            </div>
-                                        )}
-                                        {!hasMore && totalLeagues > ITEMS_PER_PAGE && (
-                                            <p className="text-center text-muted-foreground text-sm mt-8">
-                                                Showing all {totalLeagues} leagues
+                                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-border/50">
+                                            <p className="text-sm text-muted-foreground">
+                                                Showing {startItem}–{endItem} of {totalLeagues} league{totalLeagues !== 1 ? "s" : ""}
                                             </p>
-                                        )}
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                                    disabled={currentPageFromMeta <= 1 || isFetching}
+                                                    className="gap-1"
+                                                >
+                                                    <ChevronLeft className="size-4" />
+                                                    Previous
+                                                </Button>
+                                                <span className="text-sm font-medium px-3">
+                                                    Page {currentPageFromMeta} of {totalPages || 1}
+                                                </span>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setCurrentPage((p) => p + 1)}
+                                                    disabled={currentPageFromMeta >= totalPages || isFetching}
+                                                    className="gap-1"
+                                                >
+                                                    Next
+                                                    <ChevronRight className="size-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
                             </div>
@@ -620,6 +775,26 @@ export default function AdminLeaguesPage() {
                 </DialogContent>
             </Dialog>
 
+            <Dialog open={recalcLeague !== null} onOpenChange={(open) => !open && setRecalcLeague(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Recalculate league statistics?</DialogTitle>
+                        <DialogDescription>
+                            Recompute standings and player statistics for &quot;{recalcLeague?.name}&quot; from match results. Use this after correcting match data or resolving disputes.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRecalcLeague(null)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleConfirmRecalcLeague} disabled={isRecalculatingLeague}>
+                            {isRecalculatingLeague ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Recalculate
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -645,6 +820,70 @@ export default function AdminLeaguesPage() {
                         >
                             {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
                             Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showBulkEditDates} onOpenChange={setShowBulkEditDates}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Set dates for {selectedLeagueIds.size} league(s)</DialogTitle>
+                        <DialogDescription>
+                            Set the same season and registration dates for all selected leagues. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Registration opens (optional)</Label>
+                            <Input
+                                type="date"
+                                value={bulkRegStart}
+                                onChange={(e) => setBulkRegStart(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Registration closes (optional)</Label>
+                            <Input
+                                type="date"
+                                value={bulkRegEnd}
+                                onChange={(e) => setBulkRegEnd(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
+                            <Input
+                                type="date"
+                                value={bulkSeasonStart}
+                                onChange={(e) => setBulkSeasonStart(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
+                            <Input
+                                type="date"
+                                value={bulkSeasonEnd}
+                                onChange={(e) => setBulkSeasonEnd(e.target.value)}
+                                className="h-10 rounded-lg"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowBulkEditDates(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleBulkEditDatesSubmit}
+                            disabled={
+                                isBulkEditUpdating ||
+                                (!bulkEditStatus && !bulkSeasonStart && !bulkSeasonEnd && !bulkRegStart && !bulkRegEnd)
+                            }
+                        >
+                            {isBulkEditUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Apply to selected
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -36,10 +36,9 @@ const recentForm = ["W", "W", "L", "W", "W"];
 const ChampionsLeague = () => {
     // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-
-    // Determine if user is new based on profile completeness
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     const players = [
@@ -294,13 +293,15 @@ const ChampionsLeague = () => {
                     </footer>
                 </main>
 
-                <DashboardRightSidebar
-                    isCollapsed={isRightCollapsed}
-                    setIsCollapsed={setIsRightCollapsed}
-                    isNewUser={isNewUser}
-                    liveStreams={liveStreams}
-                    recentForm={recentForm}
-                />
+                {!isAdmin && (
+                    <DashboardRightSidebar
+                        isCollapsed={isRightCollapsed}
+                        setIsCollapsed={setIsRightCollapsed}
+                        isNewUser={isNewUser}
+                        liveStreams={liveStreams}
+                        recentForm={recentForm}
+                    />
+                )}
             </div>
         </RouteGuard>
     );
