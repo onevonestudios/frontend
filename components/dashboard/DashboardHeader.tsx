@@ -6,6 +6,8 @@ import { useDispatch } from "react-redux";
 import { User, Wallet, Bell, LogOut, Settings, User as UserIcon, ChevronDown, Sparkles, CreditCard, LifeBuoy } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,14 +18,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 interface DashboardHeaderProps {
-    user: any;
-    isUserLoading: boolean;
-    isNewUser: boolean;
+    user?: any;
+    isUserLoading?: boolean;
+    isNewUser?: boolean;
+    title?: string;
+    subtitle?: string;
 }
 
-export function DashboardHeader({ user, isUserLoading, isNewUser }: DashboardHeaderProps) {
+export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingProp, isNewUser: isNewUserProp }: DashboardHeaderProps) {
     const dispatch = useDispatch();
     const { logout } = useAuth();
+    const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, { skip: !!userProp });
+    const user = userProp ?? meData;
+    const isUserLoading = userProp !== undefined ? (isUserLoadingProp ?? false) : isMeLoading;
+    const isNewUser = user !== undefined ? (isNewUserProp ?? !user?.profile?.displayName) : !meData?.profile?.displayName;
+    const { data: wallet } = useGetWalletQuery(undefined, { skip: !user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN" });
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
     const handleLogout = () => {
         dispatch(apiSlice.util.resetApiState());
@@ -36,10 +46,17 @@ export function DashboardHeader({ user, isUserLoading, isNewUser }: DashboardHea
                 {/* Empty left side for now, can be used for page titles */}
             </div>
             <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 bg-card px-4 py-1.5 rounded-xl border border-border/50 shadow-sm">
-                    <Wallet className="size-5 text-primary" />
-                    <span className="text-sm font-bold">$1,250.00</span>
-                </div>
+                {!isAdmin && (
+                    <Link
+                        href="/wallet"
+                        className="flex items-center gap-2 bg-card px-4 py-1.5 rounded-xl border border-border/50 shadow-sm hover:bg-muted/50 transition-colors"
+                    >
+                        <Wallet className="size-5 text-primary" />
+                        <span className="text-sm font-bold">
+                            ${((wallet?.balanceCents ?? 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                    </Link>
+                )}
                 <div className="relative">
                     <button className="p-2 rounded-xl bg-card text-muted-foreground hover:text-foreground border border-border/50 shadow-sm transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
                         <Bell className="size-5" />
@@ -117,7 +134,7 @@ export function DashboardHeader({ user, isUserLoading, isNewUser }: DashboardHea
                             </DropdownMenuItem>
 
                             <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/dashboard/settings" className="flex items-center gap-3">
+                                <Link href="/profile" className="flex items-center gap-3">
                                     <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
                                         <Settings className="size-4" />
                                     </div>

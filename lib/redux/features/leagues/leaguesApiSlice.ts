@@ -14,6 +14,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 if (params?.gameVersion) searchParams.append('gameVersion', params.gameVersion);
                 if (params?.status) searchParams.append('status', params.status);
                 if (params?.seasonId) searchParams.append('seasonId', params.seasonId);
+                if (params?.allSeasons === true) searchParams.append('allSeasons', 'true');
                 if (params?.page) searchParams.append('page', params.page.toString());
                 if (params?.limit) searchParams.append('limit', params.limit.toString());
                 
@@ -23,16 +24,16 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<PaginatedLeaguesResponse>,
             // Merge results for infinite scroll / load more
             serializeQueryArgs: ({ queryArgs }) => {
-                // Create a cache key without the page number so we can merge pages
-                const { page, ...rest } = queryArgs || {};
-                return rest;
+                const { page, replaceCache, ...rest } = queryArgs || {};
+                return { ...rest, replaceCache: !!replaceCache };
             },
             merge: (currentCache, newItems, { arg }) => {
-                // If it's page 1 or no page specified, replace the cache
+                if (arg?.replaceCache) {
+                    return newItems;
+                }
                 if (!arg?.page || arg.page === 1) {
                     return newItems;
                 }
-                // Otherwise, append the new data to existing data
                 return {
                     ...newItems,
                     data: [...currentCache.data, ...newItems.data],
@@ -64,14 +65,18 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
-         * Register the current user for a league
+         * Register the current user for a league. When league has entry fee, may return clientSecret for Stripe.
          */
-        registerForLeague: builder.mutation<void, string>({
-            query: (leagueId) => ({
+        registerForLeague: builder.mutation<
+            { registration?: unknown; clientSecret?: string; amountCents?: number } | unknown,
+            { leagueId: string; payWithWallet?: boolean }
+        >({
+            query: ({ leagueId, payWithWallet }) => ({
                 url: `/leagues/${leagueId}/register`,
                 method: 'POST',
+                body: payWithWallet != null ? { payWithWallet } : undefined,
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'Wallet'],
         }),
 
         /**
@@ -92,6 +97,28 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             query: (registrationId) => ({
                 url: `/leagues/registrations/${registrationId}/reject`,
                 method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Leave league (withdraw own registration). Allowed only while league registration is open.
+         */
+        withdrawRegistration: builder.mutation<void, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/withdraw`,
+                method: 'PUT',
+            }),
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Confirm payment for a registration from Stripe (Admin only). Use when Stripe shows succeeded but DB was not updated.
+         */
+        confirmRegistrationPayment: builder.mutation<{ updated: boolean }, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/confirm-payment`,
+                method: 'POST',
             }),
             invalidatesTags: ['Leagues'],
         }),
@@ -128,6 +155,29 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: '/leagues/bulk-status',
                 method: 'PATCH',
                 body: { leagueIds, status },
+            }),
+            transformResponse: transformResponse<BulkUpdateStatusResult>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
+         * Bulk update league details – season/registration dates and/or status (Admin only).
+         */
+        updateLeaguesBulk: builder.mutation<
+            BulkUpdateStatusResult,
+            {
+                leagueIds: string[];
+                seasonStartDate?: string;
+                seasonEndDate?: string;
+                registrationStartDate?: string | null;
+                registrationEndDate?: string | null;
+                status?: string;
+            }
+        >({
+            query: (body) => ({
+                url: '/leagues/bulk',
+                method: 'PATCH',
+                body,
             }),
             transformResponse: transformResponse<BulkUpdateStatusResult>,
             invalidatesTags: ['Leagues'],
@@ -185,8 +235,11 @@ export const {
     useApproveRegistrationMutation,
     useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
+    useWithdrawRegistrationMutation,
+    useConfirmRegistrationPaymentMutation,
     useUpdateLeagueMutation,
     useUpdateLeaguesStatusBulkMutation,
+    useUpdateLeaguesBulkMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } = leaguesApiSlice;

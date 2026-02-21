@@ -27,17 +27,22 @@ export default function CommunityPage() {
                             </div>
                             <h1 className="text-2xl font-bold font-heading">Join the Community</h1>
                             <p className="text-muted-foreground">
-                                Connect with other players, get tips, and stay updated. Community link (e.g. Discord) can be added here.
+                                Connect with other players, get tips, and stay updated.
                             </p>
-                            {/* Placeholder: replace href with your Discord or community URL */}
-                            <a
-                                href="#"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-colors"
-                            >
-                                Join Community
-                            </a>
+                            {process.env.NEXT_PUBLIC_COMMUNITY_URL ? (
+                                <a
+                                    href={process.env.NEXT_PUBLIC_COMMUNITY_URL}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-colors"
+                                >
+                                    Join Community
+                                </a>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Community link not configured. Set <code className="bg-muted px-1 rounded">NEXT_PUBLIC_COMMUNITY_URL</code> to enable.
+                                </p>
+                            )}
                         </div>
                     </div>
                 </main>

@@ -10,7 +10,7 @@ export const SITE_CONFIG = {
 } as const;
 
 /**
- * External links
+ * External links. Replace with real URLs when available.
  */
 export const EXTERNAL_LINKS = {
     support: "#",

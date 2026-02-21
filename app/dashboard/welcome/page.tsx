@@ -14,7 +14,7 @@ const navItems = [
     { icon: Calendar, label: "Match Schedule", active: false, href: "/champions-league" },
     { icon: Settings, label: "Stream Settings", active: false, href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", active: false, href: "/tournament-bracket" },
-    { icon: ShoppingBag, label: "Store", active: false, href: "#" },
+    { icon: ShoppingBag, label: "Store", active: false, href: "/store" },
 ];
 
 const DashboardWelcomePage = () => {

@@ -3,13 +3,13 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio
+    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { LEAGUE_STATUS_LABELS, type LeagueStatus } from "@/types/league";
+import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import {
     Select,
@@ -21,6 +21,7 @@ import {
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 const INITIAL_MATCHES = 2;
 
@@ -29,9 +30,10 @@ const MyLeaguesPage = () => {
     const { data: myLeagues, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000, // Refetch every 30s so live matches that finish (→ COMPLETED) drop off "Live now"
     });
+    const [withdrawRegistration, { isLoading: isWithdrawing }] = useWithdrawRegistrationMutation();
 
     const isNewUser = !user?.profile?.displayName;
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(true);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
     const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
 
@@ -63,6 +65,17 @@ const MyLeaguesPage = () => {
             }
             return next;
         });
+    };
+
+    const handleLeaveLeague = async (registrationId: string) => {
+        try {
+            await withdrawRegistration(registrationId).unwrap();
+            toast.success("You have left the league");
+            refetch();
+        } catch (err: unknown) {
+            const message = err && typeof err === "object" && "data" in err && (err as { data?: { message?: string } }).data?.message;
+            toast.error(message ?? "Failed to leave league");
+        }
     };
 
     const statusOrder: Record<string, number> = {
@@ -247,7 +260,7 @@ const MyLeaguesPage = () => {
 
                                 {!isLeaguesLoading && !leaguesError && visibleMyLeagues.length > 0 && filteredMyLeagues.length > 0 && (
                                     <div className="space-y-8">
-                                        {filteredMyLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches }) => (
+                                        {filteredMyLeagues.map(({ league, registrationId, registrationStatus, payment, liveMatches = [], upcomingMatches }) => (
                                             <div
                                                 key={league.id}
                                                 className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md"
@@ -280,6 +293,16 @@ const MyLeaguesPage = () => {
                                                                 )}>
                                                                     {registrationStatus}
                                                                 </span>
+                                                                {payment?.status === "SUCCEEDED" && (
+                                                                    <span className="text-[10px] font-medium text-muted-foreground">
+                                                                        Paid ${(payment.amountCents / 100).toFixed(0)}
+                                                                    </span>
+                                                                )}
+                                                                {payment?.status === "PENDING" && (
+                                                                    <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                                                                        Pending payment
+                                                                    </span>
+                                                                )}
                                                                 {league.status && (
                                                                     <span className={cn(
                                                                         "inline-block text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
@@ -295,13 +318,30 @@ const MyLeaguesPage = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <Link
-                                                        href={`/league/${league.id}`}
-                                                        className="flex items-center gap-2 text-primary font-bold text-sm hover:underline"
-                                                    >
-                                                        View league
-                                                        <ChevronRight className="size-4" />
-                                                    </Link>
+                                                    <div className="flex items-center gap-3">
+                                                        {league.status === "REGISTRATION_OPEN" && registrationId && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleLeaveLeague(registrationId)}
+                                                                disabled={isWithdrawing}
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 transition-all disabled:opacity-50"
+                                                            >
+                                                                {isWithdrawing ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
+                                                                Leave
+                                                            </button>
+                                                        )}
+                                                        <Link
+                                                            href={getLeaguePath(league.id, {
+                                                                seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                division: league.division,
+                                                                gameVersion: league.gameVersion,
+                                                            })}
+                                                            className="flex items-center gap-2 text-primary font-bold text-sm hover:underline"
+                                                        >
+                                                            View league
+                                                            <ChevronRight className="size-4" />
+                                                        </Link>
+                                                    </div>
                                                 </div>
 
                                                 <div className="p-6 md:p-8 space-y-6">
@@ -331,7 +371,11 @@ const MyLeaguesPage = () => {
                                                                             </span>
                                                                         </div>
                                                                         <Link
-                                                                            href={`/league/${league.id}`}
+                                                                            href={getLeaguePath(league.id, {
+                                                                                seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                                division: league.division,
+                                                                                gameVersion: league.gameVersion,
+                                                                            })}
                                                                             className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                                                                         >
                                                                             Go to match

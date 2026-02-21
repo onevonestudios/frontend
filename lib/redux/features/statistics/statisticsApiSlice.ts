@@ -1,4 +1,4 @@
-import { apiSlice } from '../../api/apiSlice';
+import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 export interface MatchHistoryEntry {
     id: string;
@@ -83,7 +83,59 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
             },
             providesTags: ['Stats'],
         }),
+
+        recalculateSeasonStatistics: builder.mutation<{ seasonId: string }, string>({
+            query: (seasonId) => ({
+                url: `/statistics/admin/seasons/${seasonId}/recalculate`,
+                method: 'POST',
+            }),
+            transformResponse: (response: { status?: boolean; message?: string; data?: { seasonId: string } | null } | { seasonId: string }): { seasonId: string } => {
+                if (response && typeof response === 'object' && 'seasonId' in response && typeof (response as { seasonId: string }).seasonId === 'string') {
+                    return { seasonId: (response as { seasonId: string }).seasonId };
+                }
+                return transformResponse<{ seasonId: string }>(response as { status: boolean; message: string; data: { seasonId: string } | null });
+            },
+            invalidatesTags: ['Stats'],
+        }),
+
+        recalculateLeagueStatistics: builder.mutation<{ leagueId: string }, string>({
+            query: (leagueId) => ({
+                url: `/statistics/admin/leagues/${leagueId}/recalculate`,
+                method: 'POST',
+            }),
+            transformResponse: (response: { status?: boolean; message?: string; data?: { leagueId: string } | null } | { leagueId: string }): { leagueId: string } => {
+                if (response && typeof response === 'object' && 'leagueId' in response && typeof (response as { leagueId: string }).leagueId === 'string') {
+                    return { leagueId: (response as { leagueId: string }).leagueId };
+                }
+                return transformResponse<{ leagueId: string }>(response as { status: boolean; message: string; data: { leagueId: string } | null });
+            },
+            invalidatesTags: (_result, _error, leagueId) => [
+                'Stats',
+                { type: 'Stats' as const, id: `standings-${leagueId}` },
+            ],
+        }),
+
+        recalculateMatchStatistics: builder.mutation<{ matchId: string }, string>({
+            query: (matchId) => ({
+                url: `/statistics/admin/matches/${matchId}/recalculate`,
+                method: 'POST',
+            }),
+            transformResponse: (response: { status?: boolean; message?: string; data?: { matchId: string } | null } | { matchId: string }): { matchId: string } => {
+                if (response && typeof response === 'object' && 'matchId' in response && typeof (response as { matchId: string }).matchId === 'string') {
+                    return { matchId: (response as { matchId: string }).matchId };
+                }
+                return transformResponse<{ matchId: string }>(response as { status: boolean; message: string; data: { matchId: string } | null });
+            },
+            invalidatesTags: ['Stats'],
+        }),
     }),
 });
 
-export const { useGetLeagueStandingsQuery, useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } = statisticsApiSlice;
+export const {
+    useGetLeagueStandingsQuery,
+    useGetMyMatchHistoryQuery,
+    useGetMyStatisticsQuery,
+    useRecalculateSeasonStatisticsMutation,
+    useRecalculateLeagueStatisticsMutation,
+    useRecalculateMatchStatisticsMutation,
+} = statisticsApiSlice;
