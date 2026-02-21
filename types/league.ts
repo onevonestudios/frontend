@@ -91,6 +91,7 @@ export interface League {
     division: Division;
     tiers: SkillTier[];
     gameVersion: GameVersion;
+    tierType?: string | null;
     platform: Platform | null;
     seasonStartDate: string;
     seasonEndDate: string;
@@ -120,6 +121,39 @@ export interface League {
         currency: string;
         season?: { id: string; name: string };
     };
+}
+
+/**
+ * Build a URL slug for a league for SEO: e.g. "2026-q2-conference-fc26".
+ * Uses season name (e.g. 2026 Q2), division/tier (e.g. Conference), and game version (e.g. FC26).
+ */
+export function buildLeagueSlug(league: {
+    seasonTier?: { season?: { name: string } } | null;
+    division?: { name: string } | null;
+    gameVersion?: string | null;
+    tierType?: string | null;
+    season?: { name: string } | null;
+}): string {
+    const seasonName = league.seasonTier?.season?.name ?? league.season?.name ?? "";
+    const tierPart = league.division?.name ?? league.tierType ?? "";
+    const gamePart = league.gameVersion ?? "";
+    const parts = [seasonName, tierPart, gamePart].filter(Boolean).join(" ");
+    const slug = parts
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "");
+    return slug || "league";
+}
+
+/**
+ * Full path for a league page with SEO slug: /league/[id]/[slug]
+ */
+export function getLeaguePath(
+    id: string,
+    league: Parameters<typeof buildLeagueSlug>[0]
+): string {
+    const slug = buildLeagueSlug(league);
+    return `/league/${id}/${slug}`;
 }
 
 /** Fallback pricing when league has no seasonTier (legacy leagues). */

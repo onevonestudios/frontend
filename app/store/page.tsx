@@ -23,7 +23,7 @@ export default function StorePage() {
                     isNewUser={isNewUser}
                     activePath="/store"
                 />
-                <main className={cn("flex-1 flex flex-col", isLeftCollapsed ? "ml-20" : "ml-64")}>
+                <main className="flex-1 flex flex-col">
                     <DashboardHeader
                         user={user}
                         isUserLoading={false}

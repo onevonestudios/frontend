@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
     Loader2, Users, Layers, DollarSign, CreditCard, Scale, CalendarRange,
-    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download,
+    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download, AlertTriangle, Radio,
 } from "lucide-react";
 import {
     BarChart,
@@ -22,8 +22,10 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetReportingOverviewQuery,
     useGetAnalyticsBreakdownQuery,
+    useResetWalletsMutation,
 } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLiveMatchesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
@@ -38,6 +40,16 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const LEAGUE_STATUS_ORDER = [
     "REGISTRATION_OPEN",
@@ -114,6 +126,8 @@ export default function AdminReportingPage() {
     const { data: user } = useGetMeQuery();
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [seasonId, setSeasonId] = useState("");
+    const [resetWalletsDialogOpen, setResetWalletsDialogOpen] = useState(false);
+    const [resetWallets, { isLoading: isResettingWallets }] = useResetWalletsMutation();
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
@@ -127,6 +141,7 @@ export default function AdminReportingPage() {
         skip: !isAdmin,
     });
     const { data: seasons = [] } = useGetSeasonsQuery(undefined, { skip: !isAdmin });
+    const { data: liveMatches = [], isLoading: liveMatchesLoading } = useGetLiveMatchesQuery(undefined, { skip: !isAdmin });
     const { data: leaguesResponse } = useGetLeaguesQuery(
         { status: "IN_PROGRESS", limit: 5, ...(seasonId ? { seasonId } : {}) },
         { skip: !isAdmin }
@@ -174,13 +189,20 @@ export default function AdminReportingPage() {
         return result;
     }, [overview?.openDisputesCount, overview?.resolvedDisputesCount]);
 
+    type ActiveLeagueRow = {
+        id: string;
+        name: string;
+        status: string;
+        seasonName: string;
+        matchCounts?: { completed: number; scheduled: number; live: number };
+    };
     const activeLeagues = useMemo(() => {
-        const inProgress = (leaguesResponse?.data ?? []) as { id: string; name: string; status: string; seasonTier?: { season?: { name: string } } }[];
-        const open = (leaguesOpenResponse?.data ?? []) as { id: string; name: string; status: string; seasonTier?: { season?: { name: string } } }[];
+        const inProgress = (leaguesResponse?.data ?? []) as { id: string; name: string; status: string; seasonTier?: { season?: { name: string } }; matchCounts?: { completed: number; scheduled: number; live: number } }[];
+        const open = (leaguesOpenResponse?.data ?? []) as { id: string; name: string; status: string; seasonTier?: { season?: { name: string } }; matchCounts?: { completed: number; scheduled: number; live: number } }[];
         return [
-            ...inProgress.map((l) => ({ id: l.id, name: l.name, status: "IN_PROGRESS", seasonName: l.seasonTier?.season?.name ?? "—" })),
-            ...open.map((l) => ({ id: l.id, name: l.name, status: "REGISTRATION_OPEN", seasonName: l.seasonTier?.season?.name ?? "—" })),
-        ].slice(0, 10);
+            ...inProgress.map((l) => ({ id: l.id, name: l.name, status: "IN_PROGRESS" as const, seasonName: l.seasonTier?.season?.name ?? "—", matchCounts: l.matchCounts })),
+            ...open.map((l) => ({ id: l.id, name: l.name, status: "REGISTRATION_OPEN" as const, seasonName: l.seasonTier?.season?.name ?? "—", matchCounts: l.matchCounts })),
+        ].slice(0, 10) as ActiveLeagueRow[];
     }, [leaguesResponse?.data, leaguesOpenResponse?.data]);
 
     const revenueTierChartConfig = useMemo(
@@ -488,6 +510,59 @@ export default function AdminReportingPage() {
                             </div>
                         </div>
 
+                        {/* Live matches */}
+                        <div className="p-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/5">
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="text-sm font-semibold flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+                                    <Radio className="size-4 text-emerald-600 dark:text-emerald-400" />
+                                    Live matches
+                                </h3>
+                            </div>
+                            {liveMatchesLoading ? (
+                                <div className="flex justify-center py-8">
+                                    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : liveMatches.length === 0 ? (
+                                <p className="text-sm text-emerald-700/80 dark:text-emerald-300/80 py-6">No live matches</p>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="border-emerald-500/20 hover:bg-emerald-500/5">
+                                            <TableHead className="text-emerald-800 dark:text-emerald-200">League</TableHead>
+                                            <TableHead className="text-emerald-800 dark:text-emerald-200">Match</TableHead>
+                                            <TableHead className="text-emerald-800 dark:text-emerald-200">Scheduled</TableHead>
+                                            <TableHead className="w-10" />
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {liveMatches.map((m) => (
+                                            <TableRow key={m.id} className="border-emerald-500/10 hover:bg-emerald-500/10">
+                                                <TableCell className="font-medium text-emerald-900 dark:text-emerald-100">
+                                                    <Link href={`/league/${m.leagueId}`} className="hover:underline">
+                                                        {m.leagueName}
+                                                    </Link>
+                                                </TableCell>
+                                                <TableCell className="text-emerald-700 dark:text-emerald-300">
+                                                    {m.player1Name} vs {m.player2Name}
+                                                </TableCell>
+                                                <TableCell className="text-emerald-700 dark:text-emerald-300">
+                                                    {m.scheduledDate ? new Date(m.scheduledDate).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—"}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Link
+                                                        href={`/league/${m.leagueId}`}
+                                                        className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:underline inline-flex items-center"
+                                                    >
+                                                        <ArrowUpRight className="size-4" />
+                                                    </Link>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </div>
+
                         {/* Active leagues table */}
                         <div className="p-4 rounded-xl border-2 border-sky-500/30 bg-sky-500/5">
                             <div className="flex items-center justify-between mb-3">
@@ -516,6 +591,7 @@ export default function AdminReportingPage() {
                                             <TableHead className="text-sky-800 dark:text-sky-200">League</TableHead>
                                             <TableHead className="text-sky-800 dark:text-sky-200">Season</TableHead>
                                             <TableHead className="text-sky-800 dark:text-sky-200">Status</TableHead>
+                                            <TableHead className="text-sky-800 dark:text-sky-200">Fixtures (Scheduled / Live / Completed)</TableHead>
                                             <TableHead className="w-10" />
                                         </TableRow>
                                     </TableHeader>
@@ -525,6 +601,13 @@ export default function AdminReportingPage() {
                                                 <TableCell className="font-medium text-sky-900 dark:text-sky-100">{league.name}</TableCell>
                                                 <TableCell className="text-sky-700 dark:text-sky-300">{league.seasonName}</TableCell>
                                                 <TableCell className="text-sky-700 dark:text-sky-300">{LEAGUE_STATUS_LABEL[league.status] ?? league.status}</TableCell>
+                                                <TableCell className="text-sky-700 dark:text-sky-300 tabular-nums">
+                                                    {league.status === "IN_PROGRESS" && league.matchCounts ? (
+                                                        `${league.matchCounts.scheduled} / ${league.matchCounts.live} / ${league.matchCounts.completed}`
+                                                    ) : (
+                                                        "—"
+                                                    )}
+                                                </TableCell>
                                                 <TableCell>
                                                     <Link
                                                         href={`/league/${league.id}`}
@@ -539,6 +622,34 @@ export default function AdminReportingPage() {
                                 </Table>
                             )}
                         </div>
+
+                        {/* Danger zone – SUPER_ADMIN only */}
+                        {user?.role === "SUPER_ADMIN" && (
+                            <div className="p-4 rounded-xl border-2 border-red-500/30 bg-red-500/5">
+                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-red-800 dark:text-red-200">
+                                    <AlertTriangle className="size-4 text-red-600 dark:text-red-400" />
+                                    Danger zone
+                                </h3>
+                                <p className="text-sm text-red-700/80 dark:text-red-300/80 mb-3">
+                                    Reset all user wallet balances to zero. This cannot be undone.
+                                </p>
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => setResetWalletsDialogOpen(true)}
+                                    disabled={isResettingWallets}
+                                >
+                                    {isResettingWallets ? (
+                                        <>
+                                            <Loader2 className="size-4 animate-spin mr-2" />
+                                            Resetting…
+                                        </>
+                                    ) : (
+                                        "Reset all wallets"
+                                    )}
+                                </Button>
+                            </div>
+                        )}
 
                         {/* Quick links */}
                         <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5">
@@ -592,6 +703,51 @@ export default function AdminReportingPage() {
                             </div>
                         </div>
                     </div>
+
+                    <Dialog open={resetWalletsDialogOpen} onOpenChange={setResetWalletsDialogOpen}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Reset all wallets</DialogTitle>
+                                <DialogDescription>
+                                    This will set every user&apos;s wallet balance to zero. Transactions are not deleted. This action cannot be undone.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setResetWalletsDialogOpen(false)}
+                                    disabled={isResettingWallets}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={async () => {
+                                        try {
+                                            const result = await resetWallets().unwrap();
+                                            setResetWalletsDialogOpen(false);
+                                            toast.success(`${result.updatedCount} wallet(s) reset`);
+                                        } catch (e: unknown) {
+                                            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                                                ? (e.data as { message: string }).message
+                                                : "Failed to reset wallets";
+                                            toast.error(message);
+                                        }
+                                    }}
+                                    disabled={isResettingWallets}
+                                >
+                                    {isResettingWallets ? (
+                                        <>
+                                            <Loader2 className="size-4 animate-spin mr-2" />
+                                            Resetting…
+                                        </>
+                                    ) : (
+                                        "Reset all wallets"
+                                    )}
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                 </main>
             </div>
         </RouteGuard>

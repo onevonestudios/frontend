@@ -13,7 +13,7 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
 import type { GameVersion } from "@/types/league";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing, getLeaguePath } from "@/types/league";
 
 // Tier left-border accent for cards (B)
 const TIER_BORDER_L: Record<SkillTier, string> = {
@@ -192,7 +192,7 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
                     )}
                 </div>
 
-                <Link href={`/league/${league.id}`} className="w-full block">
+                <Link href={getLeaguePath(league.id, league)} className="w-full block">
                     <button
                         disabled={!canJoin || league.status === "CANCELLED"}
                         className={cn(
@@ -269,7 +269,7 @@ function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMax
                     <p className="font-bold">{league.currentPlayerCount} / {league.maxPlayers}</p>
                 </div>
             </div>
-            <Link href={`/league/${league.id}`} className="shrink-0">
+            <Link href={getLeaguePath(league.id, league)} className="shrink-0">
                 <button
                     disabled={!canJoin || league.status === "CANCELLED"}
                     className={cn(

@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List,
+    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List, BarChart3,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -20,6 +20,7 @@ import {
     type CreateSeasonBody,
     type SeasonPeriodStatus,
 } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useRecalculateSeasonStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import {
@@ -38,6 +39,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { SkillTier } from "@/types/league";
 
 const SKILL_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"];
@@ -186,6 +188,8 @@ export default function AdminSeasonsPage() {
     const [deleteSeason, { isLoading: isDeleting }] = useDeleteSeasonMutation();
     const [deletingSeasonId, setDeletingSeasonId] = useState<string | null>(null);
     const [seasonToDelete, setSeasonToDelete] = useState<{ id: string; name: string } | null>(null);
+    const [recalcSeasonId, setRecalcSeasonId] = useState<string | null>(null);
+    const [recalculateSeasonStatistics, { isLoading: isRecalculatingSeason }] = useRecalculateSeasonStatisticsMutation();
     const [pendingStatusChange, setPendingStatusChange] = useState<{
         seasonId: string;
         seasonName: string;
@@ -267,6 +271,20 @@ export default function AdminSeasonsPage() {
             // Error handled by mutation
         } finally {
             setDeletingSeasonId(null);
+        }
+    };
+
+    const handleConfirmRecalcSeason = async () => {
+        if (!recalcSeasonId) return;
+        try {
+            await recalculateSeasonStatistics(recalcSeasonId).unwrap();
+            toast.success("Season statistics recalculated");
+            setRecalcSeasonId(null);
+        } catch (e: unknown) {
+            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                ? (e.data as { message: string }).message
+                : "Failed to recalculate statistics";
+            toast.error(message);
         }
     };
 
@@ -602,6 +620,19 @@ export default function AdminSeasonsPage() {
                                                                             </Link>
                                                                         </DropdownMenuItem>
                                                                         <DropdownMenuItem
+                                                                            onSelect={() => setRecalcSeasonId(season.id)}
+                                                                            disabled={isRecalculatingSeason}
+                                                                            className="flex items-center gap-2 cursor-pointer"
+                                                                            title="Recalculate standings and stats for this season"
+                                                                        >
+                                                                            {isRecalculatingSeason && recalcSeasonId === season.id ? (
+                                                                                <Loader2 className="size-4 animate-spin" />
+                                                                            ) : (
+                                                                                <BarChart3 className="size-4" />
+                                                                            )}
+                                                                            Recalculate statistics
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
                                                                             onSelect={() => setSeasonToDelete({ id: season.id, name: season.name })}
                                                                             disabled={deletingSeasonId !== null}
                                                                             className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
@@ -667,6 +698,26 @@ export default function AdminSeasonsPage() {
                         >
                             {isUpdatingSeason ? <Loader2 className="size-4 animate-spin" /> : null}
                             Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={recalcSeasonId !== null} onOpenChange={(open) => !open && setRecalcSeasonId(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Recalculate season statistics?</DialogTitle>
+                        <DialogDescription>
+                            Recompute standings and player statistics for this season from match results. Use this after correcting match data or resolving disputes.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRecalcSeasonId(null)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleConfirmRecalcSeason} disabled={isRecalculatingSeason}>
+                            {isRecalculatingSeason ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Recalculate
                         </Button>
                     </DialogFooter>
                 </DialogContent>

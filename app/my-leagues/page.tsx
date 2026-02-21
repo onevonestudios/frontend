@@ -9,7 +9,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { LEAGUE_STATUS_LABELS, type LeagueStatus } from "@/types/league";
+import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import {
     Select,
@@ -331,7 +331,11 @@ const MyLeaguesPage = () => {
                                                             </button>
                                                         )}
                                                         <Link
-                                                            href={`/league/${league.id}`}
+                                                            href={getLeaguePath(league.id, {
+                                                                seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                division: league.division,
+                                                                gameVersion: league.gameVersion,
+                                                            })}
                                                             className="flex items-center gap-2 text-primary font-bold text-sm hover:underline"
                                                         >
                                                             View league
@@ -367,7 +371,11 @@ const MyLeaguesPage = () => {
                                                                             </span>
                                                                         </div>
                                                                         <Link
-                                                                            href={`/league/${league.id}`}
+                                                                            href={getLeaguePath(league.id, {
+                                                                                seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                                division: league.division,
+                                                                                gameVersion: league.gameVersion,
+                                                                            })}
                                                                             className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                                                                         >
                                                                             Go to match

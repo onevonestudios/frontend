@@ -52,6 +52,18 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
 
+        getLiveMatches: builder.query<LiveMatchDto[], void>({
+            query: () => '/matches/admin/live',
+            transformResponse: transformResponse<LiveMatchDto[]>,
+            providesTags: ['Matches'],
+        }),
+
+        getMyPendingMatchActions: builder.query<MyPendingMatchActionsDto, void>({
+            query: () => '/matches/me/pending-actions',
+            transformResponse: transformResponse<MyPendingMatchActionsDto>,
+            providesTags: ['Matches'],
+        }),
+
         getDisputes: builder.query<DisputeDto[], { status?: string } | void>({
             query: (params) => {
                 const searchParams = new URLSearchParams();
@@ -74,6 +86,39 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
     }),
 });
 
+export interface PendingSubmitItemDto {
+    matchId: string;
+    leagueId: string;
+    leagueName: string;
+    opponentName: string;
+    scheduledDate: string;
+}
+
+export interface PendingConfirmItemDto {
+    matchId: string;
+    resultId: string;
+    leagueId: string;
+    leagueName: string;
+    opponentName: string;
+    scheduledDate: string;
+    score: string;
+}
+
+export interface MyPendingMatchActionsDto {
+    toSubmit: PendingSubmitItemDto[];
+    pendingApproval: PendingSubmitItemDto[];
+    toConfirm: PendingConfirmItemDto[];
+}
+
+export interface LiveMatchDto {
+    id: string;
+    leagueId: string;
+    leagueName: string;
+    player1Name: string;
+    player2Name: string;
+    scheduledDate: string;
+}
+
 export interface DisputeDto {
     id: string;
     matchResultId: string;
@@ -85,6 +130,8 @@ export interface DisputeDto {
     resolvedAt: string | null;
     createdAt: string;
     matchResult: {
+        id: string;
+        screenshotUrl: string | null;
         match: {
             id: string;
             league: { id: string; name: string };
@@ -102,6 +149,8 @@ export const {
     useSubmitResultMutation,
     useConfirmResultMutation,
     useFileDisputeMutation,
+    useGetLiveMatchesQuery,
+    useGetMyPendingMatchActionsQuery,
     useGetDisputesQuery,
     useResolveDisputeMutation,
 } = matchesApiSlice;

@@ -11,6 +11,7 @@ import {
     useGetAnalyticsBreakdownQuery,
 } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { getLeaguePath } from "@/types/league";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -429,7 +430,11 @@ export default function AdminAnalyticsPage() {
                                                     <TableCell>{p.leagueRegistration?.user?.profile?.displayName ?? p.leagueRegistration?.user?.id ?? "—"}</TableCell>
                                                     <TableCell>
                                                         {p.leagueRegistration?.league?.id ? (
-                                                            <Link href={`/league/${p.leagueRegistration.league.id}`} className="text-primary hover:underline">
+                                                            <Link href={getLeaguePath(p.leagueRegistration.league.id, {
+                                                                seasonTier: p.leagueRegistration.league.season ? { season: { name: p.leagueRegistration.league.season.name } } : undefined,
+                                                                division: p.leagueRegistration.league.division,
+                                                                gameVersion: (p.leagueRegistration.league as { gameVersion?: string }).gameVersion ?? "",
+                                                            })} className="text-primary hover:underline">
                                                                 {p.leagueRegistration.league.name}
                                                             </Link>
                                                         ) : (

@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, AlertCircle, ShieldCheck, Scale, Check, X } from "lucide-react";
+import { Loader2, AlertCircle, ShieldCheck, Scale, Check, X, BarChart3, ImageIcon, FileImage } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetDisputesQuery, useResolveDisputeMutation, type DisputeDto } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useRecalculateMatchStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import {
@@ -22,10 +23,18 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { getLeaguePath } from "@/types/league";
 
 function getDisplayName(p: { profile: { displayName: string | null } | null } | null): string {
     if (!p) return "—";
     return p.profile?.displayName ?? "Unknown";
+}
+
+function uploadFullUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+    if (path.startsWith("http")) return path;
+    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+    return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
 export default function AdminDisputesPage() {
@@ -33,7 +42,9 @@ export default function AdminDisputesPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: disputes = [], isLoading: isDisputesLoading, error: disputesError, refetch } = useGetDisputesQuery();
     const [resolveDispute, { isLoading: isResolving }] = useResolveDisputeMutation();
+    const [recalculateMatchStatistics, { isLoading: isRecalculatingMatch }] = useRecalculateMatchStatisticsMutation();
     const [resolveModal, setResolveModal] = useState<{ dispute: DisputeDto; action: "RESOLVED" | "DISMISSED" } | null>(null);
+    const [recalcMatchId, setRecalcMatchId] = useState<string | null>(null);
     const [resolutionNotes, setResolutionNotes] = useState("");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
@@ -67,6 +78,21 @@ export default function AdminDisputesPage() {
             const message = err && typeof err === "object" && "data" in err && err.data && typeof (err.data as { message?: string }).message === "string"
                 ? (err.data as { message: string }).message
                 : "Failed to resolve dispute";
+            toast.error(message);
+        }
+    };
+
+    const handleConfirmRecalcMatch = async () => {
+        if (!recalcMatchId) return;
+        try {
+            await recalculateMatchStatistics(recalcMatchId).unwrap();
+            toast.success("Match statistics recalculated");
+            setRecalcMatchId(null);
+            refetch();
+        } catch (e: unknown) {
+            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                ? (e.data as { message: string }).message
+                : "Failed to recalculate statistics";
             toast.error(message);
         }
     };
@@ -141,6 +167,7 @@ export default function AdminDisputesPage() {
                                                     <th className="text-left p-3 font-semibold text-sm">Reported score</th>
                                                     <th className="text-left p-3 font-semibold text-sm">Filed by</th>
                                                     <th className="text-left p-3 font-semibold text-sm">Reason</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Screenshot</th>
                                                     <th className="text-left p-3 font-semibold text-sm">Date</th>
                                                     <th className="text-left p-3 font-semibold text-sm w-48">Actions</th>
                                                 </tr>
@@ -160,7 +187,7 @@ export default function AdminDisputesPage() {
                                                             <td className="p-3">
                                                                 {match?.league?.id ? (
                                                                     <Link
-                                                                        href={`/league/${match.league.id}`}
+                                                                        href={getLeaguePath(match.league.id, { ...match.league, gameVersion: (match.league as { gameVersion?: string }).gameVersion ?? "" })}
                                                                         className="font-medium text-sm truncate block max-w-[10rem] text-primary hover:underline"
                                                                         title={leagueName}
                                                                     >
@@ -180,11 +207,42 @@ export default function AdminDisputesPage() {
                                                             <td className="p-3 text-sm text-muted-foreground max-w-[12rem] truncate" title={d.reason}>
                                                                 {d.reason}
                                                             </td>
+                                                            <td className="p-3">
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {(d.matchResult as { screenshotUrl?: string | null })?.screenshotUrl && (
+                                                                        <a
+                                                                            href={uploadFullUrl((d.matchResult as { screenshotUrl: string }).screenshotUrl) ?? "#"}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
+                                                                            title="View match result screenshot"
+                                                                        >
+                                                                            <ImageIcon className="size-3.5" />
+                                                                            Result
+                                                                        </a>
+                                                                    )}
+                                                                    {d.evidenceUrl && (
+                                                                        <a
+                                                                            href={uploadFullUrl(d.evidenceUrl) ?? "#"}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline"
+                                                                            title="View dispute evidence"
+                                                                        >
+                                                                            <FileImage className="size-3.5" />
+                                                                            Evidence
+                                                                        </a>
+                                                                    )}
+                                                                    {!(d.matchResult as { screenshotUrl?: string | null })?.screenshotUrl && !d.evidenceUrl && (
+                                                                        <span className="text-xs text-muted-foreground">—</span>
+                                                                    )}
+                                                                </div>
+                                                            </td>
                                                             <td className="p-3 text-sm text-muted-foreground">
                                                                 {format(new Date(d.createdAt), "MMM d, yyyy HH:mm")}
                                                             </td>
                                                             <td className="p-3">
-                                                                <div className="flex gap-2">
+                                                                <div className="flex flex-wrap gap-2">
                                                                     <Button
                                                                         size="sm"
                                                                         variant="outline"
@@ -203,6 +261,23 @@ export default function AdminDisputesPage() {
                                                                         <X className="size-3.5" />
                                                                         Dismiss
                                                                     </Button>
+                                                                    {match?.id && (
+                                                                        <Button
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            className="border-sky-500/50 text-sky-700 dark:text-sky-400 hover:bg-sky-500/10"
+                                                                            onClick={() => setRecalcMatchId(match.id)}
+                                                                            disabled={isRecalculatingMatch}
+                                                                            title="Recalculate standings for this match"
+                                                                        >
+                                                                            {isRecalculatingMatch && recalcMatchId === match.id ? (
+                                                                                <Loader2 className="size-3.5 animate-spin" />
+                                                                            ) : (
+                                                                                <BarChart3 className="size-3.5" />
+                                                                            )}
+                                                                            Recalc stats
+                                                                        </Button>
+                                                                    )}
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -217,6 +292,26 @@ export default function AdminDisputesPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={recalcMatchId !== null} onOpenChange={(open) => !open && setRecalcMatchId(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Recalculate match statistics?</DialogTitle>
+                        <DialogDescription>
+                            Recompute standings and player statistics for this match and its season. Use this after correcting the match result or resolving the dispute.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRecalcMatchId(null)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleConfirmRecalcMatch} disabled={isRecalculatingMatch}>
+                            {isRecalculatingMatch ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Recalculate
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog
                 open={resolveModal !== null}

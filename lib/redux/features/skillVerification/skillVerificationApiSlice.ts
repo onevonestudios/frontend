@@ -1,4 +1,4 @@
-import { apiSlice } from '../../api/apiSlice';
+import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 export interface SkillVerificationItem {
     id: string;
@@ -14,10 +14,26 @@ export interface SkillVerificationItem {
     updatedAt: string;
 }
 
+export interface PendingVerificationItem extends SkillVerificationItem {
+    user?: {
+        id: string;
+        email?: string | null;
+        profile?: { displayName?: string | null } | null;
+        gamingPlatformLinks?: unknown[];
+    };
+}
+
+export interface ReviewVerificationRequest {
+    status: 'APPROVED' | 'REJECTED';
+    skillTier?: 'ELITE' | 'ADVANCED' | 'INTERMEDIATE' | 'BEGINNER';
+    adminNotes?: string;
+}
+
 export const skillVerificationApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getMyVerifications: builder.query<SkillVerificationItem[], void>({
             query: () => '/skill-verification/me',
+            transformResponse: transformResponse<SkillVerificationItem[]>,
             providesTags: ['User'],
         }),
 
@@ -35,6 +51,23 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
                     body: formData,
                 };
             },
+            transformResponse: transformResponse<SkillVerificationItem>,
+            invalidatesTags: ['User'],
+        }),
+
+        getPendingVerifications: builder.query<PendingVerificationItem[], void>({
+            query: () => '/skill-verification/pending',
+            transformResponse: transformResponse<PendingVerificationItem[]>,
+            providesTags: ['User'],
+        }),
+
+        reviewVerification: builder.mutation<SkillVerificationItem, { id: string; body: ReviewVerificationRequest }>({
+            query: ({ id, body }) => ({
+                url: `/skill-verification/${id}/review`,
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<SkillVerificationItem>,
             invalidatesTags: ['User'],
         }),
     }),
@@ -43,4 +76,6 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
 export const {
     useGetMyVerificationsQuery,
     useSubmitVerificationMutation,
+    useGetPendingVerificationsQuery,
+    useReviewVerificationMutation,
 } = skillVerificationApiSlice;

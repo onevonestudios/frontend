@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -140,6 +140,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                     >
                         <Scale className="size-5 shrink-0" />
                         {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Disputes</p>}
+                    </Link>
+                    <Link
+                        href="/admin/skill-verification"
+                        title={isCollapsed ? "Skill Verification" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/skill-verification"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <BadgeCheck className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Skill Verification</p>}
                     </Link>
                     <Link
                         href="/admin/promotion-relegation"

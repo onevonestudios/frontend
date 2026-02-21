@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar
+    ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar, BarChart3,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation, useUpdateLeaguesBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useRecalculateLeagueStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -27,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { League, SkillTier } from "@/types";
 import type { LeagueStatus } from "@/types/league";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS } from "@/types/league";
+import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS, getLeaguePath } from "@/types/league";
 import { toast } from "sonner";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
@@ -54,11 +55,15 @@ function AdminLeagueRow({
     selected,
     onToggleSelect,
     onStatusChange,
+    onRecalcStats,
+    isRecalculating,
 }: {
     league: League;
     selected: boolean;
     onToggleSelect: () => void;
     onStatusChange: (status: LeagueStatus) => void;
+    onRecalcStats?: (leagueId: string, leagueName: string) => void;
+    isRecalculating?: boolean;
 }) {
     const primaryTier = league.tiers[0] || "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
@@ -131,13 +136,28 @@ function AdminLeagueRow({
                 )}
             </td>
             <td className="p-3">
-                <Link
-                    href={`/league/${league.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
-                >
-                    <Settings2 className="size-3.5" />
-                    Manage
-                </Link>
+                <div className="flex items-center gap-2">
+                    <Link
+                        href={getLeaguePath(league.id, league)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
+                    >
+                        <Settings2 className="size-3.5" />
+                        Manage
+                    </Link>
+                    {onRecalcStats && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs gap-1"
+                            onClick={() => onRecalcStats(league.id, league.name)}
+                            disabled={isRecalculating}
+                            title="Recalculate standings and stats for this league"
+                        >
+                            {isRecalculating ? <Loader2 className="size-3.5 animate-spin" /> : <BarChart3 className="size-3.5" />}
+                            Recalc stats
+                        </Button>
+                    )}
+                </div>
             </td>
         </tr>
     );
@@ -173,6 +193,7 @@ export default function AdminLeaguesPage() {
     const [bulkRegEnd, setBulkRegEnd] = useState("");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
+    const [recalcLeague, setRecalcLeague] = useState<{ id: string; name: string } | null>(null);
     const userChoseAllSeasonsRef = useRef(false);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -190,6 +211,7 @@ export default function AdminLeaguesPage() {
     const [updateLeague] = useUpdateLeagueMutation();
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
     const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
+    const [recalculateLeagueStatistics, { isLoading: isRecalculatingLeague }] = useRecalculateLeagueStatisticsMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -291,6 +313,21 @@ export default function AdminLeaguesPage() {
             setBulkStatus("");
         }
     }, [pendingDraftLeagueIds, updateLeaguesStatusBulk, refetch]);
+
+    const handleConfirmRecalcLeague = useCallback(async () => {
+        if (!recalcLeague) return;
+        try {
+            await recalculateLeagueStatistics(recalcLeague.id).unwrap();
+            toast.success("League statistics recalculated");
+            setRecalcLeague(null);
+            refetch();
+        } catch (e: unknown) {
+            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                ? (e.data as { message: string }).message
+                : "Failed to recalculate statistics";
+            toast.error(message);
+        }
+    }, [recalcLeague, recalculateLeagueStatistics, refetch]);
 
     const toggleLeagueSelection = useCallback((id: string) => {
         setSelectedLeagueIds((prev) => {
@@ -664,6 +701,8 @@ export default function AdminLeaguesPage() {
                                                             selected={selectedLeagueIds.has(league.id)}
                                                             onToggleSelect={() => toggleLeagueSelection(league.id)}
                                                             onStatusChange={(status) => handleStatusChange(league.id, status)}
+                                                            onRecalcStats={(id, name) => setRecalcLeague({ id, name })}
+                                                            isRecalculating={isRecalculatingLeague}
                                                         />
                                                     ))}
                                                 </tbody>
@@ -731,6 +770,26 @@ export default function AdminLeaguesPage() {
                         >
                             {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
                             Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={recalcLeague !== null} onOpenChange={(open) => !open && setRecalcLeague(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Recalculate league statistics?</DialogTitle>
+                        <DialogDescription>
+                            Recompute standings and player statistics for &quot;{recalcLeague?.name}&quot; from match results. Use this after correcting match data or resolving disputes.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRecalcLeague(null)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleConfirmRecalcLeague} disabled={isRecalculatingLeague}>
+                            {isRecalculatingLeague ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Recalculate
                         </Button>
                     </DialogFooter>
                 </DialogContent>

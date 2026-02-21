@@ -4,12 +4,12 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
-    ChevronRight, CalendarDays, Scale, ArrowUpDown, DollarSign, PieChart
+    ChevronRight, CalendarDays, Scale, ArrowUpDown, DollarSign, PieChart, Send, CheckCircle
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
-import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useGetDisputesQuery, useGetMyPendingMatchActionsQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import { useGetAnalyticsOverviewQuery } from "@/lib/redux/features/wallet/walletApiSlice";
@@ -18,6 +18,7 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 import { format } from "date-fns";
+import { getLeaguePath } from "@/types/league";
 
 const Dashboard = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -74,6 +75,10 @@ const Dashboard = () => {
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
     const { data: myEligibility } = useGetMyEligibilityQuery(undefined, { skip: isAdmin });
     const { data: analyticsOverview } = useGetAnalyticsOverviewQuery(undefined, { skip: !isAdmin });
+    const { data: pendingActions = { toSubmit: [], pendingApproval: [], toConfirm: [] } } = useGetMyPendingMatchActionsQuery(undefined, {
+        skip: !user || isAdmin,
+        refetchOnMountOrArgChange: true,
+    });
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
@@ -229,7 +234,7 @@ const Dashboard = () => {
                                                         {leaguesWithPending.map((league) => (
                                                             <li key={league.id}>
                                                                 <Link
-                                                                    href={`/league/${league.id}`}
+                                                                    href={getLeaguePath(league.id, league)}
                                                                     className="text-sm font-medium text-amber-800 dark:text-amber-200 hover:underline"
                                                                 >
                                                                     {league.name} — {league.pendingApprovalCount} pending
@@ -339,6 +344,102 @@ const Dashboard = () => {
                                     </Link>
                                 </section>
                             )}
+
+                            {/* Pending match actions: submit result, pending approval, or confirm result */}
+                            {!isAdmin && (pendingActions.toSubmit.length > 0 || pendingActions.pendingApproval.length > 0 || pendingActions.toConfirm.length > 0) && (
+                                <section className="rounded-2xl border-2 border-amber-500/30 bg-amber-500/5 p-5">
+                                    <h3 className="text-sm font-bold font-heading mb-3 flex items-center gap-2 text-amber-800 dark:text-amber-200">
+                                        Pending match actions
+                                    </h3>
+                                    <p className="text-xs text-amber-700/80 dark:text-amber-300/80 mb-4">
+                                        Submit or confirm results so standings stay up to date. Click a match to open it.
+                                    </p>
+                                    <div className="flex flex-col sm:flex-row gap-4 flex-wrap">
+                                        {pendingActions.toSubmit.length > 0 && (
+                                            <div className="flex-1 min-w-[200px] rounded-xl border border-amber-500/20 bg-amber-500/10 p-4">
+                                                <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                                    <Send className="size-3.5" />
+                                                    Submit result ({pendingActions.toSubmit.length})
+                                                </p>
+                                                <p className="text-xs text-amber-700/80 dark:text-amber-300/80 mb-2">
+                                                    Match is complete; submit the score so it can be confirmed.
+                                                </p>
+                                                <ul className="space-y-2">
+                                                    {pendingActions.toSubmit.map((item) => (
+                                                        <li key={item.matchId}>
+                                                            <Link
+                                                                href={`/league/${item.leagueId}`}
+                                                                className="flex items-center justify-between gap-2 text-sm font-medium text-amber-900 dark:text-amber-100 hover:underline"
+                                                            >
+                                                                <span className="truncate">{item.leagueName} · vs {item.opponentName}</span>
+                                                                <ChevronRight className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                                                            </Link>
+                                                            <p className="text-xs text-amber-700/80 dark:text-amber-300/80 ml-0.5">
+                                                                {format(new Date(item.scheduledDate), "EEE, MMM d")}
+                                                            </p>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        {pendingActions.pendingApproval.length > 0 && (
+                                            <div className="flex-1 min-w-[200px] rounded-xl border border-amber-500/20 bg-amber-500/10 p-4">
+                                                <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                                    <Clock className="size-3.5" />
+                                                    Pending approval ({pendingActions.pendingApproval.length})
+                                                </p>
+                                                <p className="text-xs text-amber-700/80 dark:text-amber-300/80 mb-2">
+                                                    You submitted the result; awaiting opponent confirmation.
+                                                </p>
+                                                <ul className="space-y-2">
+                                                    {pendingActions.pendingApproval.map((item) => (
+                                                        <li key={item.matchId}>
+                                                            <Link
+                                                                href={`/league/${item.leagueId}`}
+                                                                className="flex items-center justify-between gap-2 text-sm font-medium text-amber-900 dark:text-amber-100 hover:underline"
+                                                            >
+                                                                <span className="truncate">{item.leagueName} · vs {item.opponentName}</span>
+                                                                <ChevronRight className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                                                            </Link>
+                                                            <p className="text-xs text-amber-700/80 dark:text-amber-300/80 ml-0.5">
+                                                                {format(new Date(item.scheduledDate), "EEE, MMM d")}
+                                                            </p>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        {pendingActions.toConfirm.length > 0 && (
+                                            <div className="flex-1 min-w-[200px] rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+                                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                                    <CheckCircle className="size-3.5" />
+                                                    Confirm result ({pendingActions.toConfirm.length})
+                                                </p>
+                                                <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mb-2">
+                                                    Opponent reported a result; confirm or dispute from the league page.
+                                                </p>
+                                                <ul className="space-y-2">
+                                                    {pendingActions.toConfirm.map((item) => (
+                                                        <li key={item.matchId}>
+                                                            <Link
+                                                                href={`/league/${item.leagueId}`}
+                                                                className="flex items-center justify-between gap-2 text-sm font-medium text-emerald-900 dark:text-emerald-100 hover:underline"
+                                                            >
+                                                                <span className="truncate">{item.leagueName} · vs {item.opponentName}</span>
+                                                                <ChevronRight className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                            </Link>
+                                                            <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 ml-0.5">
+                                                                Reported {item.score} · {format(new Date(item.scheduledDate), "EEE, MMM d")}
+                                                            </p>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+                            )}
+
                             <section>
                                 <div className="relative overflow-hidden rounded-3xl bg-card border border-border/30 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-lg group">
                                     <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/20 blur-[80px] rounded-full" />
@@ -612,7 +713,14 @@ const Dashboard = () => {
                                                             )}
                                                         </div>
                                                     )}
-                                                    <Link href={`/league/${league.id}`} className="block">
+                                                    <Link
+                                                        href={getLeaguePath(league.id, {
+                                                            seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                            division: league.division,
+                                                            gameVersion: league.gameVersion,
+                                                        })}
+                                                        className="block"
+                                                    >
                                                         <button className="w-full py-2.5 bg-muted hover:bg-primary/20 text-foreground text-xs font-bold rounded-xl transition-colors">
                                                             Enter Hub
                                                         </button>
