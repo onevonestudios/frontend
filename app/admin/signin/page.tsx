@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,7 +28,7 @@ import {
 } from "@/components/ui/form";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 
-export default function AdminSignInPage() {
+function AdminSignInContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const dispatch = useDispatch();
@@ -200,5 +201,13 @@ export default function AdminSignInPage() {
                 </div>
             </div>
         </RouteGuard>
+    );
+}
+
+export default function AdminSignInPage() {
+    return (
+        <Suspense>
+            <AdminSignInContent />
+        </Suspense>
     );
 }

@@ -383,8 +383,8 @@ export default function AdminReportingPage() {
                                         <BarChart data={revenueByTierData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                                             <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" vertical={false} />
                                             <XAxis dataKey="name" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
-                                            <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickFormatter={(v) => `$${v}`} tickLine={false} axisLine={false} />
-                                            <Tooltip content={<ChartTooltipContent formatter={(v) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} cursor={{ fill: "hsl(var(--muted)/0.4)" }} />
+                                            <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickFormatter={(v: number) => `$${v}`} tickLine={false} axisLine={false} />
+                                            <Tooltip content={<ChartTooltipContent formatter={(v: number) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} cursor={{ fill: "hsl(var(--muted)/0.4)" }} />
                                             <Bar dataKey="revenue" radius={[6, 6, 0, 0]} fill="hsl(var(--primary))" />
                                         </BarChart>
                                     </ChartContainer>
@@ -426,7 +426,7 @@ export default function AdminReportingPage() {
                                                 innerRadius={70}
                                                 outerRadius={100}
                                                 paddingAngle={4}
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                                                 labelLine={false}
                                                 stroke="hsl(var(--background))"
                                                 strokeWidth={2}
@@ -462,7 +462,7 @@ export default function AdminReportingPage() {
                                     </div>
                                 ) : (
                                     <ChartContainer config={leagueStatusChartConfig} className="h-[280px] w-full">
-                                        <BarChart data={leaguesByStatusData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }} layout="vertical" marginLeft={80}>
+                                        <BarChart data={leaguesByStatusData} margin={{ top: 8, right: 8, left: 80, bottom: 8 }} layout="vertical">
                                             <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
                                             <XAxis type="number" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
                                             <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={90} tickLine={false} axisLine={false} />
