@@ -439,7 +439,7 @@ function AdminLeaguesContent() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -447,301 +447,319 @@ function AdminLeaguesContent() {
                     activePath="/admin/leagues"
                 />
 
-                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0 lg:pt-0">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="flex flex-col min-h-screen">
-                        <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
-                                <div className="flex items-center gap-3">
-                                    <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider">
-                                        <ShieldCheck className="size-4" />
-                                        Admin
-                                    </span>
+                    <div className="p-6 md:p-8 space-y-8 flex-1">
+                        <div className="max-w-7xl mx-auto w-full">
+                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                                <div>
+                                    <h2 className="text-3xl font-black font-heading tracking-tight uppercase flex items-center gap-3 text-foreground/90">
+                                        <Trophy className="size-8 text-primary" />
+                                        Manage Leagues
+                                    </h2>
+                                    <p className="text-muted-foreground font-medium text-sm mt-1">
+                                        View and manage all leagues, registrations, standings, and fixtures.
+                                    </p>
                                 </div>
-                                <div className="flex flex-col md:flex-row items-center gap-4">
-                                    <div className="relative flex-1 w-full">
-                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search by league name or division..."
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            className="w-full bg-card border border-border/50 rounded-2xl h-14 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                                        />
+                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider backdrop-blur-sm self-start md:self-auto">
+                                    <ShieldCheck className="size-4" />
+                                    Admin Level
+                                </div>
+                            </div>
+
+                            {/* Filters Glass Container */}
+                            <div className="flex flex-col gap-6 p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl shadow-lg relative overflow-hidden mb-8 group">
+                                <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/15 transition-colors duration-500" />
+
+                                <div className="flex flex-wrap items-end gap-4 relative z-10">
+                                    <div className="w-full md:w-auto flex-1 min-w-[200px] space-y-2">
+                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Search Leagues</Label>
+                                        <div className="relative">
+                                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                            <Input
+                                                type="text"
+                                                placeholder="League name or division..."
+                                                value={searchQuery}
+                                                onChange={(e) => setSearchQuery(e.target.value)}
+                                                className="w-full h-11 pl-12 pr-4 rounded-xl bg-background/50 border-border/50 focus-visible:ring-primary shadow-inner"
+                                            />
+                                        </div>
                                     </div>
-                                    <div className="relative w-full md:w-52">
-                                        <select
-                                            value={selectedPlatform}
-                                            onChange={(e) => setSelectedPlatform(e.target.value)}
-                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                                        >
-                                            <option value="">All Platforms</option>
-                                            <option value="crossplay">Cross-play</option>
-                                            <option value="PS5">PlayStation 5</option>
-                                            <option value="XBOX">Xbox Series X|S</option>
-                                            <option value="PC">PC Only</option>
-                                        </select>
-                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+
+                                    <div className="w-full sm:w-auto space-y-2">
+                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Platform</Label>
+                                        <div className="relative">
+                                            <select
+                                                value={selectedPlatform}
+                                                onChange={(e) => setSelectedPlatform(e.target.value)}
+                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
+                                            >
+                                                <option value="">All Platforms</option>
+                                                <option value="crossplay">Cross-play</option>
+                                                <option value="PS5">PlayStation 5</option>
+                                                <option value="XBOX">Xbox Series X|S</option>
+                                                <option value="PC">PC Only</option>
+                                            </select>
+                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                        </div>
                                     </div>
-                                    <div className="relative w-full md:w-52">
-                                        <select
-                                            value={selectedStatus}
-                                            onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
-                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                                        >
-                                            <option value="">All Statuses</option>
-                                            {LEAGUE_STATUS_OPTIONS.map((s) => (
-                                                <option key={s} value={s}>
-                                                    {LEAGUE_STATUS_LABELS[s]}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+
+                                    <div className="w-full sm:w-auto space-y-2">
+                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Status</Label>
+                                        <div className="relative">
+                                            <select
+                                                value={selectedStatus}
+                                                onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
+                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
+                                            >
+                                                <option value="">All Statuses</option>
+                                                {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                    <option key={s} value={s}>
+                                                        {LEAGUE_STATUS_LABELS[s]}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                        </div>
                                     </div>
-                                    <div className="relative w-full md:w-52">
-                                        <select
-                                            value={selectedSeasonId}
-                                            onChange={(e) => handleSeasonChange(e.target.value)}
-                                            className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                                        >
-                                            <option value="">All Seasons</option>
-                                            {seasons.map((s) => (
-                                                <option key={s.id} value={s.id}>
-                                                    {s.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+
+                                    <div className="w-full sm:w-auto space-y-2">
+                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Season</Label>
+                                        <div className="relative">
+                                            <select
+                                                value={selectedSeasonId}
+                                                onChange={(e) => handleSeasonChange(e.target.value)}
+                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
+                                            >
+                                                <option value="">All Seasons</option>
+                                                {seasons.map((s) => (
+                                                    <option key={s.id} value={s.id}>
+                                                        {s.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 overflow-x-auto pb-2">
+
+                                <div className="flex items-center gap-2 overflow-x-auto pb-2 relative z-10 pt-4 border-t border-border/30">
                                     {TIER_FILTERS.map((tier) => (
                                         <button
                                             key={tier.label}
                                             onClick={() => handleTierChange(tier.value)}
                                             className={cn(
-                                                "flex items-center gap-2 px-5 py-2.5 rounded-2xl border transition-all whitespace-nowrap",
+                                                "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap",
                                                 selectedTier === tier.value
-                                                    ? "bg-primary text-primary-foreground border-primary"
-                                                    : "bg-card border-border/50 text-muted-foreground hover:border-primary/50"
+                                                    ? "bg-primary text-primary-foreground shadow-md"
+                                                    : "bg-background/50 text-muted-foreground hover:bg-background/80 hover:text-foreground border border-border/30"
                                             )}
                                         >
-                                            <tier.icon className="size-4" />
-                                            <span className="text-sm font-bold uppercase">{tier.label}</span>
+                                            <tier.icon className="size-3.5" />
+                                            {tier.label}
                                         </button>
                                     ))}
                                 </div>
                             </div>
-                        </div>
 
-                        <section className="p-8 md:p-12 lg:p-8">
-                            <div className="max-w-8xl mx-auto">
-                                <div className="flex flex-col gap-2 mb-12">
-                                    <h2 className="text-2xl font-black font-heading tracking-tight">Manage Leagues</h2>
-                                    <p className="text-muted-foreground font-medium text-sm">
-                                        View and manage all leagues, registrations, standings, and fixtures.
-                                    </p>
+                            {leaguesError && (
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                    <AlertCircle className="size-16 text-destructive mb-4" />
+                                    <h3 className="text-xl font-bold mb-2">Failed to load leagues</h3>
+                                    <button
+                                        onClick={() => refetch()}
+                                        className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
+                                    >
+                                        <RefreshCw className="size-5" />
+                                        Try Again
+                                    </button>
                                 </div>
+                            )}
 
-                                {leaguesError && (
-                                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                                        <AlertCircle className="size-16 text-destructive mb-4" />
-                                        <h3 className="text-xl font-bold mb-2">Failed to load leagues</h3>
-                                        <button
-                                            onClick={() => refetch()}
-                                            className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
-                                        >
-                                            <RefreshCw className="size-5" />
-                                            Try Again
-                                        </button>
-                                    </div>
-                                )}
+                            {isLeaguesLoading && (
+                                <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
+                                    <table className="w-full">
+                                        <thead>
+                                            <tr className="border-b border-border/50 bg-muted/30">
+                                                <th className="text-left p-4 w-12" />
+                                                <th className="text-left p-4">Name</th>
+                                                <th className="text-left p-4">Division</th>
+                                                <th className="text-left p-4">Season</th>
+                                                <th className="text-left p-4">Tier</th>
+                                                <th className="text-left p-4">Platform</th>
+                                                <th className="text-left p-4">Status</th>
+                                                <th className="text-left p-4">Players</th>
+                                                <th className="text-left p-4 w-32">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {[...Array(8)].map((_, i) => (
+                                                <tr key={i} className="border-b border-border/30">
+                                                    <td className="p-4"><div className="h-5 w-5 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-32 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-20 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-24 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
+                                                    <td className="p-4"><div className="h-9 w-20 bg-muted rounded animate-pulse" /></td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
 
-                                {isLeaguesLoading && (
-                                    <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
-                                        <table className="w-full">
+                            {!isLeaguesLoading && !leaguesError && filteredLeagues.length === 0 && (
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                    <Trophy className="size-16 text-muted-foreground/50 mb-4" />
+                                    <h3 className="text-xl font-bold mb-2">No leagues found</h3>
+                                    <p className="text-muted-foreground mb-6">
+                                        {searchQuery || selectedPlatform || selectedTier
+                                            ? "Try adjusting filters."
+                                            : "No leagues in the database. Run the backend seed from the backend folder: pnpm prisma db seed"}
+                                    </p>
+                                    <Link
+                                        href="/leagues"
+                                        className="px-6 py-3 bg-card border border-border/50 rounded-xl font-bold"
+                                    >
+                                        Discover Leagues
+                                    </Link>
+                                </div>
+                            )}
+
+                            {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
+                                <>
+                                    {selectedLeagueIds.size > 0 && (
+                                        <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-primary/10 border border-primary/20 mb-6">
+                                            <span className="text-sm font-bold">
+                                                {selectedLeagueIds.size} selected
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={openBulkEditDates}
+                                                disabled={isBulkUpdating || isBulkEditUpdating}
+                                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border/50 bg-card text-sm font-bold hover:bg-muted/50 disabled:opacity-50"
+                                            >
+                                                <Calendar className="size-4" />
+                                                Set dates
+                                            </button>
+                                            <select
+                                                value={bulkStatus}
+                                                onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
+                                                className="rounded-xl border border-border/50 bg-card px-4 py-2 text-sm font-medium"
+                                            >
+                                                <option value="">Update status to...</option>
+                                                {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                    <option key={s} value={s}>
+                                                        {LEAGUE_STATUS_LABELS[s]}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                onClick={handleBulkStatusUpdate}
+                                                disabled={!bulkStatus || isBulkUpdating}
+                                                className={cn(
+                                                    "px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-bold",
+                                                    (!bulkStatus || isBulkUpdating) && "opacity-50 cursor-not-allowed"
+                                                )}
+                                            >
+                                                {isBulkUpdating ? (
+                                                    <Loader2 className="size-4 animate-spin inline mr-2" />
+                                                ) : null}
+                                                Apply
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={clearSelection}
+                                                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                                            >
+                                                Clear selection
+                                            </button>
+                                        </div>
+                                    )}
+                                    <div className="rounded-2xl border border-border/50 bg-card overflow-hidden overflow-x-auto">
+                                        <table className="w-full min-w-[800px]">
                                             <thead>
                                                 <tr className="border-b border-border/50 bg-muted/30">
-                                                    <th className="text-left p-4 w-12" />
-                                                    <th className="text-left p-4">Name</th>
-                                                    <th className="text-left p-4">Division</th>
-                                                    <th className="text-left p-4">Season</th>
-                                                    <th className="text-left p-4">Tier</th>
-                                                    <th className="text-left p-4">Platform</th>
-                                                    <th className="text-left p-4">Status</th>
-                                                    <th className="text-left p-4">Players</th>
-                                                    <th className="text-left p-4 w-32">Actions</th>
+                                                    <th className="text-left p-3 w-12">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => toggleSelectAll(filteredLeagues)}
+                                                            className="p-1 rounded hover:bg-muted"
+                                                            title={allSelectableSelected ? "Deselect all" : "Select all (excluding cancelled)"}
+                                                        >
+                                                            {allSelectableSelected ? (
+                                                                <CheckSquare className="size-5 text-primary" />
+                                                            ) : (
+                                                                <Square className="size-5 text-muted-foreground" />
+                                                            )}
+                                                        </button>
+                                                    </th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Name</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Division</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Season</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Tier</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Platform</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Status</th>
+                                                    <th className="text-left p-3 font-semibold text-sm">Players</th>
+                                                    <th className="text-left p-3 font-semibold text-sm w-40">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {[...Array(8)].map((_, i) => (
-                                                    <tr key={i} className="border-b border-border/30">
-                                                        <td className="p-4"><div className="h-5 w-5 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-32 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-20 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-24 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
-                                                        <td className="p-4"><div className="h-9 w-20 bg-muted rounded animate-pulse" /></td>
-                                                    </tr>
+                                                {filteredLeagues.map((league) => (
+                                                    <AdminLeagueRow
+                                                        key={league.id}
+                                                        league={league}
+                                                        selected={selectedLeagueIds.has(league.id)}
+                                                        onToggleSelect={() => toggleLeagueSelection(league.id)}
+                                                        onStatusChange={(status) => handleStatusChange(league.id, status)}
+                                                        onRecalcStats={(id, name) => setRecalcLeague({ id, name })}
+                                                        isRecalculating={isRecalculatingLeague}
+                                                    />
                                                 ))}
                                             </tbody>
                                         </table>
                                     </div>
-                                )}
-
-                                {!isLeaguesLoading && !leaguesError && filteredLeagues.length === 0 && (
-                                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                                        <Trophy className="size-16 text-muted-foreground/50 mb-4" />
-                                        <h3 className="text-xl font-bold mb-2">No leagues found</h3>
-                                        <p className="text-muted-foreground mb-6">
-                                            {searchQuery || selectedPlatform || selectedTier
-                                                ? "Try adjusting filters."
-                                                : "No leagues in the database. Run the backend seed from the backend folder: pnpm prisma db seed"}
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-border/50">
+                                        <p className="text-sm text-muted-foreground">
+                                            Showing {startItem}–{endItem} of {totalLeagues} league{totalLeagues !== 1 ? "s" : ""}
                                         </p>
-                                        <Link
-                                            href="/leagues"
-                                            className="px-6 py-3 bg-card border border-border/50 rounded-xl font-bold"
-                                        >
-                                            Discover Leagues
-                                        </Link>
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                                disabled={currentPageFromMeta <= 1 || isFetching}
+                                                className="gap-1"
+                                            >
+                                                <ChevronLeft className="size-4" />
+                                                Previous
+                                            </Button>
+                                            <span className="text-sm font-medium px-3">
+                                                Page {currentPageFromMeta} of {totalPages || 1}
+                                            </span>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setCurrentPage((p) => p + 1)}
+                                                disabled={currentPageFromMeta >= totalPages || isFetching}
+                                                className="gap-1"
+                                            >
+                                                Next
+                                                <ChevronRight className="size-4" />
+                                            </Button>
+                                        </div>
                                     </div>
-                                )}
-
-                                {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
-                                    <>
-                                        {selectedLeagueIds.size > 0 && (
-                                            <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-primary/10 border border-primary/20 mb-6">
-                                                <span className="text-sm font-bold">
-                                                    {selectedLeagueIds.size} selected
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={openBulkEditDates}
-                                                    disabled={isBulkUpdating || isBulkEditUpdating}
-                                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border/50 bg-card text-sm font-bold hover:bg-muted/50 disabled:opacity-50"
-                                                >
-                                                    <Calendar className="size-4" />
-                                                    Set dates
-                                                </button>
-                                                <select
-                                                    value={bulkStatus}
-                                                    onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
-                                                    className="rounded-xl border border-border/50 bg-card px-4 py-2 text-sm font-medium"
-                                                >
-                                                    <option value="">Update status to...</option>
-                                                    {LEAGUE_STATUS_OPTIONS.map((s) => (
-                                                        <option key={s} value={s}>
-                                                            {LEAGUE_STATUS_LABELS[s]}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <button
-                                                    onClick={handleBulkStatusUpdate}
-                                                    disabled={!bulkStatus || isBulkUpdating}
-                                                    className={cn(
-                                                        "px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-bold",
-                                                        (!bulkStatus || isBulkUpdating) && "opacity-50 cursor-not-allowed"
-                                                    )}
-                                                >
-                                                    {isBulkUpdating ? (
-                                                        <Loader2 className="size-4 animate-spin inline mr-2" />
-                                                    ) : null}
-                                                    Apply
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={clearSelection}
-                                                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
-                                                >
-                                                    Clear selection
-                                                </button>
-                                            </div>
-                                        )}
-                                        <div className="rounded-2xl border border-border/50 bg-card overflow-hidden overflow-x-auto">
-                                            <table className="w-full min-w-[800px]">
-                                                <thead>
-                                                    <tr className="border-b border-border/50 bg-muted/30">
-                                                        <th className="text-left p-3 w-12">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => toggleSelectAll(filteredLeagues)}
-                                                                className="p-1 rounded hover:bg-muted"
-                                                                title={allSelectableSelected ? "Deselect all" : "Select all (excluding cancelled)"}
-                                                            >
-                                                                {allSelectableSelected ? (
-                                                                    <CheckSquare className="size-5 text-primary" />
-                                                                ) : (
-                                                                    <Square className="size-5 text-muted-foreground" />
-                                                                )}
-                                                            </button>
-                                                        </th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Name</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Division</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Season</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Tier</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Platform</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Status</th>
-                                                        <th className="text-left p-3 font-semibold text-sm">Players</th>
-                                                        <th className="text-left p-3 font-semibold text-sm w-40">Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredLeagues.map((league) => (
-                                                        <AdminLeagueRow
-                                                            key={league.id}
-                                                            league={league}
-                                                            selected={selectedLeagueIds.has(league.id)}
-                                                            onToggleSelect={() => toggleLeagueSelection(league.id)}
-                                                            onStatusChange={(status) => handleStatusChange(league.id, status)}
-                                                            onRecalcStats={(id, name) => setRecalcLeague({ id, name })}
-                                                            isRecalculating={isRecalculatingLeague}
-                                                        />
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-border/50">
-                                            <p className="text-sm text-muted-foreground">
-                                                Showing {startItem}–{endItem} of {totalLeagues} league{totalLeagues !== 1 ? "s" : ""}
-                                            </p>
-                                            <div className="flex items-center gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                                    disabled={currentPageFromMeta <= 1 || isFetching}
-                                                    className="gap-1"
-                                                >
-                                                    <ChevronLeft className="size-4" />
-                                                    Previous
-                                                </Button>
-                                                <span className="text-sm font-medium px-3">
-                                                    Page {currentPageFromMeta} of {totalPages || 1}
-                                                </span>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setCurrentPage((p) => p + 1)}
-                                                    disabled={currentPageFromMeta >= totalPages || isFetching}
-                                                    className="gap-1"
-                                                >
-                                                    Next
-                                                    <ChevronRight className="size-4" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        </section>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </main>
             </div>
@@ -888,7 +906,7 @@ function AdminLeaguesContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </RouteGuard>
+        </RouteGuard >
     );
 }
 
