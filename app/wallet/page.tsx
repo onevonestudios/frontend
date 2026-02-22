@@ -231,7 +231,7 @@ function WalletContent() {
                                                         <TableCell>{format(new Date(tx.createdAt), "MMM d, yyyy HH:mm")}</TableCell>
                                                         <TableCell>{txTypeLabel[tx.type] ?? tx.type}</TableCell>
                                                         <TableCell className={cn("text-right", tx.amountCents >= 0 ? "text-green-600" : "text-red-600")}>
-                                                            {tx.amountCents >= 0 ? "+" : ""}{formatCents(tx.amountCents)}
+                                                            {tx.amountCents >= 0 ? "+" : "-"}{formatCents(Math.abs(tx.amountCents))}
                                                         </TableCell>
                                                         <TableCell className="text-right text-muted-foreground">
                                                             {tx.balanceCentsAfter != null ? formatCents(tx.balanceCentsAfter) : "—"}

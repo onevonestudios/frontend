@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone,
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone
 } from "lucide-react";
 import { useGetAnnouncementsForLeagueQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -43,6 +43,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
 import {
     Dialog,
     DialogContent,
@@ -811,18 +812,17 @@ const LeagueDetails = () => {
                         </div>
                     </div>
 
-                    {/* League announcements (global + this league) */}
+                    {/* League announcements (this league only; global show on dashboard) */}
                     {leagueAnnouncements.length > 0 && (
                         <div className="mb-8 rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
                             <p className="text-xs font-bold text-primary flex items-center gap-1.5">
                                 <Megaphone className="size-3.5" />
                                 Announcements
                             </p>
-                            <ul className="space-y-3">
+                            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {leagueAnnouncements.map((a) => (
-                                    <li key={a.id} className={cn("rounded-lg border border-border/50 bg-card p-3", a.pinned && "border-primary/30")}>
-                                        <p className="font-medium text-sm">{a.title}</p>
-                                        <p className="text-muted-foreground text-xs mt-1 whitespace-pre-wrap">{a.body}</p>
+                                    <li key={a.id}>
+                                        <AnnouncementCard announcement={a} showLeagueBadge={false} />
                                     </li>
                                 ))}
                             </ul>

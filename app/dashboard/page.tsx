@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Trophy, Radio, Clock, Users, Video,
+    Trophy, Radio, Clock, Users, Video, Megaphone,
     ChevronRight, Send, CheckCircle
 } from "lucide-react";
 import { useGetAnnouncementsForDashboardQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
@@ -20,6 +20,7 @@ import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 import { format } from "date-fns";
 import { getLeaguePath } from "@/types/league";
+import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
 
 const Dashboard = () => {
     const router = useRouter();
@@ -131,6 +132,23 @@ const Dashboard = () => {
 
                     <div className="p-6 md:p-8 space-y-8 flex-1">
                         <div className="max-w-7xl mx-auto w-full space-y-8">
+
+                            {/* Global announcements */}
+                            {dashboardAnnouncements.length > 0 && (
+                                <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 md:p-6 space-y-3">
+                                    <p className="text-xs font-bold text-primary flex items-center gap-1.5">
+                                        <Megaphone className="size-3.5" />
+                                        Announcements
+                                    </p>
+                                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {dashboardAnnouncements.map((a) => (
+                                            <li key={a.id}>
+                                                <AnnouncementCard announcement={a} showLeagueBadge={true} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
 
                             {/* Complete profile prompt for new users */}
                             {isNewUser && (

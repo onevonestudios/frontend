@@ -4,13 +4,14 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, Megaphone, Plus, Trash2, Globe, Layers
+    Loader2, Megaphone, Plus, Trash2, Globe, Layers, Pencil
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetAnnouncementsAdminQuery,
     useCreateAnnouncementMutation,
+    useUpdateAnnouncementMutation,
     useDeleteAnnouncementMutation,
     type Announcement,
 } from "@/lib/redux/features/announcements/announcementsApiSlice";
@@ -47,6 +48,7 @@ export default function AdminAnnouncementsPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [createOpen, setCreateOpen] = useState(false);
+    const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
     const [filterScope, setFilterScope] = useState<"GLOBAL" | "LEAGUE" | "">("");
     const [formTitle, setFormTitle] = useState("");
     const [formBody, setFormBody] = useState("");
@@ -76,6 +78,7 @@ export default function AdminAnnouncementsPage() {
         });
     }, [leagues, formSeasonId, formDivisionId]);
     const [createAnnouncement, { isLoading: isCreating }] = useCreateAnnouncementMutation();
+    const [updateAnnouncement, { isLoading: isUpdating }] = useUpdateAnnouncementMutation();
     const [deleteAnnouncement] = useDeleteAnnouncementMutation();
 
     useEffect(() => {
@@ -83,6 +86,52 @@ export default function AdminAnnouncementsPage() {
             router.replace("/profile");
         }
     }, [isUserLoading, user, isAdmin, router]);
+
+    useEffect(() => {
+        if (editingAnnouncement) {
+            setFormTitle(editingAnnouncement.title);
+            setFormBody(editingAnnouncement.body);
+            setFormScope(editingAnnouncement.scope);
+            setFormPinned(editingAnnouncement.pinned);
+            setFormActiveUntil(
+                editingAnnouncement.activeUntil
+                    ? format(new Date(editingAnnouncement.activeUntil), "yyyy-MM-dd'T'HH:mm")
+                    : ""
+            );
+            if (editingAnnouncement.scope === "LEAGUE" && editingAnnouncement.leagueId) {
+                const league = leagues.find(
+                    (l: { id: string; divisionId?: string; seasonId?: string; seasonTier?: { season?: { id: string } } }) =>
+                        l.id === editingAnnouncement.leagueId
+                ) as { id: string; divisionId?: string; seasonId?: string; seasonTier?: { season?: { id: string } } } | undefined;
+                if (league) {
+                    const leagueSeasonId = league.seasonId ?? league.seasonTier?.season?.id;
+                    setFormSeasonId(leagueSeasonId ?? "");
+                    setFormDivisionId(league.divisionId ?? "");
+                    setFormLeagueId(editingAnnouncement.leagueId);
+                } else {
+                    setFormSeasonId("");
+                    setFormDivisionId("");
+                    setFormLeagueId(editingAnnouncement.leagueId);
+                }
+            } else {
+                setFormSeasonId("");
+                setFormDivisionId("");
+                setFormLeagueId("");
+            }
+        }
+    }, [editingAnnouncement, leagues]);
+
+    const resetForm = () => {
+        setFormTitle("");
+        setFormBody("");
+        setFormScope("GLOBAL");
+        setFormSeasonId("");
+        setFormDivisionId("");
+        setFormLeagueId("");
+        setFormPinned(false);
+        setFormActiveUntil("");
+        setEditingAnnouncement(null);
+    };
 
     const handleCreate = async () => {
         if (!formTitle.trim() || !formBody.trim()) {
@@ -104,18 +153,42 @@ export default function AdminAnnouncementsPage() {
             }).unwrap();
             toast.success("Announcement created");
             setCreateOpen(false);
-            setFormTitle("");
-            setFormBody("");
-            setFormScope("GLOBAL");
-            setFormSeasonId("");
-            setFormDivisionId("");
-            setFormLeagueId("");
-            setFormPinned(false);
-            setFormActiveUntil("");
+            resetForm();
         } catch (e: unknown) {
             const msg = e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
                 ? (e as { data: { message: string } }).data.message
                 : "Failed to create announcement";
+            toast.error(msg);
+        }
+    };
+
+    const handleUpdate = async () => {
+        if (!editingAnnouncement) return;
+        if (!formTitle.trim() || !formBody.trim()) {
+            toast.error("Title and body are required");
+            return;
+        }
+        if (formScope === "LEAGUE" && !formLeagueId) {
+            toast.error("Select a league for league-scoped announcements");
+            return;
+        }
+        try {
+            await updateAnnouncement({
+                id: editingAnnouncement.id,
+                title: formTitle.trim(),
+                body: formBody.trim(),
+                scope: formScope,
+                leagueId: formScope === "LEAGUE" ? formLeagueId : null,
+                pinned: formPinned,
+                activeUntil: formActiveUntil ? new Date(formActiveUntil).toISOString() : null,
+            }).unwrap();
+            toast.success("Announcement updated");
+            setEditingAnnouncement(null);
+            resetForm();
+        } catch (e: unknown) {
+            const msg = e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                ? (e as { data: { message: string } }).data.message
+                : "Failed to update announcement";
             toast.error(msg);
         }
     };
@@ -170,7 +243,7 @@ export default function AdminAnnouncementsPage() {
                                         <SelectItem value="LEAGUE">League</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Button onClick={() => setCreateOpen(true)}>
+                                <Button onClick={() => { resetForm(); setCreateOpen(true); }}>
                                     <Plus className="size-4 mr-2" />
                                     New announcement
                                 </Button>
@@ -178,7 +251,7 @@ export default function AdminAnnouncementsPage() {
                         </div>
 
                         <p className="text-sm text-muted-foreground">
-                            Global announcements appear on the dashboard and every league page. League announcements appear only on that league&apos;s page.
+                            Global announcements appear on the dashboard only. League announcements appear only on that league&apos;s page.
                         </p>
 
                         {isListLoading ? (
@@ -233,19 +306,28 @@ export default function AdminAnnouncementsPage() {
                                                         {format(new Date(a.createdAt), "MMM d, yyyy HH:mm")}
                                                     </td>
                                                     <td className="p-4 text-right">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                                            onClick={() => handleDelete(a.id, a.title)}
-                                                            disabled={deletingId === a.id}
-                                                        >
-                                                            {deletingId === a.id ? (
-                                                                <Loader2 className="size-4 animate-spin" />
-                                                            ) : (
-                                                                <Trash2 className="size-4" />
-                                                            )}
-                                                        </Button>
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => setEditingAnnouncement(a)}
+                                                            >
+                                                                <Pencil className="size-4" />
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                                                onClick={() => handleDelete(a.id, a.title)}
+                                                                disabled={deletingId === a.id}
+                                                            >
+                                                                {deletingId === a.id ? (
+                                                                    <Loader2 className="size-4 animate-spin" />
+                                                                ) : (
+                                                                    <Trash2 className="size-4" />
+                                                                )}
+                                                            </Button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -258,12 +340,20 @@ export default function AdminAnnouncementsPage() {
                 </main>
             </div>
 
-            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <Dialog
+                open={createOpen || !!editingAnnouncement}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setCreateOpen(false);
+                        resetForm();
+                    }
+                }}
+            >
                 <DialogContent className="max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>New announcement</DialogTitle>
+                        <DialogTitle>{editingAnnouncement ? "Edit announcement" : "New announcement"}</DialogTitle>
                         <DialogDescription>
-                            Global announcements are shown on the dashboard and every league. League announcements are shown only on the selected league page.
+                            Global announcements are shown on the dashboard only. League announcements are shown only on the selected league page.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
@@ -401,10 +491,21 @@ export default function AdminAnnouncementsPage() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-                        <Button onClick={handleCreate} disabled={isCreating}>
-                            {isCreating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Creating…</> : "Create"}
+                        <Button
+                            variant="outline"
+                            onClick={() => { setCreateOpen(false); resetForm(); }}
+                        >
+                            Cancel
                         </Button>
+                        {editingAnnouncement ? (
+                            <Button onClick={handleUpdate} disabled={isUpdating}>
+                                {isUpdating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Saving…</> : "Save"}
+                            </Button>
+                        ) : (
+                            <Button onClick={handleCreate} disabled={isCreating}>
+                                {isCreating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Creating…</> : "Create"}
+                            </Button>
+                        )}
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

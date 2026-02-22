@@ -8,7 +8,28 @@ export interface AuditLogItem {
     entityId: string | null;
     details: Record<string, unknown> | null;
     createdAt: string;
-    actor?: { id: string; email: string | null; profile?: { displayName: string } | null };
+    /** Server-computed display name for the actor (preferred) */
+    actorDisplayName?: string;
+    actor?: {
+        id: string;
+        email: string | null;
+        firstName?: string | null;
+        lastName?: string | null;
+        profile?: { displayName: string } | null;
+    };
+}
+
+/** Get display name for audit actor: actorDisplayName (from backend) > profile displayName > firstName lastName > email > actorId */
+export function getAuditActorName(item: AuditLogItem): string {
+    if (item.actorDisplayName?.trim()) return item.actorDisplayName.trim();
+    const a = item.actor;
+    if (!a) return item.actorId;
+    const fromProfile = a.profile?.displayName?.trim();
+    if (fromProfile) return fromProfile;
+    const fromName = [a.firstName, a.lastName].filter(Boolean).join(' ').trim();
+    if (fromName) return fromName;
+    if (a.email) return a.email;
+    return item.actorId;
 }
 
 export interface GetAuditLogsParams {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, ClipboardList, Eye } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetAuditLogsQuery } from "@/lib/redux/features/audit/auditApiSlice";
+import { useGetAuditLogsQuery, getAuditActorName } from "@/lib/redux/features/audit/auditApiSlice";
 import type { AuditLogItem } from "@/lib/redux/features/audit/auditApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -34,7 +34,7 @@ const AUDIT_ACTIONS = [
     "DISPUTE_RESOLVED", "DISPUTE_DISMISSED",
     "SKILL_VERIFICATION_APPROVED", "SKILL_VERIFICATION_REJECTED",
     "SEASON_CREATED", "SEASON_UPDATED", "SEASON_DELETED",
-    "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_DELETED",
+    "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_UPDATED", "ANNOUNCEMENT_DELETED",
 ];
 
 export default function AdminAuditPage() {
@@ -143,7 +143,7 @@ export default function AdminAuditPage() {
                                             <thead>
                                                 <tr className="border-b border-border bg-muted/30">
                                                     <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Time</th>
-                                                    <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Actor</th>
+                                                    <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">User</th>
                                                     <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Action</th>
                                                     <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Entity</th>
                                                     <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Details</th>
@@ -157,7 +157,7 @@ export default function AdminAuditPage() {
                                                             {format(new Date(log.createdAt), "yyyy-MM-dd HH:mm:ss")}
                                                         </td>
                                                         <td className="p-4 text-sm">
-                                                            {log.actor?.profile?.displayName ?? log.actor?.email ?? log.actorId}
+                                                            {getAuditActorName(log)}
                                                         </td>
                                                         <td className="p-4 text-sm font-medium">{log.action}</td>
                                                         <td className="p-4 text-sm text-muted-foreground">
@@ -224,8 +224,8 @@ export default function AdminAuditPage() {
                             <div className="grid grid-cols-[6rem_1fr] gap-2 text-sm">
                                 <span className="text-muted-foreground font-medium">Time</span>
                                 <span>{format(new Date(detailsLog.createdAt), "yyyy-MM-dd HH:mm:ss")}</span>
-                                <span className="text-muted-foreground font-medium">Actor</span>
-                                <span>{detailsLog.actor?.profile?.displayName ?? detailsLog.actor?.email ?? detailsLog.actorId}</span>
+                                <span className="text-muted-foreground font-medium">User</span>
+                                <span>{getAuditActorName(detailsLog)}</span>
                                 <span className="text-muted-foreground font-medium">Action</span>
                                 <span className="font-medium">{detailsLog.action}</span>
                                 <span className="text-muted-foreground font-medium">Entity</span>
