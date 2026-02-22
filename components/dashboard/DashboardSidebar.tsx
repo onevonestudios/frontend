@@ -19,6 +19,17 @@ const navItems = [
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
+const adminNavItems = [
+    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+    { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
+    { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
+    { icon: Users, label: "Manage Users", href: "/admin/users" },
+    { icon: Scale, label: "Disputes", href: "/admin/disputes" },
+    { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
+    { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation" },
+    { icon: PieChart, label: "Analytics", href: "/admin/analytics" },
+    { icon: FileBarChart, label: "Reporting", href: "/admin/reporting" },
+];
 
 interface DashboardSidebarProps {
     isCollapsed: boolean;
@@ -31,6 +42,10 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     const { data: user } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isSuperAdmin = user?.role === "SUPER_ADMIN";
+
+    const commonLinkClass = "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all";
+    const activeLinkClass = "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-bold";
+    const inactiveLinkClass = "text-muted-foreground hover:bg-muted font-medium hover:text-foreground";
 
     return (
         <aside
@@ -64,7 +79,7 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
 
             {/* Admin: Manage Leagues (visible to ADMIN / SUPER_ADMIN) */}
             {isAdmin && (
-                <nav className="px-4 mt-2 mb-2">
+                <nav className="px-4 mt-2 mb-2 flex flex-col gap-1">
                     <div className="mb-2 px-2">
                         {!isCollapsed && (
                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
@@ -230,7 +245,7 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
             )}
 
             {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin; hide all for SUPER_ADMIN) */}
-            <nav className="flex-1 px-4 space-y-1 mt-4 overflow-hidden">
+            <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
                 {navItems
                     .filter((item) => {
                         if (isSuperAdmin) return false;
@@ -238,25 +253,23 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         return true;
                     })
                     .map((item) => {
-                    const isActive = activePath === item.href;
-                    return (
-                        <Link
-                            key={item.label}
-                            href={item.href}
-                            title={isCollapsed ? item.label : ""}
-                            className={cn(
-                                "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all",
-                                isActive
-                                    ? "bg-primary/35 text-primary font-bold shadow-md ring-1 ring-primary/30 border border-primary/40"
-                                    : "text-foreground font-medium hover:bg-primary/10 hover:text-primary",
-                                isCollapsed ? "justify-center px-0" : ""
-                            )}
-                        >
-                            <item.icon className="size-5 shrink-0" />
-                            {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
-                        </Link>
-                    );
-                })}
+                        const isActive = activePath === item.href;
+                        return (
+                            <Link
+                                key={item.label}
+                                href={item.href}
+                                title={isCollapsed ? item.label : ""}
+                                className={cn(
+                                    commonLinkClass,
+                                    isActive ? activeLinkClass : inactiveLinkClass,
+                                    isCollapsed ? "justify-center px-0" : ""
+                                )}
+                            >
+                                <item.icon className="size-5 shrink-0" />
+                                {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                            </Link>
+                        );
+                    })}
             </nav>
 
             {/* Rank Card (hidden for admin) */}
