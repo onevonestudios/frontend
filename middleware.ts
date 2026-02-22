@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server';
 // Routes that require authentication (protected)
 const protectedRoutes = [
   '/dashboard',
+  '/admin/dashboard',
   '/profile',
   '/stats',
   '/match-lobby',
@@ -22,21 +23,31 @@ const protectedRoutes = [
   '/rules',
 ];
 
+// Public routes under otherwise-protected prefixes (e.g. admin guest pages)
+const guestRoutes = [
+  '/admin/signin',
+];
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
+
   // Get access token from cookie
   // Note: Middleware can only access cookies, not localStorage
   const accessToken = request.cookies.get('accessToken')?.value;
 
+  // Check if this is an explicitly public route (even under a protected prefix)
+  const isGuestRoute = guestRoutes.some(route => pathname === route);
+
   // Check if route is protected
-  const isProtectedRoute = protectedRoutes.some(route => 
+  const isProtectedRoute = !isGuestRoute && protectedRoutes.some(route =>
     pathname === route || pathname.startsWith(`${route}/`)
   );
 
   // If accessing protected route without token, redirect to signin
   if (isProtectedRoute && !accessToken) {
-    const signInUrl = new URL('/signin', request.url);
+    // Unauthenticated access to /admin/* (excluding /admin/signin) → redirect to admin signin
+    const isAdminRoute = pathname.startsWith('/admin');
+    const signInUrl = new URL(isAdminRoute ? '/admin/signin' : '/signin', request.url);
     signInUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(signInUrl);
   }

@@ -69,6 +69,7 @@ export default function SignInPage() {
             });
 
             // Redirect to dashboard or the redirect URL if provided
+            // Admins will be auto-redirected to /admin/dashboard by the user dashboard
             const redirectUrl = searchParams.get("redirect") || "/dashboard";
             router.push(redirectUrl);
         } catch (error) {
@@ -92,12 +93,20 @@ export default function SignInPage() {
                     }
                     description="Welcome back to the arena"
                     footer={
-                        <p className="text-muted-foreground">
-                            Don&apos;t have an account?{" "}
-                            <Link href="/signup" className="text-primary font-bold hover:underline">
-                                Create Account
-                            </Link>
-                        </p>
+                        <div className="space-y-3 text-center">
+                            <p className="text-muted-foreground">
+                                Don&apos;t have an account?{" "}
+                                <Link href="/signup" className="text-primary font-bold hover:underline">
+                                    Create Account
+                                </Link>
+                            </p>
+                            <p className="text-muted-foreground text-sm">
+                                Are you an admin?{" "}
+                                <Link href="/admin/signin" className="text-amber-600 dark:text-amber-400 font-bold hover:underline">
+                                    Admin Sign In
+                                </Link>
+                            </p>
+                        </div>
                     }
                 >
                     <SocialAuthButtons disabled={isLoading} prefix="Sign in" />

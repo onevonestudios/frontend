@@ -20,7 +20,7 @@ const navItems = [
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 const adminNavItems = [
-    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+    { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
     { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
     { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
     { icon: Users, label: "Manage Users", href: "/admin/users" },
