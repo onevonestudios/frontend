@@ -15,5 +15,7 @@ export const SITE_CONFIG = {
 export const EXTERNAL_LINKS = {
     support: "#",
     discord: "#",
-    twitter: "#",
+    x: "https://x.com/oneVonestudios",
+    youtube: "https://www.youtube.com/@onevonestudios",
+    twitch: "https://www.twitch.tv/onevonestudios",
 } as const;
