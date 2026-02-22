@@ -115,10 +115,10 @@ const ChampionsLeague = () => {
 
                                 <div className="w-full lg:w-1/2 relative group">
                                     <div className="aspect-square rounded-[3rem] overflow-hidden shadow-2xl rotate-3 group-hover:rotate-0 transition-all duration-700 border-[12px] border-card bg-gradient-to-br from-primary/30 to-accent/30 p-2">
-                                        <div className="w-full h-full rounded-[2.5rem] bg-cover bg-center shadow-inner" style={{ backgroundImage: `url("https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800&auto=format&fit=crop&q=60")` }}></div>
+                                        <div className="w-full h-full rounded-2xl bg-cover bg-center shadow-inner" style={{ backgroundImage: `url("https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800&auto=format&fit=crop&q=60")` }}></div>
                                     </div>
                                     {/* Floating Badge */}
-                                    <div className="absolute -bottom-8 -left-8 bg-card/80 backdrop-blur-xl p-8 rounded-[2rem] shadow-2xl flex items-center gap-6 animate-bounce border border-primary/20">
+                                    <div className="absolute -bottom-8 -left-8 bg-card/80 backdrop-blur-xl p-8 rounded-2xl shadow-2xl flex items-center gap-6 animate-bounce border border-primary/20">
                                         <div className="bg-primary/20 p-4 rounded-2xl shadow-inner">
                                             <Trophy className="w-8 h-8 text-primary" />
                                         </div>
@@ -145,7 +145,7 @@ const ChampionsLeague = () => {
                                     <div
                                         key={index}
                                         className={cn(
-                                            "group relative flex flex-col gap-6 p-8 rounded-[2.5rem] bg-card shadow-xl transition-all hover:-translate-y-2 border border-border/50",
+                                            "group relative flex flex-col gap-6 p-8 rounded-2xl bg-card shadow-xl transition-all hover:-translate-y-2 border border-border/50",
                                             item.active ? 'border-l-8 border-l-primary' : 'border-l-8 border-l-muted',
                                             item.highlight ? 'bg-primary/5 border-primary/20 shadow-primary/5' : ''
                                         )}
@@ -177,7 +177,7 @@ const ChampionsLeague = () => {
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
                                 {players.map((player, index) => (
-                                    <div key={index} className="bg-card border border-border/50 rounded-[2.5rem] overflow-hidden group hover:-translate-y-3 transition-all duration-500 shadow-xl hover:shadow-2xl">
+                                    <div key={index} className="bg-card border border-border/50 rounded-2xl overflow-hidden group hover:-translate-y-3 transition-all duration-500 shadow-xl hover:shadow-2xl">
                                         <div className={cn("h-56 bg-gradient-to-br relative overflow-hidden", player.bgGradient)}>
                                             <div className="absolute inset-0 bg-primary/5 animate-pulse"></div>
                                             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-44 h-44 rounded-3xl border-8 border-card shadow-2xl bg-gradient-to-br from-muted to-border flex items-center justify-center -mb-8 overflow-hidden group-hover:scale-110 transition-transform duration-700">

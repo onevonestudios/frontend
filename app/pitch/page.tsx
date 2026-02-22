@@ -137,7 +137,7 @@ const PitchDeck = () => {
                                 <p className="text-lg font-bold">30M+ FC 25 players are currently fragmented across unverified Discord servers and telegram groups.</p>
                             </div>
                         </div>
-                        <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-blue-500/20 rounded-[40px] border border-white/10 overflow-hidden flex items-center justify-center group">
+                        <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-blue-500/20 rounded-2xl border border-white/10 overflow-hidden flex items-center justify-center group">
                             <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=2000')] bg-cover bg-center grayscale opacity-40 group-hover:grayscale-0 transition-all duration-1000" />
                             <div className="relative z-10 text-center space-y-2">
                                 <span className="text-6xl font-black">70%</span>
@@ -161,7 +161,7 @@ const PitchDeck = () => {
                                 { icon: Zap, title: "Latency", desc: "No standardized server matching leads to unfair lag advantages." },
                                 { icon: Users, title: "Trust", desc: "P2P payments are high-risk. Winnings are often withheld." }
                             ].map((item, i) => (
-                                <div key={i} className="p-10 rounded-[40px] bg-white/5 border border-white/10 space-y-6 hover:bg-white/10 transition-all">
+                                <div key={i} className="p-10 rounded-2xl bg-white/5 border border-white/10 space-y-6 hover:bg-white/10 transition-all">
                                     <div className="size-14 rounded-2xl bg-primary/20 flex items-center justify-center text-primary">
                                         <item.icon className="size-8" />
                                     </div>
@@ -209,7 +209,7 @@ const PitchDeck = () => {
                 <Slide isActive={currentSlide === 4} direction={direction}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center max-w-7xl">
                         <div className="order-2 md:order-1">
-                            <div className="relative rounded-[40px] overflow-hidden border border-white/10 shadow-2xl shadow-primary/10">
+                            <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-primary/10">
                                 <img src="/images/pitch/product_mockup.png" alt="Product Mockup" className="w-full h-auto" />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                                 <div className="absolute bottom-6 left-6 flex gap-2">

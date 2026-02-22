@@ -175,7 +175,7 @@ const TournamentBracket = () => {
                                     <div className="flex flex-col gap-24 flex-1">
                                         <div className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 text-center">Semi Final</div>
 
-                                        <div className="bg-card border-2 border-primary/20 shadow-2xl rounded-[2.5rem] overflow-hidden scale-110 relative z-10">
+                                        <div className="bg-card border-2 border-primary/20 shadow-2xl rounded-2xl overflow-hidden scale-110 relative z-10">
                                             <div className="flex items-center justify-between p-6 border-b border-border/30 bg-gradient-to-br from-primary/10 to-transparent">
                                                 <div className="flex items-center gap-4">
                                                     <div className="size-10 rounded-2xl bg-primary flex items-center justify-center text-sm font-black text-primary-foreground shadow-lg shadow-primary/20">MV</div>
@@ -209,7 +209,7 @@ const TournamentBracket = () => {
                                     <div className="flex flex-col gap-16 flex-1 items-center">
                                         <div className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 text-center">The Grand Final</div>
                                         <div className="relative p-1.5 rounded-[3rem] bg-gradient-to-tr from-primary via-accent to-primary shadow-2xl shadow-primary/20">
-                                            <div className="bg-card rounded-[2.5rem] p-10 flex flex-col items-center min-w-[320px]">
+                                            <div className="bg-card rounded-2xl p-10 flex flex-col items-center min-w-[320px]">
                                                 <div className="size-24 bg-primary/10 rounded-full flex items-center justify-center mb-6 border-8 border-primary/5 shadow-inner">
                                                     <Trophy className="w-12 h-12 text-primary" />
                                                 </div>
@@ -237,7 +237,7 @@ const TournamentBracket = () => {
                                 <h2 className="text-3xl font-black font-heading mb-8">Group Standings Highlights</h2>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                                     {/* Group A */}
-                                    <div className="bg-card border border-border/50 shadow-md rounded-[2rem] p-8 overflow-hidden">
+                                    <div className="bg-card border border-border/50 shadow-md rounded-2xl p-8 overflow-hidden">
                                         <div className="flex justify-between items-center mb-6">
                                             <h3 className="font-black text-xl font-heading">Group A</h3>
                                             <span className="text-[9px] font-black bg-primary/20 text-primary px-3 py-1 rounded-full uppercase tracking-widest">Completed</span>
@@ -266,7 +266,7 @@ const TournamentBracket = () => {
                                     </div>
 
                                     {/* Group B */}
-                                    <div className="bg-card border border-border/50 shadow-md rounded-[2rem] p-8 overflow-hidden">
+                                    <div className="bg-card border border-border/50 shadow-md rounded-2xl p-8 overflow-hidden">
                                         <div className="flex justify-between items-center mb-6">
                                             <h3 className="font-black text-xl font-heading">Group B</h3>
                                             <span className="text-[9px] font-black bg-primary/20 text-primary px-3 py-1 rounded-full uppercase tracking-widest">Completed</span>
@@ -295,7 +295,7 @@ const TournamentBracket = () => {
                                     </div>
 
                                     {/* Group C Placeholder */}
-                                    <div className="bg-muted/10 rounded-[2rem] p-8 overflow-hidden border-2 border-dashed border-border flex flex-col justify-center items-center text-center group hover:border-primary/30 transition-colors">
+                                    <div className="bg-muted/10 rounded-2xl p-8 overflow-hidden border-2 border-dashed border-border flex flex-col justify-center items-center text-center group hover:border-primary/30 transition-colors">
                                         <div className="size-12 rounded-2xl bg-muted flex items-center justify-center mb-4 group-hover:bg-primary/10 transition-colors">
                                             <BarChart3 className="size-6 text-muted-foreground group-hover:text-primary transition-colors" />
                                         </div>
@@ -304,7 +304,7 @@ const TournamentBracket = () => {
                                     </div>
 
                                     {/* Group D Placeholder */}
-                                    <div className="bg-muted/10 rounded-[2rem] p-8 overflow-hidden border-2 border-dashed border-border flex flex-col justify-center items-center text-center group hover:border-primary/30 transition-colors">
+                                    <div className="bg-muted/10 rounded-2xl p-8 overflow-hidden border-2 border-dashed border-border flex flex-col justify-center items-center text-center group hover:border-primary/30 transition-colors">
                                         <div className="size-12 rounded-2xl bg-muted flex items-center justify-center mb-4 group-hover:bg-primary/10 transition-colors">
                                             <BarChart3 className="size-6 text-muted-foreground group-hover:text-primary transition-colors" />
                                         </div>

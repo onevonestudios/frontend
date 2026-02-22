@@ -263,7 +263,7 @@ const Dashboard = () => {
 
                             {/* Upcoming / Live Match hero */}
                             <section>
-                                <div className="relative overflow-hidden rounded-[2rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-emerald-500/5 p-8 lg:p-10 shadow-lg group flex-1">
+                                <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-emerald-500/5 p-8 lg:p-10 shadow-lg group flex-1">
                                     <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none">
                                         <Trophy className="w-64 h-64 text-primary" />
                                     </div>
@@ -495,7 +495,7 @@ const Dashboard = () => {
                                 {isLeaguesLoading ? (
                                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                                         {[1, 2, 3].map((i) => (
-                                            <div key={i} className="bg-card/60 md:h-[300px] rounded-[2rem] border border-border/40 overflow-hidden animate-pulse backdrop-blur-md flex flex-col">
+                                            <div key={i} className="bg-card/60 md:h-[300px] rounded-2xl border border-border/40 overflow-hidden animate-pulse backdrop-blur-md flex flex-col">
                                                 <div className="h-32 bg-muted/30" />
                                                 <div className="p-6 space-y-4 flex-1">
                                                     <div className="h-6 bg-muted/40 rounded w-3/4" />
@@ -508,7 +508,7 @@ const Dashboard = () => {
                                         ))}
                                     </div>
                                 ) : displayLeagues.length === 0 ? (
-                                    <div className="rounded-[2.5rem] border border-border/40 bg-card/40 backdrop-blur-3xl p-12 text-center shadow-lg relative overflow-hidden group">
+                                    <div className="rounded-2xl border border-border/40 bg-card/40 backdrop-blur-3xl p-12 text-center shadow-lg relative overflow-hidden group">
                                         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none" />
                                         <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 blur-[60px] rounded-full pointer-events-none group-hover:bg-primary/20 transition-colors duration-700" />
 
@@ -531,7 +531,7 @@ const Dashboard = () => {
                                                     gameVersion: league.gameVersion,
                                                 })}
                                                 key={league.id}
-                                                className="group relative flex flex-col bg-card/40 backdrop-blur-2xl rounded-[2rem] border border-border/50 overflow-hidden hover:-translate-y-2 transition-all duration-300 shadow-lg hover:shadow-primary/10 flex-1 h-full"
+                                                className="group relative flex flex-col bg-card/40 backdrop-blur-2xl rounded-2xl border border-border/50 overflow-hidden hover:-translate-y-2 transition-all duration-300 shadow-lg hover:shadow-primary/10 flex-1 h-full"
                                             >
                                                 {/* Card Header/Banner */}
                                                 <div className="h-32 xl:h-40 relative overflow-hidden bg-gradient-to-br from-primary/10 via-card to-emerald-500/10 flex items-center justify-center border-b border-border/50 shrink-0">

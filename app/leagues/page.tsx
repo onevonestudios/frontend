@@ -86,7 +86,7 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
     return (
         <div
             className={cn(
-                "bg-card border rounded-[2rem] overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 relative",
+                "bg-card border rounded-2xl overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 relative",
                 tierBorder,
                 isPopular ? "border-2 border-t border-r border-b border-primary/30" : "border border-border/50",
                 featured && "md:col-span-2"
@@ -299,7 +299,7 @@ function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMax
  */
 function LeagueCardSkeleton() {
     return (
-        <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md animate-pulse">
+        <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-md animate-pulse">
             <div className="h-40 bg-muted" />
             <div className="p-8 space-y-6">
                 <div className="flex justify-between">
