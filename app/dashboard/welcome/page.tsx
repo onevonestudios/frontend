@@ -12,7 +12,7 @@ const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", active: true, href: "/dashboard" },
     { icon: Trophy, label: "My Leagues", active: false, href: "/leagues" },
     { icon: Calendar, label: "Match Schedule", active: false, href: "/champions-league" },
-    { icon: Settings, label: "Stream Settings", active: false, href: "/profile" },
+    { icon: Settings, label: "Profile", active: false, href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", active: false, href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", active: false, href: "/store" },
 ];

@@ -55,6 +55,20 @@ export interface LeagueStandingsResponse {
     standings: LeagueStandingsEntry[];
 }
 
+export interface HeadToHeadResponse {
+    totalMatches: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    matches: Array<{
+        id: string;
+        result: string;
+        score: string;
+        date: string;
+        match?: { league?: { name: string } };
+    }>;
+}
+
 export const statisticsApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getLeagueStandings: builder.query<LeagueStandingsResponse, { leagueId: string; seasonId?: string }>({
@@ -82,6 +96,17 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 return `/statistics/players/me${q ? `?${q}` : ''}`;
             },
             providesTags: ['Stats'],
+        }),
+
+        getHeadToHead: builder.query<HeadToHeadResponse, string>({
+            query: (opponentId) => `/statistics/head-to-head/${opponentId}`,
+            transformResponse: (response: { status?: boolean; data?: HeadToHeadResponse } | HeadToHeadResponse) => {
+                if (response && typeof response === 'object' && 'totalMatches' in response) {
+                    return response as HeadToHeadResponse;
+                }
+                return (response as { data: HeadToHeadResponse }).data;
+            },
+            providesTags: (_result, _error, opponentId) => [{ type: 'Stats', id: `h2h-${opponentId}` }],
         }),
 
         recalculateSeasonStatistics: builder.mutation<{ seasonId: string }, string>({
@@ -135,6 +160,7 @@ export const {
     useGetLeagueStandingsQuery,
     useGetMyMatchHistoryQuery,
     useGetMyStatisticsQuery,
+    useGetHeadToHeadQuery,
     useRecalculateSeasonStatisticsMutation,
     useRecalculateLeagueStatisticsMutation,
     useRecalculateMatchStatisticsMutation,

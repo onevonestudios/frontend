@@ -4,8 +4,9 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Radio, Clock, Users, Video,
-    ChevronRight, CalendarDays, Scale, ArrowUpDown, DollarSign, PieChart, Send, CheckCircle
+    ChevronRight, CalendarDays, Scale, ArrowUpDown, DollarSign, PieChart, Send, CheckCircle, Megaphone
 } from "lucide-react";
+import { useGetAnnouncementsForDashboardQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -79,6 +80,7 @@ const Dashboard = () => {
         skip: !user || isAdmin,
         refetchOnMountOrArgChange: true,
     });
+    const { data: dashboardAnnouncements = [] } = useGetAnnouncementsForDashboardQuery(undefined, { skip: !user });
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
@@ -140,8 +142,34 @@ const Dashboard = () => {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 md:p-8 space-y-8 flex-1">
-                        <div className="max-w-7xl mx-auto w-full space-y-8">
+                    <div className="p-8 space-y-8">
+                            {/* Announcements (global; visible to all authenticated users) */}
+                            {dashboardAnnouncements.length > 0 && (
+                                <section className="rounded-2xl border border-primary/20 bg-primary/5 p-5 space-y-3">
+                                    <h3 className="text-sm font-bold font-heading flex items-center gap-2 text-primary">
+                                        <Megaphone className="size-4" />
+                                        Announcements
+                                    </h3>
+                                    <ul className="space-y-3">
+                                        {dashboardAnnouncements.map((a) => (
+                                            <li
+                                                key={a.id}
+                                                className={cn(
+                                                    "rounded-xl border border-border/50 bg-card p-4",
+                                                    a.pinned && "border-primary/30 bg-primary/5"
+                                                )}
+                                            >
+                                                <p className="font-medium">{a.title}</p>
+                                                <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{a.body}</p>
+                                                {a.league?.name && (
+                                                    <p className="text-xs text-muted-foreground mt-2">League: {a.league.name}</p>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
                             {/* Admin: Manage Leagues at top (visible to ADMIN / SUPER_ADMIN); no complete-profile prompt for admins */}
                             {isAdmin && (
                                 <section>

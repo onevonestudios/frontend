@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 const protectedRoutes = [
   '/dashboard',
   '/profile',
+  '/stats',
   '/match-lobby',
   '/leagues',
   '/league',
