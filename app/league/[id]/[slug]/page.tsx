@@ -1208,8 +1208,8 @@ const LeagueDetails = () => {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="bg-card/40 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-lg p-6 md:p-8">
-                                    <div className="flex flex-col gap-6">
+                                <div className="bg-card/60 backdrop-blur-xl rounded-[1.25rem] border border-border/40 shadow-sm p-5 md:p-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                         {displayedRegistrations.map((registration: any) => {
                                             const player = registration.user;
                                             const skillVerification = player?.skillVerifications?.[0];
@@ -1219,76 +1219,72 @@ const LeagueDetails = () => {
                                             return (
                                                 <div
                                                     key={registration.id}
-                                                    className="flex items-center justify-between group bg-card/50 backdrop-blur-md border border-border/50 hover:bg-primary/5 hover:border-primary/20 p-4 rounded-2xl mb-3 shadow-sm transition-all hover:scale-[1.01]"
+                                                    className="flex items-center justify-between gap-3 bg-muted/20 border border-border/30 hover:bg-muted/40 p-3 rounded-xl transition-colors group"
                                                 >
-                                                    <div className="flex items-center gap-4">
-                                                        <div className="size-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/20 overflow-hidden flex items-center justify-center shadow-inner">
-                                                            <span className="text-lg font-black text-primary">
-                                                                {player?.profile?.username?.charAt(0).toUpperCase() || player?.email?.charAt(0).toUpperCase() || "?"}
-                                                            </span>
+                                                    <div className="flex items-center gap-3 overflow-hidden">
+                                                        <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-sm shrink-0">
+                                                            {player?.profile?.username?.charAt(0).toUpperCase() || player?.email?.charAt(0).toUpperCase() || "?"}
                                                         </div>
-                                                        <div>
-                                                            <p className="font-black text-base leading-none mb-1.5">
+                                                        <div className="min-w-0">
+                                                            <p className="font-bold text-sm truncate">
                                                                 {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
                                                             </p>
-                                                            {skillVerification && (
-                                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                                                                    {skillVerification.skillTier} • {skillVerification.division}
-                                                                </p>
-                                                            )}
+                                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                                <span className={cn(
+                                                                    "text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider",
+                                                                    registration.status === "APPROVED" ? "bg-emerald-500/10 text-emerald-600" :
+                                                                        registration.status === "PENDING" ? "bg-amber-500/10 text-amber-600" :
+                                                                            "bg-destructive/10 text-destructive"
+                                                                )}>
+                                                                    {registration.status}
+                                                                </span>
+                                                                {skillVerification && (
+                                                                    <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest truncate">
+                                                                        • {skillVerification.skillTier}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    <div className="flex items-center gap-3">
+
+                                                    <div className="flex items-center gap-2 shrink-0">
                                                         {isAdmin && entryFeeCents > 0 && (
-                                                            <span className="text-[10px] font-medium text-muted-foreground">
+                                                            <span className="text-[10px] font-medium text-muted-foreground hidden sm:inline-block">
                                                                 {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED"
-                                                                    ? `Paid $${(((registration as { payment?: RegistrationPayment | null }).payment?.amountCents ?? 0) / 100).toFixed(0)}`
+                                                                    ? `Paid`
                                                                     : (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING"
-                                                                        ? "Pending payment"
-                                                                        : "—"}
-                                                            </span>
-                                                        )}
-                                                        <span className={cn(
-                                                            "text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
-                                                            registration.status === "APPROVED" && "bg-emerald-500/10 text-emerald-600",
-                                                            registration.status === "PENDING" && "bg-amber-500/10 text-amber-600",
-                                                            registration.status === "REJECTED" && "bg-destructive/10 text-destructive"
-                                                        )}>
-                                                            {registration.status}
-                                                        </span>
-                                                        {league.platform && (
-                                                            <span className="text-muted-foreground">
-                                                                {league.platform === "PC" ? <Monitor className="size-5" /> : <Gamepad2 className="size-5" />}
+                                                                        ? "Pending"
+                                                                        : ""}
                                                             </span>
                                                         )}
                                                         {isAdmin && entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
                                                             <button
                                                                 onClick={() => setConfirmPaymentRegistrationId(registration.id)}
                                                                 disabled={isConfirmingPayment}
-                                                                className="p-2 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
+                                                                className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
                                                                 title="Confirm payment from Stripe"
                                                             >
-                                                                {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+                                                                {isConfirmingPayment ? <Loader2 className="size-3.5 animate-spin" /> : <CreditCard className="size-3.5" />}
                                                             </button>
                                                         )}
                                                         {isAdmin && (isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
-                                                            <div className="flex gap-2">
+                                                            <div className="flex gap-1.5">
                                                                 <button
                                                                     onClick={() => handleApproveRegistration(registration.id)}
                                                                     disabled={isApproving || isRejecting}
-                                                                    className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                                                                    className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                                                                     title={isRejected ? "Accept" : "Approve"}
                                                                 >
-                                                                    {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
+                                                                    {isApproving ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle className="size-3.5" />}
                                                                 </button>
                                                                 {isPending && (
                                                                     <button
                                                                         onClick={() => handleRejectRegistration(registration.id)}
                                                                         disabled={isApproving || isRejecting}
-                                                                        className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                                                                        className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
                                                                         title="Reject"
                                                                     >
-                                                                        {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
+                                                                        {isRejecting ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />}
                                                                     </button>
                                                                 )}
                                                             </div>
@@ -1301,7 +1297,7 @@ const LeagueDetails = () => {
                                     {allRegistrations.length > 10 && (
                                         <button
                                             onClick={() => setShowAllParticipants(!showAllParticipants)}
-                                            className="w-full mt-6 py-4 text-[11px] font-black text-primary uppercase tracking-[0.2em] hover:bg-primary/5 rounded-2xl transition-all active:scale-95"
+                                            className="w-full mt-4 py-3 text-[10px] font-black text-primary uppercase tracking-widest hover:bg-primary/5 rounded-xl transition-all border border-transparent hover:border-primary/10"
                                         >
                                             {showAllParticipants ? "Show Less" : `View All ${allRegistrations.length} Registrations`}
                                         </button>
@@ -1329,20 +1325,20 @@ const LeagueDetails = () => {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="bg-card/40 backdrop-blur-3xl rounded-2xl border border-border/50 shadow-lg overflow-hidden">
+                                <div className="bg-card/60 backdrop-blur-xl rounded-[1.25rem] border border-border/40 shadow-sm overflow-hidden p-1">
                                     <Table>
-                                        <TableHeader className="bg-muted/30">
-                                            <TableRow className="border-border/50 hover:bg-transparent">
-                                                <TableHead className="w-14 font-black uppercase tracking-widest text-[10px]">#</TableHead>
-                                                <TableHead className="font-black uppercase tracking-widest text-[10px]">Player</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">P</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-emerald-600 dark:text-emerald-500">W</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-amber-600 dark:text-amber-500">D</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-destructive">L</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">GF</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">GA</TableHead>
-                                                <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">GD</TableHead>
-                                                <TableHead className="text-right font-black uppercase tracking-widest text-[10px] text-primary">Pts</TableHead>
+                                        <TableHeader className="bg-transparent border-none">
+                                            <TableRow className="border-b border-border/30 hover:bg-transparent">
+                                                <TableHead className="w-12 font-bold uppercase tracking-widest text-[10px] text-muted-foreground text-center">Pos</TableHead>
+                                                <TableHead className="font-bold uppercase tracking-widest text-[10px] text-muted-foreground">Player</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">P</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">W</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">D</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">L</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">GF</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">GA</TableHead>
+                                                <TableHead className="text-center font-bold uppercase tracking-widest text-[10px] text-muted-foreground">GD</TableHead>
+                                                <TableHead className="text-right font-bold uppercase tracking-widest text-[10px] text-muted-foreground pr-4">Pts</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -1352,23 +1348,41 @@ const LeagueDetails = () => {
                                                     <TableRow
                                                         key={row.player.id}
                                                         className={cn(
-                                                            "border-border/50 transition-colors",
-                                                            row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5 hover:bg-emerald-500/10",
-                                                            row.isRelegationZone && !isCurrentUser && "bg-destructive/5 hover:bg-destructive/10",
-                                                            isCurrentUser && "bg-primary/10 border-l-4 border-l-primary hover:bg-primary/20",
-                                                            !row.isPromotionZone && !row.isRelegationZone && !isCurrentUser && "hover:bg-muted/50"
+                                                            "border-b border-border/10 transition-colors hover:bg-muted/10",
+                                                            row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5",
+                                                            row.isRelegationZone && !isCurrentUser && "bg-destructive/5",
+                                                            isCurrentUser && "bg-primary/5"
                                                         )}
                                                     >
-                                                        <TableCell className={cn("font-bold", isCurrentUser && "text-primary font-black")}>{row.position}</TableCell>
-                                                        <TableCell className={cn("font-medium", isCurrentUser && "font-bold text-primary")}>{row.player.displayName}</TableCell>
-                                                        <TableCell className="text-center">{row.matchesPlayed}</TableCell>
-                                                        <TableCell className="text-center">{row.wins}</TableCell>
-                                                        <TableCell className="text-center">{row.draws}</TableCell>
-                                                        <TableCell className="text-center">{row.losses}</TableCell>
-                                                        <TableCell className="text-center">{row.goalsFor}</TableCell>
-                                                        <TableCell className="text-center">{row.goalsAgainst}</TableCell>
-                                                        <TableCell className="text-center">{row.goalDifference >= 0 ? `+${row.goalDifference}` : row.goalDifference}</TableCell>
-                                                        <TableCell className={cn("text-right font-black", isCurrentUser && "text-primary")}>{row.points}</TableCell>
+                                                        <TableCell className="text-center px-2 py-3">
+                                                            <div className={cn(
+                                                                "mx-auto size-6 rounded flex items-center justify-center text-[10px] font-black",
+                                                                row.position === 1 ? "bg-amber-500/20 text-amber-600 dark:text-amber-400" :
+                                                                    row.position === 2 ? "bg-slate-300/20 text-slate-500 dark:text-slate-300" :
+                                                                        row.position === 3 ? "bg-amber-700/20 text-amber-800 dark:text-amber-600" :
+                                                                            isCurrentUser ? "bg-primary text-primary-foreground" :
+                                                                                "text-muted-foreground"
+                                                            )}>
+                                                                {row.position}
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell className="py-3">
+                                                            <span className={cn("font-bold text-sm", isCurrentUser && "text-primary")}>
+                                                                {row.player.displayName}
+                                                            </span>
+                                                        </TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.matchesPlayed}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3">{row.wins}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3">{row.draws}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3">{row.losses}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsFor}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsAgainst}</TableCell>
+                                                        <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalDifference >= 0 ? `+${row.goalDifference}` : row.goalDifference}</TableCell>
+                                                        <TableCell className="text-right py-3 pr-4">
+                                                            <span className={cn("font-black text-base tabular-nums", isCurrentUser ? "text-primary" : "text-foreground")}>
+                                                                {row.points}
+                                                            </span>
+                                                        </TableCell>
                                                     </TableRow>
                                                 );
                                             })}
@@ -1454,7 +1468,7 @@ const LeagueDetails = () => {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                     {sortedAndFilteredMatches.map((match: any) => {
                                         const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
                                         const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
@@ -1465,143 +1479,134 @@ const LeagueDetails = () => {
                                             <div
                                                 key={match.id}
                                                 className={cn(
-                                                    "rounded-2xl border shadow-lg p-6 transition-all duration-300 group cursor-pointer relative overflow-hidden backdrop-blur-xl",
-                                                    match.status === "SCHEDULED" && "bg-gradient-to-br from-blue-500/10 to-card/40 border-blue-500/30 hover:border-blue-500/50 hover:shadow-blue-500/5 hover:-translate-y-1",
-                                                    match.status === "IN_PROGRESS" && "bg-gradient-to-br from-emerald-500/10 to-card/40 border-emerald-500/30 hover:border-emerald-500/50 hover:shadow-emerald-500/5 hover:-translate-y-1",
-                                                    match.status === "COMPLETED" && "bg-gradient-to-br from-slate-500/10 to-card/40 border-slate-400/25 hover:border-slate-400/40 hover:-translate-y-1",
-                                                    match.status === "CANCELLED" && "bg-gradient-to-br from-destructive/10 to-card/40 border-destructive/40 hover:border-destructive/50 hover:-translate-y-1",
-                                                    match.status === "POSTPONED" && "bg-muted/40 border-border/50 hover:border-muted-foreground/30 hover:-translate-y-1",
-                                                    !["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "POSTPONED"].includes(match.status) && "bg-card/40 border-border/50 hover:border-primary/30 hover:-translate-y-1",
-                                                    isMyFixture && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background border-l-4 border-l-primary shadow-xl shadow-primary/5"
+                                                    "bg-card/60 backdrop-blur-xl border border-border/40 rounded-[1.125rem] shadow-sm flex flex-col transition-all duration-300 group hover:-translate-y-1 overflow-hidden",
+                                                    isMyFixture && "ring-1 ring-primary/30 shadow-primary/5"
                                                 )}
                                             >
-                                                {/* Glowing orb for live matches */}
-                                                {match.status === "IN_PROGRESS" && (
-                                                    <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/20 blur-[40px] rounded-full pointer-events-none group-hover:bg-emerald-500/30 transition-colors duration-700" />
-                                                )}
-                                                <div className="flex justify-between items-center mb-6">
-                                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-                                                        {format(matchDate, "MMM do, yyyy")} · {format(matchDate, "HH:mm")}
+                                                {/* Header Status Bar */}
+                                                <div className="px-4 py-3 bg-muted/10 border-b border-border/30 flex justify-between items-center shrink-0">
+                                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                        {format(matchDate, "MMM do · HH:mm")}
                                                     </p>
-                                                    <span className="inline-flex items-center gap-2">
+                                                    <div className="flex items-center gap-2">
                                                         <span className={cn(
-                                                            "inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider",
-                                                            match.status === "SCHEDULED" && "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-                                                            match.status === "IN_PROGRESS" && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-                                                            match.status === "COMPLETED" && "bg-slate-500/15 text-slate-600 dark:text-slate-400",
-                                                            match.status === "CANCELLED" && "bg-destructive/20 text-destructive border border-destructive/50",
-                                                            match.status === "POSTPONED" && "bg-muted text-muted-foreground"
+                                                            "inline-flex items-center gap-1.5 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider",
+                                                            match.status === "SCHEDULED" && "bg-blue-500/10 text-blue-500",
+                                                            match.status === "IN_PROGRESS" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20",
+                                                            match.status === "COMPLETED" && "bg-muted text-muted-foreground",
+                                                            match.status === "CANCELLED" && "bg-destructive/10 text-destructive",
+                                                            match.status === "POSTPONED" && "bg-amber-500/10 text-amber-600"
                                                         )}>
-                                                            {match.status === "IN_PROGRESS" ? (
-                                                                <>
-                                                                    <span className="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0 animate-blink" />
-                                                                    Live
-                                                                </>
-                                                            ) : match.status === "COMPLETED" ? "Completed" : match.status}
+                                                            {match.status === "IN_PROGRESS" && <span className="size-1 rounded-full bg-emerald-500 animate-pulse" />}
+                                                            {match.status === "IN_PROGRESS" ? "Live" : match.status === "COMPLETED" ? "Finished" : match.status}
                                                         </span>
                                                         {isAdmin && match.result?.screenshotUrl && (
                                                             <a
                                                                 href={match.result.screenshotUrl.startsWith("http") ? match.result.screenshotUrl : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"}${match.result.screenshotUrl.startsWith("/") ? "" : "/"}${match.result.screenshotUrl}`}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:bg-muted/80 hover:text-primary transition-colors shrink-0"
+                                                                className="text-muted-foreground hover:text-primary transition-colors"
                                                                 title="View result screenshot"
                                                             >
                                                                 <ExternalLink className="size-3.5" />
                                                             </a>
                                                         )}
-                                                    </span>
-                                                </div>
-                                                <div className="flex items-center justify-between gap-4">
-                                                    <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                        <div className={cn(
-                                                            "size-12 rounded-xl flex items-center justify-center font-black text-sm shrink-0",
-                                                            match.player1Id === user?.id ? "bg-primary/20 text-primary" : "bg-gradient-to-br from-primary/20 to-primary/10"
-                                                        )}>
-                                                            {p1Name.substring(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <p className="text-xs font-bold text-center truncate w-full" title={p1Name}>
-                                                            {p1Name}
-                                                        </p>
-                                                    </div>
-                                                    <span className="inline-flex flex-col items-center justify-center gap-0.5 shrink-0 self-center">
-                                                        {match.result?.status === "CONFIRMED" ? (
-                                                            <span className="inline-flex items-center justify-center gap-3">
-                                                                <span className="text-3xl font-black tabular-nums">{match.result.player1Score}</span>
-                                                                <span className="text-xs font-black text-muted-foreground">VS</span>
-                                                                <span className="text-3xl font-black tabular-nums">{match.result.player2Score}</span>
-                                                            </span>
-                                                        ) : match.result?.status === "PENDING" ? (
-                                                            <>
-                                                                <span className="inline-flex items-center justify-center gap-2 text-xl font-bold tabular-nums text-muted-foreground">
-                                                                    <span>{match.result.player1Score}</span>
-                                                                    <span>–</span>
-                                                                    <span>{match.result.player2Score}</span>
-                                                                </span>
-                                                                <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-                                                                    Pending confirmation
-                                                                </span>
-                                                            </>
-                                                        ) : (
-                                                            <span className="text-xs font-black text-muted-foreground">VS</span>
-                                                        )}
-                                                    </span>
-                                                    <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                        <div className={cn(
-                                                            "size-12 rounded-xl flex items-center justify-center font-black text-sm shrink-0",
-                                                            match.player2Id === user?.id ? "bg-primary/20 text-primary" : "bg-muted"
-                                                        )}>
-                                                            {p2Name.substring(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <p className="text-xs font-bold text-center truncate w-full" title={p2Name}>
-                                                            {p2Name}
-                                                        </p>
                                                     </div>
                                                 </div>
-                                                {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
-                                                    <div className="mt-4 pt-4 border-t border-border/50 space-y-2">
-                                                        {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
-                                                            <>
-                                                                <p className="text-center text-xs text-muted-foreground mb-2">
-                                                                    Opponent reported: {match.result.player1Score} – {match.result.player2Score}. Confirm or dispute below.
-                                                                </p>
-                                                                <div className="flex gap-2">
-                                                                    <Button
-                                                                        size="sm"
-                                                                        className="flex-1"
-                                                                        onClick={() => handleConfirmResultClick(match.result.id)}
-                                                                        disabled={isConfirmingResult}
-                                                                    >
-                                                                        {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                                                                        Confirm result
-                                                                    </Button>
-                                                                    <Button
-                                                                        size="sm"
-                                                                        variant="outline"
-                                                                        className="flex-1 border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
-                                                                        onClick={() => setDisputeResult({
-                                                                            resultId: match.result.id,
-                                                                            reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
-                                                                        })}
-                                                                    >
-                                                                        Dispute result
-                                                                    </Button>
+
+                                                {/* Main Match Body */}
+                                                <div className="p-4 flex-1 flex flex-col justify-center">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        {/* Player 1 */}
+                                                        <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
+                                                            <div className={cn(
+                                                                "size-10 rounded-lg flex items-center justify-center font-black text-xs shrink-0",
+                                                                match.player1Id === user?.id ? "bg-primary/10 text-primary border border-primary/20" : "bg-muted text-muted-foreground"
+                                                            )}>
+                                                                {p1Name.substring(0, 2).toUpperCase()}
+                                                            </div>
+                                                            <p className="text-xs font-bold text-center truncate w-full" title={p1Name}>
+                                                                {p1Name}
+                                                            </p>
+                                                        </div>
+
+                                                        {/* Center Score/VS */}
+                                                        <div className="shrink-0 flex flex-col items-center">
+                                                            {match.result?.status === "CONFIRMED" ? (
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className={cn("text-2xl font-black tabular-nums", match.result.player1Score > match.result.player2Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player1Score}</span>
+                                                                    <span className="text-xs font-bold text-muted-foreground">-</span>
+                                                                    <span className={cn("text-2xl font-black tabular-nums", match.result.player2Score > match.result.player1Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player2Score}</span>
                                                                 </div>
-                                                            </>
+                                                            ) : match.result?.status === "PENDING" ? (
+                                                                <div className="flex flex-col items-center">
+                                                                    <div className="flex items-center gap-1.5 text-lg font-bold tabular-nums text-muted-foreground">
+                                                                        <span>{match.result.player1Score}</span>
+                                                                        <span className="text-xs">-</span>
+                                                                        <span>{match.result.player2Score}</span>
+                                                                    </div>
+                                                                    <span className="text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest mt-0.5">Pending</span>
+                                                                </div>
+                                                            ) : (
+                                                                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest bg-muted/50 px-2 py-0.5 rounded">VS</span>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Player 2 */}
+                                                        <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
+                                                            <div className={cn(
+                                                                "size-10 rounded-lg flex items-center justify-center font-black text-xs shrink-0",
+                                                                match.player2Id === user?.id ? "bg-primary/10 text-primary border border-primary/20" : "bg-muted text-muted-foreground"
+                                                            )}>
+                                                                {p2Name.substring(0, 2).toUpperCase()}
+                                                            </div>
+                                                            <p className="text-xs font-bold text-center truncate w-full" title={p2Name}>
+                                                                {p2Name}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Action Footer */}
+                                                {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
+                                                    <div className="px-4 pb-4 pt-2 shrink-0">
+                                                        {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
+                                                            <div className="flex gap-2">
+                                                                <Button
+                                                                    size="sm"
+                                                                    className="flex-1 h-8 text-[10px] font-bold"
+                                                                    onClick={() => handleConfirmResultClick(match.result.id)}
+                                                                    disabled={isConfirmingResult}
+                                                                >
+                                                                    {isConfirmingResult ? <Loader2 className="size-3 animate-spin mr-1" /> : <Check className="size-3 mr-1" />}
+                                                                    Confirm
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="flex-1 h-8 text-[10px] font-bold border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+                                                                    onClick={() => setDisputeResult({
+                                                                        resultId: match.result.id,
+                                                                        reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
+                                                                    })}
+                                                                >
+                                                                    Dispute
+                                                                </Button>
+                                                            </div>
                                                         ) : (
                                                             <>
                                                                 {match.result?.status === "PENDING" && match.result.submittedBy === user?.id && (
-                                                                    <p className="text-center text-xs text-amber-600 dark:text-amber-400 font-medium">
-                                                                        Result submitted – awaiting opponent confirmation. You can update the score below if needed.
+                                                                    <p className="text-center text-[10px] font-medium text-amber-600 dark:text-amber-400 mb-2">
+                                                                        Result submitted – awaiting confirmation. Update below if needed.
                                                                     </p>
                                                                 )}
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"
-                                                                    className="w-full"
+                                                                    className="w-full h-8 text-[10px] font-bold"
                                                                     onClick={() => openSubmitModal(match)}
                                                                 >
-                                                                    <Send className="size-4" />
+                                                                    <Send className="size-3 mr-1.5" />
                                                                     {match.result?.status === "PENDING" && match.result.submittedBy === user?.id
                                                                         ? "Update result"
                                                                         : "Submit result"}
