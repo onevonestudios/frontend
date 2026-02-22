@@ -18,6 +18,17 @@ const navItems = [
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
+const adminNavItems = [
+    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+    { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
+    { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
+    { icon: Users, label: "Manage Users", href: "/admin/users" },
+    { icon: Scale, label: "Disputes", href: "/admin/disputes" },
+    { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
+    { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation" },
+    { icon: PieChart, label: "Analytics", href: "/admin/analytics" },
+    { icon: FileBarChart, label: "Reporting", href: "/admin/reporting" },
+];
 
 interface DashboardSidebarProps {
     isCollapsed: boolean;
@@ -30,6 +41,10 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     const { data: user } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isSuperAdmin = user?.role === "SUPER_ADMIN";
+
+    const commonLinkClass = "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all";
+    const activeLinkClass = "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-bold";
+    const inactiveLinkClass = "text-muted-foreground hover:bg-muted font-medium hover:text-foreground";
 
     return (
         <aside
@@ -63,7 +78,7 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
 
             {/* Admin: Manage Leagues (visible to ADMIN / SUPER_ADMIN) */}
             {isAdmin && (
-                <nav className="px-4 mt-2 mb-2">
+                <nav className="px-4 mt-2 mb-2 flex flex-col gap-1">
                     <div className="mb-2 px-2">
                         {!isCollapsed && (
                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
@@ -71,137 +86,29 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                             </p>
                         )}
                     </div>
-                    <Link
-                        href="/dashboard"
-                        title={isCollapsed ? "Dashboard" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border",
-                            activePath === "/dashboard"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <LayoutDashboard className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Dashboard</p>}
-                    </Link>
-                    <Link
-                        href="/admin/seasons"
-                        title={isCollapsed ? "Seasons" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/seasons"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <CalendarRange className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Seasons</p>}
-                    </Link>
-                    <Link
-                        href="/admin/leagues"
-                        title={isCollapsed ? "Manage Leagues" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/leagues"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <Layers className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Manage Leagues</p>}
-                    </Link>
-                    <Link
-                        href="/admin/users"
-                        title={isCollapsed ? "Manage Users" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/users"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <Users className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Manage Users</p>}
-                    </Link>
-                    <Link
-                        href="/admin/disputes"
-                        title={isCollapsed ? "Disputes" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/disputes"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <Scale className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Disputes</p>}
-                    </Link>
-                    <Link
-                        href="/admin/skill-verification"
-                        title={isCollapsed ? "Skill Verification" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/skill-verification"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <BadgeCheck className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Skill Verification</p>}
-                    </Link>
-                    <Link
-                        href="/admin/promotion-relegation"
-                        title={isCollapsed ? "Promotion & Relegation" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/promotion-relegation"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <ArrowUpDown className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Promotion & Relegation</p>}
-                    </Link>
-                    <Link
-                        href="/admin/analytics"
-                        title={isCollapsed ? "Analytics" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/analytics"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <PieChart className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Analytics</p>}
-                    </Link>
-                    <Link
-                        href="/admin/reporting"
-                        title={isCollapsed ? "Reporting" : ""}
-                        className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
-                            activePath === "/admin/reporting"
-                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
-                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
-                            isCollapsed ? "justify-center px-0" : ""
-                        )}
-                    >
-                        <FileBarChart className="size-5 shrink-0" />
-                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Reporting</p>}
-                    </Link>
+                    {adminNavItems.map((item) => {
+                        const isActive = activePath === item.href;
+                        return (
+                            <Link
+                                key={item.label}
+                                href={item.href}
+                                title={isCollapsed ? item.label : ""}
+                                className={cn(
+                                    commonLinkClass,
+                                    isActive ? activeLinkClass : inactiveLinkClass,
+                                    isCollapsed ? "justify-center px-0" : ""
+                                )}
+                            >
+                                <item.icon className="size-5 shrink-0" />
+                                {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                            </Link>
+                        );
+                    })}
                 </nav>
             )}
 
             {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin; hide all for SUPER_ADMIN) */}
-            <nav className="flex-1 px-4 space-y-1 mt-4 overflow-hidden">
+            <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
                 {navItems
                     .filter((item) => {
                         if (isSuperAdmin) return false;
@@ -209,25 +116,23 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         return true;
                     })
                     .map((item) => {
-                    const isActive = activePath === item.href;
-                    return (
-                        <Link
-                            key={item.label}
-                            href={item.href}
-                            title={isCollapsed ? item.label : ""}
-                            className={cn(
-                                "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all",
-                                isActive
-                                    ? "bg-primary/35 text-primary font-bold shadow-md ring-1 ring-primary/30 border border-primary/40"
-                                    : "text-foreground font-medium hover:bg-primary/10 hover:text-primary",
-                                isCollapsed ? "justify-center px-0" : ""
-                            )}
-                        >
-                            <item.icon className="size-5 shrink-0" />
-                            {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
-                        </Link>
-                    );
-                })}
+                        const isActive = activePath === item.href;
+                        return (
+                            <Link
+                                key={item.label}
+                                href={item.href}
+                                title={isCollapsed ? item.label : ""}
+                                className={cn(
+                                    commonLinkClass,
+                                    isActive ? activeLinkClass : inactiveLinkClass,
+                                    isCollapsed ? "justify-center px-0" : ""
+                                )}
+                            >
+                                <item.icon className="size-5 shrink-0" />
+                                {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                            </Link>
+                        );
+                    })}
             </nav>
 
             {/* Rank Card (hidden for admin) */}

@@ -263,144 +263,150 @@ export default function AdminReportingPage() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex min-h-screen bg-background">
+            <div className="flex min-h-screen bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={isNewUser}
                     activePath="/admin/reporting"
                 />
-                <main className="flex-1 flex flex-col ml-4">
+                <main className="flex-1 flex flex-col pt-0 lg:pt-0">
                     <DashboardHeader
                         title="Reporting"
                         subtitle="Cross-application metrics and insights"
                     />
-                    <div className="p-6 space-y-6">
+                    <div className="p-6 md:p-8 space-y-8">
                         {/* Season filter */}
-                        <div className="flex flex-wrap gap-4 items-end p-4 rounded-xl border-2 border-sky-500/30 bg-sky-500/10">
-                            <div className="space-y-1">
-                                <Label htmlFor="reporting-season" className="text-sky-700 dark:text-sky-300 font-medium">
-                                    Season
-                                </Label>
-                                <select
-                                    id="reporting-season"
-                                    className="flex h-9 w-56 min-w-0 rounded-md border-2 border-sky-500/40 bg-sky-50 dark:bg-sky-950/30 px-3 py-1 text-sm text-sky-900 dark:text-sky-100"
-                                    value={seasonId}
-                                    onChange={(e) => setSeasonId(e.target.value)}
-                                >
-                                    <option value="">All seasons</option>
-                                    {(Array.isArray(seasons) ? seasons : []).map((s: { id: string; name: string }) => (
-                                        <option key={s.id} value={s.id}>
-                                            {s.name}
-                                        </option>
-                                    ))}
-                                </select>
+                        <div className="flex flex-wrap items-center justify-between gap-4 p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl shadow-lg relative overflow-hidden">
+                            <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+
+                            <div className="flex items-center gap-4 relative z-10 w-full md:w-auto flex-wrap">
+                                <div className="flex items-center gap-4">
+                                    <div className="size-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shadow-inner border border-primary/20">
+                                        <CalendarRange className="size-6" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor="reporting-season" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">
+                                            Filter by Season
+                                        </Label>
+                                        <select
+                                            id="reporting-season"
+                                            className="flex h-10 w-[220px] min-w-0 rounded-xl border border-border/60 bg-background/50 focus:ring-2 focus:ring-primary/50 focus:border-primary px-4 py-2 text-sm font-semibold transition-all shadow-sm"
+                                            value={seasonId}
+                                            onChange={(e) => setSeasonId(e.target.value)}
+                                        >
+                                            <option value="">All seasons</option>
+                                            {(Array.isArray(seasons) ? seasons : []).map((s: { id: string; name: string }) => (
+                                                <option key={s.id} value={s.id}>
+                                                    {s.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                                {seasonId && (
+                                    <div className="flex items-center gap-2 bg-accent/50 px-3 py-1.5 rounded-xl border border-border/50 shadow-sm mt-3 md:mt-0">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                                        <p className="text-xs font-bold text-foreground">
+                                            Showing filtered data
+                                        </p>
+                                    </div>
+                                )}
                             </div>
-                            {seasonId && (
-                                <p className="text-sm text-sky-700/90 dark:text-sky-300/90">
-                                    Showing data for selected season only. Revenue, leagues, and disputes are filtered.
-                                </p>
-                            )}
+
                             {!overviewLoading && overview && (
                                 <button
                                     type="button"
                                     onClick={handleExportCsv}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-sky-500/40 bg-sky-500/20 text-sky-800 dark:text-sky-200 text-sm font-medium hover:bg-sky-500/30"
+                                    className="relative z-10 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold shadow-lg transition-all group mt-2 md:mt-0"
                                 >
-                                    <Download className="size-4" />
-                                    Export CSV
+                                    <Download className="size-4 group-hover:-translate-y-0.5 transition-transform" />
+                                    Export CSV Data
                                 </button>
                             )}
                         </div>
 
                         {/* KPI cards */}
                         {overviewLoading ? (
-                            <div className="flex justify-center py-8">
-                                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                            <div className="flex justify-center py-12">
+                                <Loader2 className="size-8 animate-spin text-primary" />
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                                <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/10">
-                                    <div className="flex items-center gap-2 text-violet-700 dark:text-violet-300 mb-1">
-                                        <Users className="size-4" />
-                                        <span className="text-sm font-medium">Total users</span>
+                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                                {[
+                                    { icon: Users, label: "Total users", value: overview?.totalUsers ?? 0, theme: "text-violet-500", glow: "bg-violet-500/10", border: "hover:border-violet-500/50" },
+                                    { icon: Layers, label: "Total leagues", value: overview?.totalLeagues ?? 0, theme: "text-blue-500", glow: "bg-blue-500/10", border: "hover:border-blue-500/50" },
+                                    { icon: DollarSign, label: "Total revenue", value: formatCents(overview?.totalRevenueCents ?? 0), theme: "text-emerald-500", glow: "bg-emerald-500/10", border: "hover:border-emerald-500/50" },
+                                    { icon: CreditCard, label: "Paid regs", value: overview?.paidRegistrationCount ?? 0, theme: "text-teal-500", glow: "bg-teal-500/10", border: "hover:border-teal-500/50" },
+                                    { icon: Scale, label: "Open disputes", value: overview?.openDisputesCount ?? 0, theme: "text-rose-500", glow: "bg-rose-500/10", border: "hover:border-rose-500/50" },
+                                    { icon: CalendarRange, label: "Seasons", value: overview?.seasonsCount ?? 0, theme: "text-indigo-500", glow: "bg-indigo-500/10", border: "hover:border-indigo-500/50" },
+                                ].map((stat, i) => (
+                                    <div key={i} className={`p-5 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-md relative overflow-hidden group transition-all hover:-translate-y-1 hover:shadow-lg ${stat.border}`}>
+                                        <div className={`absolute -top-4 -right-4 w-20 h-20 ${stat.glow} blur-2xl rounded-full group-hover:scale-150 transition-transform duration-500`} />
+                                        <div className="relative z-10 flex flex-col h-full justify-between">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="size-10 rounded-2xl bg-background/80 backdrop-blur-sm border border-border/50 flex items-center justify-center shadow-sm">
+                                                    <stat.icon className={`size-5 ${stat.theme}`} />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <p className="text-3xl font-bold font-heading mb-1">{stat.value}</p>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <p className="text-2xl font-bold text-violet-900 dark:text-violet-100">{overview?.totalUsers ?? 0}</p>
-                                </div>
-                                <div className="p-4 rounded-xl border-2 border-blue-500/30 bg-blue-500/10">
-                                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 mb-1">
-                                        <Layers className="size-4" />
-                                        <span className="text-sm font-medium">Total leagues</span>
-                                    </div>
-                                    <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{overview?.totalLeagues ?? 0}</p>
-                                </div>
-                                <div className="p-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/10">
-                                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 mb-1">
-                                        <DollarSign className="size-4" />
-                                        <span className="text-sm font-medium">Total revenue</span>
-                                    </div>
-                                    <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-100">{formatCents(overview?.totalRevenueCents ?? 0)}</p>
-                                </div>
-                                <div className="p-4 rounded-xl border-2 border-teal-500/30 bg-teal-500/10">
-                                    <div className="flex items-center gap-2 text-teal-700 dark:text-teal-300 mb-1">
-                                        <CreditCard className="size-4" />
-                                        <span className="text-sm font-medium">Paid registrations</span>
-                                    </div>
-                                    <p className="text-2xl font-bold text-teal-900 dark:text-teal-100">{overview?.paidRegistrationCount ?? 0}</p>
-                                </div>
-                                <div className="p-4 rounded-xl border-2 border-amber-500/30 bg-amber-500/10">
-                                    <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 mb-1">
-                                        <Scale className="size-4" />
-                                        <span className="text-sm font-medium">Open disputes</span>
-                                    </div>
-                                    <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">{overview?.openDisputesCount ?? 0}</p>
-                                </div>
-                                <div className="p-4 rounded-xl border-2 border-indigo-500/30 bg-indigo-500/10">
-                                    <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 mb-1">
-                                        <CalendarRange className="size-4" />
-                                        <span className="text-sm font-medium">Seasons</span>
-                                    </div>
-                                    <p className="text-2xl font-bold text-indigo-900 dark:text-indigo-100">{overview?.seasonsCount ?? 0}</p>
-                                </div>
+                                ))}
                             </div>
                         )}
 
                         {/* Revenue breakdown */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="p-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                                    <BarChart3 className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                    Revenue by tier
-                                </h3>
+                            <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-emerald-500/10 transition-colors" />
+                                <div className="relative z-10 flex items-center justify-between mb-6">
+                                    <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                        <BarChart3 className="size-4 text-emerald-500" />
+                                        Revenue by tier
+                                    </h3>
+                                </div>
                                 {breakdownLoading ? (
                                     <div className="flex justify-center py-12">
-                                        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                        <Loader2 className="size-8 animate-spin text-emerald-500" />
                                     </div>
                                 ) : revenueByTierData.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground py-8 text-center">No revenue data</p>
+                                    <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                        <DollarSign className="size-8 text-muted-foreground/50 mb-2" />
+                                        <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No revenue data</p>
+                                    </div>
                                 ) : (
                                     <ChartContainer config={revenueTierChartConfig} className="h-[280px] w-full">
                                         <BarChart data={revenueByTierData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                                            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                                            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                                            <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
-                                            <Tooltip content={<ChartTooltipContent formatter={(v) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} />
-                                            <Bar dataKey="revenue" radius={[4, 4, 0, 0]} fill="hsl(var(--chart-1))" />
+                                            <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" vertical={false} />
+                                            <XAxis dataKey="name" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+                                            <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickFormatter={(v) => `$${v}`} tickLine={false} axisLine={false} />
+                                            <Tooltip content={<ChartTooltipContent formatter={(v) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} cursor={{ fill: "hsl(var(--muted)/0.4)" }} />
+                                            <Bar dataKey="revenue" radius={[6, 6, 0, 0]} fill="hsl(var(--primary))" />
                                         </BarChart>
                                     </ChartContainer>
                                 )}
                             </div>
-                            <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-violet-800 dark:text-violet-200">
-                                    <PieChartIcon className="size-4 text-violet-600 dark:text-violet-400" />
-                                    Revenue share by tier
-                                </h3>
+                            <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-violet-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-violet-500/10 transition-colors" />
+                                <div className="relative z-10 flex items-center justify-between mb-6">
+                                    <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                        <PieChartIcon className="size-4 text-violet-500" />
+                                        Revenue share by tier
+                                    </h3>
+                                </div>
                                 {breakdownLoading ? (
                                     <div className="flex justify-center py-12">
-                                        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                        <Loader2 className="size-8 animate-spin text-violet-500" />
                                     </div>
                                 ) : revenueByTierPieData.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground py-8 text-center">No revenue data</p>
+                                    <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                        <PieChartIcon className="size-8 text-muted-foreground/50 mb-2" />
+                                        <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No revenue data</p>
+                                    </div>
                                 ) : (
                                     <ChartContainer config={revenueTierChartConfig} className="h-[280px] w-full">
                                         <PieChart>
@@ -417,13 +423,16 @@ export default function AdminReportingPage() {
                                                 nameKey="name"
                                                 cx="50%"
                                                 cy="50%"
-                                                innerRadius={60}
-                                                outerRadius={90}
-                                                paddingAngle={2}
+                                                innerRadius={70}
+                                                outerRadius={100}
+                                                paddingAngle={4}
                                                 label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                                labelLine={false}
+                                                stroke="hsl(var(--background))"
+                                                strokeWidth={2}
                                             >
                                                 {revenueByTierPieData.map((_, index) => (
-                                                    <Cell key={index} fill={REVENUE_SHARE_TIER_COLORS[index % REVENUE_SHARE_TIER_COLORS.length]} />
+                                                    <Cell key={index} className="transition-all hover:opacity-80 drop-shadow-sm" fill={REVENUE_SHARE_TIER_COLORS[index % REVENUE_SHARE_TIER_COLORS.length]} />
                                                 ))}
                                             </Pie>
                                         </PieChart>
@@ -434,25 +443,31 @@ export default function AdminReportingPage() {
 
                         {/* Leagues by status + Disputes */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="p-4 rounded-xl border-2 border-rose-500/30 bg-rose-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-rose-800 dark:text-rose-200">
-                                    <Layers className="size-4 text-rose-600 dark:text-rose-400" />
-                                    Leagues by status
-                                </h3>
+                            <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-rose-500/10 transition-colors" />
+                                <div className="relative z-10 flex items-center justify-between mb-6">
+                                    <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                        <Layers className="size-4 text-rose-500" />
+                                        Leagues by status
+                                    </h3>
+                                </div>
                                 {overviewLoading ? (
                                     <div className="flex justify-center py-12">
-                                        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                        <Loader2 className="size-8 animate-spin text-rose-500" />
                                     </div>
                                 ) : leaguesByStatusData.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground py-8 text-center">No league data</p>
+                                    <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                        <Layers className="size-8 text-muted-foreground/50 mb-2" />
+                                        <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No league data</p>
+                                    </div>
                                 ) : (
                                     <ChartContainer config={leagueStatusChartConfig} className="h-[280px] w-full">
                                         <BarChart data={leaguesByStatusData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }} layout="vertical" marginLeft={80}>
-                                            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                                            <XAxis type="number" tick={{ fontSize: 12 }} />
-                                            <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
-                                            <Tooltip content={<ChartTooltipContent />} />
-                                            <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                                            <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
+                                            <XAxis type="number" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+                                            <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={90} tickLine={false} axisLine={false} />
+                                            <Tooltip content={<ChartTooltipContent />} cursor={{ fill: "hsl(var(--muted)/0.4)" }} />
+                                            <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                                                 {leaguesByStatusData.map((_, index) => (
                                                     <Cell key={index} fill={LEAGUE_STATUS_CHART_COLORS[index % LEAGUE_STATUS_CHART_COLORS.length]} />
                                                 ))}
@@ -461,17 +476,23 @@ export default function AdminReportingPage() {
                                     </ChartContainer>
                                 )}
                             </div>
-                            <div className="p-4 rounded-xl border-2 border-amber-500/30 bg-amber-500/5">
-                                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-amber-800 dark:text-amber-200">
-                                    <Scale className="size-4 text-amber-600 dark:text-amber-400" />
-                                    Disputes
-                                </h3>
+                            <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-amber-500/10 transition-colors" />
+                                <div className="relative z-10 flex items-center justify-between mb-6">
+                                    <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                        <Scale className="size-4 text-amber-500" />
+                                        Disputes
+                                    </h3>
+                                </div>
                                 {overviewLoading ? (
                                     <div className="flex justify-center py-12">
-                                        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                        <Loader2 className="size-8 animate-spin text-amber-500" />
                                     </div>
                                 ) : disputesPieData.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground py-8 text-center">No disputes</p>
+                                    <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                        <Scale className="size-8 text-muted-foreground/50 mb-2" />
+                                        <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No disputes</p>
+                                    </div>
                                 ) : (
                                     <ChartContainer config={{ Open: { label: "Open" }, Resolved: { label: "Resolved" } }} className="h-[280px] w-full">
                                         <PieChart>
@@ -482,13 +503,16 @@ export default function AdminReportingPage() {
                                                 nameKey="name"
                                                 cx="50%"
                                                 cy="50%"
-                                                innerRadius={60}
-                                                outerRadius={90}
-                                                paddingAngle={2}
+                                                innerRadius={70}
+                                                outerRadius={100}
+                                                paddingAngle={4}
                                                 label={({ name, value }) => `${name}: ${value}`}
+                                                labelLine={false}
+                                                stroke="hsl(var(--background))"
+                                                strokeWidth={2}
                                             >
                                                 {disputesPieData.map((_, index) => (
-                                                    <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                                    <Cell key={index} className="transition-all hover:opacity-80 drop-shadow-sm" fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                                 ))}
                                             </Pie>
                                         </PieChart>
@@ -498,167 +522,168 @@ export default function AdminReportingPage() {
                         </div>
 
                         {/* Live matches */}
-                        <div className="p-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/5">
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-semibold flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                                    <Radio className="size-4 text-emerald-600 dark:text-emerald-400" />
+                        <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                            <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-emerald-500/10 transition-colors" />
+                            <div className="relative z-10 flex items-center justify-between mb-6">
+                                <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                    <div className="relative flex size-3">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full size-3 bg-emerald-500"></span>
+                                    </div>
                                     Live matches
                                 </h3>
                             </div>
                             {liveMatchesLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                <div className="flex justify-center py-12">
+                                    <Loader2 className="size-8 animate-spin text-emerald-500" />
                                 </div>
                             ) : liveMatches.length === 0 ? (
-                                <p className="text-sm text-emerald-700/80 dark:text-emerald-300/80 py-6">No live matches</p>
+                                <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                    <Radio className="size-8 text-muted-foreground/50 mb-2" />
+                                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No live matches</p>
+                                </div>
                             ) : (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="border-emerald-500/20 hover:bg-emerald-500/5">
-                                            <TableHead className="text-emerald-800 dark:text-emerald-200">League</TableHead>
-                                            <TableHead className="text-emerald-800 dark:text-emerald-200">Match</TableHead>
-                                            <TableHead className="text-emerald-800 dark:text-emerald-200">Scheduled</TableHead>
-                                            <TableHead className="w-10" />
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {liveMatches.map((m) => (
-                                            <TableRow key={m.id} className="border-emerald-500/10 hover:bg-emerald-500/10">
-                                                <TableCell className="font-medium text-emerald-900 dark:text-emerald-100">
-                                                    <Link href={`/league/${m.leagueId}`} className="hover:underline">
-                                                        {m.leagueName}
-                                                    </Link>
-                                                </TableCell>
-                                                <TableCell className="text-emerald-700 dark:text-emerald-300">
-                                                    {m.player1Name} vs {m.player2Name}
-                                                </TableCell>
-                                                <TableCell className="text-emerald-700 dark:text-emerald-300">
-                                                    {m.scheduledDate ? new Date(m.scheduledDate).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—"}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Link
-                                                        href={`/league/${m.leagueId}`}
-                                                        className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:underline inline-flex items-center"
-                                                    >
-                                                        <ArrowUpRight className="size-4" />
-                                                    </Link>
-                                                </TableCell>
+                                <div className="rounded-2xl border border-border/50 overflow-hidden bg-background/50">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow className="border-border/50 hover:bg-transparent">
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">League</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Match</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Scheduled</TableHead>
+                                                <TableHead className="w-10" />
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {liveMatches.map((m) => (
+                                                <TableRow key={m.id} className="border-border/20 hover:bg-muted/30 transition-colors">
+                                                    <TableCell className="font-bold text-foreground">
+                                                        <Link href={`/league/${m.leagueId}`} className="hover:text-primary transition-colors">
+                                                            {m.leagueName}
+                                                        </Link>
+                                                    </TableCell>
+                                                    <TableCell className="text-foreground/80 font-medium">
+                                                        {m.player1Name} <span className="text-muted-foreground italic mx-1">vs</span> {m.player2Name}
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground text-sm font-medium">
+                                                        {m.scheduledDate ? new Date(m.scheduledDate).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—"}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Link
+                                                            href={`/league/${m.leagueId}`}
+                                                            className="size-8 rounded-lg bg-card border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 transition-all"
+                                                        >
+                                                            <ArrowUpRight className="size-4" />
+                                                        </Link>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
                             )}
                         </div>
 
                         {/* Active leagues table */}
-                        <div className="p-4 rounded-xl border-2 border-sky-500/30 bg-sky-500/5">
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-semibold flex items-center gap-2 text-sky-800 dark:text-sky-200">
-                                    <Layers className="size-4 text-sky-600 dark:text-sky-400" />
+                        <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                            <div className="absolute top-0 left-0 w-80 h-80 bg-primary/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors" />
+                            <div className="relative z-10 flex items-center justify-between mb-6">
+                                <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                    <Layers className="size-4 text-primary" />
                                     Active leagues
                                 </h3>
                                 <Link
                                     href="/admin/leagues"
-                                    className="text-sm font-medium text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-100 hover:underline inline-flex items-center gap-1"
+                                    className="text-xs font-bold text-muted-foreground hover:text-primary transition-colors uppercase tracking-wider inline-flex items-center gap-1"
                                 >
                                     View all
-                                    <ArrowUpRight className="size-4" />
+                                    <ArrowUpRight className="size-3" />
                                 </Link>
                             </div>
                             {!leaguesResponse && !leaguesOpenResponse ? (
-                                <div className="flex justify-center py-8">
-                                    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                                <div className="flex justify-center py-12">
+                                    <Loader2 className="size-8 animate-spin text-primary" />
                                 </div>
                             ) : activeLeagues.length === 0 ? (
-                                <p className="text-sm text-sky-700/80 dark:text-sky-300/80 py-6">No active leagues</p>
+                                <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                    <Layers className="size-8 text-muted-foreground/50 mb-2" />
+                                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No active leagues</p>
+                                </div>
                             ) : (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="border-sky-500/20 hover:bg-sky-500/5">
-                                            <TableHead className="text-sky-800 dark:text-sky-200">League</TableHead>
-                                            <TableHead className="text-sky-800 dark:text-sky-200">Season</TableHead>
-                                            <TableHead className="text-sky-800 dark:text-sky-200">Status</TableHead>
-                                            <TableHead className="text-sky-800 dark:text-sky-200">Fixtures (Scheduled / Live / Completed)</TableHead>
-                                            <TableHead className="w-10" />
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {activeLeagues.map((league) => (
-                                            <TableRow key={league.id} className="border-sky-500/10 hover:bg-sky-500/10">
-                                                <TableCell className="font-medium text-sky-900 dark:text-sky-100">{league.name}</TableCell>
-                                                <TableCell className="text-sky-700 dark:text-sky-300">{league.seasonName}</TableCell>
-                                                <TableCell className="text-sky-700 dark:text-sky-300">{LEAGUE_STATUS_LABEL[league.status] ?? league.status}</TableCell>
-                                                <TableCell className="text-sky-700 dark:text-sky-300 tabular-nums">
-                                                    {league.status === "IN_PROGRESS" && league.matchCounts ? (
-                                                        `${league.matchCounts.scheduled} / ${league.matchCounts.live} / ${league.matchCounts.completed}`
-                                                    ) : (
-                                                        "—"
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Link
-                                                        href={`/league/${league.id}`}
-                                                        className="text-sky-600 dark:text-sky-400 hover:text-sky-800 dark:hover:text-sky-200 hover:underline inline-flex items-center"
-                                                    >
-                                                        <ArrowUpRight className="size-4" />
-                                                    </Link>
-                                                </TableCell>
+                                <div className="rounded-2xl border border-border/50 overflow-hidden bg-background/50">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow className="border-border/50 hover:bg-transparent">
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">League</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Season</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Status</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Fixtures (Sch / Live / Comp)</TableHead>
+                                                <TableHead className="w-10" />
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {activeLeagues.map((league) => (
+                                                <TableRow key={league.id} className="border-border/20 hover:bg-muted/30 transition-colors">
+                                                    <TableCell className="font-bold text-foreground">{league.name}</TableCell>
+                                                    <TableCell className="text-muted-foreground font-medium">{league.seasonName}</TableCell>
+                                                    <TableCell>
+                                                        <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${league.status === 'IN_PROGRESS' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-primary/10 text-primary'}`}>
+                                                            {LEAGUE_STATUS_LABEL[league.status] ?? league.status}
+                                                        </span>
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground font-medium tabular-nums">
+                                                        {league.status === "IN_PROGRESS" && league.matchCounts ? (
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="text-foreground">{league.matchCounts.scheduled}</span>
+                                                                <span className="text-muted-foreground/50">/</span>
+                                                                <span className="text-emerald-500">{league.matchCounts.live}</span>
+                                                                <span className="text-muted-foreground/50">/</span>
+                                                                <span className="text-foreground">{league.matchCounts.completed}</span>
+                                                            </div>
+                                                        ) : (
+                                                            "—"
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Link
+                                                            href={`/league/${league.id}`}
+                                                            className="size-8 rounded-lg bg-card border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 transition-all"
+                                                        >
+                                                            <ArrowUpRight className="size-4" />
+                                                        </Link>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
                             )}
                         </div>
 
                         {/* Quick links */}
-                        <div className="p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5">
-                            <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-violet-800 dark:text-violet-200">
-                                <FileBarChart className="size-4 text-violet-600 dark:text-violet-400" />
+                        <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-violet-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-violet-500/10 transition-colors" />
+                            <h3 className="relative z-10 text-sm font-bold tracking-widest uppercase mb-6 flex items-center gap-2 text-foreground/80">
+                                <FileBarChart className="size-4 text-violet-500" />
                                 Quick links
                             </h3>
-                            <div className="flex flex-wrap gap-3">
-                                <Link
-                                    href="/admin/analytics"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-sm font-medium border border-emerald-500/30"
-                                >
-                                    Analytics
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/admin/leagues"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-800 dark:text-blue-200 text-sm font-medium border border-blue-500/30"
-                                >
-                                    Manage Leagues
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/admin/users"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 text-violet-800 dark:text-violet-200 text-sm font-medium border border-violet-500/30"
-                                >
-                                    Manage Users
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/admin/disputes"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-200 text-sm font-medium border border-amber-500/30"
-                                >
-                                    Disputes
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/admin/seasons"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-800 dark:text-sky-200 text-sm font-medium border border-sky-500/30"
-                                >
-                                    Seasons
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/admin/promotion-relegation"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-800 dark:text-indigo-200 text-sm font-medium border border-indigo-500/30"
-                                >
-                                    Promotion & Relegation
-                                    <ArrowUpRight className="size-4" />
-                                </Link>
+                            <div className="relative z-10 flex flex-wrap gap-4">
+                                {[
+                                    { href: "/admin/analytics", label: "Analytics", style: "border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10" },
+                                    { href: "/admin/leagues", label: "Manage Leagues", style: "border-blue-500/30 text-blue-500 hover:bg-blue-500/10" },
+                                    { href: "/admin/users", label: "Manage Users", style: "border-violet-500/30 text-violet-500 hover:bg-violet-500/10" },
+                                    { href: "/admin/disputes", label: "Disputes", style: "border-amber-500/30 text-amber-500 hover:bg-amber-500/10" },
+                                    { href: "/admin/seasons", label: "Seasons", style: "border-sky-500/30 text-sky-500 hover:bg-sky-500/10" },
+                                    { href: "/admin/promotion-relegation", label: "Promotion & Reg", style: "border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/10" },
+                                ].map((link, idx) => (
+                                    <Link
+                                        key={idx}
+                                        href={link.href}
+                                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-background border shadow-sm text-sm font-bold tracking-wide transition-all hover:-translate-y-0.5 ${link.style}`}
+                                    >
+                                        {link.label}
+                                        <ArrowUpRight className="size-4 opacity-70" />
+                                    </Link>
+                                ))}
                             </div>
                         </div>
                     </div>
