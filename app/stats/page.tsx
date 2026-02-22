@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { BarChart3, TrendingUp } from "lucide-react";
+import { BarChart3, TrendingUp, ExternalLink } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
     useGetMeQuery,
@@ -13,6 +13,7 @@ import {
     useGetHeadToHeadQuery,
 } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
+import { getLeaguePath } from "@/types/league";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
@@ -144,20 +145,38 @@ export default function StatsPage() {
                                                         <th className="pb-2 pr-4">League</th>
                                                         <th className="pb-2 pr-4">P</th>
                                                         <th className="pb-2 pr-4">W-D-L</th>
-                                                        <th className="pb-2">GD</th>
+                                                        <th className="pb-2 pr-4">GD</th>
+                                                        <th className="pb-2 pr-4">Pts</th>
+                                                        <th className="pb-2 w-10" aria-label="Link to league" />
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {myStats.slice(0, 10).map((s) => (
+                                                    {myStats.slice(0, 10).map((s) => {
+                                                        const league = s as { league?: { id?: string; name?: string; division?: { name: string }; seasonTier?: { season?: { name: string } }; gameVersion?: string; season?: { name: string } } };
+                                                        const leagueName = league.league?.name ?? s.leagueId;
+                                                        const leagueHref = getLeaguePath(s.leagueId, league.league ?? {});
+                                                        return (
                                                         <tr key={s.id} className="border-b border-border/50">
-                                                            <td className="py-2 pr-4 font-medium truncate max-w-[10rem]" title={(s as { league?: { name?: string } }).league?.name ?? s.leagueId}>
-                                                                {(s as { league?: { name?: string } }).league?.name ?? s.leagueId}
+                                                            <td className="py-2 pr-4 font-medium truncate max-w-[10rem]" title={leagueName}>
+                                                                {leagueName}
                                                             </td>
                                                             <td className="py-2 pr-4">{s.matchesPlayed}</td>
                                                             <td className="py-2 pr-4">{s.wins}-{s.draws}-{s.losses}</td>
-                                                            <td className="py-2">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
+                                                            <td className="py-2 pr-4">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
+                                                            <td className="py-2 pr-4">{s.points ?? (s.wins * 3 + s.draws)}</td>
+                                                            <td className="py-2">
+                                                                <Link
+                                                                    href={leagueHref}
+                                                                    className="inline-flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
+                                                                    title={`Open ${leagueName}`}
+                                                                    aria-label={`Open ${leagueName}`}
+                                                                >
+                                                                    <ExternalLink className="size-4" />
+                                                                </Link>
+                                                            </td>
                                                         </tr>
-                                                    ))}
+                                                    );
+                                                    })}
                                                 </tbody>
                                             </table>
                                         )}

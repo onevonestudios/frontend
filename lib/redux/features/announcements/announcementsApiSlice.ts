@@ -67,11 +67,41 @@ export const announcementsApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['Announcements'],
         }),
 
+        updateAnnouncement: builder.mutation<
+            Announcement,
+            {
+                id: string;
+                title?: string;
+                body?: string;
+                scope?: 'GLOBAL' | 'LEAGUE';
+                leagueId?: string | null;
+                pinned?: boolean;
+                activeUntil?: string | null;
+            }
+        >({
+            query: ({ id, ...body }) => ({
+                url: `/announcements/${id}`,
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<Announcement>,
+            invalidatesTags: ['Announcements'],
+        }),
+
         deleteAnnouncement: builder.mutation<unknown, string>({
             query: (id) => ({
                 url: `/announcements/${id}`,
                 method: 'DELETE',
             }),
+            invalidatesTags: ['Announcements'],
+        }),
+
+        dismissAnnouncement: builder.mutation<{ success: boolean }, string>({
+            query: (id) => ({
+                url: `/announcements/${id}/dismiss`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ success: boolean }>,
             invalidatesTags: ['Announcements'],
         }),
     }),
@@ -82,5 +112,7 @@ export const {
     useGetAnnouncementsForLeagueQuery,
     useGetAnnouncementsAdminQuery,
     useCreateAnnouncementMutation,
+    useUpdateAnnouncementMutation,
     useDeleteAnnouncementMutation,
+    useDismissAnnouncementMutation,
 } = announcementsApiSlice;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useDispatch } from "react-redux";
-import { User, Wallet, Bell, LogOut, Settings, User as UserIcon, ChevronDown, Sparkles, CreditCard, LifeBuoy } from "lucide-react";
+import { User, Wallet, Bell, LogOut, Settings, User as UserIcon, ChevronDown, Sparkles, CreditCard, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -22,6 +22,7 @@ import {
     useMarkNotificationReadMutation,
     useMarkAllNotificationsReadMutation,
 } from "@/lib/redux/features/notifications/notificationsApiSlice";
+import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 
 interface DashboardHeaderProps {
@@ -49,6 +50,27 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const handleLogout = () => {
         dispatch(apiSlice.util.resetApiState());
         logout();
+    };
+
+    const getNotificationIcon = (type: string) => {
+        switch (type) {
+            case "ANNOUNCEMENT":
+                return <Megaphone className="size-4 text-blue-500" />;
+            case "MATCH_RESULT_CONFIRMED":
+                return <CheckCircle className="size-4 text-emerald-500" />;
+            case "MATCH_RESULT_SUBMITTED":
+                return <Send className="size-4 text-amber-500" />;
+            case "DISPUTE_FILED":
+            case "DISPUTE_RESOLVED":
+                return <AlertTriangle className="size-4 text-red-500" />;
+            case "MATCH_REMINDER_1H":
+            case "MATCH_REMINDER_24H":
+                return <Clock className="size-4 text-purple-500" />;
+            case "LEAGUE_STARTING":
+                return <Play className="size-4 text-green-500" />;
+            default:
+                return <Bell className="size-4 text-muted-foreground" />;
+        }
     };
 
     return (
@@ -102,12 +124,24 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                             <DropdownMenuItem asChild className="cursor-pointer">
                                                 <Link
                                                     href={n.linkUrl || "#"}
-                                                    className="block px-4 py-3 hover:bg-muted/50 focus:bg-muted/50"
+                                                    className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 focus:bg-muted/50 transition-colors"
                                                     onClick={() => !n.readAt && markRead(n.id)}
                                                 >
-                                                    <p className={n.readAt ? "font-normal text-muted-foreground" : "font-medium"}>{n.title}</p>
-                                                    {n.body && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.body}</p>}
-                                                    <p className="text-[10px] text-muted-foreground mt-1">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
+                                                    <div className="mt-0.5 shrink-0 p-1.5 bg-muted/50 rounded-full">
+                                                        {getNotificationIcon(n.type)}
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className={cn("text-sm leading-tight", n.readAt ? "font-normal text-muted-foreground" : "font-semibold text-foreground")}>
+                                                            {n.title}
+                                                        </p>
+                                                        {n.body && <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">{n.body}</p>}
+                                                        <p className="text-[10px] text-muted-foreground/70 mt-1.5 font-medium">
+                                                            {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                                                        </p>
+                                                    </div>
+                                                    {!n.readAt && (
+                                                        <span className="size-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                                                    )}
                                                 </Link>
                                             </DropdownMenuItem>
                                         </li>

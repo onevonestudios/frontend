@@ -101,12 +101,6 @@ function SignInContent() {
                                     Create Account
                                 </Link>
                             </p>
-                            <p className="text-muted-foreground text-sm">
-                                Are you an admin?{" "}
-                                <Link href="/admin/signin" className="text-amber-600 dark:text-amber-400 font-bold hover:underline">
-                                    Admin Sign In
-                                </Link>
-                            </p>
                         </div>
                     }
                 >

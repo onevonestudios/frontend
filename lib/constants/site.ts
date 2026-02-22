@@ -18,4 +18,5 @@ export const EXTERNAL_LINKS = {
     x: "https://x.com/oneVonestudios",
     youtube: "https://www.youtube.com/@onevonestudios",
     twitch: "https://www.twitch.tv/onevonestudios",
+    tiktok: "https://www.tiktok.com/@onevonestudios",
 } as const;
