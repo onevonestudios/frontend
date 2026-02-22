@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { AuthLayout, AuthLogo, AuthCard } from "@/components/auth";
 
 type CallbackState = "loading" | "success" | "error";
 
-export default function AuthCallbackPage() {
+function AuthCallbackContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { setTokens } = useAuth();
@@ -105,5 +105,13 @@ export default function AuthCallbackPage() {
                 </div>
             </AuthCard>
         </AuthLayout>
+    );
+}
+
+export default function AuthCallbackPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+            <AuthCallbackContent />
+        </Suspense>
     );
 }

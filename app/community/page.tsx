@@ -1,18 +1,29 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Users, ArrowLeft } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 
 export default function CommunityPage() {
+    const { data: user } = useGetMeQuery();
+    const isNewUser = !user?.profile?.displayName;
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+
     return (
         <RouteGuard>
             <div className="min-h-screen bg-background flex">
-                <DashboardSidebar />
+                <DashboardSidebar
+                    isCollapsed={isLeftCollapsed}
+                    setIsCollapsed={setIsLeftCollapsed}
+                    isNewUser={isNewUser}
+                    activePath="/community"
+                />
                 <main className="flex-1 overflow-auto">
-                    <DashboardHeader />
+                    <DashboardHeader user={user} isUserLoading={false} isNewUser={isNewUser} />
                     <div className="p-8 max-w-2xl">
                         <Link
                             href="/dashboard"

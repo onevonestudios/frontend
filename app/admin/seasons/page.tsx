@@ -98,7 +98,7 @@ function SeasonTiersPricing({
                                                 min={0}
                                                 step={100}
                                                 value={tierEditDraft.entryFeeCents / 100}
-                                                onChange={(e) => setTierEditDraft((d) => ({ ...d, entryFeeCents: Math.round(parseFloat(e.target.value || "0") * 100) }))}
+                                                onChange={(e) => setTierEditDraft({ ...tierEditDraft, entryFeeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
                                                 className="w-24 rounded border border-border/50 px-2 py-1 text-xs"
                                             />
                                         </td>
@@ -108,7 +108,7 @@ function SeasonTiersPricing({
                                                 min={0}
                                                 step={100}
                                                 value={tierEditDraft.grandPrizeCents / 100}
-                                                onChange={(e) => setTierEditDraft((d) => ({ ...d, grandPrizeCents: Math.round(parseFloat(e.target.value || "0") * 100) }))}
+                                                onChange={(e) => setTierEditDraft({ ...tierEditDraft, grandPrizeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
                                                 className="w-24 rounded border border-border/50 px-2 py-1 text-xs"
                                             />
                                         </td>

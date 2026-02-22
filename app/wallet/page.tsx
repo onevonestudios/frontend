@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { Loader2, Wallet as WalletIcon, PlusCircle, ArrowDownLeft, ArrowUpRight } from "lucide-react";
@@ -106,7 +106,7 @@ function AddFundsForm({
     );
 }
 
-const WalletPage = () => {
+function WalletContent() {
     const dispatch = useDispatch();
     const searchParams = useSearchParams();
     const { data: user } = useGetMeQuery();
@@ -304,6 +304,12 @@ const WalletPage = () => {
             </Dialog>
         </RouteGuard>
     );
-};
+}
 
-export default WalletPage;
+export default function WalletPage() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+            <WalletContent />
+        </Suspense>
+    );
+}

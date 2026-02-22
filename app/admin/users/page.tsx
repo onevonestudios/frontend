@@ -386,10 +386,10 @@ export default function AdminUsersPage() {
                                                                                     : ""}
                                                                             </span>
                                                                             {u.lastPromotionRelegation === "PROMOTION" && (
-                                                                                <ArrowUp className="size-4 text-emerald-600 dark:text-emerald-400" title="Promoted" />
+                                                                                <span title="Promoted"><ArrowUp className="size-4 text-emerald-600 dark:text-emerald-400" /></span>
                                                                             )}
                                                                             {u.lastPromotionRelegation === "RELEGATION" && (
-                                                                                <ArrowDown className="size-4 text-amber-600 dark:text-amber-400" title="Relegated" />
+                                                                                <span title="Relegated"><ArrowDown className="size-4 text-amber-600 dark:text-amber-400" /></span>
                                                                             )}
                                                                         </>
                                                                     ) : (

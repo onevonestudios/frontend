@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -34,7 +35,7 @@ import {
 } from "@/components/auth";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 
-export default function SignInPage() {
+function SignInContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const dispatch = useDispatch();
@@ -178,5 +179,13 @@ export default function SignInPage() {
                 </AuthCard>
             </AuthLayout>
         </RouteGuard>
+    );
+}
+
+export default function SignInPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+            <SignInContent />
+        </Suspense>
     );
 }

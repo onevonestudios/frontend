@@ -124,7 +124,7 @@ export default function AdminReportingPage() {
     const { data: overview, isLoading: overviewLoading } = useGetReportingOverviewQuery(overviewArg, {
         skip: !isAdmin,
     });
-    const { data: breakdown, isLoading: breakdownLoading } = useGetAnalyticsBreakdownQuery(breakdownArg, {
+    const { data: breakdown, isLoading: breakdownLoading } = useGetAnalyticsBreakdownQuery(breakdownArg ?? {}, {
         skip: !isAdmin,
     });
     const { data: seasons = [] } = useGetSeasonsQuery(undefined, { skip: !isAdmin });
@@ -384,7 +384,7 @@ export default function AdminReportingPage() {
                                             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                                             <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                                             <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
-                                            <Tooltip content={<ChartTooltipContent formatter={(v) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} />
+                                            <Tooltip content={<ChartTooltipContent formatter={(v: number | string) => [`$${Number(v).toFixed(2)}`, "Revenue"]} />} />
                                             <Bar dataKey="revenue" radius={[4, 4, 0, 0]} fill="hsl(var(--chart-1))" />
                                         </BarChart>
                                     </ChartContainer>
@@ -407,7 +407,7 @@ export default function AdminReportingPage() {
                                             <Tooltip
                                                 content={
                                                     <ChartTooltipContent
-                                                        formatter={(v) => [formatCents(Number(v)), "Revenue"]}
+                                                        formatter={(v: number | string) => [formatCents(Number(v)), "Revenue"]}
                                                     />
                                                 }
                                             />
@@ -420,7 +420,7 @@ export default function AdminReportingPage() {
                                                 innerRadius={60}
                                                 outerRadius={90}
                                                 paddingAngle={2}
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                                             >
                                                 {revenueByTierPieData.map((_, index) => (
                                                     <Cell key={index} fill={REVENUE_SHARE_TIER_COLORS[index % REVENUE_SHARE_TIER_COLORS.length]} />
@@ -447,7 +447,7 @@ export default function AdminReportingPage() {
                                     <p className="text-sm text-muted-foreground py-8 text-center">No league data</p>
                                 ) : (
                                     <ChartContainer config={leagueStatusChartConfig} className="h-[280px] w-full">
-                                        <BarChart data={leaguesByStatusData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }} layout="vertical" marginLeft={80}>
+                                        <BarChart data={leaguesByStatusData} margin={{ top: 8, right: 8, left: 80, bottom: 8 }} layout="vertical">
                                             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                                             <XAxis type="number" tick={{ fontSize: 12 }} />
                                             <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />

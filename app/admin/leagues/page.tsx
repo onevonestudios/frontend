@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Suspense, useState, useMemo, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -169,7 +169,7 @@ function latestSeasonId(seasons: { id: string; year: number; quarter: number }[]
     return sorted[0].id;
 }
 
-export default function AdminLeaguesPage() {
+function AdminLeaguesContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -889,5 +889,13 @@ export default function AdminLeaguesPage() {
                 </DialogContent>
             </Dialog>
         </RouteGuard>
+    );
+}
+
+export default function AdminLeaguesPage() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+            <AdminLeaguesContent />
+        </Suspense>
     );
 }

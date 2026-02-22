@@ -105,8 +105,9 @@ const MyLeaguesPage = () => {
             toast.success("You have left the league");
             refetch();
         } catch (err: unknown) {
-            const message = err && typeof err === "object" && "data" in err && (err as { data?: { message?: string } }).data?.message;
-            toast.error(message ?? "Failed to leave league");
+            const raw = err && typeof err === "object" && "data" in err && (err as { data?: { message?: unknown } }).data?.message;
+            const message = typeof raw === "string" ? raw : "Failed to leave league";
+            toast.error(message);
         }
     };
 

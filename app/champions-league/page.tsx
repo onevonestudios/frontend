@@ -1,45 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Play, Trophy, Users, Grid3X3, GitBranch, Star, ChevronDown, User, Video, Eye, BarChart3 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 
-const liveStreams = [
-    {
-        image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=225&fit=crop",
-        title: "Grand Finals: SniperElite vs DarkKnight",
-        channel: "oneVone Elite League",
-        viewers: "1.2k",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=400&h=225&fit=crop",
-        title: "FC 25 Meta Tactics Tutorial - Live",
-        channel: "Coach_Zizou",
-        viewers: "850",
-    },
-    {
-        image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=225&fit=crop",
-        title: "Global Qualifier: Group Stage A",
-        channel: "oneVone Play Official",
-        viewers: "3.4k",
-    },
-];
-
-const recentForm = ["W", "W", "L", "W", "W"];
-
 const ChampionsLeague = () => {
     // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
+    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
+
+    const recentForm = useMemo(() => {
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
+        return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
+    }, [myMatchHistory]);
+    const personalStats = useMemo(() => {
+        if (!myStats?.length) return null;
+        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
+        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
+        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        return { matchesPlayed: total, winRate };
+    }, [myStats]);
 
     const players = [
         { name: "StrikerPro_99", league: "Diamond Elite League", leagueColor: "text-primary", winRate: "92%", record: "45 - 3", bgGradient: "from-primary/20 to-card" },
@@ -298,8 +290,8 @@ const ChampionsLeague = () => {
                         isCollapsed={isRightCollapsed}
                         setIsCollapsed={setIsRightCollapsed}
                         isNewUser={isNewUser}
-                        liveStreams={liveStreams}
                         recentForm={recentForm}
+                        personalStats={personalStats}
                     />
                 )}
             </div>
