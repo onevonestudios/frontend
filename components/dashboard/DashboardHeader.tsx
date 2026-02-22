@@ -16,6 +16,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+    useGetNotificationsQuery,
+    useGetUnreadCountQuery,
+    useMarkNotificationReadMutation,
+    useMarkAllNotificationsReadMutation,
+} from "@/lib/redux/features/notifications/notificationsApiSlice";
+import { formatDistanceToNow } from "date-fns";
 
 interface DashboardHeaderProps {
     user?: any;
@@ -34,6 +41,10 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const isNewUser = user !== undefined ? (isNewUserProp ?? !user?.profile?.displayName) : !meData?.profile?.displayName;
     const { data: wallet } = useGetWalletQuery(undefined, { skip: !user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN" });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const { data: notifications = [] } = useGetNotificationsQuery({ limit: 15 }, { skip: !user, pollingInterval: 60_000 });
+    const { data: unreadCount = 0 } = useGetUnreadCountQuery(undefined, { skip: !user, pollingInterval: 60_000 });
+    const [markRead] = useMarkNotificationReadMutation();
+    const [markAllRead] = useMarkAllNotificationsReadMutation();
 
     const handleLogout = () => {
         dispatch(apiSlice.util.resetApiState());
@@ -57,12 +68,55 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                         </span>
                     </Link>
                 )}
-                <div className="relative">
-                    <button className="p-2 rounded-xl bg-card text-muted-foreground hover:text-foreground border border-border/50 shadow-sm transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <Bell className="size-5" />
-                        <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                    </button>
-                </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button className="relative p-2 rounded-xl bg-card text-muted-foreground hover:text-foreground border border-border/50 shadow-sm transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <Bell className="size-5" />
+                            {unreadCount > 0 && (
+                                <span className="absolute top-1 right-1 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
+                                    {unreadCount > 99 ? "99+" : unreadCount}
+                                </span>
+                            )}
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-80 max-h-[24rem] overflow-hidden flex flex-col">
+                        <div className="p-3 border-b border-border flex items-center justify-between">
+                            <span className="font-bold text-sm">Notifications</span>
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => markAllRead()}
+                                    className="text-xs text-primary hover:underline"
+                                >
+                                    Mark all read
+                                </button>
+                            )}
+                        </div>
+                        <div className="overflow-y-auto flex-1">
+                            {notifications.length === 0 ? (
+                                <p className="p-4 text-sm text-muted-foreground text-center">No notifications yet.</p>
+                            ) : (
+                                <ul className="py-1">
+                                    {notifications.map((n) => (
+                                        <li key={n.id}>
+                                            <DropdownMenuItem asChild className="cursor-pointer">
+                                                <Link
+                                                    href={n.linkUrl || "#"}
+                                                    className="block px-4 py-3 hover:bg-muted/50 focus:bg-muted/50"
+                                                    onClick={() => !n.readAt && markRead(n.id)}
+                                                >
+                                                    <p className={n.readAt ? "font-normal text-muted-foreground" : "font-medium"}>{n.title}</p>
+                                                    {n.body && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.body}</p>}
+                                                    <p className="text-[10px] text-muted-foreground mt-1">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </DropdownMenuContent>
+                </DropdownMenu>
                 <div className="h-8 w-px bg-border mx-2" />
 
                 <DropdownMenu>

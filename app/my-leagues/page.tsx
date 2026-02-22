@@ -3,14 +3,16 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut
+    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut, CalendarPlus
 } from "lucide-react";
+import { getToken, API_BASE_URL } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
     Select,
     SelectContent,
@@ -36,6 +38,36 @@ const MyLeaguesPage = () => {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
     const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
+    const [isDownloadingCalendar, setIsDownloadingCalendar] = useState(false);
+
+    const handleDownloadCalendar = async () => {
+        const token = getToken("accessToken");
+        if (!token) {
+            toast.error("Please sign in to download calendar");
+            return;
+        }
+        setIsDownloadingCalendar(true);
+        try {
+            const base = API_BASE_URL || "";
+            const res = await fetch(`${base}/api/v1/leagues/me/calendar`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) throw new Error("Download failed");
+            const text = await res.text();
+            const blob = new Blob([text], { type: "text/calendar; charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "onevone-matches.ics";
+            a.click();
+            URL.revokeObjectURL(url);
+            toast.success("Calendar downloaded");
+        } catch {
+            toast.error("Failed to download calendar");
+        } finally {
+            setIsDownloadingCalendar(false);
+        }
+    };
 
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
@@ -143,6 +175,16 @@ const MyLeaguesPage = () => {
                                         <p className="text-muted-foreground font-medium text-lg">
                                             Your leagues and upcoming matches
                                         </p>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-fit mt-1"
+                                            onClick={handleDownloadCalendar}
+                                            disabled={isDownloadingCalendar}
+                                        >
+                                            {isDownloadingCalendar ? <Loader2 className="size-4 mr-2 animate-spin" /> : <CalendarPlus className="size-4 mr-2" />}
+                                            Add to calendar (iCal)
+                                        </Button>
                                         {!isNewUser && (
                                             <div className="flex flex-wrap items-center gap-4 mt-2">
                                                 <div className="flex items-center gap-3 text-sm">
