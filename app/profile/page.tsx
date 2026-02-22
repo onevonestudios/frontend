@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,7 +22,6 @@ import {
     type Gender,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -130,7 +129,6 @@ const Profile = () => {
 
     // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: myStats = [] } = useGetMyStatisticsQuery(undefined, { pollingInterval: 30_000 });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
@@ -277,21 +275,6 @@ const Profile = () => {
 
         window.location.href = `${backendUrl}/auth/${provider}?${params.toString()}`;
     };
-
-    const careerStats = useMemo(() => {
-        const totalMatches = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const totalWins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const totalGoals = myStats.reduce((acc, s) => acc + s.goalsFor, 0);
-        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 1000) / 10 : 0;
-        const goalsPerGame = totalMatches > 0 ? (totalGoals / totalMatches).toFixed(1) : "0";
-        const leaguesOrSeasons = new Set(myStats.map((s) => s.leagueId)).size;
-        return [
-            { label: "Lifetime Wins", value: totalWins.toLocaleString(), sub: totalMatches > 0 ? `${totalMatches} matches` : "No matches yet", subColor: "text-muted-foreground" },
-            { label: "Total Goals", value: totalGoals.toLocaleString(), sub: totalMatches > 0 ? `${goalsPerGame} Goals / Game` : "—", subColor: "text-muted-foreground" },
-            { label: "Leagues", value: String(leaguesOrSeasons), sub: "Leagues played", subColor: "text-primary" },
-            { label: "Win Rate", value: String(winRate), suffix: "%", progress: Math.round(winRate) },
-        ];
-    }, [myStats]);
 
     return (
         <RouteGuard requireAuth>
@@ -674,48 +657,25 @@ const Profile = () => {
                                 </div>
                             </div>
 
-                            {/* Career Summary Section */}
+                            {/* Stats CTA */}
                             <div className="mt-12">
-                                <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-sm">
-                                    <div className="bg-primary/5 px-8 py-5 border-b border-border/50 flex justify-between items-center">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <BarChart3 className="w-5 h-5 text-primary" />
-                                            Career Summary
-                                        </h3>
-                                        <div className="flex gap-4">
-                                            <div className="flex items-center gap-1.5 bg-primary/20 px-3 py-1 rounded-full border border-primary/20">
-                                                <span className="size-1.5 rounded-full bg-primary"></span>
-                                                <span className="text-[10px] font-black uppercase tracking-wider">
-                                                    {user?.skillTier || "Unranked"}
-                                                </span>
+                                <Link
+                                    href="/stats"
+                                    className="block bg-card border border-border/50 rounded-2xl p-6 shadow-sm hover:bg-muted/20 hover:border-primary/30 transition-colors group"
+                                >
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                                                <BarChart3 className="size-6 text-primary" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold font-heading group-hover:text-primary transition-colors">My Stats & Head-to-head</h3>
+                                                <p className="text-sm text-muted-foreground">View career summary, performance by league, and head-to-head records.</p>
                                             </div>
                                         </div>
+                                        <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View stats →</span>
                                     </div>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border/50">
-                                        {careerStats.map((stat, i) => (
-                                            <div key={i} className="p-10 text-center hover:bg-muted/10 transition-colors">
-                                                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">{stat.label}</p>
-                                                <div className="flex items-baseline justify-center gap-1 mb-2">
-                                                    <p className={`text-5xl font-black font-heading ${i === 0 ? 'text-primary' : ''}`}>{stat.value}</p>
-                                                    {stat.suffix && <p className="text-2xl font-bold opacity-30">{stat.suffix}</p>}
-                                                </div>
-                                                {stat.sub && (
-                                                    <p className={cn(
-                                                        "text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg inline-block",
-                                                        stat.subColor.includes("green") ? "bg-green-500/10" : i === 2 ? "bg-primary/10" : "bg-muted"
-                                                    )}>
-                                                        {stat.sub}
-                                                    </p>
-                                                )}
-                                                {stat.progress && (
-                                                    <div className="w-full h-2 bg-muted rounded-full mt-6 overflow-hidden">
-                                                        <div className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)]" style={{ width: `${stat.progress}%` }}></div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
+                                </Link>
                             </div>
                         </div>
                     </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -13,8 +13,9 @@ const navItems = [
     { icon: Trophy, label: "My Leagues", href: "/my-leagues" },
     { icon: Layers, label: "Discover Leagues", href: "/leagues" },
     { icon: Wallet, label: "Wallet", href: "/wallet" },
+    { icon: TrendingUp, label: "My Stats", href: "/stats" },
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
-    { icon: Settings, label: "Stream Settings", href: "/profile" },
+    { icon: Settings, label: "Profile", href: "/profile" },
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
@@ -128,6 +129,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Manage Users</p>}
                     </Link>
                     <Link
+                        href="/admin/announcements"
+                        title={isCollapsed ? "Announcements" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/announcements"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <Megaphone className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Announcements</p>}
+                    </Link>
+                    <Link
                         href="/admin/disputes"
                         title={isCollapsed ? "Disputes" : ""}
                         className={cn(
@@ -196,6 +211,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                     >
                         <FileBarChart className="size-5 shrink-0" />
                         {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Reporting</p>}
+                    </Link>
+                    <Link
+                        href="/admin/audit"
+                        title={isCollapsed ? "Audit log" : ""}
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border mt-1",
+                            activePath === "/admin/audit"
+                                ? "bg-amber-500/30 text-amber-900 dark:text-amber-100 border-amber-500/60 shadow-md ring-1 ring-amber-500/30"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-amber-500/20",
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <ClipboardList className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm font-medium whitespace-nowrap">Audit log</p>}
                     </Link>
                 </nav>
             )}

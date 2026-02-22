@@ -5,8 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink,
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone,
 } from "lucide-react";
+import { useGetAnnouncementsForLeagueQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -134,6 +135,7 @@ const LeagueDetails = () => {
         { leagueId },
         { skip: !leagueId }
     );
+    const { data: leagueAnnouncements = [] } = useGetAnnouncementsForLeagueQuery(leagueId, { skip: !leagueId });
     const [registerForLeague, { isLoading: isRegistering }] = useRegisterForLeagueMutation();
     const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
     const [approveAllRegistrations, { isLoading: isApprovingAll }] = useApproveAllRegistrationsMutation();
@@ -808,6 +810,24 @@ const LeagueDetails = () => {
                             )}
                         </div>
                     </div>
+
+                    {/* League announcements (global + this league) */}
+                    {leagueAnnouncements.length > 0 && (
+                        <div className="mb-8 rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                            <p className="text-xs font-bold text-primary flex items-center gap-1.5">
+                                <Megaphone className="size-3.5" />
+                                Announcements
+                            </p>
+                            <ul className="space-y-3">
+                                {leagueAnnouncements.map((a) => (
+                                    <li key={a.id} className={cn("rounded-lg border border-border/50 bg-card p-3", a.pinned && "border-primary/30")}>
+                                        <p className="font-medium text-sm">{a.title}</p>
+                                        <p className="text-muted-foreground text-xs mt-1 whitespace-pre-wrap">{a.body}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     {/* Registration: open period or closed */}
                     {hasRegistrationPeriod && !showRegistrationClosedAndSeason && (
