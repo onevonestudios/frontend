@@ -10,8 +10,9 @@ import {
     REFRESH_TOKEN_KEY,
 } from "@/lib/redux/api/apiSlice";
 
-const INACTIVITY_MS = 10 * 60 * 1000; // 10 minutes
+const INACTIVITY_MS = 9 * 60 * 1000; // 9 minutes – then show popup
 const INACTIVITY_CHECK_MS = 60 * 1000; // check every 1 minute
+const PROMPT_RESPONSE_MS = 60 * 1000; // if no response within 1 minute after popup, log out
 const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // refresh every 50 min (access token ~1h)
 const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // refresh if access token expires in < 5 min
 
@@ -67,14 +68,16 @@ async function refreshAccessToken(): Promise<boolean> {
 
 /**
  * Hook to run when any user is authenticated (including admins). Sets up:
- * - Inactivity logout: after INACTIVITY_MS with no user activity, clears session and redirects to signin.
+ * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in.
  * - Proactive token refresh: refreshes access token before it expires (on interval and when token is close to expiry).
  */
 export function useAuthSession() {
     const lastActivityRef = useRef<number>(Date.now());
     const refreshIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const inactivityIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const promptTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [tokenSetAt, setTokenSetAt] = useState(0);
+    const [showInactivityPrompt, setShowInactivityPrompt] = useState(false);
 
     useEffect(() => {
         const onTokenSet = () => setTokenSetAt(Date.now());
@@ -91,6 +94,52 @@ export function useAuthSession() {
         }
     }, []);
 
+    const startInactivityCheck = useCallback(() => {
+        if (inactivityIntervalRef.current) return;
+        inactivityIntervalRef.current = setInterval(() => {
+            if (Date.now() - lastActivityRef.current >= INACTIVITY_MS) {
+                if (inactivityIntervalRef.current) {
+                    clearInterval(inactivityIntervalRef.current);
+                    inactivityIntervalRef.current = null;
+                }
+                setShowInactivityPrompt(true);
+            }
+        }, INACTIVITY_CHECK_MS);
+    }, []);
+
+    const onStayLoggedIn = useCallback(() => {
+        if (promptTimeoutRef.current) {
+            clearTimeout(promptTimeoutRef.current);
+            promptTimeoutRef.current = null;
+        }
+        lastActivityRef.current = Date.now();
+        setShowInactivityPrompt(false);
+        startInactivityCheck();
+    }, [startInactivityCheck]);
+
+    const onLogOut = useCallback(() => {
+        if (promptTimeoutRef.current) {
+            clearTimeout(promptTimeoutRef.current);
+            promptTimeoutRef.current = null;
+        }
+        setShowInactivityPrompt(false);
+        clearTokensAndRedirect();
+    }, []);
+
+    useEffect(() => {
+        if (!showInactivityPrompt) return;
+        promptTimeoutRef.current = setTimeout(() => {
+            promptTimeoutRef.current = null;
+            onLogOut();
+        }, PROMPT_RESPONSE_MS);
+        return () => {
+            if (promptTimeoutRef.current) {
+                clearTimeout(promptTimeoutRef.current);
+                promptTimeoutRef.current = null;
+            }
+        };
+    }, [showInactivityPrompt, onLogOut]);
+
     useEffect(() => {
         if (typeof window === "undefined") return;
         const accessToken = getToken(ACCESS_TOKEN_KEY);
@@ -103,15 +152,7 @@ export function useAuthSession() {
 
         activityEvents.forEach((ev) => window.addEventListener(ev, onActivity));
 
-        inactivityIntervalRef.current = setInterval(() => {
-            if (Date.now() - lastActivityRef.current >= INACTIVITY_MS) {
-                if (inactivityIntervalRef.current) {
-                    clearInterval(inactivityIntervalRef.current);
-                    inactivityIntervalRef.current = null;
-                }
-                clearTokensAndRedirect();
-            }
-        }, INACTIVITY_CHECK_MS);
+        startInactivityCheck();
 
         runProactiveRefresh();
         refreshIntervalRef.current = setInterval(runProactiveRefresh, PROACTIVE_REFRESH_INTERVAL_MS);
@@ -123,11 +164,14 @@ export function useAuthSession() {
             activityEvents.forEach((ev) => window.removeEventListener(ev, onActivity));
             if (inactivityIntervalRef.current) {
                 clearInterval(inactivityIntervalRef.current);
+                inactivityIntervalRef.current = null;
             }
             if (refreshIntervalRef.current) {
                 clearInterval(refreshIntervalRef.current);
             }
             window.removeEventListener("focus", onFocus);
         };
-    }, [runProactiveRefresh, tokenSetAt]);
+    }, [runProactiveRefresh, tokenSetAt, startInactivityCheck]);
+
+    return { showInactivityPrompt, onStayLoggedIn, onLogOut };
 }

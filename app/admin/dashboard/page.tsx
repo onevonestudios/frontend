@@ -100,7 +100,7 @@ const AdminDashboard = () => {
                             {/* Page Header */}
                             <div className="mb-8 flex items-center justify-between">
                                 <div>
-                                    <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3">
+                                    <h1 className="text-2xl font-black tracking-tight font-heading flex items-center gap-3">
                                         <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
                                             <ShieldCheck className="size-6" />
                                         </div>
@@ -250,9 +250,9 @@ const AdminDashboard = () => {
                                                 </p>
                                             </div>
                                             <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-5">
-                                                <p className="text-[10px] font-black text-emerald-800/60 dark:text-emerald-200/60 uppercase tracking-widest mb-1">Paid Regs</p>
+                                                <p className="text-[10px] font-black text-emerald-800/60 dark:text-emerald-200/60 uppercase tracking-widest mb-1">Total Registration</p>
                                                 <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
-                                                    {analyticsOverview?.paidRegistrationCount ?? 0}
+                                                    {analyticsOverview?.totalRegistrationCount ?? 0}
                                                 </p>
                                             </div>
                                         </div>

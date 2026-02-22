@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useDispatch } from "react-redux";
-import { User, Wallet, Bell, LogOut, Settings, User as UserIcon, ChevronDown, Sparkles, CreditCard, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -213,7 +213,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 mb-1">Account</span>
 
                             <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/profile" className="flex items-center gap-3">
+                                <Link href={isAdmin ? "/admin/profile" : "/profile"} className="flex items-center gap-3">
                                     <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
                                         <UserIcon className="size-4" />
                                     </div>
@@ -221,52 +221,27 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                 </Link>
                             </DropdownMenuItem>
 
-                            <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/profile" className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
-                                        <Settings className="size-4" />
-                                    </div>
-                                    <span className="font-medium">Settings</span>
-                                </Link>
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/dashboard/billing" className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
-                                        <CreditCard className="size-4" />
-                                    </div>
-                                    <span className="font-medium">Billing</span>
-                                </Link>
-                            </DropdownMenuItem>
                         </div>
+
+                        {!isAdmin && (
+                            <>
+                                <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
+                                <div className="px-2 py-1.5 flex flex-col gap-1">
+                                    <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
+                                        <Link href="/support" className="flex items-center gap-3">
+                                            <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+                                                <LifeBuoy className="size-4" />
+                                            </div>
+                                            <span className="font-medium">Support</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </div>
+                            </>
+                        )}
 
                         <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
 
                         <div className="px-2 py-1.5 flex flex-col gap-1">
-                            <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-amber-500/10 focus:text-amber-600 cursor-pointer transition-colors">
-                                <Link href="/premium" className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-500">
-                                        <Sparkles className="size-4" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-amber-600 dark:text-amber-500 text-sm">Upgrade Plan</span>
-                                        <span className="text-[10px] text-muted-foreground">Unlock exclusive features</span>
-                                    </div>
-                                </Link>
-                            </DropdownMenuItem>
-                        </div>
-
-                        <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
-
-                        <div className="px-2 py-1.5 flex flex-col gap-1">
-                            <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href="/support" className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
-                                        <LifeBuoy className="size-4" />
-                                    </div>
-                                    <span className="font-medium">Support</span>
-                                </Link>
-                            </DropdownMenuItem>
 
                             <DropdownMenuItem onClick={handleLogout} className="rounded-xl p-3 text-red-600 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-700 cursor-pointer transition-colors mt-1">
                                 <div className="flex items-center gap-3">

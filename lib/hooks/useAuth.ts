@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
@@ -11,6 +11,7 @@ const REFRESH_TOKEN_KEY = "refreshToken";
  */
 export function useAuth() {
     const router = useRouter();
+    const pathname = usePathname();
 
     /**
      * Get the current access token
@@ -61,17 +62,18 @@ export function useAuth() {
     }, []);
 
     /**
-     * Clear authentication tokens and redirect to signin
+     * Clear authentication tokens and redirect to signin.
+     * Admins on /admin/* routes go to /admin/signin; others go to /signin.
      */
-    const logout = useCallback((redirectTo = "/signin") => {
+    const logout = useCallback((redirectTo?: string) => {
         if (typeof window === "undefined") return;
         localStorage.removeItem(ACCESS_TOKEN_KEY);
         localStorage.removeItem(REFRESH_TOKEN_KEY);
-        // Clear cookies
         document.cookie = "accessToken=; path=/; max-age=0";
         document.cookie = "refreshToken=; path=/; max-age=0";
-        router.push(redirectTo);
-    }, [router]);
+        const target = redirectTo ?? (pathname?.startsWith("/admin") ? "/admin/signin" : "/signin");
+        router.push(target);
+    }, [router, pathname]);
 
     return {
         getAccessToken,

@@ -55,7 +55,8 @@ export function RouteGuard({
 
         // If route requires authentication and user is not authenticated
         if (requireAuth && !auth) {
-            const signInUrl = `/signin?redirect=${encodeURIComponent(pathname)}`;
+            const base = pathname?.startsWith("/admin") ? "/admin/signin" : "/signin";
+            const signInUrl = `${base}?redirect=${encodeURIComponent(pathname)}`;
             router.push(signInUrl);
             return;
         }

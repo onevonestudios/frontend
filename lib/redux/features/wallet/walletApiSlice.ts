@@ -29,7 +29,8 @@ export interface AddFundsResult {
 export interface AnalyticsOverview {
     totalRevenueCents: number;
     revenueThisSeasonCents: number;
-    paidRegistrationCount: number;
+    /** Total approved registrations for the current active season */
+    totalRegistrationCount: number;
 }
 
 export interface PaymentWithRegistration {

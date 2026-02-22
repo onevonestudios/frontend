@@ -119,11 +119,12 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         return true;
                     })
                     .map((item) => {
-                        const isActive = activePath === item.href;
+                        const profileHref = item.href === "/profile" && isAdmin ? "/admin/profile" : item.href;
+                        const isActive = activePath === profileHref || (item.href === "/profile" && activePath === "/admin/profile");
                         return (
                             <Link
                                 key={item.label}
-                                href={item.href}
+                                href={profileHref}
                                 title={isCollapsed ? item.label : ""}
                                 className={cn(
                                     commonLinkClass,

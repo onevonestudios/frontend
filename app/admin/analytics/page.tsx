@@ -238,8 +238,8 @@ export default function AdminAnalyticsPage() {
                                     </p>
                                 </div>
                                 <div className="p-4 rounded-xl border bg-card">
-                                    <p className="text-sm text-muted-foreground">Paid registrations</p>
-                                    <p className="text-2xl font-bold">{overview?.paidRegistrationCount ?? 0}</p>
+                                    <p className="text-sm text-muted-foreground">Total registration</p>
+                                    <p className="text-2xl font-bold">{overview?.totalRegistrationCount ?? 0}</p>
                                 </div>
                             </div>
                         )}
