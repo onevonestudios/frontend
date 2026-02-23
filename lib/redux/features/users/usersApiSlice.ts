@@ -33,6 +33,9 @@ export interface OAuthAccount {
     createdAt: string;
 }
 
+/** Permission strings returned by GET /users/me for admin roles (e.g. VIEW_USERS, VIEW_ANALYTICS). */
+export type Permission = string;
+
 export interface GetMeResponse {
     id: string;
     email: string;
@@ -47,6 +50,8 @@ export interface GetMeResponse {
     gamingPlatformLinks: GamingPlatformLink[];
     oauthAccounts: OAuthAccount[];
     skillTier: string | null;
+    /** Present for ADMIN/SUPER_ADMIN; empty for USER. Used to show/hide admin nav and actions. */
+    permissions?: Permission[];
 }
 
 // Request types
@@ -158,7 +163,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 
         getAllUsers: builder.query<
             GetAllUsersResponse,
-            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string }
+            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string }
         >({
             query: (params) => {
                 const searchParams = new URLSearchParams();
@@ -167,6 +172,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 if (params?.role) searchParams.append('role', params.role);
                 if (params?.skillTier) searchParams.append('skillTier', params.skillTier);
                 if (params?.search) searchParams.append('search', params.search);
+                if (params?.status) searchParams.append('status', params.status);
                 const q = searchParams.toString();
                 return `/users${q ? `?${q}` : ''}`;
             },

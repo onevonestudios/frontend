@@ -193,18 +193,8 @@ export default function AdminAnalyticsPage() {
 
     const isNewUser = !user?.profile?.displayName;
 
-    if (!isAdmin) {
-        return (
-            <RouteGuard requireAuth>
-                <div className="p-8">
-                    <p className="text-muted-foreground">You do not have permission to view this page.</p>
-                </div>
-            </RouteGuard>
-        );
-    }
-
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_ANALYTICS"]}>
             <div className="flex min-h-screen bg-background">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

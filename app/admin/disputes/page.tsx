@@ -98,7 +98,7 @@ export default function AdminDisputesPage() {
     };
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["RESOLVE_DISPUTES"]}>
             <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

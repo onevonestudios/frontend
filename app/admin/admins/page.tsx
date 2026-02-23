@@ -188,7 +188,7 @@ export default function ManageAdminsPage() {
     };
 
     return (
-        <RouteGuard requireAuth requireAdmin>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_ADMINS", "INVITE_ADMIN"]}>
             <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

@@ -438,7 +438,7 @@ function AdminLeaguesContent() {
     }
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_LEAGUES"]}>
             <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

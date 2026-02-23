@@ -20,7 +20,11 @@ const navItems = [
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 
-const adminNavGroups = [
+/** Admin nav item; show only if user has any of requiredPermissions (or always for admin if none). */
+const adminNavGroups: Array<{
+    title: string;
+    items: Array<{ icon: typeof LayoutDashboard; label: string; href: string; requiredPermissions?: string[] }>;
+}> = [
     {
         title: "Overview",
         items: [
@@ -30,32 +34,32 @@ const adminNavGroups = [
     {
         title: "Competition",
         items: [
-            { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
-            { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
-            { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation" },
+            { icon: CalendarRange, label: "Seasons", href: "/admin/seasons", requiredPermissions: ["VIEW_SEASONS"] },
+            { icon: Layers, label: "Manage Leagues", href: "/admin/leagues", requiredPermissions: ["VIEW_LEAGUES"] },
+            { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation", requiredPermissions: ["VIEW_PROMOTION_RELEGATION"] },
         ]
     },
     {
         title: "Users",
         items: [
-            { icon: Users, label: "Manage Users", href: "/admin/users" },
-            { icon: ShieldCheck, label: "Manage Admins", href: "/admin/admins" },
-            { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
+            { icon: Users, label: "Manage Users", href: "/admin/users", requiredPermissions: ["VIEW_USERS"] },
+            { icon: ShieldCheck, label: "Manage Admins", href: "/admin/admins", requiredPermissions: ["VIEW_ADMINS", "INVITE_ADMIN"] },
+            { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification", requiredPermissions: ["VIEW_SKILL_VERIFICATION"] },
         ]
     },
     {
         title: "Operations",
         items: [
-            { icon: Scale, label: "Disputes", href: "/admin/disputes" },
-            { icon: Megaphone, label: "Announcements", href: "/admin/announcements" },
+            { icon: Scale, label: "Disputes", href: "/admin/disputes", requiredPermissions: ["RESOLVE_DISPUTES"] },
+            { icon: Megaphone, label: "Announcements", href: "/admin/announcements", requiredPermissions: ["VIEW_ANNOUNCEMENTS"] },
         ]
     },
     {
         title: "System",
         items: [
-            { icon: PieChart, label: "Analytics", href: "/admin/analytics" },
-            { icon: FileBarChart, label: "Reporting", href: "/admin/reporting" },
-            { icon: ClipboardList, label: "Audit log", href: "/admin/audit" },
+            { icon: PieChart, label: "Analytics", href: "/admin/analytics", requiredPermissions: ["VIEW_ANALYTICS"] },
+            { icon: FileBarChart, label: "Reporting", href: "/admin/reporting", requiredPermissions: ["VIEW_FINANCIALS"] },
+            { icon: ClipboardList, label: "Audit log", href: "/admin/audit", requiredPermissions: ["VIEW_AUDIT_LOG"] },
         ]
     }
 ];
@@ -67,10 +71,20 @@ interface DashboardSidebarProps {
     activePath?: string;
 }
 
+function hasAnyPermission(permissions: string[] | undefined, required: string[]): boolean {
+    if (required.length === 0) {
+        return true;
+    }
+    if (!permissions || permissions.length === 0) {
+        return false;
+    }
+    return required.some((p) => permissions.includes(p));
+}
+
 export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activePath }: DashboardSidebarProps) {
     const { data: user } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    const isSuperAdmin = user?.role === "SUPER_ADMIN";
+    const permissions = user?.permissions ?? [];
 
     const commonLinkClass = "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all";
     const activeLinkClass = "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-bold";
@@ -109,40 +123,48 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
             {/* Admin Navigation */}
             {isAdmin && (
                 <nav className="px-4 mt-2 mb-2 flex flex-col gap-4 overflow-y-auto scrollbar-none">
-                    {adminNavGroups.map((group) => (
-                        <div key={group.title} className="flex flex-col gap-1">
-                            {!isCollapsed && group.title !== "Overview" && (
-                                <p className="px-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest mt-1 mb-1 opacity-70">
-                                    {group.title}
-                                </p>
-                            )}
-                            {group.items.map((item) => {
-                                const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
-                                return (
-                                    <Link
-                                        key={item.label}
-                                        href={item.href}
-                                        title={isCollapsed ? item.label : ""}
-                                        className={cn(
-                                            commonLinkClass,
-                                            isActive ? activeLinkClass : inactiveLinkClass,
-                                            isCollapsed ? "justify-center px-0" : "py-2.5"
-                                        )}
-                                    >
-                                        <item.icon className="size-5 shrink-0" />
-                                        {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    ))}
+                    {adminNavGroups
+                        .map((group) => ({
+                            ...group,
+                            visibleItems: group.items.filter(
+                                (item) => !item.requiredPermissions || hasAnyPermission(permissions, item.requiredPermissions)
+                            ),
+                        }))
+                        .filter((group) => group.visibleItems.length > 0)
+                        .map((group) => (
+                            <div key={group.title} className="flex flex-col gap-1">
+                                {!isCollapsed && group.title !== "Overview" && (
+                                    <p className="px-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest mt-1 mb-1 opacity-70">
+                                        {group.title}
+                                    </p>
+                                )}
+                                {group.visibleItems.map((item) => {
+                                    const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
+                                    return (
+                                        <Link
+                                            key={item.label}
+                                            href={item.href}
+                                            title={isCollapsed ? item.label : ""}
+                                            className={cn(
+                                                commonLinkClass,
+                                                isActive ? activeLinkClass : inactiveLinkClass,
+                                                isCollapsed ? "justify-center px-0" : "py-2.5"
+                                            )}
+                                        >
+                                            <item.icon className="size-5 shrink-0" />
+                                            {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        ))}
                 </nav>
             )}
 
             {/* Navigation (hide all user nav items for admins) */}
             <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
                 {navItems
-                    .filter((item) => !isAdmin)
+                    .filter(() => !isAdmin)
                     .map((item) => {
                         const isActive = activePath === item.href;
                         return (

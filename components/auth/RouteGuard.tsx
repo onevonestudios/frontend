@@ -11,6 +11,14 @@ interface RouteGuardProps {
     requireGuest?: boolean;
     /** If true, only ADMIN / SUPER_ADMIN roles can access this route */
     requireAdmin?: boolean;
+    /** When requireAdmin is true: user must have at least one of these permissions, else redirect to /admin/dashboard */
+    requiredPermissions?: string[];
+}
+
+function hasAnyPermission(permissions: string[] | undefined, required: string[]): boolean {
+    if (!required.length) return true;
+    if (!permissions?.length) return false;
+    return required.some((p) => permissions.includes(p));
 }
 
 /**
@@ -18,6 +26,7 @@ interface RouteGuardProps {
  * - requireAuth: Redirects to signin if not authenticated
  * - requireGuest: Redirects to /dashboard (users) or /admin/dashboard (admins) if authenticated
  * - requireAdmin: Redirects non-admin users back to /dashboard
+ * - requiredPermissions: When requireAdmin, user must have at least one listed permission or redirect to /admin/dashboard
  *
  * This component uses a 'mounted' state to ensure that authentication checks
  * (which rely on client-side storage like localStorage) only occur after hydration.
@@ -29,19 +38,22 @@ export function RouteGuard({
     requireAuth = false,
     requireGuest = false,
     requireAdmin = false,
+    requiredPermissions = [],
 }: RouteGuardProps) {
     const router = useRouter();
     const pathname = usePathname();
     const { isAuthenticated } = useAuth();
     const [mounted, setMounted] = useState(false);
 
-    // Only fetch user when mounted and authenticated (to determine role)
+    // Only fetch user when mounted and authenticated (to determine role and permissions)
     const authenticated = mounted ? isAuthenticated() : false;
     const { data: user, isLoading: isUserLoading } = useGetMeQuery(undefined, {
         skip: !mounted || !authenticated,
     });
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const permissions = user?.permissions ?? [];
+    const hasRequiredPermission = hasAnyPermission(permissions, requiredPermissions);
 
     useEffect(() => {
         setMounted(true);
@@ -79,10 +91,15 @@ export function RouteGuard({
             if (isUserLoading) return;
             if (!isAdmin) {
                 router.push("/dashboard");
+                return;
+            }
+            // Admin but this route requires specific permissions
+            if (requiredPermissions.length > 0 && !hasRequiredPermission) {
+                router.push("/admin/dashboard");
             }
             return;
         }
-    }, [mounted, requireAuth, requireGuest, requireAdmin, isAuthenticated, router, pathname, isAdmin, isUserLoading]);
+    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading]);
 
     // During SSR and until hydration is complete on the client,
     // we render the children to match the server-rendered HTML.
@@ -109,6 +126,11 @@ export function RouteGuard({
     }
 
     if (requireAdmin && auth && !isAdmin) {
+        return null;
+    }
+
+    // Admin but missing required permission(s) for this route
+    if (requireAdmin && auth && isAdmin && requiredPermissions.length > 0 && !hasRequiredPermission) {
         return null;
     }
 
