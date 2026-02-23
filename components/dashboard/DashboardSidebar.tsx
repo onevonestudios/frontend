@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -24,6 +24,7 @@ const adminNavItems = [
     { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
     { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
     { icon: Users, label: "Manage Users", href: "/admin/users" },
+    { icon: ShieldCheck, label: "Manage Admins", href: "/admin/admins" },
     { icon: Megaphone, label: "Announcements", href: "/admin/announcements" },
     { icon: Scale, label: "Disputes", href: "/admin/disputes" },
     { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
@@ -110,21 +111,16 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                 </nav>
             )}
 
-            {/* Navigation (hide Dashboard, My Leagues, Discover Leagues for admin; hide all for SUPER_ADMIN) */}
+            {/* Navigation (hide all user nav items for admins) */}
             <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
                 {navItems
-                    .filter((item) => {
-                        if (isSuperAdmin) return false;
-                        if (isAdmin) return !["/dashboard", "/my-leagues", "/leagues"].includes(item.href);
-                        return true;
-                    })
+                    .filter((item) => !isAdmin)
                     .map((item) => {
-                        const profileHref = item.href === "/profile" && isAdmin ? "/admin/profile" : item.href;
-                        const isActive = activePath === profileHref || (item.href === "/profile" && activePath === "/admin/profile");
+                        const isActive = activePath === item.href;
                         return (
                             <Link
                                 key={item.label}
-                                href={profileHref}
+                                href={item.href}
                                 title={isCollapsed ? item.label : ""}
                                 className={cn(
                                     commonLinkClass,

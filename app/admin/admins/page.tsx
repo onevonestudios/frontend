@@ -1,0 +1,514 @@
+"use client";
+
+import { useState } from "react";
+import { 
+    Search, Filter, MoreHorizontal, ShieldCheck, Mail, Calendar, 
+    CheckCircle2, XCircle, UserCog, Ban, UserCheck, Loader2, Plus, Trash2 
+} from "lucide-react";
+import { format } from "date-fns";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+    useGetMeQuery,
+    useGetAllUsersQuery,
+    useDisableUsersMutation,
+    useEnableUsersMutation,
+    useDeleteUsersMutation,
+    AdminUserListItem
+} from "@/lib/redux/features/users/usersApiSlice";
+import { InviteAdminModal } from "@/components/admin/InviteAdminModal";
+import { EditAdminModal } from "@/components/admin/EditAdminModal";
+import { toast } from "sonner";
+
+export default function ManageAdminsPage() {
+    const { data: currentUser } = useGetMeQuery();
+    const [page, setPage] = useState(1);
+    const [search, setSearch] = useState("");
+    const [roleFilter, setRoleFilter] = useState<string>("ALL_ADMINS"); // Default to ALL_ADMINS
+    const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+    
+    // Modal states
+    const [showInviteModal, setShowInviteModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [userToEdit, setUserToEdit] = useState<AdminUserListItem | null>(null);
+
+    // Delete confirmation state
+    const [deleteConfirmation, setDeleteConfirmation] = useState<{
+        isOpen: boolean;
+        ids: string[];
+        isBulk: boolean;
+    }>({
+        isOpen: false,
+        ids: [],
+        isBulk: false,
+    });
+
+    // Queries & Mutations
+    const { data, isLoading, isFetching } = useGetAllUsersQuery({
+        page,
+        limit: 20,
+        search,
+        role: roleFilter, 
+    });
+    
+    const [disableUsers, { isLoading: isDisabling }] = useDisableUsersMutation();
+    const [deleteUsers, { isLoading: isDeleting }] = useDeleteUsersMutation();
+    const [enableUsers, { isLoading: isEnabling }] = useEnableUsersMutation();
+
+    const users = data?.data || [];
+    const meta = data?.meta;
+    const totalPages = meta?.totalPages || 1;
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedUsers(users.map(u => u.id).filter(id => id !== currentUser?.id));
+        } else {
+            setSelectedUsers([]);
+        }
+    };
+
+    const handleSelectUser = (userId: string, checked: boolean) => {
+        if (checked) {
+            setSelectedUsers(prev => [...prev, userId]);
+        } else {
+            setSelectedUsers(prev => prev.filter(id => id !== userId));
+        }
+    };
+
+    const handleBulkDisable = async () => {
+        if (!selectedUsers.length) return;
+        try {
+            await disableUsers({ userIds: selectedUsers }).unwrap();
+            toast.success("Admins Disabled", {
+                description: `${selectedUsers.length} admin(s) have been disabled.`
+            });
+            setSelectedUsers([]);
+        } catch (error: any) {
+            toast.error("Action Failed", {
+                description: error?.data?.message || "Failed to disable admins."
+            });
+        }
+    };
+
+    const handleBulkEnable = async () => {
+        if (!selectedUsers.length) return;
+        try {
+            await enableUsers({ userIds: selectedUsers }).unwrap();
+            toast.success("Admins Enabled", {
+                description: `${selectedUsers.length} admin(s) have been enabled.`
+            });
+            setSelectedUsers([]);
+        } catch (error: any) {
+            toast.error("Action Failed", {
+                description: error?.data?.message || "Failed to enable admins."
+            });
+        }
+    };
+
+    const confirmDelete = async () => {
+        const ids = deleteConfirmation.ids;
+        if (!ids.length) return;
+        
+        try {
+            await deleteUsers({ userIds: ids }).unwrap();
+            toast.success("Admins Deleted", {
+                description: `${ids.length} admin(s) have been permanently deleted.`
+            });
+            if (deleteConfirmation.isBulk) {
+                setSelectedUsers([]);
+            }
+        } catch (error: any) {
+            toast.error("Action Failed", {
+                description: error?.data?.message || "Failed to delete admins."
+            });
+        } finally {
+            setDeleteConfirmation({ isOpen: false, ids: [], isBulk: false });
+        }
+    };
+
+    const openBulkDeleteConfirmation = () => {
+        if (!selectedUsers.length) return;
+        setDeleteConfirmation({
+            isOpen: true,
+            ids: selectedUsers,
+            isBulk: true,
+        });
+    };
+
+    const openSingleDeleteConfirmation = (userId: string) => {
+        setDeleteConfirmation({
+            isOpen: true,
+            ids: [userId],
+            isBulk: false,
+        });
+    };
+
+    const handleEditClick = (user: AdminUserListItem) => {
+        setUserToEdit(user);
+        setShowEditModal(true);
+    };
+
+    return (
+        <RouteGuard requireAuth requireAdmin>
+            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+                <DashboardSidebar
+                    isCollapsed={isLeftCollapsed}
+                    setIsCollapsed={setIsLeftCollapsed}
+                    isNewUser={false}
+                    activePath="/admin/admins"
+                />
+                
+                <main className="flex-1 overflow-y-auto">
+                    <DashboardHeader
+                        user={currentUser}
+                        isUserLoading={false}
+                        isNewUser={false}
+                    />
+
+                    <div className="p-8 max-w-[1600px] mx-auto space-y-8">
+                        {/* Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3">
+                                    <span className="p-2 rounded-xl bg-primary/10 text-primary">
+                                        <ShieldCheck className="size-6" />
+                                    </span>
+                                    Manage Admins
+                                </h1>
+                                <p className="text-muted-foreground mt-1">
+                                    Invite and manage administrators and super admins.
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Button onClick={() => setShowInviteModal(true)} className="gap-2">
+                                    <Plus className="size-4" />
+                                    Invite Admin
+                                </Button>
+                            </div>
+                        </div>
+
+                        {/* Filters & Actions */}
+                        <div className="bg-card border border-border/50 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between shadow-sm">
+                            <div className="flex items-center gap-4 w-full md:w-auto">
+                                <div className="relative w-full md:w-80">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search by name or email..."
+                                        className="pl-9 bg-muted/30 border-border/50"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                    />
+                                </div>
+                                <Select value={roleFilter} onValueChange={setRoleFilter}>
+                                    <SelectTrigger className="w-[180px] bg-muted/30 border-border/50">
+                                        <div className="flex items-center gap-2">
+                                            <Filter className="size-3.5 text-muted-foreground" />
+                                            <SelectValue placeholder="Filter by role" />
+                                        </div>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ALL_ADMINS">All</SelectItem>
+                                        <SelectItem value="ADMIN">Admins</SelectItem>
+                                        <SelectItem value="SUPER_ADMIN">Super Admins</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {selectedUsers.length > 0 && (
+                                <div className="flex items-center gap-2 animate-in fade-in slide-in-from-right-4 duration-200">
+                                    <span className="text-sm text-muted-foreground font-medium">
+                                        {selectedUsers.length} selected
+                                    </span>
+                                    <div className="h-4 w-px bg-border mx-2" />
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                                        onClick={handleBulkEnable}
+                                        disabled={isEnabling}
+                                    >
+                                        <CheckCircle2 className="size-3.5 mr-2" />
+                                        Enable
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                        onClick={handleBulkDisable}
+                                        disabled={isDisabling}
+                                    >
+                                        <Ban className="size-3.5 mr-2" />
+                                        Disable
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                        onClick={openBulkDeleteConfirmation}
+                                        disabled={isDeleting}
+                                    >
+                                        <Trash2 className="size-3.5 mr-2" />
+                                        Delete
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Table */}
+                        <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
+                            <Table>
+                                <TableHeader className="bg-muted/30">
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="w-[50px]">
+                                            <Checkbox
+                                                checked={users.length > 0 && selectedUsers.length === users.length}
+                                                onCheckedChange={(checked) => handleSelectAll(!!checked)}
+                                            />
+                                        </TableHead>
+                                        <TableHead>User</TableHead>
+                                        <TableHead>Role</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Joined</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {isLoading || isFetching ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6} className="h-32 text-center">
+                                                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                                                    <Loader2 className="size-6 animate-spin text-primary" />
+                                                    <p className="text-sm">Loading admins...</p>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : users.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6} className="h-32 text-center">
+                                                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                                                    <ShieldCheck className="size-8 opacity-20" />
+                                                    <p>No admins found matching your criteria.</p>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        users.map((user) => (
+                                            <TableRow key={user.id} className="group hover:bg-muted/30 transition-colors">
+                                                <TableCell>
+                                                    <Checkbox
+                                                        checked={selectedUsers.includes(user.id)}
+                                                        onCheckedChange={(checked) => handleSelectUser(user.id, !!checked)}
+                                                        disabled={user.id === currentUser?.id}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                                                            {user.firstName?.[0] || user.email?.[0]?.toUpperCase()}
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-bold text-sm">
+                                                                {user.firstName} {user.lastName}
+                                                            </p>
+                                                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                                <Mail className="size-3" />
+                                                                {user.email}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge 
+                                                        variant="outline" 
+                                                        className={
+                                                            user.role === "SUPER_ADMIN" 
+                                                                ? "bg-amber-50 text-amber-700 border-amber-200" 
+                                                                : "bg-blue-50 text-blue-700 border-blue-200"
+                                                        }
+                                                    >
+                                                        {user.role.replace("_", " ")}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {user.disabledAt ? (
+                                                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 gap-1">
+                                                            <XCircle className="size-3" /> Disabled
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1">
+                                                            <CheckCircle2 className="size-3" /> Active
+                                                        </Badge>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                        <Calendar className="size-3.5" />
+                                                        {user.createdAt ? format(new Date(user.createdAt), "MMM d, yyyy") : "N/A"}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                <MoreHorizontal className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem onClick={() => handleEditClick(user)}>
+                                                                <UserCog className="size-4 mr-2" />
+                                                                Edit Details
+                                                            </DropdownMenuItem>
+                                                            {user.disabledAt ? (
+                                                                <DropdownMenuItem 
+                                                                    onClick={() => enableUsers({ userIds: [user.id] })}
+                                                                    className="text-emerald-600 focus:text-emerald-700 focus:bg-emerald-50"
+                                                                >
+                                                                    <UserCheck className="size-4 mr-2" />
+                                                                    Enable Account
+                                                                </DropdownMenuItem>
+                                                            ) : (
+                                                                <DropdownMenuItem 
+                                                                    onClick={() => disableUsers({ userIds: [user.id] })}
+                                                                    className="text-red-600 focus:text-red-700 focus:bg-red-50"
+                                                                    disabled={user.id === currentUser?.id}
+                                                                >
+                                                                    <Ban className="size-4 mr-2" />
+                                                                    Disable Account
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem 
+                                                                onClick={() => openSingleDeleteConfirmation(user.id)}
+                                                                className="text-red-600 focus:text-red-700 focus:bg-red-50"
+                                                                disabled={user.id === currentUser?.id}
+                                                            >
+                                                                <Trash2 className="size-4 mr-2" />
+                                                                Delete Account
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="flex items-center justify-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                >
+                                    Previous
+                                </Button>
+                                <span className="text-sm font-medium">
+                                    Page {page} of {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={page === totalPages}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                </main>
+
+                <InviteAdminModal 
+                    open={showInviteModal} 
+                    onOpenChange={setShowInviteModal} 
+                />
+                
+                <EditAdminModal 
+                    user={userToEdit}
+                    open={showEditModal}
+                    onOpenChange={setShowEditModal}
+                />
+
+                <AlertDialog 
+                    open={deleteConfirmation.isOpen} 
+                    onOpenChange={(open) => {
+                        if (!open) setDeleteConfirmation(prev => ({ ...prev, isOpen: false }));
+                    }}
+                >
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {deleteConfirmation.isBulk 
+                                    ? `You are about to delete ${deleteConfirmation.ids.length} admin account(s). This action cannot be undone.`
+                                    : "You are about to delete this admin account. This action cannot be undone."
+                                }
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                                onClick={confirmDelete}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                                {isDeleting ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    "Delete"
+                                )}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        </RouteGuard>
+    );
+}

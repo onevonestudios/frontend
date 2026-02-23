@@ -50,6 +50,24 @@ export interface GetMeResponse {
 }
 
 // Request types
+export interface InviteAdminRequest {
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: 'ADMIN' | 'SUPER_ADMIN';
+}
+
+export interface UpdateUserRequest {
+    firstName?: string;
+    lastName?: string;
+    role?: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+}
+
+export interface CompleteSetupRequest {
+    token: string;
+    password?: string;
+}
+
 export interface UpdateProfileRequest {
     firstName?: string;
     lastName?: string;
@@ -84,6 +102,10 @@ export interface AdminUserListItem {
     profile: UserProfile | null;
     skillTier: string | null;
     disabledAt: string | null;
+    createdAt: string;
+    phone: string | null;
+    dob: string | null;
+    gender: Gender | null;
     nextSeasonEligibility: NextSeasonEligibility | null;
     lastPromotionRelegation: 'PROMOTION' | 'RELEGATION' | null;
 }
@@ -180,6 +202,46 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<{ updatedCount: number }>,
             invalidatesTags: ['User'],
         }),
+
+        deleteUsers: builder.mutation<{ deletedCount: number }, { userIds: string[] }>({
+            query: (body) => ({
+                url: '/users',
+                method: 'DELETE',
+                body,
+            }),
+            transformResponse: transformResponse<{ deletedCount: number }>,
+            invalidatesTags: ['User'],
+        }),
+
+        inviteAdmin: builder.mutation<{ message: string }, InviteAdminRequest>({
+            query: (body) => ({
+                url: '/users/invite',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<{ message: string }>,
+            invalidatesTags: ['User'],
+        }),
+
+        updateUser: builder.mutation<GetMeResponse, { userId: string; data: UpdateUserRequest }>({
+            query: ({ userId, data }) => ({
+                url: `/users/${userId}`,
+                method: 'PUT',
+                body: data,
+            }),
+            transformResponse: transformResponse<GetMeResponse>,
+            invalidatesTags: ['User'],
+        }),
+
+        completeSetup: builder.mutation<{ accessToken: string; refreshToken: string; user: any }, CompleteSetupRequest>({
+            query: (body) => ({
+                url: '/auth/complete-setup',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<{ accessToken: string; refreshToken: string; user: any }>,
+            // No tags to invalidate as this is essentially a login/signup
+        }),
     }),
 });
 
@@ -192,4 +254,8 @@ export const {
     useSetUserSkillTierMutation,
     useDisableUsersMutation,
     useEnableUsersMutation,
+    useDeleteUsersMutation,
+    useInviteAdminMutation,
+    useUpdateUserMutation,
+    useCompleteSetupMutation,
 } = usersApiSlice;

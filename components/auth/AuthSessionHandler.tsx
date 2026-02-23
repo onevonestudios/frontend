@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useAuthSession } from "@/lib/hooks/useAuthSession";
 import {
     AlertDialog,
@@ -19,6 +20,18 @@ import {
  */
 export function AuthSessionHandler() {
     const { showInactivityPrompt, onStayLoggedIn, onLogOut } = useAuthSession();
+    const [timeLeft, setTimeLeft] = useState(60);
+
+    useEffect(() => {
+        let interval: NodeJS.Timeout;
+        if (showInactivityPrompt) {
+            setTimeLeft(60);
+            interval = setInterval(() => {
+                setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [showInactivityPrompt]);
 
     return (
         <AlertDialog open={showInactivityPrompt}>
@@ -26,7 +39,7 @@ export function AuthSessionHandler() {
                 <AlertDialogHeader>
                     <AlertDialogTitle>Still there?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        You have been inactive for a while. Do you want to stay logged in? You will be logged out in 1 minute if you don&apos;t respond.
+                        You have been inactive for a while. Do you want to stay logged in? You will be logged out in {timeLeft} seconds if you don&apos;t respond.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
