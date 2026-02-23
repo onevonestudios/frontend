@@ -19,19 +19,45 @@ const navItems = [
     { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
-const adminNavItems = [
-    { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
-    { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
-    { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
-    { icon: Users, label: "Manage Users", href: "/admin/users" },
-    { icon: ShieldCheck, label: "Manage Admins", href: "/admin/admins" },
-    { icon: Megaphone, label: "Announcements", href: "/admin/announcements" },
-    { icon: Scale, label: "Disputes", href: "/admin/disputes" },
-    { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
-    { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation" },
-    { icon: PieChart, label: "Analytics", href: "/admin/analytics" },
-    { icon: FileBarChart, label: "Reporting", href: "/admin/reporting" },
-    { icon: ClipboardList, label: "Audit log", href: "/admin/audit" },
+
+const adminNavGroups = [
+    {
+        title: "Overview",
+        items: [
+            { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+        ]
+    },
+    {
+        title: "Competition",
+        items: [
+            { icon: CalendarRange, label: "Seasons", href: "/admin/seasons" },
+            { icon: Layers, label: "Manage Leagues", href: "/admin/leagues" },
+            { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation" },
+        ]
+    },
+    {
+        title: "Users",
+        items: [
+            { icon: Users, label: "Manage Users", href: "/admin/users" },
+            { icon: ShieldCheck, label: "Manage Admins", href: "/admin/admins" },
+            { icon: BadgeCheck, label: "Skill Verification", href: "/admin/skill-verification" },
+        ]
+    },
+    {
+        title: "Operations",
+        items: [
+            { icon: Scale, label: "Disputes", href: "/admin/disputes" },
+            { icon: Megaphone, label: "Announcements", href: "/admin/announcements" },
+        ]
+    },
+    {
+        title: "System",
+        items: [
+            { icon: PieChart, label: "Analytics", href: "/admin/analytics" },
+            { icon: FileBarChart, label: "Reporting", href: "/admin/reporting" },
+            { icon: ClipboardList, label: "Audit log", href: "/admin/audit" },
+        ]
+    }
 ];
 
 interface DashboardSidebarProps {
@@ -82,32 +108,34 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
 
             {/* Admin Navigation */}
             {isAdmin && (
-                <nav className="px-4 mt-2 mb-2 flex flex-col gap-1">
-                    <div className="mb-2 px-2">
-                        {!isCollapsed && (
-                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                                Admin
-                            </p>
-                        )}
-                    </div>
-                    {adminNavItems.map((item) => {
-                        const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
-                        return (
-                            <Link
-                                key={item.label}
-                                href={item.href}
-                                title={isCollapsed ? item.label : ""}
-                                className={cn(
-                                    commonLinkClass,
-                                    isActive ? activeLinkClass : inactiveLinkClass,
-                                    isCollapsed ? "justify-center px-0" : ""
-                                )}
-                            >
-                                <item.icon className="size-5 shrink-0" />
-                                {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
-                            </Link>
-                        );
-                    })}
+                <nav className="px-4 mt-2 mb-2 flex flex-col gap-4 overflow-y-auto scrollbar-none">
+                    {adminNavGroups.map((group) => (
+                        <div key={group.title} className="flex flex-col gap-1">
+                            {!isCollapsed && group.title !== "Overview" && (
+                                <p className="px-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest mt-1 mb-1 opacity-70">
+                                    {group.title}
+                                </p>
+                            )}
+                            {group.items.map((item) => {
+                                const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
+                                return (
+                                    <Link
+                                        key={item.label}
+                                        href={item.href}
+                                        title={isCollapsed ? item.label : ""}
+                                        className={cn(
+                                            commonLinkClass,
+                                            isActive ? activeLinkClass : inactiveLinkClass,
+                                            isCollapsed ? "justify-center px-0" : "py-2.5"
+                                        )}
+                                    >
+                                        <item.icon className="size-5 shrink-0" />
+                                        {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    ))}
                 </nav>
             )}
 
