@@ -26,8 +26,8 @@ export function AnnouncementCard({ announcement: a, showLeagueBadge = false, dis
         <div className={cn(
             "group relative overflow-hidden rounded-2xl border transition-all duration-300",
             "hover:shadow-md hover:-translate-y-0.5",
-            a.pinned 
-                ? "bg-gradient-to-br from-primary/10 via-card to-card border-primary/30 shadow-sm" 
+            a.pinned
+                ? "bg-gradient-to-br from-primary/5 to-card border-primary/30 shadow-sm"
                 : "bg-card border-border/50 hover:border-primary/20"
         )}>
             {/* Pinned Indicator Background */}

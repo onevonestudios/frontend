@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     Trophy, Radio, Clock, Users, Video, Megaphone,
-    ChevronRight, Send, CheckCircle, Activity
+    ChevronRight, Send, CheckCircle, Activity, Pin
 } from "lucide-react";
-import { useGetAnnouncementsForDashboardQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
+import { useGetAnnouncementsForDashboardQuery, type Announcement } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -21,9 +21,11 @@ import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSide
 import { format } from "date-fns";
 import { getLeaguePath } from "@/types/league";
 import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const Dashboard = () => {
     const router = useRouter();
+    const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000,
@@ -135,18 +137,68 @@ const Dashboard = () => {
 
                             {/* Global announcements */}
                             {dashboardAnnouncements.length > 0 && (
-                                <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 md:p-6 space-y-3">
-                                    <p className="text-xs font-bold text-primary flex items-center gap-1.5">
-                                        <Megaphone className="size-3.5" />
-                                        Announcements
-                                    </p>
-                                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <section>
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <div className="p-2 bg-orange-500/10 rounded-xl border border-orange-500/20 shrink-0 shadow-inner">
+                                            <Megaphone className="size-5 text-orange-500" />
+                                        </div>
+                                        <h3 className="text-xl sm:text-2xl font-black tracking-tight font-heading uppercase text-foreground">
+                                            Announcements
+                                        </h3>
+                                    </div>
+                                    <div className="flex flex-col gap-3">
                                         {dashboardAnnouncements.map((a) => (
-                                            <li key={a.id}>
-                                                <AnnouncementCard announcement={a} showLeagueBadge={true} />
-                                            </li>
+                                            <div
+                                                key={a.id}
+                                                onClick={() => setSelectedAnnouncement(a)}
+                                                className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/40 backdrop-blur-xl border border-orange-500/10 hover:border-orange-500/30 rounded-[1.25rem] p-4 sm:px-5 cursor-pointer transition-all duration-300 hover:bg-card/60 shadow-sm hover:shadow-md hover:shadow-orange-500/5 hover:-translate-y-0.5 overflow-hidden"
+                                            >
+                                                {/* Hover Glow */}
+                                                <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 via-orange-500/0 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+                                                <div className="flex items-center gap-4 relative z-10 w-full min-w-0">
+                                                    <div className={cn(
+                                                        "flex items-center justify-center size-10 rounded-full shrink-0 border transition-colors",
+                                                        a.pinned
+                                                            ? "bg-orange-500/10 text-orange-500 border-orange-500/30"
+                                                            : "bg-muted text-muted-foreground border-border/50 group-hover:bg-orange-500/5 group-hover:text-orange-400 group-hover:border-orange-500/20"
+                                                    )}>
+                                                        {a.pinned ? <Pin className="size-4 rotate-45" /> : <Megaphone className="size-4" />}
+                                                    </div>
+
+                                                    <div className="flex flex-col min-w-0 flex-1">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-orange-400/80 transition-colors">
+                                                                {format(new Date(a.createdAt), "MMM d, yyyy")}
+                                                            </span>
+                                                            {a.pinned && (
+                                                                <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-500 border border-orange-500/20">
+                                                                    Pinned
+                                                                </span>
+                                                            )}
+                                                            {a.scope === 'LEAGUE' && a.league && (
+                                                                <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+                                                                    {a.league.name}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <h4 className={cn(
+                                                            "text-base font-bold truncate transition-colors",
+                                                            a.pinned ? "text-foreground" : "text-foreground/80 group-hover:text-foreground"
+                                                        )}>
+                                                            {a.title}
+                                                        </h4>
+                                                    </div>
+
+                                                    <div className="hidden sm:flex shrink-0">
+                                                        <div className="size-8 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground group-hover:text-orange-400 group-hover:border-orange-500/30 group-hover:bg-orange-500/10 transition-all shadow-sm">
+                                                            <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         ))}
-                                    </ul>
+                                    </div>
                                 </section>
                             )}
 
@@ -609,6 +661,43 @@ const Dashboard = () => {
                     nextSeasonEligibility={myEligibility?.label}
                 />
             </div>
+
+            <Dialog open={!!selectedAnnouncement} onOpenChange={(open) => !open && setSelectedAnnouncement(null)}>
+                <DialogContent className="max-w-2xl bg-card/90 backdrop-blur-2xl border-border/50 shadow-[0_0_50px_-12px_rgba(249,115,22,0.25)] overflow-hidden rounded-[2rem] p-0">
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-orange-500/10 blur-[80px] rounded-full pointer-events-none" />
+                    {selectedAnnouncement && (
+                        <div className="relative z-10 p-8 sm:p-10">
+                            <DialogHeader className="mb-6">
+                                <div className="flex items-center gap-3 mb-3">
+                                    <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/30">
+                                        Announcement
+                                    </span>
+                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                                        <Clock className="size-3.5" />
+                                        {format(new Date(selectedAnnouncement.createdAt), "MMM do, yyyy")}
+                                    </span>
+                                </div>
+                                <DialogTitle className="text-2xl sm:text-4xl font-black font-heading tracking-tight leading-tight text-foreground">
+                                    {selectedAnnouncement.title}
+                                </DialogTitle>
+                            </DialogHeader>
+                            <DialogDescription asChild>
+                                <div className="prose prose-orange dark:prose-invert max-w-none prose-p:leading-relaxed prose-p:text-base prose-p:text-muted-foreground">
+                                    <p className="whitespace-pre-wrap">{selectedAnnouncement.body}</p>
+                                </div>
+                            </DialogDescription>
+                            <div className="mt-10 pt-6 border-t border-border/40 flex justify-end">
+                                <button
+                                    onClick={() => setSelectedAnnouncement(null)}
+                                    className="px-8 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-md hover:shadow-orange-500/25 hover:-translate-y-0.5"
+                                >
+                                    Dismiss
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </RouteGuard>
     );
 };
