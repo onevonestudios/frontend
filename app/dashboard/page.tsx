@@ -22,10 +22,14 @@ import { format } from "date-fns";
 import { getLeaguePath } from "@/types/league";
 import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+
+const ONBOARDING_TUTORIAL_SEEN_KEY = "onboarding_tutorial_seen";
 
 const Dashboard = () => {
     const router = useRouter();
     const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
+    const [showOnboardingModal, setShowOnboardingModal] = useState(false);
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000,
@@ -37,6 +41,37 @@ const Dashboard = () => {
             router.replace("/admin/dashboard");
         }
     }, [user?.role, router]);
+
+    // First-time onboarding modal: show when user hasn't seen the tutorial
+    useEffect(() => {
+        if (!user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") {
+            return;
+        }
+        if (typeof window === "undefined") {
+            return;
+        }
+        const seen = window.localStorage.getItem(ONBOARDING_TUTORIAL_SEEN_KEY);
+        if (!seen) {
+            setShowOnboardingModal(true);
+        }
+    }, [user]);
+
+    const setTutorialSeenAndClose = () => {
+        if (typeof window !== "undefined") {
+            window.localStorage.setItem(ONBOARDING_TUTORIAL_SEEN_KEY, "true");
+        }
+        setShowOnboardingModal(false);
+    };
+
+    const handleGoToGettingStarted = () => {
+        setTutorialSeenAndClose();
+        router.push("/getting-started");
+    };
+
+    const handleBrowseLeagues = () => {
+        setTutorialSeenAndClose();
+        router.push("/leagues");
+    };
 
     const nextMatch = useMemo(() => {
         const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean }[] = [];
@@ -696,6 +731,38 @@ const Dashboard = () => {
                             </div>
                         </div>
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* First-time onboarding tutorial modal */}
+            <Dialog open={showOnboardingModal} onOpenChange={(open) => !open && setTutorialSeenAndClose()}>
+                <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-heading">
+                            Welcome to <span className="text-primary">oneVone Play</span>
+                        </DialogTitle>
+                        <DialogDescription asChild>
+                            <div className="space-y-3 text-muted-foreground text-sm pt-2">
+                                <p>Here&apos;s how to get started:</p>
+                                <ul className="list-disc list-inside space-y-1">
+                                    <li>Join up to 2 leagues from <strong className="text-foreground">Discover Leagues</strong>.</li>
+                                    <li>Your matches and results live in <strong className="text-foreground">My Leagues</strong>.</li>
+                                    <li>Visit <strong className="text-foreground">Getting Started</strong> anytime for the full guide.</li>
+                                </ul>
+                            </div>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-2 pt-4">
+                        <Button onClick={handleGoToGettingStarted} variant="default" className="w-full font-bold">
+                            Go to Getting Started
+                        </Button>
+                        <Button onClick={handleBrowseLeagues} variant="outline" className="w-full font-medium">
+                            Browse leagues
+                        </Button>
+                        <Button onClick={setTutorialSeenAndClose} variant="ghost" className="w-full text-muted-foreground">
+                            Dismiss
+                        </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
         </RouteGuard>

@@ -53,9 +53,12 @@ export const WelcomeJourney = () => {
                             >
                                 Browse Leagues
                             </Link>
-                            <button className="px-6 py-2.5 bg-muted/50 border border-border/50 text-foreground rounded-xl font-bold text-sm hover:bg-muted transition-all">
+                            <Link
+                                href="/getting-started"
+                                className="px-6 py-2.5 bg-muted/50 border border-border/50 text-foreground rounded-xl font-bold text-sm hover:bg-muted transition-all inline-block"
+                            >
                                 Learn About Tiers
-                            </button>
+                            </Link>
                         </div>
                     </div>
                 </div>
