@@ -41,14 +41,18 @@ export const setTokens = (accessToken: string, refreshToken?: string): void => {
 };
 
 // Helper to clear tokens and redirect to signin – exported for session handler
+// Admins on /admin/* routes go to /admin/signin; others go to /signin
 export const clearTokensAndRedirect = (): void => {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     document.cookie = 'accessToken=; path=/; max-age=0';
     document.cookie = 'refreshToken=; path=/; max-age=0';
-    // Redirect to signin
-    window.location.href = '/signin';
+    const pathname = window.location.pathname;
+    const isAdminRoute = pathname.startsWith('/admin');
+    const base = isAdminRoute ? '/admin/signin' : '/signin';
+    const signInUrl = pathname && pathname !== base ? `${base}?redirect=${encodeURIComponent(pathname)}` : base;
+    window.location.href = signInUrl;
 };
 
 // Base query with authentication header

@@ -123,7 +123,7 @@ const PrivacyPage = () => {
                                 </a>
                             ))}
 
-                            <div className="mt-12 p-8 rounded-[32px] bg-slate-900 text-white relative overflow-hidden group">
+                            <div className="mt-12 p-8 rounded-2xl bg-slate-900 text-white relative overflow-hidden group">
                                 <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform">
                                     <Shield className="size-24" />
                                 </div>
@@ -140,7 +140,7 @@ const PrivacyPage = () => {
 
                     {/* Main Content */}
                     <div className="lg:col-span-8">
-                        <div className="bg-white rounded-[40px] border border-slate-100 shadow-sm p-8 md:p-16 space-y-20">
+                        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 md:p-16 space-y-20">
                             <p className="text-lg text-slate-600 mb-12 leading-relaxed font-display font-medium">
                                 At oneVone Play, we understand that your data is personal and important. This policy
                                 outlines our commitment to transparency and explains how we handle your information

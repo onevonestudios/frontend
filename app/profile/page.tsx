@@ -7,7 +7,7 @@ import {
     Fingerprint, CheckCircle2, Link2,
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
-    Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle
+    Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -116,7 +116,6 @@ const Profile = () => {
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
 
-    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
@@ -291,7 +290,7 @@ const Profile = () => {
 
                     <div className="p-8 md:p-12 lg:p-16 flex flex-1 justify-center">
                         <div className="flex flex-col max-w-[1200px] flex-1">
-                            {/* Page Heading */}
+                            {/* User Profile Heading */}
                             <div className="flex flex-wrap justify-between gap-3 mb-8">
                                 <div className="flex min-w-72 flex-col gap-1">
                                     <h1 className="text-4xl font-black leading-tight tracking-tight font-heading">Profile Settings</h1>
@@ -676,15 +675,13 @@ const Profile = () => {
                     </div>
                 </main>
 
-                {!isAdmin && (
-                    <DashboardRightSidebar
-                        isCollapsed={isRightCollapsed}
-                        setIsCollapsed={setIsRightCollapsed}
-                        isNewUser={isNewUser}
-                        recentForm={recentForm}
-                        personalStats={personalStats}
-                    />
-                )}
+                <DashboardRightSidebar
+                    isCollapsed={isRightCollapsed}
+                    setIsCollapsed={setIsRightCollapsed}
+                    isNewUser={isNewUser}
+                    recentForm={recentForm}
+                    personalStats={personalStats}
+                />
 
                 {/* Link Platform Modal */}
                 {showLinkModal && (

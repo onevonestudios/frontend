@@ -93,7 +93,7 @@ export default function AdminSkillVerificationPage() {
     };
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_SKILL_VERIFICATION"]}>
             <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

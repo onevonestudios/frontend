@@ -301,7 +301,7 @@ export default function AdminSeasonsPage() {
     const isNewUser = !user?.profile?.displayName;
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_SEASONS"]}>
             <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

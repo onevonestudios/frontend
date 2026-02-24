@@ -86,7 +86,7 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
     return (
         <div
             className={cn(
-                "bg-card border rounded-[2rem] overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 relative",
+                "bg-card border rounded-2xl overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 relative",
                 tierBorder,
                 isPopular ? "border-2 border-t border-r border-b border-primary/30" : "border border-border/50",
                 featured && "md:col-span-2"
@@ -299,7 +299,7 @@ function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMax
  */
 function LeagueCardSkeleton() {
     return (
-        <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-md animate-pulse">
+        <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-md animate-pulse">
             <div className="h-40 bg-muted" />
             <div className="p-8 space-y-6">
                 <div className="flex justify-between">
@@ -513,13 +513,13 @@ const LeagueDiscovery = () => {
                         </div>
 
                         {/* Hero strip (A) */}
-                        <div className="relative overflow-hidden bg-gradient-to-r from-primary/15 via-primary/10 to-primary/5 border-b border-border/30">
+                        {/* <div className="relative overflow-hidden bg-gradient-to-r from-primary/15 via-primary/10 to-primary/5 border-b border-border/30">
                             <div className="max-w-6xl mx-auto px-8 py-8 md:py-10">
                                 <p className="text-center text-lg md:text-xl font-bold text-foreground/90 tracking-tight">
                                     Find your league. Compete. Win.
                                 </p>
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* Leagues section: title + context strip + view toggle (A, C) */}
                         <section className="p-8 md:p-12 lg:p-16">
@@ -587,7 +587,7 @@ const LeagueDiscovery = () => {
 
                                 {/* Loading State */}
                                 {isLeaguesLoading && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
                                         {[...Array(6)].map((_, i) => (
                                             <LeagueCardSkeleton key={i} />
                                         ))}
@@ -603,8 +603,8 @@ const LeagueDiscovery = () => {
                                             {searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL"
                                                 ? "Try adjusting your filters to find more leagues."
                                                 : totalLeagues === 0
-                                                  ? "There are no leagues available at the moment."
-                                                  : "There are no leagues available at the moment. Check back soon!"}
+                                                    ? "There are no leagues available at the moment."
+                                                    : "There are no leagues available at the moment. Check back soon!"}
                                         </p>
                                         {(searchQuery || selectedPlatform || selectedTier || selectedGameVersion !== "ALL") && (
                                             <button
@@ -638,12 +638,11 @@ const LeagueDiscovery = () => {
                                             </div>
                                         ) : (
                                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                                                {filteredLeagues.map((league, index) => (
+                                                {filteredLeagues.map((league) => (
                                                     <LeagueCard
                                                         key={league.id}
                                                         league={league}
                                                         atMaxLeagues={atMaxLeagues}
-                                                        featured={index === 0}
                                                     />
                                                 ))}
                                             </div>

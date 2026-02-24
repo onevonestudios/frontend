@@ -251,18 +251,8 @@ export default function AdminReportingPage() {
         downloadCsv(`reporting-overview-${seasonLabel.replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     };
 
-    if (!isAdmin) {
-        return (
-            <RouteGuard requireAuth>
-                <div className="p-8">
-                    <p className="text-muted-foreground">You do not have permission to view this page.</p>
-                </div>
-            </RouteGuard>
-        );
-    }
-
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_FINANCIALS"]}>
             <div className="flex min-h-screen bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

@@ -33,7 +33,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
-const ROLE_OPTIONS = ["USER", "ADMIN", "SUPER_ADMIN"] as const;
+const STATUS_OPTIONS = [
+    { value: "", label: "All statuses" },
+    { value: "active", label: "Active" },
+    { value: "disabled", label: "Disabled" },
+] as const;
 const ITEMS_PER_PAGE = 20;
 
 export default function AdminUsersPage() {
@@ -43,7 +47,7 @@ export default function AdminUsersPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [editingTierFor, setEditingTierFor] = useState<string | null>(null);
     const [selectedTier, setSelectedTier] = useState<Record<string, string>>({});
-    const [filterRole, setFilterRole] = useState("");
+    const [filterStatus, setFilterStatus] = useState("");
     const [filterSkillTier, setFilterSkillTier] = useState("");
     const [filterSearch, setFilterSearch] = useState("");
 
@@ -52,9 +56,10 @@ export default function AdminUsersPage() {
     const { data: usersResponse, isLoading: isUsersLoading, isFetching, error: usersError, refetch } = useGetAllUsersQuery({
         page: currentPage,
         limit: ITEMS_PER_PAGE,
-        role: filterRole || undefined,
+        role: "USER",
         skillTier: filterSkillTier || undefined,
         search: filterSearch.trim() || undefined,
+        status: filterStatus || undefined,
     });
     const [setUserSkillTier, { isLoading: isSettingTier }] = useSetUserSkillTierMutation();
     const [disableUsers, { isLoading: isDisabling }] = useDisableUsersMutation();
@@ -82,18 +87,18 @@ export default function AdminUsersPage() {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterRole, filterSkillTier, filterSearch]);
+    }, [filterStatus, filterSkillTier, filterSearch]);
 
     useEffect(() => {
         setSelectedUserIds(new Set());
-    }, [currentPage, filterRole, filterSkillTier, filterSearch]);
+    }, [currentPage, filterStatus, filterSkillTier, filterSearch]);
 
     const users = usersResponse?.data ?? [];
     const meta = usersResponse?.meta;
     const totalPages = meta?.totalPages ?? 1;
     const total = meta?.total ?? 0;
 
-    const hasActiveFilters = filterRole || filterSkillTier || !!filterSearch.trim();
+    const hasActiveFilters = filterStatus || filterSkillTier || !!filterSearch.trim();
 
     const selectableOnPage = users.filter((u) => canChangeDisabled(u));
     const selectedDisableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !u.disabledAt);
@@ -147,7 +152,7 @@ export default function AdminUsersPage() {
         }
     };
     const clearFilters = () => {
-        setFilterRole("");
+        setFilterStatus("");
         setFilterSkillTier("");
         setFilterSearch("");
         setCurrentPage(1);
@@ -176,7 +181,7 @@ export default function AdminUsersPage() {
     }
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_USERS"]}>
             <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
@@ -196,7 +201,7 @@ export default function AdminUsersPage() {
                         <div className="max-w-7xl mx-auto w-full">
                             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                                 <div>
-                                    <h2 className="text-3xl font-black font-heading tracking-tight uppercase flex items-center gap-3 text-foreground/90">
+                                    <h2 className="text-2xl font-black font-heading tracking-tight uppercase flex items-center gap-3 text-foreground/90">
                                         <Users className="size-8 text-primary" />
                                         Manage Users
                                     </h2>
@@ -226,16 +231,15 @@ export default function AdminUsersPage() {
                                 </div>
 
                                 <div className="relative z-10 w-full sm:w-auto space-y-2">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Role</Label>
+                                    <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Status</Label>
                                     <div className="relative">
                                         <select
                                             className="h-11 w-full sm:w-40 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            value={filterRole}
-                                            onChange={(e) => setFilterRole(e.target.value)}
+                                            value={filterStatus}
+                                            onChange={(e) => setFilterStatus(e.target.value)}
                                         >
-                                            <option value="">All Roles</option>
-                                            {ROLE_OPTIONS.map((r) => (
-                                                <option key={r} value={r}>{r}</option>
+                                            {STATUS_OPTIONS.map((o) => (
+                                                <option key={o.value || "all"} value={o.value}>{o.label}</option>
                                             ))}
                                         </select>
                                     </div>
@@ -344,7 +348,6 @@ export default function AdminUsersPage() {
                                                     </TableHead>
                                                     <TableHead>Email</TableHead>
                                                     <TableHead>Name</TableHead>
-                                                    <TableHead>Role</TableHead>
                                                     <TableHead>Status</TableHead>
                                                     <TableHead>Skill tier</TableHead>
                                                     <TableHead>Next season</TableHead>
@@ -371,11 +374,6 @@ export default function AdminUsersPage() {
                                                         </TableCell>
                                                         <TableCell>
                                                             {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <span className="text-[10px] font-black px-2 py-1 rounded-full bg-muted uppercase">
-                                                                {u.role}
-                                                            </span>
                                                         </TableCell>
                                                         <TableCell>
                                                             {u.disabledAt ? (

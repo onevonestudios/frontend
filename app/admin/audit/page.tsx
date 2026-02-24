@@ -69,7 +69,7 @@ export default function AdminAuditPage() {
     const totalPages = Math.ceil(total / limit);
 
     return (
-        <RouteGuard requireAuth>
+        <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_AUDIT_LOG"]}>
             <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}

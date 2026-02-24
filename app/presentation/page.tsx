@@ -250,7 +250,7 @@ const RoadmapPresentation = () => {
 
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                         {slide.items?.map((item, i) => (
-                                            <div key={i} className="p-8 rounded-[40px] bg-white/5 border border-white/10 space-y-6 hover:bg-white/10 transition-all group">
+                                            <div key={i} className="p-8 rounded-2xl bg-white/5 border border-white/10 space-y-6 hover:bg-white/10 transition-all group">
                                                 <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                                                     <item.icon className="size-6" />
                                                 </div>

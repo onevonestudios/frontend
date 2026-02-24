@@ -84,7 +84,7 @@ export default function StatsPage() {
 
                             {/* Career Summary */}
                             <div>
-                                <div className="bg-card border border-border/50 rounded-[2rem] overflow-hidden shadow-sm">
+                                <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
                                     <div className="bg-primary/5 px-8 py-5 border-b border-border/50 flex justify-between items-center">
                                         <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <BarChart3 className="w-5 h-5 text-primary" />

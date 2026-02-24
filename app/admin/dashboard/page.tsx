@@ -100,7 +100,7 @@ const AdminDashboard = () => {
                             {/* Page Header */}
                             <div className="mb-8 flex items-center justify-between">
                                 <div>
-                                    <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3">
+                                    <h1 className="text-2xl font-black tracking-tight font-heading flex items-center gap-3">
                                         <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
                                             <ShieldCheck className="size-6" />
                                         </div>
@@ -155,7 +155,7 @@ const AdminDashboard = () => {
                                     </div>
 
                                     {/* Core Action: Manage Leagues */}
-                                    <section className="relative overflow-hidden rounded-[2rem] border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-orange-500/5 p-8 lg:p-10 shadow-lg group flex-1">
+                                    <section className="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-orange-500/5 p-8 lg:p-10 shadow-lg group flex-1">
                                         <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none">
                                             <Trophy className="w-64 h-64 text-amber-500" />
                                         </div>
@@ -218,7 +218,7 @@ const AdminDashboard = () => {
                                 <div className="w-full xl:w-[400px] flex flex-col gap-8">
 
                                     {/* Financial Overview */}
-                                    <div className="rounded-[2rem] border border-emerald-500/20 bg-gradient-to-b from-emerald-500/10 to-card/60 p-8 shadow-lg relative overflow-hidden group">
+                                    <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-b from-emerald-500/10 to-card/60 p-8 shadow-lg relative overflow-hidden group">
                                         <div className="absolute -top-12 -right-12 w-48 h-48 bg-emerald-500/10 blur-[50px] rounded-full pointer-events-none transition-colors group-hover:bg-emerald-500/20" />
 
                                         <div className="flex items-center justify-between mb-8 relative z-10">
@@ -250,16 +250,16 @@ const AdminDashboard = () => {
                                                 </p>
                                             </div>
                                             <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-5">
-                                                <p className="text-[10px] font-black text-emerald-800/60 dark:text-emerald-200/60 uppercase tracking-widest mb-1">Paid Regs</p>
+                                                <p className="text-[10px] font-black text-emerald-800/60 dark:text-emerald-200/60 uppercase tracking-widest mb-1">Total Registration</p>
                                                 <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
-                                                    {analyticsOverview?.paidRegistrationCount ?? 0}
+                                                    {analyticsOverview?.totalRegistrationCount ?? 0}
                                                 </p>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* Action Center */}
-                                    <div className="rounded-[2rem] border border-border/50 bg-card/60 backdrop-blur-xl shadow-lg flex flex-col flex-1 overflow-hidden relative">
+                                    <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl shadow-lg flex flex-col flex-1 overflow-hidden relative">
                                         <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
 
                                         <div className="p-6 border-b border-border/30 bg-muted/20 relative z-10">
