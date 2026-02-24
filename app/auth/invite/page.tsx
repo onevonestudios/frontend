@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, AlertCircle, Eye, EyeOff, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,11 @@ import { useCompleteSetupMutation } from "@/lib/redux/features/users/usersApiSli
 import { setTokens } from "@/lib/redux/api/apiSlice";
 import { toast } from "sonner";
 
-export default function InvitePage() {
+function InvitePageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const token = searchParams.get("token");
-    
+
     const [completeSetup, { isLoading }] = useCompleteSetupMutation();
     const [showPassword, setShowPassword] = useState(false);
     const [formData, setFormData] = useState({
@@ -56,7 +56,7 @@ export default function InvitePage() {
 
             // Set tokens and redirect
             setTokens(result.accessToken, result.refreshToken);
-            
+
             toast.success("Account Setup Complete", {
                 description: "Welcome to oneVone! Redirecting to dashboard...",
             });
@@ -163,5 +163,17 @@ export default function InvitePage() {
                 </form>
             </div>
         </div>
+    );
+}
+
+export default function InvitePage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center bg-muted/30">
+                <Loader2 className="size-8 animate-spin text-primary" />
+            </div>
+        }>
+            <InvitePageContent />
+        </Suspense>
     );
 }
