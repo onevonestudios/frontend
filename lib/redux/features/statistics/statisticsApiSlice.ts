@@ -69,6 +69,13 @@ export interface HeadToHeadResponse {
     }>;
 }
 
+export interface CareerTotalsResponse {
+    championsLeaguesPlayed: number;
+    championsLeaguesWon: number;
+    leaguesPlayed: number;
+    leaguesWon: number;
+}
+
 export const statisticsApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getLeagueStandings: builder.query<LeagueStandingsResponse, { leagueId: string; seasonId?: string }>({
@@ -107,6 +114,17 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 return (response as { data: HeadToHeadResponse }).data;
             },
             providesTags: (_result, _error, opponentId) => [{ type: 'Stats', id: `h2h-${opponentId}` }],
+        }),
+
+        getMyCareerTotals: builder.query<CareerTotalsResponse, void>({
+            query: () => '/statistics/players/me/career',
+            transformResponse: (response: CareerTotalsResponse | { status?: boolean; data?: CareerTotalsResponse }) => {
+                if (response && typeof response === 'object' && 'championsLeaguesPlayed' in response) {
+                    return response as CareerTotalsResponse;
+                }
+                return (response as { data: CareerTotalsResponse }).data!;
+            },
+            providesTags: ['Stats'],
         }),
 
         recalculateSeasonStatistics: builder.mutation<{ seasonId: string }, string>({
@@ -161,6 +179,7 @@ export const {
     useGetMyMatchHistoryQuery,
     useGetMyStatisticsQuery,
     useGetHeadToHeadQuery,
+    useGetMyCareerTotalsQuery,
     useRecalculateSeasonStatisticsMutation,
     useRecalculateLeagueStatisticsMutation,
     useRecalculateMatchStatisticsMutation,

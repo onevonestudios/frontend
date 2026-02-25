@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { BarChart3, TrendingUp, ExternalLink } from "lucide-react";
+import { BarChart3, TrendingUp, ExternalLink, Trophy, Award, Target } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
     useGetMeQuery,
@@ -11,6 +11,7 @@ import {
     useGetMyStatisticsQuery,
     useGetMyMatchHistoryQuery,
     useGetHeadToHeadQuery,
+    useGetMyCareerTotalsQuery,
 } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { getLeaguePath } from "@/types/league";
@@ -21,6 +22,7 @@ import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSide
 export default function StatsPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myStats = [] } = useGetMyStatisticsQuery(undefined, { pollingInterval: 30_000 });
+    const { data: careerTotals } = useGetMyCareerTotalsQuery(undefined, { pollingInterval: 30_000 });
     const { data: myMatchHistory = [] } = useGetMyMatchHistoryQuery({ limit: 50 });
     const [selectedOpponentId, setSelectedOpponentId] = useState<string>("");
     const { data: headToHead } = useGetHeadToHeadQuery(selectedOpponentId, { skip: !selectedOpponentId });
@@ -45,16 +47,52 @@ export default function StatsPage() {
         const totalMatches = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
         const totalWins = myStats.reduce((acc, s) => acc + s.wins, 0);
         const totalGoals = myStats.reduce((acc, s) => acc + s.goalsFor, 0);
-        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 1000) / 10 : 0;
+        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : 0;
         const goalsPerGame = totalMatches > 0 ? (totalGoals / totalMatches).toFixed(1) : "0";
-        const leaguesOrSeasons = new Set(myStats.map((s) => s.leagueId)).size;
+        const clPlayed = careerTotals?.championsLeaguesPlayed ?? 0;
+        const clWon = careerTotals?.championsLeaguesWon ?? 0;
+        const leaguesPlayed = careerTotals?.leaguesPlayed ?? 0;
+        const leaguesWon = careerTotals?.leaguesWon ?? 0;
+
         return [
-            { label: "Lifetime Wins", value: totalWins.toLocaleString(), sub: totalMatches > 0 ? `${totalMatches} matches` : "No matches yet", subColor: "text-muted-foreground" },
-            { label: "Total Goals", value: totalGoals.toLocaleString(), sub: totalMatches > 0 ? `${goalsPerGame} Goals / Game` : "—", subColor: "text-muted-foreground" },
-            { label: "Leagues", value: String(leaguesOrSeasons), sub: "Leagues played", subColor: "text-primary" },
-            { label: "Win Rate", value: String(winRate), suffix: "%", progress: Math.round(winRate) },
+            {
+                label: "Win Rate",
+                value: `${winRate}%`,
+                sub: "Success Rate",
+                detail: `${totalMatches} Matches`,
+                icon: TrendingUp,
+                color: "text-emerald-500",
+                bg: "bg-emerald-500/10",
+            },
+            {
+                label: "Champions League",
+                value: `${clPlayed} / ${clWon}`,
+                sub: "Played / Won",
+                detail: `${clWon} Titles`,
+                icon: Trophy,
+                color: "text-amber-500",
+                bg: "bg-amber-500/10",
+            },
+            {
+                label: "Leagues",
+                value: `${leaguesPlayed} / ${leaguesWon}`,
+                sub: "Played / Won",
+                detail: `${leaguesWon} Titles`,
+                icon: Award,
+                color: "text-blue-500",
+                bg: "bg-blue-500/10",
+            },
+            {
+                label: "Goals Scored",
+                value: totalGoals.toLocaleString(),
+                sub: "Total Goals",
+                detail: `${goalsPerGame} / game`,
+                icon: Target,
+                color: "text-rose-500",
+                bg: "bg-rose-500/10",
+            },
         ];
-    }, [myStats]);
+    }, [myStats, careerTotals]);
 
     return (
         <RouteGuard requireAuth>
@@ -83,46 +121,31 @@ export default function StatsPage() {
                             </div>
 
                             {/* Career Summary */}
-                            <div>
-                                <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
-                                    <div className="bg-primary/5 px-8 py-5 border-b border-border/50 flex justify-between items-center">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <BarChart3 className="w-5 h-5 text-primary" />
-                                            Career Summary
-                                        </h3>
-                                        <div className="flex gap-4">
-                                            <div className="flex items-center gap-1.5 bg-primary/20 px-3 py-1 rounded-full border border-primary/20">
-                                                <span className="size-1.5 rounded-full bg-primary"></span>
-                                                <span className="text-[10px] font-black uppercase tracking-wider">
-                                                    {user?.skillTier || "Unranked"}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border/50">
-                                        {careerStats.map((stat, i) => (
-                                            <div key={i} className="p-10 text-center hover:bg-muted/10 transition-colors">
-                                                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">{stat.label}</p>
-                                                <div className="flex items-baseline justify-center gap-1 mb-2">
-                                                    <p className={cn("text-5xl font-black font-heading", i === 0 && "text-primary")}>{stat.value}</p>
-                                                    {stat.suffix != null && <p className="text-2xl font-bold opacity-30">{stat.suffix}</p>}
+                            <div className="mb-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {careerStats.map((stat, i) => (
+                                        <div key={i} className="bg-card border border-border/50 rounded-2xl p-6 flex flex-col justify-between hover:border-primary/20 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 group">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className={cn("p-3 rounded-xl transition-colors group-hover:bg-opacity-80", stat.bg)}>
+                                                    <stat.icon className={cn("w-6 h-6", stat.color)} />
                                                 </div>
-                                                {stat.sub != null && (
-                                                    <p className={cn(
-                                                        "text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg inline-block",
-                                                        stat.subColor.includes("green") ? "bg-green-500/10" : i === 2 ? "bg-primary/10" : "bg-muted"
-                                                    )}>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">{stat.label}</p>
+                                                <div className="flex items-baseline gap-1 mb-1">
+                                                    <h3 className="text-3xl font-black font-heading text-foreground">{stat.value}</h3>
+                                                </div>
+                                                <div className="flex items-center justify-between">
+                                                    <p className="text-xs font-medium text-muted-foreground">
                                                         {stat.sub}
                                                     </p>
-                                                )}
-                                                {stat.progress != null && (
-                                                    <div className="w-full h-2 bg-muted rounded-full mt-6 overflow-hidden">
-                                                        <div className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)]" style={{ width: `${stat.progress}%` }} />
-                                                    </div>
-                                                )}
+                                                    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground")}>
+                                                        {stat.detail}
+                                                    </span>
+                                                </div>
                                             </div>
-                                        ))}
-                                    </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
@@ -222,9 +245,28 @@ export default function StatsPage() {
                                                     </div>
                                                 </div>
                                                 {headToHead.matches?.length > 0 && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        Last matches: {headToHead.matches.slice(0, 5).map((m) => `${m.result === "win" ? "W" : m.result === "loss" ? "L" : "D"} ${m.score}`).join(", ")}
-                                                    </p>
+                                                    <div className="mt-4">
+                                                        <p className="text-xs font-medium text-muted-foreground mb-2">Last 5 Matches</p>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {headToHead.matches.slice(0, 5).map((m, idx) => (
+                                                                <div 
+                                                                    key={idx} 
+                                                                    className={cn(
+                                                                        "px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5",
+                                                                        m.result === "win" 
+                                                                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" 
+                                                                            : m.result === "loss" 
+                                                                                ? "bg-rose-500/10 text-rose-600 border-rose-500/20" 
+                                                                                : "bg-muted text-muted-foreground border-border"
+                                                                    )}
+                                                                >
+                                                                    <span className="uppercase">{m.result === "win" ? "W" : m.result === "loss" ? "L" : "D"}</span>
+                                                                    <span className="opacity-70">|</span>
+                                                                    <span>{m.score}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
                                                 )}
                                             </>
                                         )}

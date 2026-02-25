@@ -21,7 +21,7 @@ const sidebarNavItems = [
     { icon: Trophy, label: "My Leagues", href: "/leagues" },
     { icon: Calendar, label: "Matches", href: "/match-lobby" },
     { icon: Settings, label: "Settings", href: "/profile" },
-    { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
+    { icon: BarChart3, label: "Leaderboards", href: "/champions-league/bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 

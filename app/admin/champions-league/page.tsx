@@ -1,0 +1,830 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+    Trophy,
+    Plus,
+    Loader2,
+    MoreVertical,
+    Pencil,
+    ExternalLink,
+    Trash2,
+} from "lucide-react";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useGetGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
+import {
+    useGetChampionsLeaguesQuery,
+    useGetChampionsLeagueEligibilityQuery,
+    useCommenceChampionsLeagueMutation,
+    useUpdateChampionsLeagueMutation,
+    useUpdateChampionsLeagueMatchScheduledMutation,
+    useGetChampionsLeagueByIdQuery,
+    useSubmitChampionsLeagueMatchResultMutation,
+    useDeleteChampionsLeagueMutation,
+    type ChampionsLeagueDto,
+    type ChampionsLeagueStatus,
+} from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+const STATUS_LABELS: Record<ChampionsLeagueStatus, string> = {
+    DRAFT: "Draft",
+    OPEN: "Open",
+    IN_PROGRESS: "In progress",
+    COMPLETED: "Completed",
+};
+
+function formatPrize(cents: number): string {
+    if (cents === 0) return "—";
+    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+export default function AdminChampionsLeaguePage() {
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+    const [commenceOpen, setCommenceOpen] = useState(false);
+    const [manageCl, setManageCl] = useState<ChampionsLeagueDto | null>(null);
+    const [deleteConfirmCl, setDeleteConfirmCl] = useState<ChampionsLeagueDto | null>(null);
+    const [resultClId, setResultClId] = useState<string | null>(null);
+    const [resultMatchId, setResultMatchId] = useState<string | null>(null);
+    const [commenceSeasonId, setCommenceSeasonId] = useState("");
+    const [commenceGameVersion, setCommenceGameVersion] = useState("");
+    const [commenceGrandPrizeCents, setCommenceGrandPrizeCents] = useState(0);
+    const [commenceName, setCommenceName] = useState("");
+    const [commenceStartDate, setCommenceStartDate] = useState("");
+    const [commenceEndDate, setCommenceEndDate] = useState("");
+    const [manageName, setManageName] = useState("");
+    const [manageGrandPrizeCents, setManageGrandPrizeCents] = useState(0);
+    const [manageStatus, setManageStatus] = useState<ChampionsLeagueStatus>("OPEN");
+    const [manageStartDate, setManageStartDate] = useState("");
+    const [manageEndDate, setManageEndDate] = useState("");
+    const [resultP1, setResultP1] = useState(0);
+    const [resultP2, setResultP2] = useState(0);
+    const [resultWinnerId, setResultWinnerId] = useState("");
+    const [resultWentToPenalties, setResultWentToPenalties] = useState(false);
+    const [resultP1Penalty, setResultP1Penalty] = useState<number | "">("");
+    const [resultP2Penalty, setResultP2Penalty] = useState<number | "">("");
+
+    const { data: user } = useGetMeQuery();
+    const { data: seasons = [] } = useGetSeasonsQuery();
+    const { data: gameVersions = [] } = useGetGameVersionsQuery(undefined);
+    const { data: list = [], isLoading: listLoading } = useGetChampionsLeaguesQuery();
+    const { data: eligibility, isLoading: eligibilityLoading, isError: eligibilityError, error: eligibilityErrorPayload } = useGetChampionsLeagueEligibilityQuery(
+        { seasonId: commenceSeasonId, gameVersion: commenceGameVersion || undefined },
+        { skip: !commenceSeasonId || commenceOpen === false }
+    );
+    const eligibilityErrorMessage =
+        eligibilityError && eligibilityErrorPayload
+            ? (typeof eligibilityErrorPayload === "object" && eligibilityErrorPayload != null && "data" in eligibilityErrorPayload
+                ? (eligibilityErrorPayload as { data?: { message?: string } }).data?.message
+                : null) ?? (typeof eligibilityErrorPayload === "object" && eligibilityErrorPayload != null && "message" in eligibilityErrorPayload
+                ? (eligibilityErrorPayload as { message?: string }).message
+                : null) ?? "Failed to load eligibility."
+            : null;
+    const [commence, { isLoading: isCommencing }] = useCommenceChampionsLeagueMutation();
+    const [updateCl, { isLoading: isUpdating }] = useUpdateChampionsLeagueMutation();
+    const [updateMatchScheduled, { isLoading: isUpdatingMatchDate }] = useUpdateChampionsLeagueMatchScheduledMutation();
+    const { data: resultClDetail } = useGetChampionsLeagueByIdQuery(resultClId ?? "", { skip: !resultClId });
+    const [submitResult, { isLoading: isSubmittingResult }] = useSubmitChampionsLeagueMatchResultMutation();
+    const [deleteCl, { isLoading: isDeleting }] = useDeleteChampionsLeagueMutation();
+    const [resultMatchScheduledDate, setResultMatchScheduledDate] = useState("");
+
+    const handleCommence = async () => {
+        if (!commenceSeasonId) {
+            toast.error("Select a season");
+            return;
+        }
+        try {
+            await commence({
+                sourceSeasonId: commenceSeasonId,
+                gameVersion: commenceGameVersion || undefined,
+                grandPrizeCents: commenceGrandPrizeCents,
+                name: commenceName.trim() || undefined,
+                startDate: commenceStartDate ? new Date(commenceStartDate).toISOString() : undefined,
+                endDate: commenceEndDate ? new Date(commenceEndDate).toISOString() : undefined,
+            }).unwrap();
+            toast.success("Champions League commenced");
+            setCommenceOpen(false);
+            setCommenceSeasonId("");
+            setCommenceGameVersion("");
+            setCommenceGrandPrizeCents(0);
+            setCommenceName("");
+            setCommenceStartDate("");
+            setCommenceEndDate("");
+        } catch (e: unknown) {
+            const msg =
+                e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                    ? (e as { data: { message: string } }).data.message
+                    : "Failed to commence";
+            toast.error(msg);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!deleteConfirmCl) return;
+        try {
+            await deleteCl(deleteConfirmCl.id).unwrap();
+            toast.success("Champions League deleted");
+            setDeleteConfirmCl(null);
+        } catch (e: unknown) {
+            const msg =
+                e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                    ? (e as { data: { message: string } }).data.message
+                    : "Failed to delete";
+            toast.error(msg);
+        }
+    };
+
+    const openManage = (cl: ChampionsLeagueDto) => {
+        setManageCl(cl);
+        setManageName(cl.name);
+        setManageGrandPrizeCents(cl.grandPrizeCents);
+        setManageStatus(cl.status);
+        setManageStartDate(cl.startDate != null ? String(cl.startDate).slice(0, 10) : "");
+        setManageEndDate(cl.endDate != null ? String(cl.endDate).slice(0, 10) : "");
+    };
+
+    const handleUpdate = async () => {
+        if (!manageCl) return;
+        try {
+            await updateCl({
+                id: manageCl.id,
+                body: {
+                    name: manageName.trim(),
+                    grandPrizeCents: manageGrandPrizeCents,
+                    status: manageStatus,
+                    startDate: manageStartDate ? manageStartDate : null,
+                    endDate: manageEndDate ? manageEndDate : null,
+                },
+            }).unwrap();
+            toast.success("Champions League updated");
+            setManageCl(null);
+        } catch (e: unknown) {
+            const msg =
+                e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                    ? (e as { data: { message: string } }).data.message
+                    : "Failed to update";
+            toast.error(msg);
+        }
+    };
+
+    const openResult = (clId: string, matchId: string) => {
+        setResultClId(clId);
+        setResultMatchId(matchId);
+        setResultP1(0);
+        setResultP2(0);
+        setResultWinnerId("");
+        setResultWentToPenalties(false);
+        setResultP1Penalty("");
+        setResultP2Penalty("");
+    };
+
+    const handleUpdateMatchScheduledDate = async () => {
+        if (!resultClId || !resultMatchId) return;
+        try {
+            await updateMatchScheduled({
+                championsLeagueId: resultClId,
+                matchId: resultMatchId,
+                body: {
+                    scheduledDate: resultMatchScheduledDate
+                        ? new Date(resultMatchScheduledDate).toISOString()
+                        : null,
+                },
+            }).unwrap();
+            toast.success("Match date updated");
+        } catch (e: unknown) {
+            const msg =
+                e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                    ? (e as { data: { message: string } }).data.message
+                    : "Failed to update date";
+            toast.error(msg);
+        }
+    };
+
+    const handleSubmitResult = async () => {
+        if (!resultClId || !resultMatchId || !resultWinnerId) {
+            toast.error("Select winner and enter scores");
+            return;
+        }
+        if (resultWentToPenalties && (resultP1Penalty === "" || resultP2Penalty === "")) {
+            toast.error("Enter both penalty scores when match went to penalties");
+            return;
+        }
+        try {
+            await submitResult({
+                championsLeagueId: resultClId,
+                matchId: resultMatchId,
+                body: {
+                    player1Score: resultP1,
+                    player2Score: resultP2,
+                    winnerId: resultWinnerId,
+                    ...(resultWentToPenalties && resultP1Penalty !== "" && resultP2Penalty !== ""
+                        ? { player1PenaltyScore: Number(resultP1Penalty), player2PenaltyScore: Number(resultP2Penalty) }
+                        : {}),
+                },
+            }).unwrap();
+            toast.success("Result saved");
+            setResultClId(null);
+            setResultMatchId(null);
+        } catch (e: unknown) {
+            const msg =
+                e && typeof e === "object" && "data" in e && typeof (e as { data?: { message?: string } }).data?.message === "string"
+                    ? (e as { data: { message: string } }).data.message
+                    : "Failed to submit result";
+            toast.error(msg);
+        }
+    };
+
+    const incompleteMatches = resultClDetail?.matches?.filter((m) => m.status !== "COMPLETED" && m.player1Id && m.player2Id) ?? [];
+    const selectedMatch = resultClDetail?.matches?.find((m) => m.id === resultMatchId);
+
+    useEffect(() => {
+        if (selectedMatch) {
+            setResultMatchScheduledDate(
+                selectedMatch.scheduledDate
+                    ? new Date(selectedMatch.scheduledDate).toISOString().slice(0, 16)
+                    : ""
+            );
+        }
+    }, [selectedMatch?.id, selectedMatch?.scheduledDate]);
+
+    return (
+        <RouteGuard requireAdmin requiredPermissions={["MANAGE_CHAMPIONS_LEAGUE"]}>
+            <div className="flex min-h-screen bg-background">
+                <DashboardSidebar
+                    isCollapsed={isLeftCollapsed}
+                    setIsCollapsed={setIsLeftCollapsed}
+                    isNewUser={false}
+                    activePath="/admin/champions-league"
+                />
+                <div className="flex flex-1 flex-col">
+                    <DashboardHeader user={user} isUserLoading={false} isNewUser={false} />
+                    <main className="flex-1 p-6 lg:p-10">
+                        <div className="max-w-[1200px] mx-auto">
+                            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                                        <Trophy className="size-6" />
+                                    </div>
+                                    <div>
+                                        <h1 className="text-2xl font-black font-heading tracking-tight">Champions League</h1>
+                                        <p className="text-sm text-muted-foreground">Commence and manage knockout competitions (top 4 per ELITE division).</p>
+                                    </div>
+                                </div>
+                                <Button onClick={() => setCommenceOpen(true)} className="gap-2">
+                                    <Plus className="size-4" />
+                                    Commence
+                                </Button>
+                            </div>
+
+                            {listLoading && (
+                                <div className="flex items-center justify-center py-16">
+                                    <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                                </div>
+                            )}
+                            {!listLoading && list.length === 0 && (
+                                <div className="rounded-2xl border border-dashed border-border/50 bg-muted/20 p-12 text-center">
+                                    <Trophy className="size-12 text-muted-foreground/50 mx-auto mb-4" />
+                                    <p className="font-medium text-muted-foreground">No Champions League yet</p>
+                                    <p className="text-sm text-muted-foreground mt-1">Commence one from a season to create a 16-player knockout bracket.</p>
+                                    <Button onClick={() => setCommenceOpen(true)} className="mt-6">
+                                        Commence Champions League
+                                    </Button>
+                                </div>
+                            )}
+                            {!listLoading && list.length > 0 && (
+                                <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b border-border/50 bg-muted/30">
+                                                <th className="text-left p-4 font-semibold">Name</th>
+                                                <th className="text-left p-4 font-semibold">Season</th>
+                                                <th className="text-left p-4 font-semibold">Status</th>
+                                                <th className="text-left p-4 font-semibold">Grand prize</th>
+                                                <th className="text-left p-4 font-semibold">Participants</th>
+                                                <th className="w-12 p-4" />
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {list.map((cl) => (
+                                                <tr key={cl.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
+                                                    <td className="p-4 font-medium">{cl.name}</td>
+                                                    <td className="p-4 text-muted-foreground">{cl.sourceSeason?.name ?? "—"}</td>
+                                                    <td className="p-4">
+                                                        <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-muted">
+                                                            {STATUS_LABELS[cl.status]}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-4">{formatPrize(cl.grandPrizeCents)}</td>
+                                                    <td className="p-4">{cl._count?.participants ?? 0}</td>
+                                                    <td className="p-4">
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="size-8">
+                                                                    <MoreVertical className="size-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem asChild>
+                                                                    <Link href={`/champions-league/bracket?championsLeagueId=${cl.id}`}>
+                                                                        <ExternalLink className="size-4 mr-2" />
+                                                                        View bracket
+                                                                    </Link>
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => openManage(cl)}>
+                                                                    <Pencil className="size-4 mr-2" />
+                                                                    Edit
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => setResultClId(cl.id)}>
+                                                                    Enter result
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    onClick={() => setDeleteConfirmCl(cl)}
+                                                                    className="text-destructive focus:text-destructive"
+                                                                >
+                                                                    <Trash2 className="size-4 mr-2" />
+                                                                    Delete
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    </main>
+                </div>
+            </div>
+
+            {/* Commence modal */}
+            <Dialog open={commenceOpen} onOpenChange={setCommenceOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Commence Champions League</DialogTitle>
+                        <DialogDescription>
+                            Configure the competition parameters. Top 4 players from each ELITE division (16 total) will be automatically qualified.
+                        </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="grid gap-6 py-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Season</label>
+                                <select
+                                    value={commenceSeasonId}
+                                    onChange={(e) => setCommenceSeasonId(e.target.value)}
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                >
+                                    <option value="">Select season</option>
+                                    {seasons.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Game version <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                <select
+                                    value={commenceGameVersion}
+                                    onChange={(e) => setCommenceGameVersion(e.target.value)}
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                >
+                                    <option value="">Default (Active)</option>
+                                    {gameVersions.map((g) => (
+                                        <option key={g.id} value={g.code}>
+                                            {g.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Grand prize (USD)</label>
+                                <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={100}
+                                        value={commenceGrandPrizeCents / 100}
+                                        onChange={(e) => setCommenceGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
+                                        className="w-full rounded-lg border border-border/50 bg-background pl-7 pr-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Competition Name <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                <input
+                                    type="text"
+                                    value={commenceName}
+                                    onChange={(e) => setCommenceName(e.target.value)}
+                                    placeholder="e.g. Champions League – 2026 Q1"
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Start date <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                <input
+                                    type="date"
+                                    value={commenceStartDate}
+                                    onChange={(e) => setCommenceStartDate(e.target.value)}
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                />
+                                <p className="text-xs text-muted-foreground">With end date, fixture dates are auto-scheduled by round.</p>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">End date <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                <input
+                                    type="date"
+                                    value={commenceEndDate}
+                                    onChange={(e) => setCommenceEndDate(e.target.value)}
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-sm font-medium">Qualified Participants</h4>
+                                {eligibility && !eligibilityLoading && (
+                                    <span className={cn(
+                                        "text-xs font-bold px-2 py-0.5 rounded-full",
+                                        eligibility.participants.length === 16 
+                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" 
+                                            : "bg-destructive/10 text-destructive"
+                                    )}>
+                                        {eligibility.participants.length} / 16 Players
+                                    </span>
+                                )}
+                            </div>
+                            
+                            <div className="rounded-xl border border-border/50 bg-muted/30 min-h-[120px] max-h-[200px] overflow-hidden flex flex-col">
+                                {eligibilityLoading && commenceSeasonId ? (
+                                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground py-8">
+                                        <Loader2 className="size-6 animate-spin" />
+                                        <p className="text-xs font-medium">Checking eligibility...</p>
+                                    </div>
+                                ) : !commenceSeasonId ? (
+                                    <div className="flex-1 flex items-center justify-center text-muted-foreground py-8 px-4 text-center">
+                                        <p className="text-sm">Select a season to view qualified players</p>
+                                    </div>
+                                ) : eligibility && eligibility.participants.length > 0 ? (
+                                    <div className="overflow-y-auto p-2 space-y-1 custom-scrollbar">
+                                        {eligibility.participants.map((p, i) => (
+                                            <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-background border border-border/50 text-xs">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-mono font-bold text-muted-foreground w-6">#{p.seed}</span>
+                                                    <span className="font-medium">{p.displayName ?? p.userId}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 text-muted-foreground">
+                                                    <span className="uppercase text-[10px] font-bold tracking-wider">{p.divisionName}</span>
+                                                    <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">Pos: {p.positionInDivision}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
+                                        <p className="text-sm">No eligible players found</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Status Messages */}
+                        <div className="space-y-2">
+                            {!commenceSeasonId && (
+                                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
+                                    <div className="shrink-0 mt-0.5">⚠️</div>
+                                    <p>Select a season to proceed. The competition requires exactly 16 qualified players (top 4 from each ELITE division).</p>
+                                </div>
+                            )}
+                            
+                            {commenceSeasonId && eligibilityErrorMessage && (
+                                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex gap-2">
+                                    <div className="shrink-0 mt-0.5">🚫</div>
+                                    <p>{eligibilityErrorMessage}</p>
+                                </div>
+                            )}
+                            
+                            {commenceSeasonId && !eligibilityLoading && !eligibilityErrorMessage && eligibility != null && (eligibility.participants.length ?? 0) !== 16 && (
+                                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex gap-2">
+                                    <div className="shrink-0 mt-0.5">🚫</div>
+                                    <div>
+                                        <p className="font-semibold">Invalid Participant Count</p>
+                                        <p className="mt-1 opacity-90">
+                                            Found {(eligibility?.participants.length ?? 0)} qualified players, but exactly 16 are required. 
+                                            Please ensure the season has 4 ELITE divisions with at least 4 ranked players each.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" onClick={() => setCommenceOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button 
+                            onClick={handleCommence} 
+                            disabled={isCommencing || !commenceSeasonId || !!eligibilityErrorMessage || (eligibility?.participants.length ?? 0) !== 16}
+                            className="min-w-[100px]"
+                        >
+                            {isCommencing ? <Loader2 className="size-4 animate-spin" /> : "Commence"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete confirmation */}
+            <Dialog open={!!deleteConfirmCl} onOpenChange={(open) => !open && setDeleteConfirmCl(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete Champions League</DialogTitle>
+                        <DialogDescription>
+                            This will permanently delete &quot;{deleteConfirmCl?.name}&quot; and all its participants and matches. This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteConfirmCl(null)}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+                            {isDeleting ? <Loader2 className="size-4 animate-spin" /> : "Delete"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Edit modal */}
+            <Dialog open={!!manageCl} onOpenChange={(open) => !open && setManageCl(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Edit Champions League</DialogTitle>
+                    </DialogHeader>
+                    {manageCl && (
+                        <>
+                            <div className="space-y-4 py-4">
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">Name</label>
+                                    <input
+                                        type="text"
+                                        value={manageName}
+                                        onChange={(e) => setManageName(e.target.value)}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">Grand prize (USD)</label>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={100}
+                                        value={manageGrandPrizeCents / 100}
+                                        onChange={(e) => setManageGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">Status</label>
+                                    <select
+                                        value={manageStatus}
+                                        onChange={(e) => setManageStatus(e.target.value as ChampionsLeagueStatus)}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    >
+                                        {(Object.keys(STATUS_LABELS) as ChampionsLeagueStatus[]).map((s) => (
+                                            <option key={s} value={s}>
+                                                {STATUS_LABELS[s]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">Start date <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                    <input
+                                        type="date"
+                                        value={manageStartDate}
+                                        onChange={(e) => setManageStartDate(e.target.value)}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">End date <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                    <input
+                                        type="date"
+                                        value={manageEndDate}
+                                        onChange={(e) => setManageEndDate(e.target.value)}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setManageCl(null)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={handleUpdate} disabled={isUpdating}>
+                                    {isUpdating ? <Loader2 className="size-4 animate-spin" /> : "Save"}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Enter result modal */}
+            <Dialog open={!!resultClId && !resultMatchId} onOpenChange={(open) => !open && setResultClId(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Select match to enter result</DialogTitle>
+                    </DialogHeader>
+                    {resultClId && (
+                        <div className="py-4">
+                            {incompleteMatches.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">No matches ready (need both players set).</p>
+                            ) : (
+                                <ul className="space-y-2">
+                                    {incompleteMatches.map((m) => (
+                                        <li key={m.id}>
+                                            <button
+                                                type="button"
+                                                className="w-full text-left rounded-lg border border-border/50 px-4 py-2 text-sm hover:bg-muted/50"
+                                                onClick={() => {
+                                                    setResultMatchId(m.id);
+                                                    setResultP1(0);
+                                                    setResultP2(0);
+                                                    setResultWinnerId("");
+                                                    setResultWentToPenalties(false);
+                                                    setResultP1Penalty("");
+                                                    setResultP2Penalty("");
+                                                    setResultMatchScheduledDate(
+                                                        m.scheduledDate
+                                                            ? new Date(m.scheduledDate).toISOString().slice(0, 16)
+                                                            : ""
+                                                    );
+                                                }}
+                                            >
+                                                {m.round} #{m.matchOrder + 1}: {m.player1?.profile?.displayName ?? "TBD"} vs {m.player2?.profile?.displayName ?? "TBD"}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!resultMatchId && !!resultClId} onOpenChange={(open) => !open && (setResultMatchId(null), setResultClId(null))}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Enter result</DialogTitle>
+                    </DialogHeader>
+                    {selectedMatch && (
+                        <>
+                            <div className="space-y-4 py-4">
+                                <p className="text-sm text-muted-foreground">
+                                    {selectedMatch.player1?.profile?.displayName ?? "Player 1"} vs {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
+                                </p>
+                                <div className="flex gap-4">
+                                    <div>
+                                        <label className="text-xs font-medium mb-1 block">Score 1</label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={resultP1}
+                                            onChange={(e) => setResultP1(parseInt(e.target.value || "0", 10))}
+                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs font-medium mb-1 block">Score 2</label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={resultP2}
+                                            onChange={(e) => setResultP2(parseInt(e.target.value || "0", 10))}
+                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        id="result-penalties"
+                                        checked={resultWentToPenalties}
+                                        onChange={(e) => setResultWentToPenalties(e.target.checked)}
+                                        className="rounded border-border/50"
+                                    />
+                                    <label htmlFor="result-penalties" className="text-sm font-medium cursor-pointer">
+                                        Won on penalties
+                                    </label>
+                                </div>
+                                {resultWentToPenalties && (
+                                    <div className="flex gap-4">
+                                        <div>
+                                            <label className="text-xs font-medium mb-1 block">Penalty score (Player 1)</label>
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                value={resultP1Penalty}
+                                                onChange={(e) => setResultP1Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
+                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-medium mb-1 block">Penalty score (Player 2)</label>
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                value={resultP2Penalty}
+                                                onChange={(e) => setResultP2Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
+                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                                <div>
+                                    <label className="text-sm font-medium mb-1 block">Winner</label>
+                                    <select
+                                        value={resultWinnerId}
+                                        onChange={(e) => setResultWinnerId(e.target.value)}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                    >
+                                        <option value="">Select winner</option>
+                                        {selectedMatch.player1Id && (
+                                            <option value={selectedMatch.player1Id}>
+                                                {selectedMatch.player1?.profile?.displayName ?? "Player 1"}
+                                            </option>
+                                        )}
+                                        {selectedMatch.player2Id && (
+                                            <option value={selectedMatch.player2Id}>
+                                                {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
+                                            </option>
+                                        )}
+                                    </select>
+                                </div>
+                                <div className="flex flex-wrap items-end gap-2">
+                                    <div className="flex-1 min-w-[200px]">
+                                        <label className="text-sm font-medium mb-1 block">Scheduled date <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                        <input
+                                            type="datetime-local"
+                                            value={resultMatchScheduledDate}
+                                            onChange={(e) => setResultMatchScheduledDate(e.target.value)}
+                                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        />
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleUpdateMatchScheduledDate}
+                                        disabled={isUpdatingMatchDate}
+                                    >
+                                        {isUpdatingMatchDate ? <Loader2 className="size-4 animate-spin" /> : "Update date"}
+                                    </Button>
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setResultMatchId(null)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId}>
+                                    {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : "Submit result"}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
+        </RouteGuard>
+    );
+}

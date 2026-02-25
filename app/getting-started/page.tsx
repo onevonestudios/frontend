@@ -47,7 +47,7 @@ const FEATURES = [
         icon: BarChart3,
         title: "Leaderboards",
         description: "Standings and rankings across the platform.",
-        href: "/tournament-bracket",
+        href: "/champions-league/bracket",
     },
 ];
 
