@@ -8,6 +8,7 @@ import {
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
     Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
+    BookOpen,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -668,6 +669,27 @@ const Profile = () => {
                                             </div>
                                         </div>
                                         <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View stats →</span>
+                                    </div>
+                                </Link>
+                            </div>
+
+                            {/* Getting started / Replay tutorial */}
+                            <div className="mt-6">
+                                <Link
+                                    href="/getting-started"
+                                    className="block bg-card border border-border/50 rounded-2xl p-6 shadow-sm hover:bg-muted/20 hover:border-primary/30 transition-colors group"
+                                >
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                                                <BookOpen className="size-6 text-primary" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold font-heading group-hover:text-primary transition-colors">Getting started</h3>
+                                                <p className="text-sm text-muted-foreground">Replay the onboarding tutorial: league entry and platform features.</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View guide →</span>
                                     </div>
                                 </Link>
                             </div>

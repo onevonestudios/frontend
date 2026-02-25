@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck
+    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -163,6 +163,20 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
 
             {/* Navigation (hide all user nav items for admins) */}
             <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
+                {!isAdmin && isNewUser && (
+                    <Link
+                        href="/getting-started"
+                        title={isCollapsed ? "Getting started" : ""}
+                        className={cn(
+                            commonLinkClass,
+                            activePath === "/getting-started" ? activeLinkClass : inactiveLinkClass,
+                            isCollapsed ? "justify-center px-0" : ""
+                        )}
+                    >
+                        <BookOpen className="size-5 shrink-0" />
+                        {!isCollapsed && <p className="text-sm whitespace-nowrap">Getting started</p>}
+                    </Link>
+                )}
                 {navItems
                     .filter(() => !isAdmin)
                     .map((item) => {

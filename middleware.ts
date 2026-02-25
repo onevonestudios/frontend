@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server';
 // Routes that require authentication (protected)
 const protectedRoutes = [
   '/dashboard',
+  '/getting-started',
   '/admin/dashboard',
   '/profile',
   '/stats',
