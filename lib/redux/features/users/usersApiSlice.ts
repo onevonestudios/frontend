@@ -2,7 +2,8 @@ import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 // Enums (matching backend Prisma enums)
 export type Platform = 'PC' | 'PS5' | 'XBOX';
-export type GameVersion = 'FC25' | 'FC26';
+/** Game version code from API (e.g. FC25, FC26). Managed via admin game versions. */
+export type GameVersion = string;
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
 
 // Response types
@@ -10,7 +11,7 @@ export interface GamingPlatformLink {
     id: string;
     platform: Platform;
     platformId: string;
-    gameVersion: GameVersion;
+    gameVersion: string;
     verified: boolean;
     createdAt: string;
     updatedAt: string;
@@ -20,7 +21,7 @@ export interface UserProfile {
     displayName: string;
     avatarUrl: string | null;
     bio: string | null;
-    preferredGameVersion: GameVersion | null;
+    preferredGameVersion: string | null;
 }
 
 export interface OAuthAccount {
@@ -82,13 +83,13 @@ export interface UpdateProfileRequest {
     displayName?: string;
     bio?: string;
     avatarUrl?: string;
-    preferredGameVersion?: GameVersion | null;
+    preferredGameVersion?: string | null;
 }
 
 export interface LinkPlatformRequest {
     platform: Platform;
     platformId: string;
-    gameVersion: GameVersion;
+    gameVersion: string;
 }
 
 export interface NextSeasonEligibility {

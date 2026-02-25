@@ -8,6 +8,7 @@ import {
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
     Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
+    BookOpen,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -18,10 +19,10 @@ import {
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
     type Platform,
-    type GameVersion,
     type Gender,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -37,11 +38,6 @@ const platformConfig: Record<Platform, { name: string; color: string; icon: type
     PC: { name: "PC (EA App)", color: "bg-blue-600", icon: Monitor },
     PS5: { name: "PlayStation 5", color: "bg-blue-500", icon: Gamepad2 },
     XBOX: { name: "Xbox", color: "bg-green-600", icon: Gamepad2 },
-};
-
-const gameVersionConfig: Record<GameVersion, { name: string; short: string }> = {
-    FC25: { name: "EA FC 25", short: "FC25" },
-    FC26: { name: "EA FC 26", short: "FC26" },
 };
 
 // Social/Linked Accounts Config
@@ -93,7 +89,7 @@ interface ProfileFormState {
     lastName: string;
     displayName: string;
     bio: string;
-    preferredGameVersion: GameVersion | "";
+    preferredGameVersion: string;
     phone: string;
     dob: string;
     gender: Gender | "";
@@ -102,7 +98,7 @@ interface ProfileFormState {
 interface LinkPlatformFormState {
     platform: Platform | "";
     platformId: string;
-    gameVersion: GameVersion | "";
+    gameVersion: string;
 }
 
 const Profile = () => {
@@ -110,6 +106,7 @@ const Profile = () => {
 
     // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
@@ -219,7 +216,7 @@ const Profile = () => {
             await linkPlatform({
                 platform: linkFormState.platform as Platform,
                 platformId: linkFormState.platformId,
-                gameVersion: linkFormState.gameVersion as GameVersion,
+                gameVersion: linkFormState.gameVersion,
             }).unwrap();
 
             setShowLinkModal(false);
@@ -377,9 +374,10 @@ const Profile = () => {
                                                     onChange={handleInputChange}
                                                     className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
                                                 >
-                                                    <option value="">All (FC25 & FC26)</option>
-                                                    <option value="FC25">{gameVersionConfig.FC25.name}</option>
-                                                    <option value="FC26">{gameVersionConfig.FC26.name}</option>
+                                                    <option value="">All</option>
+                                                    {activeGameVersions.map((gv) => (
+                                                        <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                                    ))}
                                                 </select>
                                                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Leagues will be shown for your selected version</p>
                                             </div>
@@ -505,7 +503,7 @@ const Profile = () => {
                                             {user?.gamingPlatformLinks && user.gamingPlatformLinks.length > 0 ? (
                                                 user.gamingPlatformLinks.map((link: GamingPlatformLink) => {
                                                     const config = platformConfig[link.platform];
-                                                    const gameConfig = gameVersionConfig[link.gameVersion];
+                                                    const gameLabel = activeGameVersions.find((g) => g.code === link.gameVersion)?.name ?? link.gameVersion;
                                                     const IconComponent = config.icon;
 
                                                     return (
@@ -522,7 +520,7 @@ const Profile = () => {
                                                                         )}
                                                                     </div>
                                                                     <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">
-                                                                        {link.platformId} • {gameConfig.short}
+                                                                        {link.platformId} • {gameLabel}
                                                                     </p>
                                                                 </div>
                                                             </div>
@@ -671,6 +669,27 @@ const Profile = () => {
                                     </div>
                                 </Link>
                             </div>
+
+                            {/* Getting started / Replay tutorial */}
+                            <div className="mt-6">
+                                <Link
+                                    href="/getting-started"
+                                    className="block bg-card border border-border/50 rounded-2xl p-6 shadow-sm hover:bg-muted/20 hover:border-primary/30 transition-colors group"
+                                >
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                                                <BookOpen className="size-6 text-primary" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold font-heading group-hover:text-primary transition-colors">Getting started</h3>
+                                                <p className="text-sm text-muted-foreground">Replay the onboarding tutorial: league entry and platform features.</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View guide →</span>
+                                    </div>
+                                </Link>
+                            </div>
                         </div>
                     </div>
                 </main>
@@ -722,8 +741,9 @@ const Profile = () => {
                                         className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
                                     >
                                         <option value="">Select game version</option>
-                                        <option value="FC25">EA FC 25</option>
-                                        <option value="FC26">EA FC 26</option>
+                                        {activeGameVersions.map((gv) => (
+                                            <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                        ))}
                                     </select>
                                 </div>
 
