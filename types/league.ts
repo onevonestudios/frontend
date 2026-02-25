@@ -4,9 +4,9 @@
 export type SkillTier = 'ELITE' | 'ADVANCED' | 'INTERMEDIATE' | 'BEGINNER';
 
 /**
- * Game version/edition
+ * Game version code (e.g. FC25, FC26). Managed via admin game versions.
  */
-export type GameVersion = 'FC25' | 'FC26';
+export type GameVersion = string;
 
 /**
  * Gaming platform

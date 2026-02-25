@@ -8,11 +8,11 @@ import {
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeaguesQuery, useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
-import type { GameVersion } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing, getLeaguePath } from "@/types/league";
 
 // Tier left-border accent for cards (B)
@@ -332,11 +332,12 @@ const LeagueDiscovery = () => {
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<string>("");
-    const [selectedGameVersion, setSelectedGameVersion] = useState<GameVersion | "ALL">("ALL");
+    const [selectedGameVersion, setSelectedGameVersion] = useState<string | "ALL">("ALL");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+    const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const preferredGameVersion = user?.profile?.preferredGameVersion ?? null;
 
     // Build query params: gameVersion from dropdown (when not "ALL")
@@ -372,7 +373,7 @@ const LeagueDiscovery = () => {
         setCurrentPage(1);
     };
 
-    const handleGameVersionChange = (version: GameVersion | "ALL") => {
+    const handleGameVersionChange = (version: string | "ALL") => {
         setSelectedGameVersion(version);
         setCurrentPage(1);
     };
@@ -455,12 +456,13 @@ const LeagueDiscovery = () => {
                                         <div className="relative flex-1 md:w-44">
                                             <select
                                                 value={selectedGameVersion}
-                                                onChange={(e) => handleGameVersionChange((e.target.value || "ALL") as GameVersion | "ALL")}
+                                                onChange={(e) => handleGameVersionChange((e.target.value || "ALL") as string | "ALL")}
                                                 className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
                                             >
                                                 <option value="ALL">All game versions</option>
-                                                <option value="FC25">FC 25</option>
-                                                <option value="FC26">FC 26</option>
+                                                {activeGameVersions.map((gv) => (
+                                                    <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                                ))}
                                             </select>
                                             <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
                                         </div>

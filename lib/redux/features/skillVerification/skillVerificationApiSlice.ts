@@ -39,7 +39,7 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
 
         submitVerification: builder.mutation<
             SkillVerificationItem,
-            { gameVersion: 'FC25' | 'FC26'; file: File }
+            { gameVersion: string; file: File }
         >({
             query: ({ gameVersion, file }) => {
                 const formData = new FormData();
