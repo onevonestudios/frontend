@@ -108,20 +108,20 @@ export default function GameVersionsPage() {
 
     return (
         <RouteGuard requireAdmin requiredPermissions={["VIEW_GAME_VERSIONS"]}>
-            <div className="flex min-h-screen bg-background">
+            <div className="flex h-screen overflow-hidden bg-background">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={false}
                     activePath="/admin/game-versions"
                 />
-                <div className="flex flex-1 flex-col">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader
                         isAdmin
                         isCollapsed={isLeftCollapsed}
                         setIsCollapsed={setIsLeftCollapsed}
                     />
-                    <main className="flex-1 p-6">
+                    <div className="p-6 flex-1">
                         <div className="mx-auto max-w-4xl">
                             <div className="mb-6 flex items-center justify-between">
                                 <h1 className="text-2xl font-bold tracking-tight">Game Versions</h1>
@@ -202,8 +202,8 @@ export default function GameVersionsPage() {
                                 Season leagues are created only for active game versions. User preferred game version is limited to active versions; if deactivated, users default to &quot;all&quot;.
                             </p>
                         </div>
-                    </main>
-                </div>
+                    </div>
+                </main>
             </div>
 
             {/* Create modal */}

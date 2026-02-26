@@ -83,8 +83,41 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
+
+        createRescheduleRequest: builder.mutation<
+            { data: RescheduleRequestDto },
+            { matchId: string; proposedScheduledDate: string }
+        >({
+            query: ({ matchId, proposedScheduledDate }) => ({
+                url: `/matches/${matchId}/reschedule-request`,
+                method: 'POST',
+                body: { proposedScheduledDate },
+            }),
+            invalidatesTags: ['Leagues', 'Matches'],
+        }),
+
+        respondToRescheduleRequest: builder.mutation<
+            { data: { status: string; matchId: string } },
+            { requestId: string; action: 'APPROVE' | 'REJECT'; rejectionReason?: string }
+        >({
+            query: ({ requestId, action, rejectionReason }) => ({
+                url: `/matches/reschedule-requests/${requestId}/respond`,
+                method: 'PATCH',
+                body: { action, rejectionReason },
+            }),
+            invalidatesTags: ['Leagues', 'Matches'],
+        }),
     }),
 });
+
+export interface RescheduleRequestDto {
+    id: string;
+    matchId: string;
+    requestedById: string;
+    proposedScheduledDate: string;
+    status: string;
+    requestedBy?: { id: string; profile?: { displayName: string | null } | null };
+}
 
 export interface PendingSubmitItemDto {
     matchId: string;
@@ -153,4 +186,6 @@ export const {
     useGetMyPendingMatchActionsQuery,
     useGetDisputesQuery,
     useResolveDisputeMutation,
+    useCreateRescheduleRequestMutation,
+    useRespondToRescheduleRequestMutation,
 } = matchesApiSlice;

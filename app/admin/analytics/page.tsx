@@ -195,19 +195,19 @@ export default function AdminAnalyticsPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_ANALYTICS"]}>
-            <div className="flex min-h-screen bg-background">
+            <div className="flex h-screen overflow-hidden bg-background">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={isNewUser}
                     activePath="/admin/analytics"
                 />
-                <main className="flex-1 flex flex-col ml-4">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col ml-4 pt-0">
                     <DashboardHeader
                         title="Analytics & Payments"
                         subtitle="Payment overview and wallet management"
                     />
-                    <div className="p-6 space-y-6">
+                    <div className="p-6 space-y-6 flex-1">
                         {/* Overview cards */}
                         {overviewLoading ? (
                             <div className="flex justify-center py-8">

@@ -4,8 +4,9 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
     Loader2, Users, Layers, DollarSign, CreditCard, Scale, CalendarRange,
-    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download, Radio,
+    PieChart as PieChartIcon, BarChart3, ArrowUpRight, FileBarChart, Download, Radio, RotateCcw, Receipt,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
     BarChart,
     Bar,
@@ -23,7 +24,7 @@ import {
     useGetReportingOverviewQuery,
     useGetAnalyticsBreakdownQuery,
 } from "@/lib/redux/features/wallet/walletApiSlice";
-import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useGetRegistrationsDueRefundQuery, useRefundWithdrawnRegistrationMutation, type RegistrationDueRefundItem } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetLiveMatchesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
@@ -39,6 +40,15 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+} from "@/components/ui/dialog";
 
 const LEAGUE_STATUS_ORDER = [
     "REGISTRATION_OPEN",
@@ -219,6 +229,23 @@ export default function AdminReportingPage() {
         []
     );
 
+    const { data: dueRefundList = [], isLoading: dueRefundLoading } = useGetRegistrationsDueRefundQuery(undefined, { skip: !isAdmin });
+    const [refundRegistration, { isLoading: isRefunding }] = useRefundWithdrawnRegistrationMutation();
+    const [confirmRefundReg, setConfirmRefundReg] = useState<RegistrationDueRefundItem | null>(null);
+
+    const handleRefund = async (registrationId: string) => {
+        try {
+            await refundRegistration(registrationId).unwrap();
+            toast.success("Refund issued; user wallet credited.");
+            setConfirmRefundReg(null);
+        } catch (err: unknown) {
+            const msg = err && typeof err === "object" && "data" in err && err.data && typeof (err.data as { message?: string }).message === "string"
+                ? (err.data as { message: string }).message
+                : "Failed to issue refund";
+            toast.error(msg);
+        }
+    };
+
     const handleExportCsv = () => {
         const rows: string[][] = [
             ["Metric", "Value"],
@@ -226,6 +253,10 @@ export default function AdminReportingPage() {
             ["Total leagues", String(overview?.totalLeagues ?? 0)],
             ["Total revenue (cents)", String(overview?.totalRevenueCents ?? 0)],
             ["Total revenue", formatCents(overview?.totalRevenueCents ?? 0)],
+            ["Total refunded (cents)", String(overview?.totalRefundedCents ?? 0)],
+            ["Total refunded", formatCents(overview?.totalRefundedCents ?? 0)],
+            ["Net revenue (cents)", String(overview?.netRevenueCents ?? 0)],
+            ["Net revenue", formatCents(overview?.netRevenueCents ?? 0)],
             ["Paid registrations", String(overview?.paidRegistrationCount ?? 0)],
             ["Open disputes", String(overview?.openDisputesCount ?? 0)],
             ["Resolved disputes", String(overview?.resolvedDisputesCount ?? 0)],
@@ -253,19 +284,19 @@ export default function AdminReportingPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_FINANCIALS"]}>
-            <div className="flex min-h-screen bg-muted/20 text-foreground selection:bg-primary/20">
+            <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={isNewUser}
                     activePath="/admin/reporting"
                 />
-                <main className="flex-1 flex flex-col pt-0 lg:pt-0">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader
                         title="Reporting"
                         subtitle="Cross-application metrics and insights"
                     />
-                    <div className="p-6 md:p-8 space-y-8">
+                    <div className="p-6 md:p-8 space-y-8 flex-1">
                         {/* Season filter */}
                         <div className="flex flex-wrap items-center justify-between gap-4 p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl shadow-lg relative overflow-hidden">
                             <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
@@ -322,12 +353,14 @@ export default function AdminReportingPage() {
                                 <Loader2 className="size-8 animate-spin text-primary" />
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4">
                                 {[
                                     { icon: Users, label: "Total users", value: overview?.totalUsers ?? 0, theme: "text-violet-500", glow: "bg-violet-500/10", border: "hover:border-violet-500/50" },
                                     { icon: Layers, label: "Total leagues", value: overview?.totalLeagues ?? 0, theme: "text-blue-500", glow: "bg-blue-500/10", border: "hover:border-blue-500/50" },
                                     { icon: DollarSign, label: "Total revenue", value: formatCents(overview?.totalRevenueCents ?? 0), theme: "text-emerald-500", glow: "bg-emerald-500/10", border: "hover:border-emerald-500/50" },
-                                    { icon: CreditCard, label: "Paid regs", value: overview?.paidRegistrationCount ?? 0, theme: "text-teal-500", glow: "bg-teal-500/10", border: "hover:border-teal-500/50" },
+                                    { icon: RotateCcw, label: "Total refunded", value: formatCents(overview?.totalRefundedCents ?? 0), theme: "text-amber-500", glow: "bg-amber-500/10", border: "hover:border-amber-500/50" },
+                                    { icon: Receipt, label: "Net revenue", value: formatCents(overview?.netRevenueCents ?? 0), theme: "text-teal-500", glow: "bg-teal-500/10", border: "hover:border-teal-500/50" },
+                                    { icon: CreditCard, label: "Paid regs", value: overview?.paidRegistrationCount ?? 0, theme: "text-cyan-500", glow: "bg-cyan-500/10", border: "hover:border-cyan-500/50" },
                                     { icon: Scale, label: "Open disputes", value: overview?.openDisputesCount ?? 0, theme: "text-rose-500", glow: "bg-rose-500/10", border: "hover:border-rose-500/50" },
                                     { icon: CalendarRange, label: "Seasons", value: overview?.seasonsCount ?? 0, theme: "text-indigo-500", glow: "bg-indigo-500/10", border: "hover:border-indigo-500/50" },
                                 ].map((stat, i) => (
@@ -572,6 +605,107 @@ export default function AdminReportingPage() {
                                 </div>
                             )}
                         </div>
+
+                        {/* Registrations due refund */}
+                        <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-amber-500/10 transition-colors" />
+                            <div className="relative z-10 flex items-center justify-between mb-6">
+                                <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80">
+                                    <RotateCcw className="size-4 text-amber-500" />
+                                    Registrations due refund
+                                </h3>
+                            </div>
+                            {dueRefundLoading ? (
+                                <div className="flex justify-center py-12">
+                                    <Loader2 className="size-8 animate-spin text-amber-500" />
+                                </div>
+                            ) : dueRefundList.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
+                                    <RotateCcw className="size-8 text-muted-foreground/50 mb-2" />
+                                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No registrations due refund</p>
+                                </div>
+                            ) : (
+                                <div className="rounded-2xl border border-border/50 overflow-hidden bg-background/50">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow className="border-border/50 hover:bg-transparent">
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">User</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">League</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Reason</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right">Amount</TableHead>
+                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right w-28">Action</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {dueRefundList.map((reg) => (
+                                                <TableRow key={reg.id} className="border-border/20 hover:bg-muted/30 transition-colors">
+                                                    <TableCell className="font-medium text-foreground">
+                                                        {reg.user?.profile?.displayName?.trim() || reg.user?.email || reg.userId.slice(0, 8) + "…"}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Link href={`/league/${reg.league.id}`} className="text-primary hover:underline font-medium">
+                                                            {reg.league.name}
+                                                        </Link>
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground">
+                                                        {reg.status === "WITHDRAWN" ? "Withdrawn" : "League cancelled"}
+                                                    </TableCell>
+                                                    <TableCell className="text-right font-medium tabular-nums">
+                                                        {formatCents(reg.payment?.amountCents ?? 0)}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                                                            onClick={() => setConfirmRefundReg(reg)}
+                                                            disabled={isRefunding}
+                                                        >
+                                                            {isRefunding ? <Loader2 className="size-4 animate-spin" /> : "Refund"}
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            )}
+                        </div>
+
+                        <Dialog open={!!confirmRefundReg} onOpenChange={(open) => !open && setConfirmRefundReg(null)}>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle>Issue refund?</DialogTitle>
+                                    <DialogDescription>
+                                        {confirmRefundReg && (
+                                            <>
+                                                This will credit{" "}
+                                                <span className="font-semibold text-foreground">
+                                                    {confirmRefundReg.user?.profile?.displayName?.trim() || confirmRefundReg.user?.email || confirmRefundReg.userId.slice(0, 8) + "…"}
+                                                </span>{" "}
+                                                with {formatCents(confirmRefundReg.payment?.amountCents ?? 0)} for league &quot;{confirmRefundReg.league.name}&quot;. The user&apos;s wallet will be credited and the payment marked as refunded.
+                                            </>
+                                        )}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter className="gap-2 sm:gap-0">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setConfirmRefundReg(null)}
+                                        disabled={isRefunding}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        className="bg-amber-600 hover:bg-amber-700 text-white"
+                                        onClick={() => confirmRefundReg && handleRefund(confirmRefundReg.id)}
+                                        disabled={isRefunding}
+                                    >
+                                        {isRefunding ? <Loader2 className="size-4 animate-spin" /> : "Issue refund"}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
 
                         {/* Active leagues table */}
                         <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm relative overflow-hidden group hover:shadow-lg transition-all">

@@ -190,6 +190,16 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['User'],
         }),
 
+        setBulkUserSkillTier: builder.mutation<{ updatedCount: number }, { userIds: string[]; skillTier: string }>({
+            query: (body) => ({
+                url: '/users/bulk/skill-tier',
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<{ updatedCount: number }>,
+            invalidatesTags: ['User'],
+        }),
+
         disableUsers: builder.mutation<{ updatedCount: number }, { userIds: string[] }>({
             query: (body) => ({
                 url: '/users/disable',
@@ -259,6 +269,7 @@ export const {
     useUnlinkPlatformMutation,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
+    useSetBulkUserSkillTierMutation,
     useDisableUsersMutation,
     useEnableUsersMutation,
     useDeleteUsersMutation,

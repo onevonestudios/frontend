@@ -20,6 +20,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { format } from "date-fns";
@@ -39,6 +47,7 @@ const MyLeaguesPage = () => {
     const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
     const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
     const [isDownloadingCalendar, setIsDownloadingCalendar] = useState(false);
+    const [leaveConfirm, setLeaveConfirm] = useState<{ registrationId: string; leagueName: string } | null>(null);
 
     const handleDownloadCalendar = async () => {
         const token = getToken("accessToken");
@@ -103,6 +112,7 @@ const MyLeaguesPage = () => {
         try {
             await withdrawRegistration(registrationId).unwrap();
             toast.success("You have left the league");
+            setLeaveConfirm(null);
             refetch();
         } catch (err: unknown) {
             const raw = err && typeof err === "object" && "data" in err && (err as { data?: { message?: unknown } }).data?.message;
@@ -172,7 +182,7 @@ const MyLeaguesPage = () => {
                             <div className="max-w-6xl mx-auto">
                                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
                                     <div className="flex flex-col gap-3">
-                                        <h2 className="text-3xl font-black font-heading tracking-tight flex items-center gap-3">
+                                        <h2 className="text-2xl font-black font-heading tracking-tight flex items-center gap-3">
                                             <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
                                                 <Trophy className="size-6" />
                                             </div>
@@ -266,7 +276,7 @@ const MyLeaguesPage = () => {
                                         <Trophy className="size-16 text-muted-foreground/50 mb-4" />
                                         <h3 className="text-xl font-bold mb-2">No leagues yet</h3>
                                         <p className="text-muted-foreground mb-6">
-                                            Join up to two leagues to see your schedule and next matches here.
+                                            Join a league to see your schedule and next matches here.
                                         </p>
                                         <Link
                                             href="/leagues"
@@ -307,16 +317,24 @@ const MyLeaguesPage = () => {
                                                             <Trophy className="size-5 text-primary" />
                                                         </div>
                                                         <div>
-                                                            <div className="flex items-center gap-3 mb-1">
+                                                            <div className="flex flex-wrap items-center gap-3 mb-1">
                                                                 <h3 className="text-xl font-bold font-heading tracking-tight">
                                                                     {league.name}
                                                                 </h3>
-                                                                {league.status === "IN_PROGRESS" && (
-                                                                    <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-500 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-emerald-500/20">
-                                                                        <span className="size-1 rounded-full bg-emerald-500 animate-pulse" />
-                                                                        LIVE
-                                                                    </span>
-                                                                )}
+                                                                <span
+                                                                    className={cn(
+                                                                        "inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border",
+                                                                        league.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                                                                        league.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50",
+                                                                        league.status === "REGISTRATION_OPEN" && "bg-primary/10 text-primary border-primary/20",
+                                                                        league.status === "REGISTRATION_CLOSED" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+                                                                        league.status === "CANCELLED" && "bg-destructive/10 text-destructive border-destructive/20",
+                                                                        league.status === "DRAFT" && "bg-muted/50 text-muted-foreground border-border/30"
+                                                                    )}
+                                                                >
+                                                                    {league.status === "IN_PROGRESS" && <span className="size-1 rounded-full bg-emerald-500 animate-pulse" />}
+                                                                    {LEAGUE_STATUS_LABELS[league.status]}
+                                                                </span>
                                                             </div>
                                                             <div className="flex flex-wrap items-center gap-2">
                                                                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
@@ -345,7 +363,7 @@ const MyLeaguesPage = () => {
                                                                 division: league.division,
                                                                 gameVersion: league.gameVersion,
                                                             })}
-                                                            className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/10"
+                                                            className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg border border-primary/10"
                                                         >
                                                             Hub
                                                             <ChevronRight className="size-3.5" />
@@ -353,11 +371,11 @@ const MyLeaguesPage = () => {
                                                         {league.status === "REGISTRATION_OPEN" && registrationId && (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleLeaveLeague(registrationId)}
+                                                                onClick={() => setLeaveConfirm({ registrationId, leagueName: league.name })}
                                                                 disabled={isWithdrawing}
-                                                                className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-rose-500 transition-colors px-2 py-1 disabled:opacity-50"
+                                                                className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-destructive hover:text-destructive/80 transition-colors bg-destructive/10 hover:bg-destructive/20 px-3 py-1.5 rounded-lg border border-destructive/10 disabled:opacity-50"
                                                             >
-                                                                {isWithdrawing ? <Loader2 className="size-3 animate-spin" /> : <LogOut className="size-3" />}
+                                                                {isWithdrawing ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
                                                                 Leave
                                                             </button>
                                                         )}
@@ -481,7 +499,42 @@ const MyLeaguesPage = () => {
                         </section>
                     </div>
                 </main>
-            </div >
+            </div>
+
+            <Dialog open={!!leaveConfirm} onOpenChange={(open) => !open && setLeaveConfirm(null)}>
+                <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-heading">Leave league?</DialogTitle>
+                        <DialogDescription asChild>
+                            <p className="text-muted-foreground text-sm pt-1">
+                                {leaveConfirm
+                                    ? `You will be removed from ${leaveConfirm.leagueName}. You can join another league after leaving.`
+                                    : ""}
+                            </p>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0 pt-6">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setLeaveConfirm(null)}
+                            className="rounded-xl"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={isWithdrawing}
+                            onClick={() => leaveConfirm && handleLeaveLeague(leaveConfirm.registrationId)}
+                            className="rounded-xl"
+                        >
+                            {isWithdrawing ? <Loader2 className="size-4 animate-spin mr-2" /> : <LogOut className="size-4 mr-2" />}
+                            Leave league
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </RouteGuard >
     );
 };

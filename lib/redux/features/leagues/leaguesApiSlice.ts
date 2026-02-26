@@ -124,6 +124,27 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
+         * List registrations due refund – WITHDRAWN or APPROVED in CANCELLED league, paid and not refunded (Admin only).
+         */
+        getRegistrationsDueRefund: builder.query<RegistrationDueRefundItem[], void>({
+            query: () => '/leagues/registrations-due-refund',
+            transformResponse: transformResponse<RegistrationDueRefundItem[]>,
+            providesTags: ['Leagues'],
+        }),
+
+        /**
+         * Issue refund for a withdrawn registration that had successful payment (Admin only).
+         */
+        refundWithdrawnRegistration: builder.mutation<{ refundedCents: number }, string>({
+            query: (registrationId) => ({
+                url: `/leagues/registrations/${registrationId}/refund`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ refundedCents: number }>,
+            invalidatesTags: ['Leagues'],
+        }),
+
+        /**
          * Approve all pending registrations for a league (Admin only)
          */
         approveAllRegistrations: builder.mutation<{ approvedCount: number }, string>({
@@ -227,16 +248,27 @@ export interface BulkUpdateStatusResult {
     leagueIds: string[];
 }
 
+export interface RegistrationDueRefundItem {
+    id: string;
+    userId: string;
+    status: string;
+    league: { id: string; name: string; status: string };
+    payment: { id: string; amountCents: number; status: string };
+    user: { id: string; email: string | null; profile: { displayName: string | null } | null };
+}
+
 export const {
     useGetLeaguesQuery,
     useGetLeagueByIdQuery,
     useGetMyLeaguesQuery,
+    useGetRegistrationsDueRefundQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,
     useApproveAllRegistrationsMutation,
     useRejectRegistrationMutation,
     useWithdrawRegistrationMutation,
     useConfirmRegistrationPaymentMutation,
+    useRefundWithdrawnRegistrationMutation,
     useUpdateLeagueMutation,
     useUpdateLeaguesStatusBulkMutation,
     useUpdateLeaguesBulkMutation,

@@ -13,7 +13,7 @@ export interface WalletTransaction {
     referenceId: string | null;
     balanceCentsAfter: number | null;
     createdAt: string;
-    metadata?: { description?: string } | null;
+    metadata?: { description?: string; leagueName?: string } | null;
 }
 
 export interface AdminAdjustWalletResult {
@@ -46,7 +46,10 @@ export interface AddFundsResult {
 
 export interface AnalyticsOverview {
     totalRevenueCents: number;
+    totalRefundedCents: number;
+    netRevenueCents: number;
     revenueThisSeasonCents: number;
+    refundThisSeasonCents?: number;
     /** Total approved registrations for the current active season */
     totalRegistrationCount: number;
 }
@@ -89,6 +92,8 @@ export interface ReportingOverviewData {
     totalLeagues: number;
     leaguesByStatus: Record<string, number>;
     totalRevenueCents: number;
+    totalRefundedCents: number;
+    netRevenueCents: number;
     paidRegistrationCount: number;
     openDisputesCount: number;
     resolvedDisputesCount: number;

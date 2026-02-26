@@ -207,7 +207,7 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
                         {league.status === "CANCELLED"
                             ? "League cancelled"
                             : atMaxLeagues
-                                ? "Max 2 Leagues"
+                                ? "Max 1 League"
                                 : !joinStatus.allowed
                                     ? (joinStatus.reason ?? "Registration Closed")
                                     : getButtonText(primaryTier, league.spotsAvailable)}
@@ -284,7 +284,7 @@ function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMax
                     {league.status === "CANCELLED"
                         ? "Cancelled"
                         : atMaxLeagues
-                            ? "Max 2"
+                            ? "Max 1 League"
                             : !joinStatus.allowed
                                 ? (joinStatus.reason ?? "Closed")
                                 : getButtonText(primaryTier as SkillTier, league.spotsAvailable)}
@@ -362,10 +362,12 @@ const LeagueDiscovery = () => {
     }, [preferredGameVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- only set default from preference once
 
     const isNewUser = !user?.profile?.displayName;
-    const activeLeagueCount = (myLeagues ?? []).filter(
-        (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
-    ).length;
-    const atMaxLeagues = activeLeagueCount >= 2;
+    const myLeaguesList = Array.isArray(myLeagues) ? myLeagues : [];
+    const activeLeagueCount = myLeaguesList.filter((m) => {
+        const status = m.league?.status;
+        return status != null && status !== "COMPLETED" && status !== "CANCELLED";
+    }).length;
+    const atMaxLeagues = activeLeagueCount >= 1;
 
     // Reset page when filters change
     const handleTierChange = (tier: SkillTier | null) => {
@@ -629,7 +631,7 @@ const LeagueDiscovery = () => {
                                     <>
                                         {atMaxLeagues && (
                                             <p className="text-sm text-muted-foreground mb-6">
-                                                You have reached the maximum of 2 leagues. Leave a league to join another.
+                                                You have reached the maximum of 1 league per season. Leave a league to join another.
                                             </p>
                                         )}
                                         {viewMode === "list" ? (

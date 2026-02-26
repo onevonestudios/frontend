@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Scale, ArrowUpDown, DollarSign, PieChart,
-    CalendarDays, Users, ChevronRight, BellRing, CheckCircle2, AlertCircle, Activity
+    CalendarDays, Users, ChevronRight, BellRing, CheckCircle2, AlertCircle, Activity, RotateCcw
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useGetRegistrationsDueRefundQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetAnalyticsOverviewQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -61,6 +61,7 @@ const AdminDashboard = () => {
     const { data: leaguesPage } = useGetLeaguesQuery({ limit: 100 });
     const { data: disputes = [] } = useGetDisputesQuery(undefined);
     const { data: analyticsOverview } = useGetAnalyticsOverviewQuery(undefined);
+    const { data: dueRefundList = [] } = useGetRegistrationsDueRefundQuery(undefined);
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
@@ -255,6 +256,18 @@ const AdminDashboard = () => {
                                                     {analyticsOverview?.totalRegistrationCount ?? 0}
                                                 </p>
                                             </div>
+                                            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-5">
+                                                <p className="text-[10px] font-black text-amber-800/60 dark:text-amber-200/60 uppercase tracking-widest mb-1">Refunded</p>
+                                                <p className="text-xl font-bold text-amber-700 dark:text-amber-300">
+                                                    ${((analyticsOverview?.totalRefundedCents ?? 0) / 100).toLocaleString()}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-2xl bg-teal-500/10 border border-teal-500/20 p-5">
+                                                <p className="text-[10px] font-black text-teal-800/60 dark:text-teal-200/60 uppercase tracking-widest mb-1">Net Revenue</p>
+                                                <p className="text-xl font-bold text-teal-700 dark:text-teal-300">
+                                                    ${((analyticsOverview?.netRevenueCents ?? 0) / 100).toLocaleString()}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -271,7 +284,7 @@ const AdminDashboard = () => {
                                         </div>
 
                                         <div className="p-6 flex-1 flex flex-col gap-4 relative z-10">
-                                            {pendingRegistrationsCount === 0 && openDisputesCount === 0 ? (
+                                            {pendingRegistrationsCount === 0 && openDisputesCount === 0 && dueRefundList.length === 0 ? (
                                                 <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
                                                     <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-6 text-emerald-500 border border-emerald-500/20 shadow-inner">
                                                         <CheckCircle2 className="size-10" />
@@ -319,6 +332,24 @@ const AdminDashboard = () => {
                                                             <Link href="/admin/disputes" className="flex items-center justify-between p-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/10 transition-all group">
                                                                 <span className="text-sm font-bold text-rose-900 dark:text-rose-200 group-hover:text-rose-700 dark:group-hover:text-rose-300">Review all disputes</span>
                                                                 <ChevronRight className="size-4 text-rose-500 shrink-0 group-hover:translate-x-1 transition-transform" />
+                                                            </Link>
+                                                        </div>
+                                                    )}
+
+                                                    {dueRefundList.length > 0 && (
+                                                        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 shadow-sm">
+                                                            <div className="flex items-center justify-between mb-4">
+                                                                <h4 className="font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2 text-sm">
+                                                                    <RotateCcw className="size-4 text-amber-500" />
+                                                                    Due refunds
+                                                                </h4>
+                                                                <span className="bg-amber-500 text-amber-950 text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm">
+                                                                    {dueRefundList.length}
+                                                                </span>
+                                                            </div>
+                                                            <Link href="/admin/reporting" className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/10 transition-all group">
+                                                                <span className="text-sm font-bold text-amber-900 dark:text-amber-200 group-hover:text-amber-700 dark:group-hover:text-amber-300">Issue refunds on Reporting</span>
+                                                                <ChevronRight className="size-4 text-amber-500 shrink-0 group-hover:translate-x-1 transition-transform" />
                                                             </Link>
                                                         </div>
                                                     )}
