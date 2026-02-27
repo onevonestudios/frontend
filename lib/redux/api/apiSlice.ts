@@ -71,6 +71,19 @@ const baseQuery = fetchBaseQuery({
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
+function isGetNotificationsRequest(args: string | FetchArgs): boolean {
+    if (typeof args === 'string') {
+        return args.startsWith('/notifications') && !args.includes('/unread-count') && !args.includes('/read');
+    }
+    const url = (args as FetchArgs).url;
+    const method = (args as FetchArgs).method ?? 'GET';
+    return method === 'GET' && typeof url === 'string' && url.startsWith('/notifications') &&
+        !url.includes('/unread-count') && !url.includes('/read');
+}
+
+// Backend success wrapper for list – used when skipping 429 on GET notifications
+const emptyNotificationsResponse: BackendApiResponse<unknown[]> = { status: true, message: '', data: [] };
+
 // Base query with automatic token refresh
 const baseQueryWithReauth: BaseQueryFn<
     string | FetchArgs,
@@ -79,6 +92,10 @@ const baseQueryWithReauth: BaseQueryFn<
 > = async (args, api, extraOptions) => {
     // First, try the original request
     let result = await baseQuery(args, api, extraOptions);
+
+    if (result.error?.status === 429 && isGetNotificationsRequest(args)) {
+        return { data: emptyNotificationsResponse };
+    }
 
     // Check if we got a 401 Unauthorized error
     if (result.error && result.error.status === 401) {

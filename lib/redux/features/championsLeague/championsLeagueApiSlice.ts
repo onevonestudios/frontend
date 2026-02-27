@@ -8,9 +8,9 @@ export interface ChampionsLeagueParticipantDto {
     id: string;
     championsLeagueId: string;
     userId: string;
-    sourceLeagueId: string;
-    divisionName: string;
-    positionInDivision: number;
+    sourceLeagueId: string | null;
+    divisionName: string | null;
+    positionInDivision: number | null;
     seed: number;
     user?: {
         id: string;
@@ -36,7 +36,13 @@ export interface ChampionsLeagueMatchDto {
     nextSlot: 'PLAYER1' | 'PLAYER2' | null;
     player1?: { id: string; profile?: { displayName: string | null; avatarUrl: string | null } } | null;
     player2?: { id: string; profile?: { displayName: string | null; avatarUrl: string | null } } | null;
-    winner?: { id: string; profile?: { displayName: string | null } } | null;
+    winner?: { id: string; profile?: { displayName: string | null; avatarUrl: string | null } } | null;
+    rescheduleRequests?: {
+        id: string;
+        status: 'PENDING' | 'APPROVED' | 'REJECTED';
+        proposedScheduledDate: string;
+        requestedBy: { id: string; profile?: { displayName: string | null } };
+    }[];
 }
 
 export interface ChampionsLeagueDto {
@@ -65,9 +71,12 @@ export interface EligibilityParticipant {
     displayName?: string;
 }
 
+export type SkillTierOption = 'ELITE' | 'ADVANCED' | 'INTERMEDIATE' | 'BEGINNER';
+
 export interface EligibilityResponse {
     seasonId: string;
     gameVersion: string;
+    skillTier?: SkillTierOption;
     participants: EligibilityParticipant[];
 }
 
@@ -78,6 +87,8 @@ export interface CommenceChampionsLeagueBody {
     name?: string;
     startDate?: string;
     endDate?: string;
+    skillTier?: SkillTierOption;
+    participantUserIds?: string[];
 }
 
 export interface UpdateChampionsLeagueBody {
@@ -100,15 +111,25 @@ export interface SubmitMatchResultBody {
     player2PenaltyScore?: number;
 }
 
+export interface CreateRescheduleRequestBody {
+    proposedScheduledDate: string;
+}
+
+export interface RespondRescheduleRequestBody {
+    action: 'APPROVE' | 'REJECT';
+    rejectionReason?: string;
+}
+
 export const championsLeagueApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getChampionsLeagueEligibility: builder.query<
             EligibilityResponse,
-            { seasonId: string; gameVersion?: string }
+            { seasonId: string; gameVersion?: string; skillTier?: SkillTierOption }
         >({
-            query: ({ seasonId, gameVersion }) => {
+            query: ({ seasonId, gameVersion, skillTier }) => {
                 const params = new URLSearchParams({ seasonId });
                 if (gameVersion) params.append('gameVersion', gameVersion);
+                if (skillTier) params.append('skillTier', skillTier);
                 return `/champions-league/eligibility?${params.toString()}`;
             },
             transformResponse: transformResponse<EligibilityResponse>,
@@ -133,6 +154,18 @@ export const championsLeagueApiSlice = apiSlice.injectEndpoints({
                           { type: 'ChampionsLeague', id: 'LIST' },
                       ]
                     : [{ type: 'ChampionsLeague', id: 'LIST' }],
+        }),
+
+        getMyChampionsLeagues: builder.query<ChampionsLeagueDto[], void>({
+            query: () => '/champions-league/participant/me',
+            transformResponse: transformResponse<ChampionsLeagueDto[]>,
+            providesTags: (result) =>
+                result
+                    ? [
+                          ...result.map(({ id }) => ({ type: 'ChampionsLeague' as const, id })),
+                          { type: 'ChampionsLeague', id: 'MY_LIST' },
+                      ]
+                    : [{ type: 'ChampionsLeague', id: 'MY_LIST' }],
         }),
 
         getChampionsLeagueById: builder.query<ChampionsLeagueDto, string>({
@@ -205,16 +238,49 @@ export const championsLeagueApiSlice = apiSlice.injectEndpoints({
                 { type: 'ChampionsLeague', id: 'LIST' },
             ],
         }),
+
+        createChampionsLeagueRescheduleRequest: builder.mutation<
+            { id: string; status: string },
+            { championsLeagueId: string; matchId: string; body: CreateRescheduleRequestBody }
+        >({
+            query: ({ matchId, body }) => ({
+                url: `/champions-league/matches/${matchId}/reschedule`,
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<{ id: string; status: string }>,
+            invalidatesTags: (_result, _err, { championsLeagueId }) => [
+                { type: 'ChampionsLeague', id: championsLeagueId },
+            ],
+        }),
+
+        respondToChampionsLeagueRescheduleRequest: builder.mutation<
+            { status: string; matchId: string },
+            { championsLeagueId: string; requestId: string; body: RespondRescheduleRequestBody }
+        >({
+            query: ({ requestId, body }) => ({
+                url: `/champions-league/reschedule-requests/${requestId}/respond`,
+                method: 'PATCH',
+                body,
+            }),
+            transformResponse: transformResponse<{ status: string; matchId: string }>,
+            invalidatesTags: (_result, _err, { championsLeagueId }) => [
+                { type: 'ChampionsLeague', id: championsLeagueId },
+            ],
+        }),
     }),
 });
 
 export const {
     useGetChampionsLeagueEligibilityQuery,
     useGetChampionsLeaguesQuery,
+    useGetMyChampionsLeaguesQuery,
     useGetChampionsLeagueByIdQuery,
     useCommenceChampionsLeagueMutation,
     useUpdateChampionsLeagueMutation,
     useUpdateChampionsLeagueMatchScheduledMutation,
     useSubmitChampionsLeagueMatchResultMutation,
     useDeleteChampionsLeagueMutation,
+    useCreateChampionsLeagueRescheduleRequestMutation,
+    useRespondToChampionsLeagueRescheduleRequestMutation,
 } = championsLeagueApiSlice;

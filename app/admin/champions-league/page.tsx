@@ -10,6 +10,8 @@ import {
     Pencil,
     ExternalLink,
     Trash2,
+    UserPlus,
+    X,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -26,7 +28,9 @@ import {
     useDeleteChampionsLeagueMutation,
     type ChampionsLeagueDto,
     type ChampionsLeagueStatus,
+    type SkillTierOption,
 } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
+import { useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { Button } from "@/components/ui/button";
@@ -44,6 +48,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -64,14 +69,37 @@ export default function AdminChampionsLeaguePage() {
     const [commenceOpen, setCommenceOpen] = useState(false);
     const [manageCl, setManageCl] = useState<ChampionsLeagueDto | null>(null);
     const [deleteConfirmCl, setDeleteConfirmCl] = useState<ChampionsLeagueDto | null>(null);
-    const [resultClId, setResultClId] = useState<string | null>(null);
-    const [resultMatchId, setResultMatchId] = useState<string | null>(null);
+    const [addPlayerOpen, setAddPlayerOpen] = useState(false);
+    const [addPlayerSearch, setAddPlayerSearch] = useState("");
+    const [addPlayerSearchDebounced, setAddPlayerSearchDebounced] = useState("");
+    const [addPlayerPending, setAddPlayerPending] = useState<{ userId: string; displayName: string }[]>([]);
+    const [addPlayerSeasonOnly, setAddPlayerSeasonOnly] = useState(true);
     const [commenceSeasonId, setCommenceSeasonId] = useState("");
     const [commenceGameVersion, setCommenceGameVersion] = useState("");
+    const [commenceSkillTier, setCommenceSkillTier] = useState<SkillTierOption>("ELITE");
     const [commenceGrandPrizeCents, setCommenceGrandPrizeCents] = useState(0);
     const [commenceName, setCommenceName] = useState("");
     const [commenceStartDate, setCommenceStartDate] = useState("");
     const [commenceEndDate, setCommenceEndDate] = useState("");
+    const [resultClId, setResultClId] = useState<string | null>(null);
+    const [resultMatchId, setResultMatchId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const t = setTimeout(() => setAddPlayerSearchDebounced(addPlayerSearch), 300);
+        return () => clearTimeout(t);
+    }, [addPlayerSearch]);
+
+    const { data: addPlayerUsersResponse } = useGetAllUsersQuery(
+        {
+            search: addPlayerSearchDebounced.trim() || undefined,
+            role: "USER",
+            limit: 30,
+            ...(addPlayerSeasonOnly && commenceSeasonId ? { registeredInSeasonId: commenceSeasonId } : {}),
+        },
+        { skip: !addPlayerOpen }
+    );
+    type EditableParticipant = { userId: string; displayName?: string; divisionName?: string; positionInDivision?: number; seed: number };
+    const [editableParticipants, setEditableParticipants] = useState<EditableParticipant[]>([]);
     const [manageName, setManageName] = useState("");
     const [manageGrandPrizeCents, setManageGrandPrizeCents] = useState(0);
     const [manageStatus, setManageStatus] = useState<ChampionsLeagueStatus>("OPEN");
@@ -89,9 +117,23 @@ export default function AdminChampionsLeaguePage() {
     const { data: gameVersions = [] } = useGetGameVersionsQuery(undefined);
     const { data: list = [], isLoading: listLoading } = useGetChampionsLeaguesQuery();
     const { data: eligibility, isLoading: eligibilityLoading, isError: eligibilityError, error: eligibilityErrorPayload } = useGetChampionsLeagueEligibilityQuery(
-        { seasonId: commenceSeasonId, gameVersion: commenceGameVersion || undefined },
+        { seasonId: commenceSeasonId, gameVersion: commenceGameVersion || undefined, skillTier: commenceSkillTier },
         { skip: !commenceSeasonId || commenceOpen === false }
     );
+
+    useEffect(() => {
+        if (commenceOpen && eligibility?.participants) {
+            setEditableParticipants(
+                eligibility.participants.map((p, idx) => ({
+                    userId: p.userId,
+                    displayName: p.displayName,
+                    divisionName: p.divisionName,
+                    positionInDivision: p.positionInDivision,
+                    seed: idx + 1,
+                }))
+            );
+        }
+    }, [commenceOpen, eligibility?.participants]);
     const eligibilityErrorMessage =
         eligibilityError && eligibilityErrorPayload
             ? (typeof eligibilityErrorPayload === "object" && eligibilityErrorPayload != null && "data" in eligibilityErrorPayload
@@ -108,9 +150,16 @@ export default function AdminChampionsLeaguePage() {
     const [deleteCl, { isLoading: isDeleting }] = useDeleteChampionsLeagueMutation();
     const [resultMatchScheduledDate, setResultMatchScheduledDate] = useState("");
 
+    const validCounts = [2, 4, 8, 16];
+    const isParticipantCountValid = validCounts.includes(editableParticipants.length);
+
     const handleCommence = async () => {
         if (!commenceSeasonId) {
             toast.error("Select a season");
+            return;
+        }
+        if (!isParticipantCountValid) {
+            toast.error("Add or remove players to get 2, 4, 8, or 16 participants");
             return;
         }
         try {
@@ -121,11 +170,15 @@ export default function AdminChampionsLeaguePage() {
                 name: commenceName.trim() || undefined,
                 startDate: commenceStartDate ? new Date(commenceStartDate).toISOString() : undefined,
                 endDate: commenceEndDate ? new Date(commenceEndDate).toISOString() : undefined,
+                skillTier: commenceSkillTier,
+                participantUserIds: editableParticipants.map((p) => p.userId),
             }).unwrap();
             toast.success("Champions League commenced");
             setCommenceOpen(false);
             setCommenceSeasonId("");
             setCommenceGameVersion("");
+            setCommenceSkillTier("ELITE");
+            setEditableParticipants([]);
             setCommenceGrandPrizeCents(0);
             setCommenceName("");
             setCommenceStartDate("");
@@ -396,7 +449,7 @@ export default function AdminChampionsLeaguePage() {
                     <DialogHeader>
                         <DialogTitle>Commence Champions League</DialogTitle>
                         <DialogDescription>
-                            Configure the competition parameters. Top 4 players from each ELITE division (16 total) will be automatically qualified.
+                            Choose qualification tier (top 4 per division). You need 2, 4, 8, or 16 players. Add or remove participants as needed; all must be registered in the source season.
                         </DialogDescription>
                     </DialogHeader>
                     
@@ -431,6 +484,22 @@ export default function AdminChampionsLeaguePage() {
                                         </option>
                                     ))}
                                 </select>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Qualification tier</label>
+                                <select
+                                    value={commenceSkillTier}
+                                    onChange={(e) => setCommenceSkillTier(e.target.value as SkillTierOption)}
+                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                >
+                                    <option value="ELITE">ELITE</option>
+                                    <option value="ADVANCED">ADVANCED</option>
+                                    <option value="INTERMEDIATE">INTERMEDIATE</option>
+                                    <option value="BEGINNER">BEGINNER</option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">Top 4 per division of this tier</p>
                             </div>
                         </div>
 
@@ -484,20 +553,32 @@ export default function AdminChampionsLeaguePage() {
                         </div>
 
                         <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-sm font-medium">Qualified Participants</h4>
-                                {eligibility && !eligibilityLoading && (
+                            <div className="flex items-center justify-between flex-wrap gap-2">
+                                <h4 className="text-sm font-medium">Participants</h4>
+                                <div className="flex items-center gap-2">
                                     <span className={cn(
                                         "text-xs font-bold px-2 py-0.5 rounded-full",
-                                        eligibility.participants.length === 16 
-                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" 
+                                        isParticipantCountValid
+                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                             : "bg-destructive/10 text-destructive"
                                     )}>
-                                        {eligibility.participants.length} / 16 Players
+                                        {editableParticipants.length} players
                                     </span>
-                                )}
+                                    {!isParticipantCountValid && editableParticipants.length > 0 && (
+                                        <span className="text-[10px] text-muted-foreground">(need 2, 4, 8, or 16)</span>
+                                    )}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 gap-1"
+                                        onClick={() => setAddPlayerOpen(true)}
+                                        disabled={!commenceSeasonId || editableParticipants.length >= 16}
+                                    >
+                                        <UserPlus className="size-3.5" /> Add player
+                                    </Button>
+                                </div>
                             </div>
-                            
                             <div className="rounded-xl border border-border/50 bg-muted/30 min-h-[120px] max-h-[200px] overflow-hidden flex flex-col">
                                 {eligibilityLoading && commenceSeasonId ? (
                                     <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground py-8">
@@ -508,24 +589,40 @@ export default function AdminChampionsLeaguePage() {
                                     <div className="flex-1 flex items-center justify-center text-muted-foreground py-8 px-4 text-center">
                                         <p className="text-sm">Select a season to view qualified players</p>
                                     </div>
-                                ) : eligibility && eligibility.participants.length > 0 ? (
+                                ) : editableParticipants.length > 0 ? (
                                     <div className="overflow-y-auto p-2 space-y-1 custom-scrollbar">
-                                        {eligibility.participants.map((p, i) => (
-                                            <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-background border border-border/50 text-xs">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-mono font-bold text-muted-foreground w-6">#{p.seed}</span>
-                                                    <span className="font-medium">{p.displayName ?? p.userId}</span>
+                                        {editableParticipants.map((p, i) => (
+                                            <div key={p.userId} className="flex items-center justify-between p-2 rounded-lg bg-background border border-border/50 text-xs gap-2">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <span className="font-mono font-bold text-muted-foreground w-6 shrink-0">#{i + 1}</span>
+                                                    <span className="font-medium truncate">{p.displayName ?? p.userId}</span>
                                                 </div>
-                                                <div className="flex items-center gap-2 text-muted-foreground">
-                                                    <span className="uppercase text-[10px] font-bold tracking-wider">{p.divisionName}</span>
-                                                    <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">Pos: {p.positionInDivision}</span>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    {p.divisionName != null ? (
+                                                        <>
+                                                            <span className="uppercase text-[10px] font-bold tracking-wider text-muted-foreground">{p.divisionName}</span>
+                                                            {p.positionInDivision != null && (
+                                                                <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">Pos: {p.positionInDivision}</span>
+                                                            )}
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[10px] text-muted-foreground italic">Manual</span>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditableParticipants((prev) => prev.filter((x) => x.userId !== p.userId))}
+                                                        className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors"
+                                                        aria-label="Remove"
+                                                    >
+                                                        <X className="size-3.5" />
+                                                    </button>
                                                 </div>
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
                                     <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
-                                        <p className="text-sm">No eligible players found</p>
+                                        <p className="text-sm">No participants. Add players or select a different tier/season.</p>
                                     </div>
                                 )}
                             </div>
@@ -536,27 +633,19 @@ export default function AdminChampionsLeaguePage() {
                             {!commenceSeasonId && (
                                 <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
                                     <div className="shrink-0 mt-0.5">⚠️</div>
-                                    <p>Select a season to proceed. The competition requires exactly 16 qualified players (top 4 from each ELITE division).</p>
+                                    <p>Select a season to proceed. You need 2, 4, 8, or 16 participants (qualification by selected tier or add/remove manually).</p>
                                 </div>
                             )}
-                            
                             {commenceSeasonId && eligibilityErrorMessage && (
                                 <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex gap-2">
                                     <div className="shrink-0 mt-0.5">🚫</div>
                                     <p>{eligibilityErrorMessage}</p>
                                 </div>
                             )}
-                            
-                            {commenceSeasonId && !eligibilityLoading && !eligibilityErrorMessage && eligibility != null && (eligibility.participants.length ?? 0) !== 16 && (
-                                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex gap-2">
-                                    <div className="shrink-0 mt-0.5">🚫</div>
-                                    <div>
-                                        <p className="font-semibold">Invalid Participant Count</p>
-                                        <p className="mt-1 opacity-90">
-                                            Found {(eligibility?.participants.length ?? 0)} qualified players, but exactly 16 are required. 
-                                            Please ensure the season has 4 ELITE divisions with at least 4 ranked players each.
-                                        </p>
-                                    </div>
+                            {commenceSeasonId && !eligibilityLoading && !eligibilityErrorMessage && !isParticipantCountValid && editableParticipants.length > 0 && (
+                                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
+                                    <div className="shrink-0 mt-0.5">⚠️</div>
+                                    <p>Add or remove players so the count is 2, 4, 8, or 16.</p>
                                 </div>
                             )}
                         </div>
@@ -566,12 +655,140 @@ export default function AdminChampionsLeaguePage() {
                         <Button variant="outline" onClick={() => setCommenceOpen(false)}>
                             Cancel
                         </Button>
-                        <Button 
-                            onClick={handleCommence} 
-                            disabled={isCommencing || !commenceSeasonId || !!eligibilityErrorMessage || (eligibility?.participants.length ?? 0) !== 16}
+                        <Button
+                            onClick={handleCommence}
+                            disabled={isCommencing || !commenceSeasonId || !!eligibilityErrorMessage || !isParticipantCountValid}
                             className="min-w-[100px]"
                         >
                             {isCommencing ? <Loader2 className="size-4 animate-spin" /> : "Commence"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Add player dialog */}
+            <Dialog
+                open={addPlayerOpen}
+                onOpenChange={(open) => {
+                    setAddPlayerOpen(open);
+                    if (open) {
+                        setAddPlayerSeasonOnly(true);
+                    } else {
+                        setAddPlayerSearch("");
+                        setAddPlayerPending([]);
+                    }
+                }}
+            >
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add player</DialogTitle>
+                        <DialogDescription>
+                            Search and select users (checkboxes). Confirm when your list is complete. Only users registered in the source season can be added when you commence.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 py-2">
+                        <label className="flex items-center gap-2 text-sm cursor-pointer">
+                            <Checkbox
+                                checked={addPlayerSeasonOnly}
+                                disabled={!commenceSeasonId}
+                                onCheckedChange={(checked) => setAddPlayerSeasonOnly(checked === true)}
+                            />
+                            <span className={!commenceSeasonId ? "text-muted-foreground" : ""}>
+                                Only show users registered in the selected season
+                            </span>
+                        </label>
+                        {!commenceSeasonId && (
+                            <p className="text-xs text-muted-foreground">Select a season in the form above to filter by season.</p>
+                        )}
+                        <input
+                            type="text"
+                            placeholder="Search by name or email..."
+                            value={addPlayerSearch}
+                            onChange={(e) => setAddPlayerSearch(e.target.value)}
+                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        />
+                        <div className="max-h-[240px] overflow-y-auto space-y-1 custom-scrollbar">
+                            {(addPlayerUsersResponse?.data ?? [])
+                                .filter((u) => !editableParticipants.some((p) => p.userId === u.id))
+                                .slice(0, 20)
+                                .map((u) => {
+                                    const displayName = u.profile?.displayName ?? u.email ?? u.id;
+                                    const isSelected = addPlayerPending.some((p) => p.userId === u.id);
+                                    const remaining = 16 - editableParticipants.length;
+                                    const atLimit = addPlayerPending.length >= remaining;
+                                    const canSelect = isSelected || addPlayerPending.length < remaining;
+                                    return (
+                                        <label
+                                            key={u.id}
+                                            className={cn(
+                                                "flex items-center gap-3 w-full p-2 rounded-lg border border-border/50 bg-background hover:bg-muted/50 text-left text-sm transition-colors cursor-pointer",
+                                                !canSelect && "opacity-60 cursor-not-allowed"
+                                            )}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                disabled={!isSelected && atLimit}
+                                                onChange={() => {
+                                                    if (isSelected) {
+                                                        setAddPlayerPending((prev) => prev.filter((p) => p.userId !== u.id));
+                                                    } else if (!atLimit) {
+                                                        setAddPlayerPending((prev) => [...prev, { userId: u.id, displayName }]);
+                                                    }
+                                                }}
+                                                className="rounded border-border"
+                                            />
+                                            <span className="font-medium truncate flex-1">{displayName}</span>
+                                            {u.email && <span className="text-xs text-muted-foreground truncate max-w-[140px]">{u.email}</span>}
+                                        </label>
+                                    );
+                                })}
+                        </div>
+                        {addPlayerSearch.trim() && addPlayerUsersResponse?.data != null && addPlayerUsersResponse.data.filter((u) => !editableParticipants.some((p) => p.userId === u.id)).length === 0 && (
+                            <p className="text-sm text-muted-foreground text-center py-4">No users found or all are already added.</p>
+                        )}
+                    </div>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <span className="text-sm text-muted-foreground mr-auto">
+                            {addPlayerPending.length} selected
+                            {editableParticipants.length + addPlayerPending.length < 16 && (
+                                <span className="ml-1">(up to {16 - editableParticipants.length} can be added)</span>
+                            )}
+                        </span>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setAddPlayerOpen(false);
+                                setAddPlayerSearch("");
+                                setAddPlayerPending([]);
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={addPlayerPending.length === 0}
+                            onClick={() => {
+                                setEditableParticipants((prev) => {
+                                    const next = [
+                                        ...prev,
+                                        ...addPlayerPending.map((p) => ({
+                                            userId: p.userId,
+                                            displayName: p.displayName,
+                                            divisionName: undefined as string | undefined,
+                                            positionInDivision: undefined as number | undefined,
+                                            seed: 0,
+                                        })),
+                                    ];
+                                    return next.map((p, idx) => ({ ...p, seed: idx + 1 }));
+                                });
+                                setAddPlayerOpen(false);
+                                setAddPlayerSearch("");
+                                setAddPlayerPending([]);
+                            }}
+                        >
+                            Confirm add {addPlayerPending.length > 0 ? `(${addPlayerPending.length})` : ""}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

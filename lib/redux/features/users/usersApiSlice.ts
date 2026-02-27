@@ -164,7 +164,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 
         getAllUsers: builder.query<
             GetAllUsersResponse,
-            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string }
+            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string; registeredInSeasonId?: string }
         >({
             query: (params) => {
                 const searchParams = new URLSearchParams();
@@ -174,6 +174,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 if (params?.skillTier) searchParams.append('skillTier', params.skillTier);
                 if (params?.search) searchParams.append('search', params.search);
                 if (params?.status) searchParams.append('status', params.status);
+                if (params?.registeredInSeasonId) searchParams.append('registeredInSeasonId', params.registeredInSeasonId);
                 const q = searchParams.toString();
                 return `/users${q ? `?${q}` : ''}`;
             },
