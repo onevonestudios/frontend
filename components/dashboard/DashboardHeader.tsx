@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useDispatch } from "react-redux";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -65,7 +65,14 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                 return <AlertTriangle className="size-4 text-red-500" />;
             case "MATCH_REMINDER_1H":
             case "MATCH_REMINDER_24H":
+            case "MATCH_REMINDER_15M":
+            case "MATCH_REMINDER_5M":
+            case "MATCH_REMINDER_1M":
                 return <Clock className="size-4 text-purple-500" />;
+            case "MATCH_RESCHEDULE_REQUESTED":
+            case "MATCH_RESCHEDULE_APPROVED":
+            case "MATCH_RESCHEDULE_REJECTED":
+                return <CalendarClock className="size-4 text-blue-500" />;
             case "LEAGUE_STARTING":
                 return <Play className="size-4 text-green-500" />;
             default:
@@ -74,7 +81,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     };
 
     return (
-        <header className="sticky top-0 z-10 flex items-center justify-between px-8 py-4 bg-card/60 backdrop-blur-lg border-b border-border/30">
+        <header className="sticky top-0 z-40 flex items-center justify-between px-8 py-4 bg-card/60 backdrop-blur-lg border-b border-border/30">
             <div className="flex items-center gap-6">
                 {/* Empty left side for now, can be used for page titles */}
             </div>

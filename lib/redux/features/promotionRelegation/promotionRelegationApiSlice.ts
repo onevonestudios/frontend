@@ -43,6 +43,16 @@ export interface PromotionHistoryFilters {
     dateFrom?: string;
     dateTo?: string;
     playerSearch?: string;
+    page?: number;
+    limit?: number;
+}
+
+export interface PaginatedPromotionHistory {
+    items: PromotionHistoryEntry[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
 }
 
 export interface MyEligibilityResponse {
@@ -74,7 +84,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['Leagues', 'Stats'],
         }),
 
-        getPromotionHistory: builder.query<PromotionHistoryEntry[], PromotionHistoryFilters | void>({
+        getPromotionHistory: builder.query<PaginatedPromotionHistory, PromotionHistoryFilters | void>({
             query: (params) => {
                 const sp = new URLSearchParams();
                 if (params?.userId) sp.append('userId', params.userId);
@@ -84,10 +94,12 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 if (params?.dateFrom) sp.append('dateFrom', params.dateFrom);
                 if (params?.dateTo) sp.append('dateTo', params.dateTo);
                 if (params?.playerSearch) sp.append('playerSearch', params.playerSearch);
+                if (params?.page != null) sp.append('page', String(params.page));
+                if (params?.limit != null) sp.append('limit', String(params.limit));
                 const q = sp.toString();
                 return `/promotion-relegation/history/all${q ? `?${q}` : ''}`;
             },
-            transformResponse: transformResponse<PromotionHistoryEntry[]>,
+            transformResponse: transformResponse<PaginatedPromotionHistory>,
         }),
 
         getMyEligibility: builder.query<MyEligibilityResponse | null, void>({

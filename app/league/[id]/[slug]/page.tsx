@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone, CalendarClock
 } from "lucide-react";
 import { useGetAnnouncementsForLeagueQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -20,11 +20,12 @@ import {
     useRejectRegistrationMutation,
     useWithdrawRegistrationMutation,
     useConfirmRegistrationPaymentMutation,
+    useRefundWithdrawnRegistrationMutation,
     useUpdateLeagueMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
-import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
@@ -143,12 +144,15 @@ const LeagueDetails = () => {
     const [withdrawRegistration, { isLoading: isWithdrawing }] = useWithdrawRegistrationMutation();
     const [rejectRegistration, { isLoading: isRejecting }] = useRejectRegistrationMutation();
     const [confirmRegistrationPayment, { isLoading: isConfirmingPayment }] = useConfirmRegistrationPaymentMutation();
+    const [refundWithdrawnRegistration, { isLoading: isRefunding }] = useRefundWithdrawnRegistrationMutation();
     const [updateLeague, { isLoading: isUpdatingLeague }] = useUpdateLeagueMutation();
     const [generateFixtures, { isLoading: isGeneratingFixtures }] = useGenerateFixturesMutation();
     const [regenerateFixtures, { isLoading: isRegeneratingFixtures }] = useRegenerateFixturesMutation();
     const [submitResult, { isLoading: isSubmittingResult }] = useSubmitResultMutation();
     const [confirmResult, { isLoading: isConfirmingResult }] = useConfirmResultMutation();
     const [fileDispute, { isLoading: isFilingDispute }] = useFileDisputeMutation();
+    const [createRescheduleRequest, { isLoading: isCreatingReschedule }] = useCreateRescheduleRequestMutation();
+    const [respondToRescheduleRequest, { isLoading: isRespondingReschedule }] = useRespondToRescheduleRequestMutation();
 
     const [confirmResultId, setConfirmResultId] = useState<string | null>(null);
     const [disputeResult, setDisputeResult] = useState<{ resultId: string; reportedScore: string } | null>(null);
@@ -158,12 +162,15 @@ const LeagueDetails = () => {
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
     const leaguesListHref = isAdmin ? "/admin/leagues" : "/leagues";
-    const activeLeagueCount = (myLeagues ?? []).filter(
-        (m) => m.league?.status !== "COMPLETED" && m.league?.status !== "CANCELLED"
-    ).length;
-    const atMaxLeagues = activeLeagueCount >= 2;
+    const myLeaguesList = Array.isArray(myLeagues) ? myLeagues : [];
+    const activeLeagueCount = myLeaguesList.filter((m) => {
+        const status = m.league?.status;
+        return status != null && status !== "COMPLETED" && status !== "CANCELLED";
+    }).length;
+    const atMaxLeagues = activeLeagueCount >= 1;
 
     const [showAllParticipants, setShowAllParticipants] = useState(false);
+    const [registrationListFilter, setRegistrationListFilter] = useState<"active" | "withdrawn" | "all">("all");
     const [fixtureSortOrder, setFixtureSortOrder] = useState<"asc" | "desc">("asc");
     const [showMyFixturesOnly, setShowMyFixturesOnly] = useState(true);
     useEffect(() => {
@@ -175,6 +182,9 @@ const LeagueDetails = () => {
     const [submitScoreP1, setSubmitScoreP1] = useState(0);
     const [submitScoreP2, setSubmitScoreP2] = useState(0);
     const [submitScreenshot, setSubmitScreenshot] = useState<File | null>(null);
+
+    const [rescheduleModalMatch, setRescheduleModalMatch] = useState<any>(null);
+    const [rescheduleProposedDateTime, setRescheduleProposedDateTime] = useState("");
 
     // Admin edit form state (initialized from league)
     const [editStatus, setEditStatus] = useState<string>("");
@@ -318,6 +328,16 @@ const LeagueDetails = () => {
         }
     };
 
+    const handleRefundWithdrawn = async (registrationId: string) => {
+        try {
+            await refundWithdrawnRegistration(registrationId).unwrap();
+            toast.success("Refund issued; user wallet credited.");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to issue refund");
+        }
+    };
+
     const handleApproveAll = async () => {
         if (!leagueId) return;
         try {
@@ -391,6 +411,42 @@ const LeagueDetails = () => {
         setSubmitScoreP1(0);
         setSubmitScoreP2(0);
         setSubmitScreenshot(null);
+    };
+
+    const RESCHEDULE_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const openRescheduleModal = (match: any) => {
+        setRescheduleModalMatch(match);
+        const d = match.scheduledDate ? new Date(match.scheduledDate) : new Date();
+        setRescheduleProposedDateTime(format(d, "yyyy-MM-dd'T'HH:mm"));
+    };
+    const closeRescheduleModal = () => {
+        setRescheduleModalMatch(null);
+        setRescheduleProposedDateTime("");
+    };
+
+    const handleCreateRescheduleRequest = async () => {
+        if (!rescheduleModalMatch || !rescheduleProposedDateTime) return;
+        try {
+            await createRescheduleRequest({
+                matchId: rescheduleModalMatch.id,
+                proposedScheduledDate: new Date(rescheduleProposedDateTime).toISOString(),
+            }).unwrap();
+            toast.success("Reschedule request sent. Your opponent will be notified.");
+            closeRescheduleModal();
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to send reschedule request");
+        }
+    };
+
+    const handleRespondToReschedule = async (requestId: string, action: "APPROVE" | "REJECT", rejectionReason?: string) => {
+        try {
+            await respondToRescheduleRequest({ requestId, action, rejectionReason }).unwrap();
+            toast.success(action === "APPROVE" ? "Match rescheduled." : "Reschedule declined.");
+            refetch();
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to respond");
+        }
     };
 
     const handleSubmitResult = async () => {
@@ -638,9 +694,16 @@ const LeagueDetails = () => {
     const allRegistrations = league.registrations ?? [];
     const approvedRegistrations = allRegistrations.filter((reg: any) => reg.status === "APPROVED");
     const pendingRegistrations = allRegistrations.filter((reg: any) => reg.status === "PENDING");
+    const withdrawnRegistrations = allRegistrations.filter((reg: any) => reg.status === "WITHDRAWN");
+    const filteredByStatusRegistrations =
+        registrationListFilter === "active"
+            ? allRegistrations.filter((r: any) => r.status === "PENDING" || r.status === "APPROVED")
+            : registrationListFilter === "withdrawn"
+                ? withdrawnRegistrations
+                : allRegistrations;
     const displayedRegistrations = showAllParticipants
-        ? allRegistrations
-        : allRegistrations.slice(0, 10);
+        ? filteredByStatusRegistrations
+        : filteredByStatusRegistrations.slice(0, 10);
     const standingsFromApi = standingsData?.standings ?? [];
 
     // Show API standings when present; otherwise show zero standings from fixtures when matches exist
@@ -802,7 +865,7 @@ const LeagueDetails = () => {
                                         >
                                             {isRegistering && <Loader2 className="size-3.5 animate-spin" />}
                                             {atMaxLeagues
-                                                ? "Max 2 Leagues"
+                                                ? "Max 1 League"
                                                 : !joinStatus.allowed
                                                     ? (joinStatus.reason ?? "Closed")
                                                     : "Join League"}
@@ -1191,9 +1254,37 @@ const LeagueDetails = () => {
                                             <CheckCircle className="size-4" />
                                             Approve all
                                         </button>
-                                    )}
+                                        )}
                                 </div>
                             </div>
+
+                            {isAdmin && allRegistrations.length > 0 && (
+                                <div className="flex items-center gap-2 mb-4">
+                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Show:</span>
+                                    <div className="flex rounded-lg border border-border/40 p-0.5 bg-muted/20">
+                                        {(["active", "withdrawn", "all"] as const).map((filter) => (
+                                            <button
+                                                key={filter}
+                                                type="button"
+                                                onClick={() => setRegistrationListFilter(filter)}
+                                                className={cn(
+                                                    "px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-colors",
+                                                    registrationListFilter === filter
+                                                        ? "bg-primary text-primary-foreground"
+                                                        : "text-muted-foreground hover:text-foreground"
+                                                )}
+                                            >
+                                                {filter === "active" ? "Active" : filter === "withdrawn" ? "Withdrawn" : "All"}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {registrationListFilter === "withdrawn" && withdrawnRegistrations.length > 0 && (
+                                        <span className="text-xs text-muted-foreground">
+                                            {withdrawnRegistrations.length} withdrawn
+                                        </span>
+                                    )}
+                                </div>
+                            )}
 
                             {allRegistrations.length === 0 ? (
                                 <div className="bg-card/40 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-lg p-16 text-center relative overflow-hidden group">
@@ -1206,6 +1297,23 @@ const LeagueDetails = () => {
                                     <p className="text-muted-foreground font-medium max-w-sm mx-auto relative z-10">
                                         Be the first to join this league!
                                     </p>
+                                </div>
+                            ) : filteredByStatusRegistrations.length === 0 ? (
+                                <div className="bg-card/60 backdrop-blur-xl rounded-[1.25rem] border border-border/40 shadow-sm p-8 text-center">
+                                    <p className="text-muted-foreground font-medium">
+                                        {registrationListFilter === "withdrawn"
+                                            ? "No withdrawn registrations."
+                                            : "No registrations match this filter."}
+                                    </p>
+                                    {isAdmin && registrationListFilter !== "all" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setRegistrationListFilter("all")}
+                                            className="mt-3 text-sm font-bold text-primary hover:underline"
+                                        >
+                                            Show all
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="bg-card/60 backdrop-blur-xl rounded-[1.25rem] border border-border/40 shadow-sm p-5 md:p-6">
@@ -1229,15 +1337,24 @@ const LeagueDetails = () => {
                                                             <p className="font-bold text-sm truncate">
                                                                 {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
                                                             </p>
-                                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                                                 <span className={cn(
                                                                     "text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider",
-                                                                    registration.status === "APPROVED" ? "bg-emerald-500/10 text-emerald-600" :
-                                                                        registration.status === "PENDING" ? "bg-amber-500/10 text-amber-600" :
-                                                                            "bg-destructive/10 text-destructive"
+                                                                    registration.status === "APPROVED" && "bg-emerald-500/10 text-emerald-600",
+                                                                    registration.status === "PENDING" && "bg-amber-500/10 text-amber-600",
+                                                                    registration.status === "WITHDRAWN" && "bg-muted text-muted-foreground",
+                                                                    (registration.status === "REJECTED" || registration.status === "DRAFT") && "bg-destructive/10 text-destructive"
                                                                 )}>
                                                                     {registration.status}
                                                                 </span>
+                                                                {registration.status === "WITHDRAWN" && isAdmin && entryFeeCents > 0 && (() => {
+                                                                    const payStatus = (registration as { payment?: RegistrationPayment | null }).payment?.status;
+                                                                    return payStatus === "SUCCEEDED" ? (
+                                                                        <span className="text-[9px] font-medium text-muted-foreground">• Paid</span>
+                                                                    ) : payStatus === "REFUNDED" ? (
+                                                                        <span className="text-[9px] font-medium text-muted-foreground">• Refunded</span>
+                                                                    ) : null;
+                                                                })()}
                                                                 {skillVerification && (
                                                                     <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest truncate">
                                                                         • {skillVerification.skillTier}
@@ -1251,10 +1368,12 @@ const LeagueDetails = () => {
                                                         {isAdmin && entryFeeCents > 0 && (
                                                             <span className="text-[10px] font-medium text-muted-foreground hidden sm:inline-block">
                                                                 {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED"
-                                                                    ? `Paid`
-                                                                    : (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING"
-                                                                        ? "Pending"
-                                                                        : ""}
+                                                                    ? "Paid"
+                                                                    : (registration as { payment?: RegistrationPayment | null }).payment?.status === "REFUNDED"
+                                                                        ? "Refunded"
+                                                                        : (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING"
+                                                                            ? "Pending"
+                                                                            : ""}
                                                             </span>
                                                         )}
                                                         {isAdmin && entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
@@ -1267,6 +1386,21 @@ const LeagueDetails = () => {
                                                                 {isConfirmingPayment ? <Loader2 className="size-3.5 animate-spin" /> : <CreditCard className="size-3.5" />}
                                                             </button>
                                                         )}
+                                                        {isAdmin && entryFeeCents > 0 && (() => {
+                                                            const payment = (registration as { payment?: RegistrationPayment | null }).payment;
+                                                            const canRefund = payment?.status === "SUCCEEDED" && payment?.status !== "REFUNDED" &&
+                                                                (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED"));
+                                                            return canRefund ? (
+                                                            <button
+                                                                onClick={() => handleRefundWithdrawn(registration.id)}
+                                                                disabled={isRefunding}
+                                                                className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50 text-[10px] font-bold uppercase"
+                                                                title="Issue refund to user wallet"
+                                                            >
+                                                                {isRefunding ? <Loader2 className="size-3.5 animate-spin" /> : "Refund"}
+                                                            </button>
+                                                            ) : null;
+                                                        })()}
                                                         {isAdmin && (isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
                                                             <div className="flex gap-1.5">
                                                                 <button
@@ -1294,12 +1428,12 @@ const LeagueDetails = () => {
                                             );
                                         })}
                                     </div>
-                                    {allRegistrations.length > 10 && (
+                                    {filteredByStatusRegistrations.length > 10 && (
                                         <button
                                             onClick={() => setShowAllParticipants(!showAllParticipants)}
                                             className="w-full mt-4 py-3 text-[10px] font-black text-primary uppercase tracking-widest hover:bg-primary/5 rounded-xl transition-all border border-transparent hover:border-primary/10"
                                         >
-                                            {showAllParticipants ? "Show Less" : `View All ${allRegistrations.length} Registrations`}
+                                            {showAllParticipants ? "Show Less" : `View All ${filteredByStatusRegistrations.length} Registrations`}
                                         </button>
                                     )}
                                 </div>
@@ -1567,6 +1701,57 @@ const LeagueDetails = () => {
                                                     </div>
                                                 </div>
 
+                                                {/* Reschedule: SCHEDULED, my fixture, at least 24h before kick-off */}
+                                                {isMyFixture && match.status === "SCHEDULED" && (() => {
+                                                    const msUntilKickOff = matchDate.getTime() - Date.now();
+                                                    const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
+                                                    const pendingRequest = (match.rescheduleRequests as any[])?.[0];
+                                                    const isOpponent = pendingRequest && user?.id && pendingRequest.requestedById !== user.id;
+                                                    return (
+                                                        <div className="px-4 pb-3 pt-2 shrink-0 border-t border-border/30">
+                                                            {pendingRequest ? (
+                                                                <div className="space-y-2">
+                                                                    <p className="text-[10px] font-medium text-muted-foreground">
+                                                                        Pending reschedule: proposed {format(new Date(pendingRequest.proposedScheduledDate), "MMM d · HH:mm")}
+                                                                    </p>
+                                                                    {isOpponent && (
+                                                                        <div className="flex gap-2">
+                                                                            <Button
+                                                                                size="sm"
+                                                                                className="flex-1 h-8 text-[10px] font-bold"
+                                                                                onClick={() => handleRespondToReschedule(pendingRequest.id, "APPROVE")}
+                                                                                disabled={isRespondingReschedule}
+                                                                            >
+                                                                                {isRespondingReschedule ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3 mr-1" />}
+                                                                                Approve
+                                                                            </Button>
+                                                                            <Button
+                                                                                size="sm"
+                                                                                variant="outline"
+                                                                                className="flex-1 h-8 text-[10px] font-bold"
+                                                                                onClick={() => handleRespondToReschedule(pendingRequest.id, "REJECT")}
+                                                                                disabled={isRespondingReschedule}
+                                                                            >
+                                                                                Reject
+                                                                            </Button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            ) : canRequestReschedule ? (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="w-full h-8 text-[10px] font-bold"
+                                                                    onClick={() => openRescheduleModal(match)}
+                                                                >
+                                                                    <CalendarClock className="size-3 mr-1.5" />
+                                                                    Request reschedule
+                                                                </Button>
+                                                            ) : null}
+                                                        </div>
+                                                    );
+                                                })()}
+
                                                 {/* Action Footer */}
                                                 {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
                                                     <div className="px-4 pb-4 pt-2 shrink-0">
@@ -1672,6 +1857,40 @@ const LeagueDetails = () => {
                                     <Button onClick={handleSubmitResult} disabled={isSubmittingResult}>
                                         {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                                         Submit
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+
+                        <Dialog open={!!rescheduleModalMatch} onOpenChange={(open) => !open && closeRescheduleModal()}>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle>Request reschedule</DialogTitle>
+                                    <DialogDescription>
+                                        Propose a new date and time. Your opponent must approve for the match to be rescheduled.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                {rescheduleModalMatch && (
+                                    <div className="grid gap-4 py-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="reschedule-datetime">Proposed date & time</Label>
+                                            <Input
+                                                id="reschedule-datetime"
+                                                type="datetime-local"
+                                                value={rescheduleProposedDateTime}
+                                                onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
+                                                min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                                <DialogFooter>
+                                    <Button variant="outline" onClick={closeRescheduleModal}>
+                                        Cancel
+                                    </Button>
+                                    <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime}>
+                                        {isCreatingReschedule ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-4" />}
+                                        Send request
                                     </Button>
                                 </DialogFooter>
                             </DialogContent>

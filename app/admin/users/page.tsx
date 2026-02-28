@@ -11,6 +11,7 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
+    useSetBulkUserSkillTierMutation,
     useDisableUsersMutation,
     useEnableUsersMutation,
     type AdminUserListItem,
@@ -71,18 +72,27 @@ export default function AdminUsersPage() {
     const [filterStatus, setFilterStatus] = useState("");
     const [filterSkillTier, setFilterSkillTier] = useState("");
     const [filterSearch, setFilterSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setDebouncedSearch(filterSearch);
+        }, 300);
+        return () => clearTimeout(t);
+    }, [filterSearch]);
 
     const { data: usersResponse, isLoading: isUsersLoading, isFetching, error: usersError, refetch } = useGetAllUsersQuery({
         page: currentPage,
         limit: ITEMS_PER_PAGE,
         role: "USER",
         skillTier: filterSkillTier || undefined,
-        search: filterSearch.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         status: filterStatus || undefined,
     });
     const [setUserSkillTier, { isLoading: isSettingTier }] = useSetUserSkillTierMutation();
+    const [setBulkUserSkillTier, { isLoading: isBulkSettingTier }] = useSetBulkUserSkillTierMutation();
     const [disableUsers, { isLoading: isDisabling }] = useDisableUsersMutation();
     const [enableUsers, { isLoading: isEnabling }] = useEnableUsersMutation();
     const [adminAdjustWallet, { isLoading: isAdjustingWallet }] = useAdminAdjustWalletMutation();
@@ -93,6 +103,7 @@ export default function AdminUsersPage() {
     const [adjustAmountDollars, setAdjustAmountDollars] = useState("");
     const [adjustDescription, setAdjustDescription] = useState("");
     const [showAdjustWalletConfirm, setShowAdjustWalletConfirm] = useState(false);
+    const [bulkTierValue, setBulkTierValue] = useState("");
 
     const canChangeDisabled = (u: AdminUserListItem) => {
         if (!user || u.id === user.id) {
@@ -115,18 +126,18 @@ export default function AdminUsersPage() {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterStatus, filterSkillTier, filterSearch]);
+    }, [filterStatus, filterSkillTier, debouncedSearch]);
 
     useEffect(() => {
         setSelectedUserIds(new Set());
-    }, [currentPage, filterStatus, filterSkillTier, filterSearch]);
+    }, [currentPage, filterStatus, filterSkillTier, debouncedSearch]);
 
     const users = usersResponse?.data ?? [];
     const meta = usersResponse?.meta;
     const totalPages = meta?.totalPages ?? 1;
     const total = meta?.total ?? 0;
 
-    const hasActiveFilters = filterStatus || filterSkillTier || !!filterSearch.trim();
+    const hasActiveFilters = filterStatus || filterSkillTier || !!debouncedSearch.trim();
 
     const selectableOnPage = users.filter((u) => canChangeDisabled(u));
     const selectedDisableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !u.disabledAt);
@@ -233,6 +244,7 @@ export default function AdminUsersPage() {
         setFilterStatus("");
         setFilterSkillTier("");
         setFilterSearch("");
+        setDebouncedSearch("");
         setCurrentPage(1);
     };
 
@@ -251,6 +263,26 @@ export default function AdminUsersPage() {
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to set tier");
+        }
+    };
+
+    const handleBulkSetTier = async () => {
+        if (!bulkTierValue || selectedUserIds.size === 0) {
+            toast.error("Select a tier and at least one user.");
+            return;
+        }
+        try {
+            const { updatedCount } = await setBulkUserSkillTier({
+                userIds: Array.from(selectedUserIds),
+                skillTier: bulkTierValue,
+            }).unwrap();
+            refetch();
+            toast.success(`Skill tier set to ${bulkTierValue} for ${updatedCount} user${updatedCount !== 1 ? "s" : ""}.`);
+            setSelectedUserIds(new Set());
+            setBulkTierValue("");
+        } catch (err: unknown) {
+            const message = (err as { data?: { message?: string } })?.data?.message ?? "Failed to set skill tiers.";
+            toast.error(message);
         }
     };
 
@@ -382,14 +414,14 @@ export default function AdminUsersPage() {
 
                             {!isUsersLoading && !usersError && users.length > 0 && (
                                 <>
-                                    {(selectedDisableable.length > 0 || selectedEnableable.length > 0) && (
+                                    {selectedUserIds.size > 0 && (
                                         <div className="flex flex-wrap items-center gap-2 mb-4">
                                             {selectedDisableable.length > 0 && (
                                                 <Button
                                                     variant="destructive"
                                                     size="sm"
                                                     onClick={handleDisableSelected}
-                                                    disabled={isDisabling || isEnabling}
+                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
                                                 >
                                                     {isDisabling ? <Loader2 className="size-4 animate-spin" /> : null}
                                                     Disable {selectedDisableable.length} selected
@@ -400,12 +432,36 @@ export default function AdminUsersPage() {
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={handleEnableSelected}
-                                                    disabled={isDisabling || isEnabling}
+                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
                                                 >
                                                     {isEnabling ? <Loader2 className="size-4 animate-spin" /> : null}
                                                     Enable {selectedEnableable.length} selected
                                                 </Button>
                                             )}
+                                            <div className="flex items-center gap-2">
+                                                <select
+                                                    value={bulkTierValue}
+                                                    onChange={(e) => setBulkTierValue(e.target.value)}
+                                                    className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+                                                    aria-label="Bulk set skill tier"
+                                                >
+                                                    <option value="">Set tier…</option>
+                                                    {SKILL_TIERS.map((t) => (
+                                                        <option key={t} value={t}>{t}</option>
+                                                    ))}
+                                                </select>
+                                                <Button
+                                                    size="sm"
+                                                    variant="secondary"
+                                                    onClick={handleBulkSetTier}
+                                                    disabled={!bulkTierValue || isBulkSettingTier || isDisabling || isEnabling}
+                                                >
+                                                    {isBulkSettingTier ? (
+                                                        <Loader2 className="size-4 animate-spin" />
+                                                    ) : null}
+                                                    Set tier for {selectedUserIds.size} selected
+                                                </Button>
+                                            </div>
                                         </div>
                                     )}
                                     <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">

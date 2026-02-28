@@ -617,7 +617,7 @@ const Dashboard = () => {
                                 <div className="flex items-center justify-between gap-4 mb-6">
                                     <div className="flex items-center gap-2">
                                         <Trophy className="size-6 text-primary" />
-                                        <h2 className="text-2xl font-bold tracking-tight font-heading uppercase">Active Leagues</h2>
+                                        <h2 className="text-lg font-bold font-heading flex items-center gap-2 uppercase">Active Leagues</h2>
                                     </div>
                                     <Link className="text-[10px] font-black text-primary bg-primary/10 border border-transparent hover:border-primary/20 hover:bg-primary/20 px-4 py-2 rounded-xl transition-all shadow-sm uppercase tracking-widest shrink-0" href="/my-leagues">
                                         View All
@@ -717,7 +717,11 @@ const Dashboard = () => {
                                                             )
                                                         ) : (
                                                             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                                                                {league.status === "REGISTRATION_OPEN" ? "Awaiting start" : "Season ended"}
+                                                                {league.status === "COMPLETED"
+                                                                    ? "Season ended"
+                                                                    : league.status === "CANCELLED"
+                                                                        ? "Cancelled"
+                                                                        : "Awaiting start"}
                                                             </span>
                                                         )}
                                                     </div>
@@ -794,7 +798,7 @@ const Dashboard = () => {
                             <div className="space-y-3 text-muted-foreground text-sm pt-2">
                                 <p>Here&apos;s how to get started:</p>
                                 <ul className="list-disc list-inside space-y-1">
-                                    <li>Join up to 2 leagues from <strong className="text-foreground">Discover Leagues</strong>.</li>
+                                    <li>Join up to 1 league per season from <strong className="text-foreground">Discover Leagues</strong>.</li>
                                     <li>Your matches and results live in <strong className="text-foreground">My Leagues</strong>.</li>
                                     <li>Visit <strong className="text-foreground">Getting Started</strong> anytime for the full guide.</li>
                                 </ul>

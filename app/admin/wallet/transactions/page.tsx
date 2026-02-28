@@ -291,7 +291,9 @@ export default function AdminWalletTransactionsPage() {
                                                             )}
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm text-muted-foreground max-w-[14rem] truncate">
-                                                            {(tx.metadata as { description?: string } | null)?.description ?? "—"}
+                                                            {tx.type === "REFUND" && (tx.metadata as { leagueName?: string } | null)?.leagueName
+                                                                ? `League: ${(tx.metadata as { leagueName: string }).leagueName}`
+                                                                : (tx.metadata as { description?: string } | null)?.description ?? "—"}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))}

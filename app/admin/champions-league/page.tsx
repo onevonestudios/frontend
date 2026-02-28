@@ -269,16 +269,16 @@ export default function AdminChampionsLeaguePage() {
 
     return (
         <RouteGuard requireAdmin requiredPermissions={["MANAGE_CHAMPIONS_LEAGUE"]}>
-            <div className="flex min-h-screen bg-background">
+            <div className="flex h-screen overflow-hidden bg-background">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={false}
                     activePath="/admin/champions-league"
                 />
-                <div className="flex flex-1 flex-col">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader user={user} isUserLoading={false} isNewUser={false} />
-                    <main className="flex-1 p-6 lg:p-10">
+                    <div className="p-6 lg:p-10 flex-1">
                         <div className="max-w-[1200px] mx-auto">
                             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                                 <div className="flex items-center gap-3">
@@ -386,8 +386,8 @@ export default function AdminChampionsLeaguePage() {
                                 </div>
                             )}
                         </div>
-                    </main>
-                </div>
+                    </div>
+                </main>
             </div>
 
             {/* Commence modal */}
