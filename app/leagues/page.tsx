@@ -8,6 +8,7 @@ import {
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeaguesQuery, useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -353,6 +354,7 @@ const LeagueDiscovery = () => {
         pollingInterval: 30_000,
     });
     const { data: myLeagues } = useGetMyLeaguesQuery(undefined, { pollingInterval: 30_000 });
+    const { data: clList = [] } = useGetChampionsLeaguesQuery();
 
     // Default game version dropdown to user preference when set (once)
     useEffect(() => {

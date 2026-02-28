@@ -1262,7 +1262,7 @@ const LeagueDetails = () => {
                                 <div className="flex items-center gap-2 mb-4">
                                     <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Show:</span>
                                     <div className="flex rounded-lg border border-border/40 p-0.5 bg-muted/20">
-                                        {(["active", "withdrawn", "all"] as const).map((filter) => (
+                                        {(["all", "active", "withdrawn"] as const).map((filter) => (
                                             <button
                                                 key={filter}
                                                 type="button"
