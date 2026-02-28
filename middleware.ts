@@ -20,7 +20,7 @@ const protectedRoutes = [
   '/onboarding',
   '/pitch',
   '/presentation',
-  '/tournament-bracket',
+  '/champions-league/bracket',
   '/rules',
 ];
 

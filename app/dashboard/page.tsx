@@ -8,6 +8,7 @@ import {
     ChevronRight, Send, CheckCircle, Activity, Pin
 } from "lucide-react";
 import { useGetAnnouncementsForDashboardQuery, type Announcement } from "@/lib/redux/features/announcements/announcementsApiSlice";
+import { useGetNotificationsQuery } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -119,6 +120,11 @@ const Dashboard = () => {
         refetchOnMountOrArgChange: true,
     });
     const { data: dashboardAnnouncements = [] } = useGetAnnouncementsForDashboardQuery(undefined, { skip: !user });
+    const { data: notifications = [] } = useGetNotificationsQuery({ limit: 10 }, { skip: !user });
+    
+    const clNotifications = useMemo(() => 
+        notifications.filter(n => n.type === 'LEAGUE_STARTING' && !n.readAt),
+    [notifications]);
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
@@ -169,6 +175,49 @@ const Dashboard = () => {
 
                     <div className="p-6 md:p-8 space-y-8 flex-1">
                         <div className="max-w-7xl mx-auto w-full space-y-8">
+
+                            {/* Champions League Qualifications */}
+                            {clNotifications.length > 0 && (
+                                <section>
+                                    <div className="flex flex-col gap-3">
+                                        {clNotifications.map((n) => (
+                                            <div 
+                                                key={n.id}
+                                                className="relative overflow-hidden rounded-[1.25rem] border border-emerald-500/30 bg-emerald-500/10 p-6 shadow-lg shadow-emerald-500/5"
+                                            >
+                                                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+                                                    <Trophy className="size-32 text-emerald-500" />
+                                                </div>
+                                                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                                                    <div className="space-y-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                                                Qualified
+                                                            </span>
+                                                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                                                                Champions League
+                                                            </span>
+                                                        </div>
+                                                        <h3 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-foreground">
+                                                            {n.title}
+                                                        </h3>
+                                                        <p className="text-sm text-muted-foreground font-medium max-w-xl leading-relaxed">
+                                                            {n.body}
+                                                        </p>
+                                                    </div>
+                                                    <Link 
+                                                        href={n.linkUrl || "/champions-league/bracket"}
+                                                        className="shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black tracking-widest rounded-xl transition-all hover:-translate-y-1 shadow-md shadow-emerald-500/20 uppercase text-[10px]"
+                                                    >
+                                                        <Trophy className="size-4" />
+                                                        View Bracket
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
 
                             {/* Global announcements */}
                             {dashboardAnnouncements.length > 0 && (

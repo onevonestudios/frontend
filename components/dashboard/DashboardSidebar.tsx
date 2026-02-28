@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import {
-    Gamepad2, LayoutDashboard, Trophy, Calendar, CalendarRange, Settings,
-    BarChart3, ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen
+    Gamepad2, LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
+    ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 
 const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-    { icon: Trophy, label: "My Leagues", href: "/my-leagues" },
+    { icon: Medal, label: "My Leagues", href: "/my-leagues" },
     { icon: Layers, label: "Discover Leagues", href: "/leagues" },
+    { icon: Trophy, label: "Champions League", href: "/champions-league/bracket" },
     { icon: Wallet, label: "Wallet", href: "/wallet" },
     { icon: TrendingUp, label: "My Stats", href: "/stats" },
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
     { icon: Settings, label: "Profile", href: "/profile" },
-    { icon: BarChart3, label: "Leaderboards", href: "/tournament-bracket" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 
@@ -37,6 +37,7 @@ const adminNavGroups: Array<{
             { icon: CalendarRange, label: "Seasons", href: "/admin/seasons", requiredPermissions: ["VIEW_SEASONS"] },
             { icon: Gamepad2, label: "Game Versions", href: "/admin/game-versions", requiredPermissions: ["VIEW_GAME_VERSIONS"] },
             { icon: Layers, label: "Manage Leagues", href: "/admin/leagues", requiredPermissions: ["VIEW_LEAGUES"] },
+            { icon: Trophy, label: "Champions League", href: "/admin/champions-league", requiredPermissions: ["MANAGE_CHAMPIONS_LEAGUE"] },
             { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation", requiredPermissions: ["VIEW_PROMOTION_RELEGATION"] },
         ]
     },

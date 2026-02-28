@@ -6,14 +6,16 @@ import { Play, Trophy, Users, Grid3X3, GitBranch, Star, ChevronDown, User, Video
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 
 const ChampionsLeague = () => {
-    // Fetch current user data
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const activeCl = clList.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS") ?? clList[0];
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -92,8 +94,10 @@ const ChampionsLeague = () => {
                                     <div className="flex flex-wrap gap-6">
                                         <div className="flex-1 min-w-[240px] p-8 rounded-3xl bg-card border border-border/50 shadow-xl relative overflow-hidden group">
                                             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent"></div>
-                                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 relative z-10">Prize Pool</p>
-                                            <p className="text-5xl font-black bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_auto] text-transparent bg-clip-text animate-pulse relative z-10">$5,000</p>
+                                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3 relative z-10">Grand Prize</p>
+                                            <p className="text-5xl font-black bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_auto] text-transparent bg-clip-text animate-pulse relative z-10">
+                                                {activeCl ? `$${(activeCl.grandPrizeCents / 100).toLocaleString()}` : "$5,000"}
+                                            </p>
                                         </div>
                                         <div className="flex-1 min-w-[240px] p-8 rounded-3xl bg-card border border-border/50 shadow-xl relative overflow-hidden group">
                                             <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent"></div>
@@ -101,13 +105,24 @@ const ChampionsLeague = () => {
                                             <p className="text-2xl font-black relative z-10 leading-tight">Elite Tier <br />Top Performers</p>
                                         </div>
                                     </div>
+                                    {activeCl?.startDate != null && activeCl?.endDate != null && (
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            Competition window:{" "}
+                                            {new Date(activeCl.startDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                                            {" – "}
+                                            {new Date(activeCl.endDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                                        </p>
+                                    )}
 
                                     <div className="flex flex-wrap gap-6">
                                         <a href="#live" className="flex items-center gap-3 min-w-[180px] justify-center rounded-2xl h-16 px-10 bg-primary text-primary-foreground text-lg font-black shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-all">
                                             <Play className="w-6 h-6 fill-current" />
                                             Watch Live
                                         </a>
-                                        <Link href="/tournament-bracket" className="flex items-center gap-3 min-w-[180px] justify-center rounded-2xl h-16 px-10 bg-card border border-border/50 text-foreground text-lg font-black hover:bg-muted/50 transition-all shadow-lg">
+                                        <Link
+                                            href={activeCl ? `/champions-league/bracket?championsLeagueId=${activeCl.id}` : "/champions-league/bracket"}
+                                            className="flex items-center gap-3 min-w-[180px] justify-center rounded-2xl h-16 px-10 bg-card border border-border/50 text-foreground text-lg font-black hover:bg-muted/50 transition-all shadow-lg"
+                                        >
                                             View Bracket
                                         </Link>
                                     </div>
