@@ -61,6 +61,7 @@ const adminNavGroups: Array<{
         items: [
             { icon: PieChart, label: "Analytics", href: "/admin/analytics", requiredPermissions: ["VIEW_ANALYTICS"] },
             { icon: FileBarChart, label: "Reporting", href: "/admin/reporting", requiredPermissions: ["VIEW_FINANCIALS"] },
+            { icon: Wallet, label: "Wallet Transactions", href: "/admin/wallet/transactions", requiredPermissions: ["VIEW_FINANCIALS"] },
             { icon: ClipboardList, label: "Audit log", href: "/admin/audit", requiredPermissions: ["VIEW_AUDIT_LOG"] },
         ]
     }

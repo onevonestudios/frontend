@@ -18,7 +18,7 @@ import { toast } from "sonner";
 export default function ProfileVerifyPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
-    const { data: verifications } = useGetMyVerificationsQuery();
+    const { data: verifications, refetch: refetchVerifications } = useGetMyVerificationsQuery(undefined, { refetchOnMountOrArgChange: 0 });
     const [submitVerification, { isLoading: isSubmitting }] = useSubmitVerificationMutation();
 
     const [gameVersion, setGameVersion] = useState<string>("");
@@ -132,7 +132,7 @@ export default function ProfileVerifyPage() {
                             </div>
                         )}
 
-                        {pendingForVersion && (
+                        {pendingForVersion && !submitSuccess && (
                             <div className="mb-8 p-6 rounded-2xl border border-amber-500/30 bg-amber-500/10">
                                 <p className="font-bold text-amber-800 dark:text-amber-200">
                                     You already have a pending verification for {gameVersion}

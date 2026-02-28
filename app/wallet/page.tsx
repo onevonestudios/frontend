@@ -221,6 +221,7 @@ function WalletContent() {
                                                 <TableRow>
                                                     <TableHead>Date</TableHead>
                                                     <TableHead>Type</TableHead>
+                                                    <TableHead>Description</TableHead>
                                                     <TableHead className="text-right">Amount</TableHead>
                                                     <TableHead className="text-right">Balance after</TableHead>
                                                 </TableRow>
@@ -230,6 +231,9 @@ function WalletContent() {
                                                     <TableRow key={tx.id}>
                                                         <TableCell>{format(new Date(tx.createdAt), "MMM d, yyyy HH:mm")}</TableCell>
                                                         <TableCell>{txTypeLabel[tx.type] ?? tx.type}</TableCell>
+                                                        <TableCell className="max-w-[200px] truncate text-muted-foreground" title={tx.metadata?.description ?? undefined}>
+                                                            {tx.metadata?.description ?? "—"}
+                                                        </TableCell>
                                                         <TableCell className={cn("text-right", tx.amountCents >= 0 ? "text-green-600" : "text-red-600")}>
                                                             {tx.amountCents >= 0 ? "+" : "-"}{formatCents(Math.abs(tx.amountCents))}
                                                         </TableCell>

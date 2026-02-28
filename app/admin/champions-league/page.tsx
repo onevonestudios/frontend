@@ -321,6 +321,7 @@ export default function AdminChampionsLeaguePage() {
                                                 <th className="text-left p-4 font-semibold">Status</th>
                                                 <th className="text-left p-4 font-semibold">Grand prize</th>
                                                 <th className="text-left p-4 font-semibold">Participants</th>
+                                                <th className="text-left p-4 font-semibold">Winner</th>
                                                 <th className="w-12 p-4" />
                                             </tr>
                                         </thead>
@@ -336,6 +337,9 @@ export default function AdminChampionsLeaguePage() {
                                                     </td>
                                                     <td className="p-4">{formatPrize(cl.grandPrizeCents)}</td>
                                                     <td className="p-4">{cl._count?.participants ?? 0}</td>
+                                                    <td className="p-4 text-muted-foreground">
+                                                        {cl.matches?.[0]?.winner?.profile?.displayName ?? "—"}
+                                                    </td>
                                                     <td className="p-4">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
@@ -350,11 +354,19 @@ export default function AdminChampionsLeaguePage() {
                                                                         View bracket
                                                                     </Link>
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => openManage(cl)}>
+                                                                <DropdownMenuItem
+                                                                    disabled={cl.status === "COMPLETED"}
+                                                                    onClick={() => cl.status !== "COMPLETED" && openManage(cl)}
+                                                                    title={cl.status === "COMPLETED" ? "Cannot edit a completed competition" : undefined}
+                                                                >
                                                                     <Pencil className="size-4 mr-2" />
                                                                     Edit
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => setResultClId(cl.id)}>
+                                                                <DropdownMenuItem
+                                                                    disabled={cl.status === "COMPLETED"}
+                                                                    onClick={() => cl.status !== "COMPLETED" && setResultClId(cl.id)}
+                                                                    title={cl.status === "COMPLETED" ? "Cannot enter results for a completed competition" : undefined}
+                                                                >
                                                                     Enter result
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem
@@ -593,6 +605,11 @@ export default function AdminChampionsLeaguePage() {
                     </DialogHeader>
                     {manageCl && (
                         <>
+                            {manageCl.status === "COMPLETED" && (
+                                <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
+                                    This competition is completed. Details cannot be edited.
+                                </p>
+                            )}
                             <div className="space-y-4 py-4">
                                 <div>
                                     <label className="text-sm font-medium mb-1 block">Name</label>
@@ -600,7 +617,8 @@ export default function AdminChampionsLeaguePage() {
                                         type="text"
                                         value={manageName}
                                         onChange={(e) => setManageName(e.target.value)}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={manageCl.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div>
@@ -611,7 +629,8 @@ export default function AdminChampionsLeaguePage() {
                                         step={100}
                                         value={manageGrandPrizeCents / 100}
                                         onChange={(e) => setManageGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={manageCl.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div>
@@ -619,7 +638,8 @@ export default function AdminChampionsLeaguePage() {
                                     <select
                                         value={manageStatus}
                                         onChange={(e) => setManageStatus(e.target.value as ChampionsLeagueStatus)}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={manageCl.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     >
                                         {(Object.keys(STATUS_LABELS) as ChampionsLeagueStatus[]).map((s) => (
                                             <option key={s} value={s}>
@@ -634,7 +654,8 @@ export default function AdminChampionsLeaguePage() {
                                         type="date"
                                         value={manageStartDate}
                                         onChange={(e) => setManageStartDate(e.target.value)}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={manageCl.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                                 <div>
@@ -643,7 +664,8 @@ export default function AdminChampionsLeaguePage() {
                                         type="date"
                                         value={manageEndDate}
                                         onChange={(e) => setManageEndDate(e.target.value)}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={manageCl.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
                             </div>
@@ -651,7 +673,7 @@ export default function AdminChampionsLeaguePage() {
                                 <Button variant="outline" onClick={() => setManageCl(null)}>
                                     Cancel
                                 </Button>
-                                <Button onClick={handleUpdate} disabled={isUpdating}>
+                                <Button onClick={handleUpdate} disabled={isUpdating || manageCl.status === "COMPLETED"}>
                                     {isUpdating ? <Loader2 className="size-4 animate-spin" /> : "Save"}
                                 </Button>
                             </DialogFooter>
@@ -668,7 +690,11 @@ export default function AdminChampionsLeaguePage() {
                     </DialogHeader>
                     {resultClId && (
                         <div className="py-4">
-                            {incompleteMatches.length === 0 ? (
+                            {resultClDetail?.status === "COMPLETED" ? (
+                                <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
+                                    This competition is completed. Results cannot be changed.
+                                </p>
+                            ) : incompleteMatches.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">No matches ready (need both players set).</p>
                             ) : (
                                 <ul className="space-y-2">
@@ -710,6 +736,11 @@ export default function AdminChampionsLeaguePage() {
                     </DialogHeader>
                     {selectedMatch && (
                         <>
+                            {resultClDetail?.status === "COMPLETED" && (
+                                <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
+                                    This competition is completed. Results cannot be changed.
+                                </p>
+                            )}
                             <div className="space-y-4 py-4">
                                 <p className="text-sm text-muted-foreground">
                                     {selectedMatch.player1?.profile?.displayName ?? "Player 1"} vs {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
@@ -722,7 +753,8 @@ export default function AdminChampionsLeaguePage() {
                                             min={0}
                                             value={resultP1}
                                             onChange={(e) => setResultP1(parseInt(e.target.value || "0", 10))}
-                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                            disabled={resultClDetail?.status === "COMPLETED"}
+                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                     <div>
@@ -732,7 +764,8 @@ export default function AdminChampionsLeaguePage() {
                                             min={0}
                                             value={resultP2}
                                             onChange={(e) => setResultP2(parseInt(e.target.value || "0", 10))}
-                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                            disabled={resultClDetail?.status === "COMPLETED"}
+                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                 </div>
@@ -742,7 +775,8 @@ export default function AdminChampionsLeaguePage() {
                                         id="result-penalties"
                                         checked={resultWentToPenalties}
                                         onChange={(e) => setResultWentToPenalties(e.target.checked)}
-                                        className="rounded border-border/50"
+                                        disabled={resultClDetail?.status === "COMPLETED"}
+                                        className="rounded border-border/50 disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                     <label htmlFor="result-penalties" className="text-sm font-medium cursor-pointer">
                                         Won on penalties
@@ -757,7 +791,8 @@ export default function AdminChampionsLeaguePage() {
                                                 min={0}
                                                 value={resultP1Penalty}
                                                 onChange={(e) => setResultP1Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
-                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                                disabled={resultClDetail?.status === "COMPLETED"}
+                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                             />
                                         </div>
                                         <div>
@@ -767,7 +802,8 @@ export default function AdminChampionsLeaguePage() {
                                                 min={0}
                                                 value={resultP2Penalty}
                                                 onChange={(e) => setResultP2Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
-                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                                disabled={resultClDetail?.status === "COMPLETED"}
+                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                             />
                                         </div>
                                     </div>
@@ -777,7 +813,8 @@ export default function AdminChampionsLeaguePage() {
                                     <select
                                         value={resultWinnerId}
                                         onChange={(e) => setResultWinnerId(e.target.value)}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                        disabled={resultClDetail?.status === "COMPLETED"}
+                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     >
                                         <option value="">Select winner</option>
                                         {selectedMatch.player1Id && (
@@ -799,7 +836,8 @@ export default function AdminChampionsLeaguePage() {
                                             type="datetime-local"
                                             value={resultMatchScheduledDate}
                                             onChange={(e) => setResultMatchScheduledDate(e.target.value)}
-                                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
+                                            disabled={resultClDetail?.status === "COMPLETED"}
+                                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                     <Button
@@ -807,7 +845,7 @@ export default function AdminChampionsLeaguePage() {
                                         variant="outline"
                                         size="sm"
                                         onClick={handleUpdateMatchScheduledDate}
-                                        disabled={isUpdatingMatchDate}
+                                        disabled={isUpdatingMatchDate || resultClDetail?.status === "COMPLETED"}
                                     >
                                         {isUpdatingMatchDate ? <Loader2 className="size-4 animate-spin" /> : "Update date"}
                                     </Button>
@@ -817,7 +855,7 @@ export default function AdminChampionsLeaguePage() {
                                 <Button variant="outline" onClick={() => setResultMatchId(null)}>
                                     Cancel
                                 </Button>
-                                <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId}>
+                                <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId || resultClDetail?.status === "COMPLETED"}>
                                     {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : "Submit result"}
                                 </Button>
                             </DialogFooter>

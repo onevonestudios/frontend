@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X
+    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -15,6 +15,7 @@ import {
     useEnableUsersMutation,
     type AdminUserListItem,
 } from "@/lib/redux/features/users/usersApiSlice";
+import { useAdminAdjustWalletMutation } from "@/lib/redux/features/wallet/walletApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -30,7 +31,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
+
+function maskEmail(email: string): string {
+    if (!email || !email.includes("@")) return "***";
+    const [local, domain] = email.split("@");
+    if (!local || !domain) return "***";
+    const localMasked = local.length <= 2 ? "***" : `${local.slice(0, 1)}***`;
+    const dotIdx = domain.lastIndexOf(".");
+    const domainName = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
+    const ext = dotIdx > 0 ? domain.slice(dotIdx) : "";
+    const domainMasked = domainName.length <= 2 ? "***" : `${domainName.slice(0, 1)}***`;
+    return `${localMasked}@${domainMasked}${ext}`;
+}
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
 const STATUS_OPTIONS = [
@@ -64,7 +85,14 @@ export default function AdminUsersPage() {
     const [setUserSkillTier, { isLoading: isSettingTier }] = useSetUserSkillTierMutation();
     const [disableUsers, { isLoading: isDisabling }] = useDisableUsersMutation();
     const [enableUsers, { isLoading: isEnabling }] = useEnableUsersMutation();
+    const [adminAdjustWallet, { isLoading: isAdjustingWallet }] = useAdminAdjustWalletMutation();
     const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
+
+    const [adjustWalletUser, setAdjustWalletUser] = useState<{ id: string; displayName: string } | null>(null);
+    const [adjustType, setAdjustType] = useState<"credit" | "debit">("credit");
+    const [adjustAmountDollars, setAdjustAmountDollars] = useState("");
+    const [adjustDescription, setAdjustDescription] = useState("");
+    const [showAdjustWalletConfirm, setShowAdjustWalletConfirm] = useState(false);
 
     const canChangeDisabled = (u: AdminUserListItem) => {
         if (!user || u.id === user.id) {
@@ -114,6 +142,56 @@ export default function AdminUsersPage() {
             }
             return next;
         });
+    };
+
+    const openAdjustWallet = (u: AdminUserListItem) => {
+        setAdjustWalletUser({
+            id: u.id,
+            displayName: u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || u.email || u.id),
+        });
+        setAdjustType("credit");
+        setAdjustAmountDollars("");
+        setAdjustDescription("");
+    };
+
+    const requestAdjustWalletConfirm = () => {
+        if (!adjustWalletUser) return;
+        const amount = parseFloat(adjustAmountDollars);
+        if (Number.isNaN(amount) || amount <= 0) {
+            toast.error("Enter a valid positive amount.");
+            return;
+        }
+        const description = adjustDescription.trim();
+        if (!description) {
+            toast.error("Description is required.");
+            return;
+        }
+        setShowAdjustWalletConfirm(true);
+    };
+
+    const handleAdjustWalletSubmit = async () => {
+        if (!adjustWalletUser) return;
+        const amount = parseFloat(adjustAmountDollars);
+        if (Number.isNaN(amount) || amount <= 0) return;
+        const amountCents = Math.round(amount * 100);
+        const finalCents = adjustType === "debit" ? -amountCents : amountCents;
+        const description = adjustDescription.trim();
+        if (!description) return;
+        try {
+            await adminAdjustWallet({
+                userId: adjustWalletUser.id,
+                amountCents: finalCents,
+                description,
+            }).unwrap();
+            toast.success(`Wallet ${adjustType === "credit" ? "credited" : "debited"} successfully.`);
+            setShowAdjustWalletConfirm(false);
+            setAdjustWalletUser(null);
+        } catch (e: unknown) {
+            const msg = e && typeof e === "object" && "data" in e && typeof (e as { data: { message?: string } }).data?.message === "string"
+                ? (e as { data: { message: string } }).data.message
+                : "Failed to adjust wallet.";
+            toast.error(msg);
+        }
     };
 
     const toggleSelectAll = () => {
@@ -352,6 +430,7 @@ export default function AdminUsersPage() {
                                                     <TableHead>Skill tier</TableHead>
                                                     <TableHead>Next season</TableHead>
                                                     <TableHead className="text-right">Set tier</TableHead>
+                                                    <TableHead className="text-right">Wallet</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -365,12 +444,12 @@ export default function AdminUsersPage() {
                                                                 <Checkbox
                                                                     checked={selectedUserIds.has(u.id)}
                                                                     onCheckedChange={() => toggleSelect(u.id)}
-                                                                    aria-label={`Select ${u.profile?.displayName ?? u.email ?? u.id}`}
+                                                                    aria-label={`Select ${u.profile?.displayName ?? (u.email ? maskEmail(u.email) : u.id)}`}
                                                                 />
                                                             ) : null}
                                                         </TableCell>
                                                         <TableCell className="font-medium">
-                                                            {u.email ?? "—"}
+                                                            {u.email ? maskEmail(u.email) : "—"}
                                                         </TableCell>
                                                         <TableCell>
                                                             {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
@@ -465,6 +544,16 @@ export default function AdminUsersPage() {
                                                                 </button>
                                                             )}
                                                         </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openAdjustWallet(u)}
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20"
+                                                            >
+                                                                <Wallet className="size-3.5" />
+                                                                Adjust wallet
+                                                            </button>
+                                                        </TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
@@ -500,6 +589,117 @@ export default function AdminUsersPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={!!adjustWalletUser} onOpenChange={(open) => { if (!open) { setAdjustWalletUser(null); setShowAdjustWalletConfirm(false); } }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Adjust wallet</DialogTitle>
+                        <DialogDescription>
+                            Credit or debit this user&apos;s wallet. Changes are recorded with your description.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {adjustWalletUser && (
+                        <div className="space-y-4 py-4">
+                            <div>
+                                <Label className="text-muted-foreground">User</Label>
+                                <p className="text-sm font-medium mt-1">{adjustWalletUser.displayName}</p>
+                            </div>
+                            <div>
+                                <Label>Type</Label>
+                                <select
+                                    value={adjustType}
+                                    onChange={(e) => setAdjustType(e.target.value as "credit" | "debit")}
+                                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                                >
+                                    <option value="credit">Credit</option>
+                                    <option value="debit">Debit</option>
+                                </select>
+                            </div>
+                            <div>
+                                <Label htmlFor="adj-amount">Amount (USD)</Label>
+                                <Input
+                                    id="adj-amount"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    value={adjustAmountDollars}
+                                    onChange={(e) => setAdjustAmountDollars(e.target.value)}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="adj-desc">Description (required)</Label>
+                                <Input
+                                    id="adj-desc"
+                                    type="text"
+                                    placeholder="e.g. Refund for cancelled league"
+                                    maxLength={500}
+                                    value={adjustDescription}
+                                    onChange={(e) => setAdjustDescription(e.target.value)}
+                                    className="mt-1"
+                                />
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setAdjustWalletUser(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={requestAdjustWalletConfirm}
+                            disabled={isAdjustingWallet || !adjustAmountDollars.trim() || !adjustDescription.trim()}
+                        >
+                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Apply
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showAdjustWalletConfirm && !!adjustWalletUser} onOpenChange={(open) => { if (!open) setShowAdjustWalletConfirm(false); }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Confirm wallet adjustment</DialogTitle>
+                        <DialogDescription>
+                            This action will update the user&apos;s balance. Please confirm the details below.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {adjustWalletUser && (
+                        <div className="space-y-3 py-2">
+                            <p className="text-sm">
+                                <span className="font-medium">{adjustType === "credit" ? "Credit" : "Debit"}</span>
+                                {" "}${adjustAmountDollars.trim()} for <span className="font-medium">{adjustWalletUser.displayName}</span>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                Description: {adjustDescription.trim()}
+                            </p>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowAdjustWalletConfirm(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleAdjustWalletSubmit}
+                            disabled={isAdjustingWallet}
+                        >
+                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </RouteGuard>
     );
 }

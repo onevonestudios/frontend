@@ -150,9 +150,9 @@ const Dashboard = () => {
             COMPLETED: 3,
             CANCELLED: 4,
         };
-        return [...list].sort(
-            (a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99)
-        );
+        return [...list]
+            .sort((a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99))
+            .slice(0, 3);
     }, [myLeagues]);
 
     return (

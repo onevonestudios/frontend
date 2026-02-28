@@ -52,13 +52,13 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
                 };
             },
             transformResponse: transformResponse<SkillVerificationItem>,
-            invalidatesTags: ['User'],
+            invalidatesTags: ['User', 'SkillVerification'],
         }),
 
         getPendingVerifications: builder.query<PendingVerificationItem[], void>({
             query: () => '/skill-verification/pending',
             transformResponse: transformResponse<PendingVerificationItem[]>,
-            providesTags: ['User'],
+            providesTags: ['SkillVerification'],
         }),
 
         reviewVerification: builder.mutation<SkillVerificationItem, { id: string; body: ReviewVerificationRequest }>({
@@ -68,7 +68,7 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<SkillVerificationItem>,
-            invalidatesTags: ['User'],
+            invalidatesTags: ['User', 'SkillVerification'],
         }),
     }),
 });
