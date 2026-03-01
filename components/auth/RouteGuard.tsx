@@ -73,6 +73,16 @@ export function RouteGuard({
             return;
         }
 
+        // OAuth-only users: prompt to set password so they can sign in after unlinking (optional: skip for this session)
+        if (requireAuth && auth && !isUserLoading && user?.requiresPasswordSetup === true && pathname !== "/auth/set-password") {
+            if (typeof window !== "undefined" && sessionStorage.getItem("password-setup-skipped") === "1") {
+                // User chose "Skip for now" this session; allow access
+            } else {
+                router.push(`/auth/set-password?redirect=${encodeURIComponent(pathname)}`);
+                return;
+            }
+        }
+
         // If route requires guest (auth pages) and user is authenticated
         // Redirect admins to admin dashboard, regular users to user dashboard
         if (requireGuest && auth) {
@@ -99,7 +109,7 @@ export function RouteGuard({
             }
             return;
         }
-    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading]);
+    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading, user?.requiresPasswordSetup]);
 
     // During SSR and until hydration is complete on the client,
     // we render the children to match the server-rendered HTML.
@@ -114,6 +124,14 @@ export function RouteGuard({
     // are about to be redirected, preventing flickering of content.
     if (requireAuth && !auth) {
         return null;
+    }
+
+    if (requireAuth && auth && !isUserLoading && user?.requiresPasswordSetup === true && pathname !== "/auth/set-password") {
+        if (typeof window !== "undefined" && sessionStorage.getItem("password-setup-skipped") === "1") {
+            // Allow render
+        } else {
+            return null;
+        }
     }
 
     if (requireGuest && auth) {

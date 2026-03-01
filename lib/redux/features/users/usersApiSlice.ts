@@ -51,6 +51,8 @@ export interface GetMeResponse {
     gamingPlatformLinks: GamingPlatformLink[];
     oauthAccounts: OAuthAccount[];
     skillTier: string | null;
+    /** True when user has no password (e.g. OAuth-only); prompt to set password so they can sign in after unlinking. */
+    requiresPasswordSetup?: boolean;
     /** Present for ADMIN/SUPER_ADMIN; empty for USER. Used to show/hide admin nav and actions. */
     permissions?: Permission[];
 }
@@ -162,6 +164,23 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['User'],
         }),
 
+        unlinkOAuth: builder.mutation<void, string>({
+            query: (provider) => ({
+                url: `/users/me/oauth/${encodeURIComponent(provider)}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['User'],
+        }),
+
+        setPassword: builder.mutation<void, { password: string }>({
+            query: (body) => ({
+                url: '/auth/set-password',
+                method: 'POST',
+                body,
+            }),
+            invalidatesTags: ['User'],
+        }),
+
         getAllUsers: builder.query<
             GetAllUsersResponse,
             { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string; registeredInSeasonId?: string }
@@ -268,6 +287,8 @@ export const {
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
+    useUnlinkOAuthMutation,
+    useSetPasswordMutation,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
     useSetBulkUserSkillTierMutation,
