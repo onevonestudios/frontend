@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
-    ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen
+    ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -16,6 +16,7 @@ const navItems = [
     { icon: Wallet, label: "Wallet", href: "/wallet" },
     { icon: TrendingUp, label: "My Stats", href: "/stats" },
     { icon: Calendar, label: "Match Schedule", href: "/champions-league" },
+    { icon: Users, label: "Community", href: "/community" },
     { icon: Settings, label: "Profile", href: "/profile" },
     { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
@@ -62,6 +63,7 @@ const adminNavGroups: Array<{
             { icon: PieChart, label: "Analytics", href: "/admin/analytics", requiredPermissions: ["VIEW_ANALYTICS"] },
             { icon: FileBarChart, label: "Reporting", href: "/admin/reporting", requiredPermissions: ["VIEW_FINANCIALS"] },
             { icon: Wallet, label: "Wallet Transactions", href: "/admin/wallet/transactions", requiredPermissions: ["VIEW_FINANCIALS"] },
+            { icon: Heart, label: "Support Donations", href: "/admin/wallet/donations", requiredPermissions: ["VIEW_FINANCIALS"] },
             { icon: ClipboardList, label: "Audit log", href: "/admin/audit", requiredPermissions: ["VIEW_AUDIT_LOG"] },
         ]
     }

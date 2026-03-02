@@ -83,6 +83,12 @@ export function RouteGuard({
             }
         }
 
+        // Account pending deletion: must visit dedicated page to cancel or log out
+        if (requireAuth && auth && !isUserLoading && user?.pendingDeletion === true && pathname !== "/account-pending-deletion") {
+            router.push("/account-pending-deletion");
+            return;
+        }
+
         // If route requires guest (auth pages) and user is authenticated
         // Redirect admins to admin dashboard, regular users to user dashboard
         if (requireGuest && auth) {
@@ -109,7 +115,7 @@ export function RouteGuard({
             }
             return;
         }
-    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading, user?.requiresPasswordSetup]);
+    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading, user?.requiresPasswordSetup, user?.pendingDeletion]);
 
     // During SSR and until hydration is complete on the client,
     // we render the children to match the server-rendered HTML.
@@ -132,6 +138,10 @@ export function RouteGuard({
         } else {
             return null;
         }
+    }
+
+    if (requireAuth && auth && !isUserLoading && user?.pendingDeletion === true && pathname !== "/account-pending-deletion") {
+        return null;
     }
 
     if (requireGuest && auth) {
