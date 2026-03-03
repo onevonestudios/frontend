@@ -307,8 +307,17 @@ export default function AdminChampionsLeaguePage() {
         }
     };
 
-    const incompleteMatches = resultClDetail?.matches?.filter((m) => m.status !== "COMPLETED" && m.player1Id && m.player2Id) ?? [];
+    // Matches that need a result: both players set, and either not yet COMPLETED (by time) or COMPLETED but no result entered yet
+    const incompleteMatches = resultClDetail?.matches?.filter(
+        (m) => m.player1Id && m.player2Id && (m.status !== "COMPLETED" || m.winnerId == null)
+    ) ?? [];
     const selectedMatch = resultClDetail?.matches?.find((m) => m.id === resultMatchId);
+
+    const MATCH_STATUS_LABELS: Record<string, string> = {
+        SCHEDULED: "Scheduled",
+        IN_PLAY: "In Play",
+        COMPLETED: "Completed",
+    };
 
     useEffect(() => {
         if (selectedMatch) {
@@ -384,7 +393,13 @@ export default function AdminChampionsLeaguePage() {
                                                     <td className="p-4 font-medium">{cl.name}</td>
                                                     <td className="p-4 text-muted-foreground">{cl.sourceSeason?.name ?? "—"}</td>
                                                     <td className="p-4">
-                                                        <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-muted">
+                                                        <span className={cn(
+                                                            "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border",
+                                                            cl.status === "OPEN" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+                                                            cl.status === "IN_PROGRESS" && "bg-primary/10 text-primary border-primary/20",
+                                                            cl.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50",
+                                                            cl.status === "DRAFT" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                                                        )}>
                                                             {STATUS_LABELS[cl.status]}
                                                         </span>
                                                     </td>
@@ -935,7 +950,22 @@ export default function AdminChampionsLeaguePage() {
                                                     );
                                                 }}
                                             >
-                                                {m.round} #{m.matchOrder + 1}: {m.player1?.profile?.displayName ?? "TBD"} vs {m.player2?.profile?.displayName ?? "TBD"}
+                                                <div className="flex items-center justify-between w-full pr-2">
+                                                    <div>{m.round} #{m.matchOrder + 1}: {m.player1?.profile?.displayName ?? "TBD"} vs {m.player2?.profile?.displayName ?? "TBD"}</div>
+                                                    <span className={cn(
+                                                        "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border shrink-0 ml-2",
+                                                        m.status === "SCHEDULED" && "bg-muted text-muted-foreground border-border/50",
+                                                        m.status === "IN_PLAY" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 animate-pulse",
+                                                        m.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                                    )}>
+                                                        {MATCH_STATUS_LABELS[m.status] ?? m.status}
+                                                    </span>
+                                                </div>
+                                                <div className="text-xs text-muted-foreground mt-0.5">
+                                                    {m.scheduledDate
+                                                        ? new Date(m.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+                                                        : "Date TBD"}
+                                                </div>
                                             </button>
                                         </li>
                                     ))}
@@ -959,9 +989,25 @@ export default function AdminChampionsLeaguePage() {
                                 </p>
                             )}
                             <div className="space-y-4 py-4">
-                                <p className="text-sm text-muted-foreground">
-                                    {selectedMatch.player1?.profile?.displayName ?? "Player 1"} vs {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
-                                </p>
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm text-muted-foreground">
+                                        {selectedMatch.player1?.profile?.displayName ?? "Player 1"} vs {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
+                                    </p>
+                                    <span className={cn(
+                                        "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border",
+                                        selectedMatch.status === "SCHEDULED" && "bg-muted text-muted-foreground border-border/50",
+                                        selectedMatch.status === "IN_PLAY" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 animate-pulse",
+                                        selectedMatch.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                    )}>
+                                        {MATCH_STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}
+                                    </span>
+                                </div>
+                                {selectedMatch.status !== "COMPLETED" && (
+                                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
+                                        <div className="shrink-0 mt-0.5">⚠️</div>
+                                        <p>Match must be completed (by schedule) before entering a result.</p>
+                                    </div>
+                                )}
                                 <div className="flex gap-4">
                                     <div>
                                         <label className="text-xs font-medium mb-1 block">Score 1</label>
@@ -970,7 +1016,7 @@ export default function AdminChampionsLeaguePage() {
                                             min={0}
                                             value={resultP1}
                                             onChange={(e) => setResultP1(parseInt(e.target.value || "0", 10))}
-                                            disabled={resultClDetail?.status === "COMPLETED"}
+                                            disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                             className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                         />
                                     </div>
@@ -981,7 +1027,7 @@ export default function AdminChampionsLeaguePage() {
                                             min={0}
                                             value={resultP2}
                                             onChange={(e) => setResultP2(parseInt(e.target.value || "0", 10))}
-                                            disabled={resultClDetail?.status === "COMPLETED"}
+                                            disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                             className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                         />
                                     </div>
@@ -992,7 +1038,7 @@ export default function AdminChampionsLeaguePage() {
                                         id="result-penalties"
                                         checked={resultWentToPenalties}
                                         onChange={(e) => setResultWentToPenalties(e.target.checked)}
-                                        disabled={resultClDetail?.status === "COMPLETED"}
+                                        disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                         className="rounded border-border/50 disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                     <label htmlFor="result-penalties" className="text-sm font-medium cursor-pointer">
@@ -1008,7 +1054,7 @@ export default function AdminChampionsLeaguePage() {
                                                 min={0}
                                                 value={resultP1Penalty}
                                                 onChange={(e) => setResultP1Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
-                                                disabled={resultClDetail?.status === "COMPLETED"}
+                                                disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                                 className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                             />
                                         </div>
@@ -1019,7 +1065,7 @@ export default function AdminChampionsLeaguePage() {
                                                 min={0}
                                                 value={resultP2Penalty}
                                                 onChange={(e) => setResultP2Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
-                                                disabled={resultClDetail?.status === "COMPLETED"}
+                                                disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                                 className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                             />
                                         </div>
@@ -1030,7 +1076,7 @@ export default function AdminChampionsLeaguePage() {
                                     <select
                                         value={resultWinnerId}
                                         onChange={(e) => setResultWinnerId(e.target.value)}
-                                        disabled={resultClDetail?.status === "COMPLETED"}
+                                        disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
                                         className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     >
                                         <option value="">Select winner</option>
@@ -1072,7 +1118,7 @@ export default function AdminChampionsLeaguePage() {
                                 <Button variant="outline" onClick={() => setResultMatchId(null)}>
                                     Cancel
                                 </Button>
-                                <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId || resultClDetail?.status === "COMPLETED"}>
+                                <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId || resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}>
                                     {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : "Submit result"}
                                 </Button>
                             </DialogFooter>

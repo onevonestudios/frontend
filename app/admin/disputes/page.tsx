@@ -40,7 +40,7 @@ function uploadFullUrl(path: string | null | undefined): string | null {
 export default function AdminDisputesPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: disputes = [], isLoading: isDisputesLoading, error: disputesError, refetch } = useGetDisputesQuery();
+    const { data: disputes = [], isLoading: isDisputesLoading, error: disputesError, refetch } = useGetDisputesQuery(undefined, { pollingInterval: 30_000 });
     const [resolveDispute, { isLoading: isResolving }] = useResolveDisputeMutation();
     const [recalculateMatchStatistics, { isLoading: isRecalculatingMatch }] = useRecalculateMatchStatisticsMutation();
     const [resolveModal, setResolveModal] = useState<{ dispute: DisputeDto; action: "RESOLVED" | "DISMISSED" } | null>(null);

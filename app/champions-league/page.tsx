@@ -14,7 +14,7 @@ import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSide
 
 const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
     const activeCl = clListForUser.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS") ?? clListForUser[0];
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
