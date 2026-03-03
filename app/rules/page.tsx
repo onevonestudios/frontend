@@ -293,10 +293,10 @@ const Rules = () => {
                         <div className="bg-white rounded-xl p-6 border border-[hsl(155,30%,90%)] shadow-sm">
                             <h3 className="text-lg font-bold text-[hsl(155,30%,10%)] mb-2">Need Help?</h3>
                             <p className="text-sm text-[hsl(155,30%,45%)] mb-4">Not sure if your setup is compliant? Contact support for a pre-check.</p>
-                            <a className="text-[hsl(155,70%,50%)] font-bold text-sm flex items-center gap-1 hover:underline" href="#">
+                            <Link className="text-[hsl(155,70%,50%)] font-bold text-sm flex items-center gap-1 hover:underline" href="/support">
                                 Open Support Ticket
                                 <ArrowRight className="w-4 h-4" />
-                            </a>
+                            </Link>
                         </div>
                     </aside>
                 </div>
