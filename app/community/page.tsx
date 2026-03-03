@@ -66,7 +66,7 @@ export default function CommunityPage() {
                                         </a>
                                     </Button>
                                     <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground font-bold rounded-xl">
-                                        <Link href="/tournaments">
+                                        <Link href="/leagues">
                                             <Trophy className="mr-2 size-5" />
                                             View Tournaments
                                         </Link>
