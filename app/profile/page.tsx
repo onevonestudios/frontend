@@ -28,7 +28,7 @@ import {
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -125,7 +125,7 @@ const Profile = () => {
     const { data: user, isLoading: isUserLoading, refetch: refetchUser } = useGetMeQuery();
     const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
@@ -166,12 +166,9 @@ const Profile = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     // Handle OAuth callback query params (linked=success or error)
     useEffect(() => {

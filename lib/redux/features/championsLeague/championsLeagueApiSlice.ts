@@ -62,6 +62,32 @@ export interface ChampionsLeagueDto {
     _count?: { participants: number; matches: number };
 }
 
+export interface MyChampionsLeagueDto {
+    championsLeague: {
+        id: string;
+        name: string;
+        status: ChampionsLeagueStatus;
+        grandPrizeCents?: number;
+    };
+    matches?: {
+        id: string;
+        scheduledDate: string | null;
+        status: ChampionsLeagueMatchStatus;
+        round: ChampionsLeagueRound;
+        player1Id: string | null;
+        player2Id: string | null;
+        player1?: { id: string; profile?: { displayName: string | null } } | null;
+        player2?: { id: string; profile?: { displayName: string | null } } | null;
+    }[];
+    nextMatch: {
+        id: string;
+        scheduledDate: string | null;
+        status: ChampionsLeagueMatchStatus;
+        round: ChampionsLeagueRound;
+        opponent: { id: string; profile?: { displayName: string | null } } | null;
+    } | null;
+}
+
 export interface EligibilityParticipant {
     userId: string;
     sourceLeagueId: string;
@@ -156,13 +182,13 @@ export const championsLeagueApiSlice = apiSlice.injectEndpoints({
                     : [{ type: 'ChampionsLeague', id: 'LIST' }],
         }),
 
-        getMyChampionsLeagues: builder.query<ChampionsLeagueDto[], void>({
-            query: () => '/champions-league/participant/me',
-            transformResponse: transformResponse<ChampionsLeagueDto[]>,
+        getMyChampionsLeagues: builder.query<MyChampionsLeagueDto[], void>({
+            query: () => '/champions-league/me',
+            transformResponse: transformResponse<MyChampionsLeagueDto[]>,
             providesTags: (result) =>
                 result
                     ? [
-                          ...result.map(({ id }) => ({ type: 'ChampionsLeague' as const, id })),
+                          ...result.map(({ championsLeague }) => ({ type: 'ChampionsLeague' as const, id: championsLeague.id })),
                           { type: 'ChampionsLeague', id: 'MY_LIST' },
                       ]
                     : [{ type: 'ChampionsLeague', id: 'MY_LIST' }],

@@ -7,11 +7,22 @@ export interface MatchHistoryEntry {
     opponentId: string;
     result: 'win' | 'draw' | 'loss';
     date: string;
+    score?: string;
     match?: {
-        league?: { id: string; name: string };
+        league?: { id: string; name: string } | null;
         player1?: { profile?: { displayName?: string | null } };
         player2?: { profile?: { displayName?: string | null } };
     };
+    championsLeague?: { id: string; name: string };
+}
+
+export interface CombinedStatisticsResponse {
+    matchesPlayed: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    goalsFor: number;
+    winRate: number;
 }
 
 export interface PlayerStatisticsEntry {
@@ -116,6 +127,17 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
             providesTags: (_result, _error, opponentId) => [{ type: 'Stats', id: `h2h-${opponentId}` }],
         }),
 
+        getMyCombinedStatistics: builder.query<CombinedStatisticsResponse, void>({
+            query: () => '/statistics/players/me/combined',
+            transformResponse: (response: CombinedStatisticsResponse | { status?: boolean; data?: CombinedStatisticsResponse }) => {
+                if (response && typeof response === 'object' && 'matchesPlayed' in response) {
+                    return response as CombinedStatisticsResponse;
+                }
+                return (response as { data: CombinedStatisticsResponse }).data!;
+            },
+            providesTags: ['Stats'],
+        }),
+
         getMyCareerTotals: builder.query<CareerTotalsResponse, void>({
             query: () => '/statistics/players/me/career',
             transformResponse: (response: CareerTotalsResponse | { status?: boolean; data?: CareerTotalsResponse }) => {
@@ -178,6 +200,7 @@ export const {
     useGetLeagueStandingsQuery,
     useGetMyMatchHistoryQuery,
     useGetMyStatisticsQuery,
+    useGetMyCombinedStatisticsQuery,
     useGetHeadToHeadQuery,
     useGetMyCareerTotalsQuery,
     useRecalculateSeasonStatisticsMutation,

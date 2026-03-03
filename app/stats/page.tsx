@@ -9,6 +9,7 @@ import {
 } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetMyStatisticsQuery,
+    useGetMyCombinedStatisticsQuery,
     useGetMyMatchHistoryQuery,
     useGetHeadToHeadQuery,
     useGetMyCareerTotalsQuery,
@@ -22,6 +23,7 @@ import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSide
 export default function StatsPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myStats = [] } = useGetMyStatisticsQuery(undefined, { pollingInterval: 30_000 });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { pollingInterval: 30_000 });
     const { data: careerTotals } = useGetMyCareerTotalsQuery(undefined, { pollingInterval: 30_000 });
     const { data: myMatchHistory = [] } = useGetMyMatchHistoryQuery({ limit: 50 });
     const [selectedOpponentId, setSelectedOpponentId] = useState<string>("");
@@ -37,17 +39,14 @@ export default function StatsPage() {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
     const careerStats = useMemo(() => {
-        const totalMatches = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const totalWins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const totalGoals = myStats.reduce((acc, s) => acc + s.goalsFor, 0);
-        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : 0;
+        const totalMatches = combinedStats?.matchesPlayed ?? 0;
+        const totalWins = combinedStats?.wins ?? 0;
+        const totalGoals = combinedStats?.goalsFor ?? 0;
+        const winRate = combinedStats?.winRate ?? 0;
         const goalsPerGame = totalMatches > 0 ? (totalGoals / totalMatches).toFixed(1) : "0";
         const clPlayed = careerTotals?.championsLeaguesPlayed ?? 0;
         const clWon = careerTotals?.championsLeaguesWon ?? 0;
@@ -92,7 +91,7 @@ export default function StatsPage() {
                 bg: "bg-rose-500/10",
             },
         ];
-    }, [myStats, careerTotals]);
+    }, [combinedStats, careerTotals]);
 
     return (
         <RouteGuard requireAuth>

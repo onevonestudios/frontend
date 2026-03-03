@@ -7,7 +7,7 @@ import { Share2, Trophy, Loader2, Crown, ChevronDown, Eye, EyeOff, CalendarClock
 import Image from "next/image";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import {
     useGetChampionsLeaguesQuery,
     useGetChampionsLeagueByIdQuery,
@@ -328,7 +328,7 @@ const ChampionsLeagueBracket = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForDisplay = useMemo(
         () => (isAdmin ? clList : clList.filter((c) => c.status !== "DRAFT")),
@@ -361,12 +361,9 @@ const ChampionsLeagueBracket = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     const matchesByRound = useMemo(() => {
         if (!cl?.matches?.length) return {} as Record<ChampionsLeagueRound, ChampionsLeagueMatchDto[]>;
