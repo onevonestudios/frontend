@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BarChart3, Trophy, Flame } from "lucide-react";
+import { Bell, BarChart3, Flame, Crown, ShieldCheck, Target, Award, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SidebarToggle } from "./SidebarToggle";
 
@@ -13,6 +13,50 @@ interface DashboardRightSidebarProps {
     nextSeasonEligibility?: string | null;
 }
 
+const RANK_CONFIG: Record<string, { color: string; icon: any; label: string; bgGradient: string; borderColor: string; shadowColor: string }> = {
+    ELITE: {
+        color: "text-purple-500",
+        icon: Crown,
+        label: "Elite",
+        bgGradient: "from-purple-500/10 to-purple-500/5",
+        borderColor: "border-purple-500/30",
+        shadowColor: "rgba(168,85,247,0.5)"
+    },
+    ADVANCED: {
+        color: "text-red-500",
+        icon: ShieldCheck,
+        label: "Advanced",
+        bgGradient: "from-red-500/10 to-red-500/5",
+        borderColor: "border-red-500/30",
+        shadowColor: "rgba(239,68,68,0.5)"
+    },
+    INTERMEDIATE: {
+        color: "text-blue-500",
+        icon: Target,
+        label: "Intermediate",
+        bgGradient: "from-blue-500/10 to-blue-500/5",
+        borderColor: "border-blue-500/30",
+        shadowColor: "rgba(59,130,246,0.5)"
+    },
+    BEGINNER: {
+        color: "text-emerald-500",
+        icon: Award,
+        label: "Beginner",
+        bgGradient: "from-emerald-500/10 to-emerald-500/5",
+        borderColor: "border-emerald-500/30",
+        shadowColor: "rgba(16,185,129,0.5)"
+    }
+};
+
+const DEFAULT_RANK_CONFIG = {
+    color: "text-amber-500",
+    icon: Trophy,
+    label: "Rank",
+    bgGradient: "from-amber-500/10 to-amber-500/5",
+    borderColor: "border-amber-500/30",
+    shadowColor: "rgba(245,158,11,0.5)"
+};
+
 export function DashboardRightSidebar({
     isCollapsed,
     setIsCollapsed,
@@ -21,6 +65,11 @@ export function DashboardRightSidebar({
     personalStats,
     nextSeasonEligibility,
 }: DashboardRightSidebarProps) {
+    
+    const rankKey = nextSeasonEligibility?.toUpperCase() || "";
+    const rankConfig = RANK_CONFIG[rankKey] || DEFAULT_RANK_CONFIG;
+    const RankIcon = rankConfig.icon;
+
     return (
         <aside
             className={cn(
@@ -99,25 +148,64 @@ export function DashboardRightSidebar({
                     )}
                 </section>
 
-                {/* Next season eligibility */}
+                {/* Current Rank Section */}
                 {!isNewUser && nextSeasonEligibility && (
                     <section className={cn(isCollapsed ? "flex flex-col items-center mt-4" : "w-full")}>
                         {!isCollapsed ? (
-                            <div className="rounded-[1.5rem] border border-accent-purple/30 bg-accent-purple/10 p-5 relative overflow-hidden group shadow-lg">
-                                <div className="absolute top-0 left-0 w-24 h-24 bg-accent-purple/20 blur-[30px] rounded-full pointer-events-none group-hover:bg-accent-purple/30 transition-colors" />
-                                <div className="relative z-10 flex items-center gap-3 mb-2">
-                                    <div className="p-1.5 rounded-lg bg-accent-purple/20">
-                                        <Trophy className="size-4 text-accent-purple shrink-0" />
+                            <div className={cn(
+                                "rounded-[1.5rem] border bg-gradient-to-br p-6 relative overflow-hidden group shadow-lg transition-all duration-500",
+                                rankConfig.borderColor,
+                                rankConfig.bgGradient,
+                                "hover:shadow-md" // We'll add dynamic shadow color inline
+                            )}
+                            style={{ 
+                                boxShadow: `0 10px 15px -3px ${rankConfig.shadowColor.replace('0.5', '0.1')}, 0 4px 6px -2px ${rankConfig.shadowColor.replace('0.5', '0.05')}`
+                            }}
+                            >
+                                {/* Animated background effects */}
+                                <div className={cn(
+                                    "absolute top-0 left-0 w-32 h-32 blur-[40px] rounded-full pointer-events-none transition-colors duration-700 opacity-20",
+                                    rankConfig.color.replace('text-', 'bg-')
+                                )} />
+                                <div className={cn(
+                                    "absolute -bottom-10 -right-10 w-24 h-24 blur-[30px] rounded-full pointer-events-none transition-colors duration-700 opacity-20",
+                                    rankConfig.color.replace('text-', 'bg-')
+                                )} />
+                                
+                                <div className="relative z-10 flex flex-col items-center text-center">
+                                    <div className={cn(
+                                        "p-4 rounded-full mb-3 shadow-inner ring-1 group-hover:scale-110 transition-transform duration-500 bg-background/50 backdrop-blur-sm",
+                                        rankConfig.borderColor
+                                    )}>
+                                        <RankIcon 
+                                            className={cn("size-8", rankConfig.color)} 
+                                            style={{ filter: `drop-shadow(0 0 8px ${rankConfig.shadowColor})` }}
+                                        />
                                     </div>
-                                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">
-                                        Next Season
+                                    <p className={cn(
+                                        "text-[10px] font-black uppercase tracking-[0.25em] mb-1 opacity-80",
+                                        rankConfig.color
+                                    )}>
+                                        Current Rank
+                                    </p>
+                                    <p className="text-2xl font-black font-heading text-foreground tracking-tight drop-shadow-sm">
+                                        {nextSeasonEligibility}
                                     </p>
                                 </div>
-                                <p className="text-lg font-black font-heading text-foreground tracking-wide relative z-10">{nextSeasonEligibility}</p>
                             </div>
                         ) : (
-                            <div title={`Next season: ${nextSeasonEligibility}`} className="size-12 rounded-2xl bg-accent-purple/10 border border-accent-purple/20 flex items-center justify-center mt-4">
-                                <Trophy className="size-5 text-accent-purple drop-shadow-[0_0_5px_rgba(168,85,247,0.5)]" />
+                            <div 
+                                title={`Current Rank: ${nextSeasonEligibility}`} 
+                                className={cn(
+                                    "size-12 rounded-2xl border flex items-center justify-center mt-4 transition-colors",
+                                    rankConfig.borderColor,
+                                    rankConfig.bgGradient.split(' ')[0].replace('/10', '/20') // Use the first part of gradient but darker
+                                )}
+                            >
+                                <RankIcon 
+                                    className={cn("size-5", rankConfig.color)} 
+                                    style={{ filter: `drop-shadow(0 0 5px ${rankConfig.shadowColor})` }}
+                                />
                             </div>
                         )}
                     </section>
@@ -138,7 +226,7 @@ export function DashboardRightSidebar({
                                             <span
                                                 key={i}
                                                 className={cn(
-                                                    "size-10 rounded-xl flex items-center justify-center text-xs font-black shadow-md",
+                                                    "size-10 rounded-xl flex items-center justify-center text-xs font-black shadow-md transition-all hover:scale-110 hover:-translate-y-0.5",
                                                     r === "W" && "bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 drop-shadow-[0_0_3px_rgba(52,211,153,0.5)]",
                                                     r === "L" && "bg-destructive/20 border border-destructive/30 text-destructive drop-shadow-[0_0_3px_rgba(239,68,68,0.5)]",
                                                     r === "D" && "bg-muted border border-border/50 text-muted-foreground"
