@@ -4,10 +4,19 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Trophy, Radio, Clock, Users, Video, Megaphone,
+    Trophy, Clock, Users, Video, Megaphone,
     ChevronRight, Send, CheckCircle, Activity, Pin,
     ArrowRight,
-    Gamepad2
+    Gamepad2,
+    Calendar,
+    Medal,
+    Wallet,
+    Sparkles,
+    Swords,
+    TrendingUp,
+    Zap,
+    AlertCircle,
+    ArrowUpRight
 } from "lucide-react";
 import { useGetAnnouncementsForDashboardQuery, type Announcement } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { useGetNotificationsQuery } from "@/lib/redux/features/notifications/notificationsApiSlice";
@@ -18,6 +27,7 @@ import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLea
 import { useGetMyPendingMatchActionsQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
+import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -26,8 +36,8 @@ import { format } from "date-fns";
 import { getLeaguePath } from "@/types/league";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 
 const ONBOARDING_TUTORIAL_SEEN_KEY = "onboarding_tutorial_seen";
 
@@ -36,83 +46,56 @@ const Dashboard = () => {
     const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
     const [showOnboardingModal, setShowOnboardingModal] = useState(false);
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
-        pollingInterval: 30_000,
-    });
-    const { data: myChampionsLeagues } = useGetMyChampionsLeaguesQuery(undefined, {
-        pollingInterval: 30_000,
-        skip: !user,
-    });
+    const { data: wallet } = useGetWalletQuery(undefined, { skip: !user });
+    const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, { pollingInterval: 30_000 });
+    const { data: myChampionsLeagues } = useGetMyChampionsLeaguesQuery(undefined, { pollingInterval: 30_000, skip: !user });
 
-    // Redirect admins to their dedicated dashboard
+    // Redirect admins
     useEffect(() => {
         if (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") {
             router.replace("/admin/dashboard");
         }
     }, [user?.role, router]);
 
-    // First-time onboarding modal: show when user hasn't seen the tutorial
+    // Onboarding check
     useEffect(() => {
-        if (!user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") {
-            return;
-        }
-        if (typeof window === "undefined") {
-            return;
-        }
-        const seen = window.localStorage.getItem(ONBOARDING_TUTORIAL_SEEN_KEY);
-        if (!seen) {
+        if (!user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") return;
+        if (typeof window !== "undefined" && !window.localStorage.getItem(ONBOARDING_TUTORIAL_SEEN_KEY)) {
             setShowOnboardingModal(true);
         }
     }, [user]);
 
     const setTutorialSeenAndClose = () => {
-        if (typeof window !== "undefined") {
-            window.localStorage.setItem(ONBOARDING_TUTORIAL_SEEN_KEY, "true");
-        }
+        if (typeof window !== "undefined") window.localStorage.setItem(ONBOARDING_TUTORIAL_SEEN_KEY, "true");
         setShowOnboardingModal(false);
     };
 
-    const handleGoToGettingStarted = () => {
-        setTutorialSeenAndClose();
-        router.push("/getting-started");
-    };
-
-    const handleBrowseLeagues = () => {
-        setTutorialSeenAndClose();
-        router.push("/leagues");
-    };
-
+    // Data Aggregation
     const nextMatch = useMemo(() => {
-        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string | null } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
+        const list: { match: any; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
         (myLeagues ?? []).forEach((entry) => {
             (entry.liveMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }));
             (entry.upcomingMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }));
         });
-
         (myChampionsLeagues ?? []).forEach((entry) => {
-            if (entry.nextMatch) {
-                const m = entry.nextMatch;
-                if (m.scheduledDate) {
-                    list.push({
-                        match: { id: m.id, scheduledDate: m.scheduledDate, opponent: m.opponent },
-                        leagueName: entry.championsLeague.name,
-                        leagueId: entry.championsLeague.id,
-                        isLive: m.status === 'IN_PLAY',
-                        isChampionsLeague: true,
-                        championsLeagueId: entry.championsLeague.id
-                    });
-                }
+            if (entry.nextMatch?.scheduledDate) {
+                list.push({
+                    match: entry.nextMatch,
+                    leagueName: entry.championsLeague.name,
+                    leagueId: entry.championsLeague.id,
+                    isLive: entry.nextMatch.status === 'IN_PLAY',
+                    isChampionsLeague: true,
+                    championsLeagueId: entry.championsLeague.id
+                });
             }
         });
-
         const now = Date.now();
         const future = list.filter((x) => new Date(x.match.scheduledDate).getTime() >= now || x.isLive);
-        const byDate = future.sort((a, b) => {
+        return future.sort((a, b) => {
             if (a.isLive && !b.isLive) return -1;
             if (!a.isLive && b.isLive) return 1;
             return new Date(a.match.scheduledDate).getTime() - new Date(b.match.scheduledDate).getTime();
-        });
-        return byDate[0] ?? null;
+        })[0] ?? null;
     }, [myLeagues, myChampionsLeagues]);
 
     const [countdownNow, setCountdownNow] = useState(() => Date.now());
@@ -126,11 +109,13 @@ const Dashboard = () => {
         if (!nextMatch?.match?.scheduledDate) return null;
         const end = new Date(nextMatch.match.scheduledDate).getTime();
         const diff = Math.max(0, end - countdownNow);
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hrs = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const min = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const sec = Math.floor((diff % (1000 * 60)) / 1000);
-        return { days, hrs, min, sec, isLive: diff <= 0 };
+        return {
+            days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+            hrs: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+            min: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+            sec: Math.floor((diff % (1000 * 60)) / 1000),
+            isLive: diff <= 0
+        };
     }, [nextMatch?.match?.scheduledDate, countdownNow]);
 
     const isNewUser = !user?.profile?.displayName;
@@ -140,745 +125,328 @@ const Dashboard = () => {
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !!isNewUser });
     const { data: myEligibility } = useGetMyEligibilityQuery(undefined);
-    const { data: pendingActions = { toSubmit: [], pendingApproval: [], toConfirm: [] } } = useGetMyPendingMatchActionsQuery(undefined, {
-        skip: !user,
-        refetchOnMountOrArgChange: true,
-    });
+    const { data: pendingActions = { toSubmit: [], pendingApproval: [], toConfirm: [] } } = useGetMyPendingMatchActionsQuery(undefined, { skip: !user, refetchOnMountOrArgChange: true });
     const { data: dashboardAnnouncements = [] } = useGetAnnouncementsForDashboardQuery(undefined, { skip: !user });
     const { data: notifications = [] } = useGetNotificationsQuery({ limit: 10 }, { skip: !user });
     
-    const clNotifications = useMemo(() => 
-        notifications.filter(n => n.type === 'LEAGUE_STARTING' && !n.readAt),
-    [notifications]);
-
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
-        return myMatchHistory.slice(0, 5).map((h) =>
-            h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"
-        );
+        return myMatchHistory.slice(0, 5).map((h) => h.result === "win" ? "W" : h.result === "loss" ? "L" : "D");
     }, [myMatchHistory]);
 
-    const personalStats = useMemo(() => {
-        if (!combinedStats) return null;
-        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
-    }, [combinedStats]);
+    const personalStats = useMemo(() => combinedStats ? { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate } : null, [combinedStats]);
 
-    const displayLeagues = useMemo(() => {
-        const list = myLeagues ?? [];
-        const order: Record<string, number> = {
-            IN_PROGRESS: 0,
-            REGISTRATION_CLOSED: 1,
-            REGISTRATION_OPEN: 2,
-            COMPLETED: 3,
-            CANCELLED: 4,
-        };
-        return [...list]
-            .sort((a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99))
-            .slice(0, 3);
-    }, [myLeagues]);
+    const getTimeGreeting = () => {
+        const hour = new Date().getHours();
+        if (hour < 12) return "Good morning";
+        if (hour < 18) return "Good afternoon";
+        return "Good evening";
+    };
 
     return (
         <RouteGuard requireAuth>
             <div className="flex h-screen overflow-hidden bg-muted/10 text-foreground selection:bg-primary/20 font-display">
-                <DashboardSidebar
-                    isCollapsed={isLeftCollapsed}
-                    setIsCollapsed={setIsLeftCollapsed}
-                    isNewUser={isNewUser}
-                    activePath="/dashboard"
-                />
+                <DashboardSidebar isCollapsed={isLeftCollapsed} setIsCollapsed={setIsLeftCollapsed} isNewUser={isNewUser} activePath="/dashboard" />
 
-                {/* Main Content */}
-                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0 lg:pt-0">
-                    <DashboardHeader
-                        user={user}
-                        isUserLoading={isUserLoading}
-                        isNewUser={isNewUser}
-                    />
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col">
+                    <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
 
-                    <div className="p-6 md:p-8 space-y-8 flex-1">
-                        <div className="max-w-[1600px] mx-auto w-full space-y-8">
-
-                            {/* Champions League Qualifications */}
-                            {clNotifications.length > 0 && (
-                                <section>
-                                    <div className="flex flex-col gap-3">
-                                        {clNotifications.map((n) => (
-                                            <div 
-                                                key={n.id}
-                                                className="relative overflow-hidden rounded-[1.25rem] border border-emerald-500/30 bg-emerald-500/10 p-6 shadow-lg shadow-emerald-500/5"
-                                            >
-                                                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                                                    <Trophy className="size-32 text-emerald-500" />
-                                                </div>
-                                                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                                                    <div className="space-y-2">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-sm">
-                                                                Qualified
-                                                            </span>
-                                                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-                                                                Champions League
-                                                            </span>
-                                                        </div>
-                                                        <h3 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-foreground">
-                                                            {n.title}
-                                                        </h3>
-                                                        <p className="text-sm text-muted-foreground font-medium max-w-xl leading-relaxed">
-                                                            {n.body}
-                                                        </p>
-                                                    </div>
-                                                    <Link 
-                                                        href={n.linkUrl || "/champions-league/bracket"}
-                                                        className="shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black tracking-widest rounded-xl transition-all hover:-translate-y-1 shadow-md shadow-emerald-500/20 uppercase text-[10px]"
-                                                    >
-                                                        <Trophy className="size-4" />
-                                                        View Bracket
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        ))}
+                    <div className="flex-1 p-6 lg:p-10 space-y-10 max-w-[1800px] mx-auto w-full">
+                        
+                        {/* Greeting & Header */}
+                        <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
+                            <div className="space-y-1">
+                                <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-foreground">
+                                    {getTimeGreeting()}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-emerald-500">{user?.profile?.displayName ?? "Player"}</span>
+                                </h1>
+                                <p className="text-muted-foreground font-medium">Here's what's happening in your arena today.</p>
+                            </div>
+                            
+                            <div className="flex gap-3">
+                                <Link href="/leagues" className="group flex items-center gap-2 px-5 py-2.5 bg-card border border-border/50 rounded-xl shadow-sm hover:border-primary/30 transition-all">
+                                    <div className="p-1.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                        <Trophy className="size-4" />
                                     </div>
-                                </section>
-                            )}
-
-                            {/* Global announcements */}
-                            {dashboardAnnouncements.length > 0 && (
-                                <section>
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <div className="p-2 bg-orange-500/10 rounded-xl border border-orange-500/20 shrink-0 shadow-inner">
-                                            <Megaphone className="size-5 text-orange-500" />
-                                        </div>
-                                        <h3 className="text-xl sm:text-2xl font-black tracking-tight font-heading uppercase text-foreground">
-                                            Announcements
-                                        </h3>
+                                    <span className="text-sm font-bold">Find League</span>
+                                </Link>
+                                <Link href="/wallet" className="group flex items-center gap-2 px-5 py-2.5 bg-card border border-border/50 rounded-xl shadow-sm hover:border-emerald-500/30 transition-all">
+                                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                        <Wallet className="size-4" />
                                     </div>
-                                    <div className="flex flex-col gap-3">
-                                        {dashboardAnnouncements.map((a) => (
-                                            <div
-                                                key={a.id}
-                                                onClick={() => setSelectedAnnouncement(a)}
-                                                className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/60 backdrop-blur-xl border border-orange-500/10 hover:border-orange-500/30 rounded-[1.25rem] p-4 sm:px-5 cursor-pointer transition-all duration-300 hover:bg-card/80 shadow-sm hover:shadow-md hover:shadow-orange-500/5 hover:-translate-y-0.5 overflow-hidden"
-                                            >
-                                                {/* Hover Glow */}
-                                                <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 via-orange-500/0 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                                    <span className="text-sm font-bold">${((wallet?.balanceCents ?? 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+                                </Link>
+                            </div>
+                        </div>
 
-                                                <div className="flex items-center gap-4 relative z-10 w-full min-w-0">
-                                                    <div className={cn(
-                                                        "flex items-center justify-center size-10 rounded-full shrink-0 border transition-colors",
-                                                        a.pinned
-                                                            ? "bg-orange-500/10 text-orange-500 border-orange-500/30"
-                                                            : "bg-muted text-muted-foreground border-border/50 group-hover:bg-orange-500/5 group-hover:text-orange-400 group-hover:border-orange-500/20"
-                                                    )}>
-                                                        {a.pinned ? <Pin className="size-4 rotate-45" /> : <Megaphone className="size-4" />}
-                                                    </div>
-
-                                                    <div className="flex flex-col min-w-0 flex-1">
-                                                        <div className="flex items-center gap-2 mb-1">
-                                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-orange-400/80 transition-colors">
-                                                                {format(new Date(a.createdAt), "MMM d, yyyy")}
-                                                            </span>
-                                                            {a.pinned && (
-                                                                <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest px-1.5 h-5 bg-orange-500/10 text-orange-500 border-orange-500/20">
-                                                                    Pinned
-                                                                </Badge>
-                                                            )}
-                                                            {a.scope === 'LEAGUE' && a.league && (
-                                                                <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest px-1.5 h-5 bg-muted text-muted-foreground border-border">
-                                                                    {a.league.name}
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <h4 className={cn(
-                                                            "text-base font-bold truncate transition-colors",
-                                                            a.pinned ? "text-foreground" : "text-foreground/80 group-hover:text-foreground"
-                                                        )}>
-                                                            {a.title}
-                                                        </h4>
-                                                    </div>
-
-                                                    <div className="hidden sm:flex shrink-0">
-                                                        <div className="size-8 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground group-hover:text-orange-400 group-hover:border-orange-500/30 group-hover:bg-orange-500/10 transition-all shadow-sm">
-                                                            <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            )}
-
-                            {/* Complete profile prompt for new users */}
-                            {isNewUser && (
-                                <section>
-                                    <Link
-                                        href="/profile"
-                                        className="block rounded-2xl border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-colors backdrop-blur-sm"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                                                <Users className="size-6" />
-                                            </div>
-                                            <div>
-                                                <p className="font-bold text-lg text-primary mb-1">Complete your profile</p>
-                                                <p className="text-sm text-muted-foreground">Add a bio and customize your profile so others can get to know you.</p>
-                                            </div>
-                                            <ArrowRight className="size-5 text-primary ml-auto" />
-                                        </div>
-                                    </Link>
-                                </section>
-                            )}
-
-                            {/* Pending match actions */}
-                            {(pendingActions.toSubmit.length > 0 || pendingActions.pendingApproval.length > 0 || pendingActions.toConfirm.length > 0) && (
-                                <section className="relative overflow-hidden rounded-3xl border border-amber-500/20 bg-amber-500/5 backdrop-blur-xl p-6 md:p-8 shadow-lg group">
-                                    <div className="absolute -top-24 -right-24 w-80 h-80 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-amber-500/15 transition-colors duration-700" />
-                                    <div className="relative z-10">
-                                        <h3 className="text-xl font-black font-heading tracking-tight mb-2 flex items-center gap-2 text-amber-700 dark:text-amber-200">
-                                            <Clock className="size-5" />
-                                            Pending Match Actions
-                                        </h3>
-                                        <p className="text-sm text-balance text-amber-700/80 dark:text-amber-300/80 mb-6 font-medium">
-                                            Submit or confirm results so standings stay up to date. Click a match to open it.
-                                        </p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                            {pendingActions.toSubmit.map((item) => (
-                                                <div key={item.matchId} className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5 shadow-inner hover:bg-amber-500/20 transition-colors">
-                                                    <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                        <Send className="size-3.5" />
-                                                        Submit result
-                                                    </p>
-                                                    <Link href={`/league/${item.leagueId}`} className="block group/link">
-                                                        <p className="text-sm font-bold text-amber-900 dark:text-amber-100 group-hover/link:underline mb-1 truncate">
-                                                            {item.leagueName}
-                                                        </p>
-                                                        <p className="text-xs text-amber-800/70 dark:text-amber-200/70 mb-2 truncate">
-                                                            vs {item.opponentName}
-                                                        </p>
-                                                        <div className="flex items-center justify-between mt-3 pt-3 border-t border-amber-500/20">
-                                                            <span className="text-[10px] font-bold text-amber-700/60 dark:text-amber-300/60 uppercase">
-                                                                {format(new Date(item.scheduledDate), "MMM d")}
-                                                            </span>
-                                                            <ChevronRight className="size-3.5 text-amber-600/50 group-hover/link:translate-x-1 transition-transform" />
-                                                        </div>
-                                                    </Link>
-                                                </div>
-                                            ))}
-                                            
-                                            {pendingActions.pendingApproval.map((item) => (
-                                                <div key={item.matchId} className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 shadow-inner">
-                                                    <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                        <Clock className="size-3.5" />
-                                                        Pending approval
-                                                    </p>
-                                                    <Link href={`/league/${item.leagueId}`} className="block group/link">
-                                                        <p className="text-sm font-bold text-amber-900 dark:text-amber-100 group-hover/link:underline mb-1 truncate">
-                                                            {item.leagueName}
-                                                        </p>
-                                                        <p className="text-xs text-amber-800/70 dark:text-amber-200/70 mb-2 truncate">
-                                                            vs {item.opponentName}
-                                                        </p>
-                                                        <div className="flex items-center justify-between mt-3 pt-3 border-t border-amber-500/20">
-                                                            <span className="text-[10px] font-bold text-amber-700/60 dark:text-amber-300/60 uppercase">
-                                                                Submitted
-                                                            </span>
-                                                            <ChevronRight className="size-3.5 text-amber-600/50 group-hover/link:translate-x-1 transition-transform" />
-                                                        </div>
-                                                    </Link>
-                                                </div>
-                                            ))}
-
-                                            {pendingActions.toConfirm.map((item) => (
-                                                <div key={item.matchId} className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5 shadow-inner hover:bg-emerald-500/10 transition-colors">
-                                                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                        <CheckCircle className="size-3.5" />
-                                                        Confirm result
-                                                    </p>
-                                                    <Link href={`/league/${item.leagueId}`} className="block group/link">
-                                                        <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100 group-hover/link:underline mb-1 truncate">
-                                                            {item.leagueName}
-                                                        </p>
-                                                        <p className="text-xs text-emerald-800/70 dark:text-emerald-200/70 mb-2 truncate">
-                                                            vs {item.opponentName}
-                                                        </p>
-                                                        <div className="flex items-center justify-between mt-3 pt-3 border-t border-emerald-500/20">
-                                                            <span className="text-[10px] font-bold text-emerald-700/60 dark:text-emerald-300/60 uppercase">
-                                                                Reported: {item.score}
-                                                            </span>
-                                                            <ChevronRight className="size-3.5 text-emerald-600/50 group-hover/link:translate-x-1 transition-transform" />
-                                                        </div>
-                                                    </Link>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </section>
-                            )}
-
-                            {/* Upcoming / Live Match hero */}
-                            <section>
+                        {/* Bento Grid Layout */}
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                            
+                            {/* HERO SECTION (Span 8) */}
+                            <div className="md:col-span-12 lg:col-span-8 space-y-6">
+                                {/* Primary Action Card */}
                                 <div className={cn(
-                                    "relative overflow-hidden rounded-[2rem] border p-8 lg:p-10 shadow-lg group flex-1 transition-all duration-500",
-                                    nextMatch?.isChampionsLeague 
-                                        ? "border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-amber-500/5" 
-                                        : "border-primary/20 bg-gradient-to-br from-primary/10 via-card to-emerald-500/5"
+                                    "relative overflow-hidden rounded-[2.5rem] p-8 min-h-[340px] flex flex-col justify-between shadow-2xl transition-all group",
+                                    nextMatch?.isLive 
+                                        ? "bg-emerald-950 border-emerald-500/30"
+                                        : pendingActions.toSubmit.length > 0
+                                            ? "bg-amber-950 border-amber-500/30"
+                                            : "bg-slate-950 border-slate-800"
                                 )}>
-                                    <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none">
-                                        <Trophy className={cn("w-64 h-64", nextMatch?.isChampionsLeague ? "text-amber-500" : "text-primary")} />
-                                    </div>
+                                    {/* Dynamic Backgrounds */}
+                                    <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 pointer-events-none" />
                                     <div className={cn(
-                                        "absolute -bottom-24 -left-24 w-80 h-80 blur-[80px] rounded-full pointer-events-none transition-colors duration-500",
-                                        nextMatch?.isChampionsLeague ? "bg-amber-500/10" : "bg-primary/10"
+                                        "absolute -top-24 -right-24 w-96 h-96 blur-[100px] rounded-full pointer-events-none transition-colors duration-700",
+                                        nextMatch?.isLive ? "bg-emerald-500/20" : pendingActions.toSubmit.length > 0 ? "bg-amber-500/20" : "bg-primary/20"
                                     )} />
-
-                                    <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10">
-                                        <div className="flex-1 space-y-6 text-center lg:text-left">
-                                            {nextMatch ? (
-                                                <>
-                                                    <div className="inline-flex items-center justify-center lg:justify-start gap-4">
-                                                        <span className={cn(
-                                                            "px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] shadow-sm backdrop-blur-md border",
-                                                            nextMatch.isLive 
-                                                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" 
-                                                                : nextMatch.isChampionsLeague
-                                                                    ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                                                                    : "bg-primary/20 text-primary border-primary/30"
-                                                        )}>
-                                                            {nextMatch.isLive ? "Live now" : "Upcoming Match"}
-                                                        </span>
-                                                        {nextMatch.isLive && <span className="size-2.5 rounded-full bg-emerald-500 animate-[ping_1.5s_ease-in-out_infinite]" />}
-                                                        <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">{nextMatch.leagueName}</span>
-                                                    </div>
-                                                    <h2 className="text-4xl sm:text-6xl font-black mb-2 font-heading text-foreground tracking-tight uppercase leading-none">
-                                                        {nextMatch.isLive ? "Live" : "vs"} <span className="text-transparent bg-clip-text bg-gradient-to-r from-foreground to-muted-foreground">{nextMatch.match.opponent?.profile?.displayName ?? "TBD"}</span>
-                                                    </h2>
-                                                    <p className="text-muted-foreground max-w-md mx-auto lg:mx-0 text-sm font-medium leading-relaxed">
-                                                        {nextMatch.isLive
-                                                            ? "Your match is currently in progress. Play your sets and report the final result."
-                                                            : `Scheduled for ${format(new Date(nextMatch.match.scheduledDate), "EEEE, MMMM do · HH:mm")}`}
-                                                    </p>
-                                                    <div className="pt-2">
-                                                        <Link 
-                                                            href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`} 
-                                                            className={cn(
-                                                                "inline-flex items-center gap-3 px-8 py-4 font-black tracking-wide rounded-2xl shadow-xl transition-all hover:-translate-y-1 uppercase text-sm",
-                                                                nextMatch.isChampionsLeague
-                                                                    ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20 hover:shadow-amber-500/30"
-                                                                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20 hover:shadow-primary/30"
-                                                            )}
-                                                        >
-                                                            <Video className="size-5" />
-                                                            {nextMatch.isLive ? "Enter Match Hub" : "Match Details"}
-                                                        </Link>
-                                                    </div>
-                                                </>
+                                    
+                                    <div className="relative z-10 flex items-start justify-between">
+                                        <div className="space-y-4">
+                                            {nextMatch?.isLive ? (
+                                                <Badge className="bg-emerald-500 text-white border-none animate-pulse px-3 py-1 text-xs uppercase tracking-widest">Live Match</Badge>
+                                            ) : pendingActions.toSubmit.length > 0 ? (
+                                                <Badge className="bg-amber-500 text-white border-none px-3 py-1 text-xs uppercase tracking-widest">Action Required</Badge>
+                                            ) : nextMatch ? (
+                                                <Badge variant="outline" className="text-white border-white/20 px-3 py-1 text-xs uppercase tracking-widest">Upcoming</Badge>
                                             ) : (
-                                                <>
-                                                    <div className="flex items-center justify-center lg:justify-start gap-4">
-                                                        <span className="px-4 py-1.5 rounded-full bg-card/60 text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] border border-border/40 backdrop-blur-md">
-                                                            Standby
-                                                        </span>
-                                                    </div>
-                                                    <h2 className="text-4xl sm:text-5xl font-black font-heading text-foreground mb-4 tracking-tight">
-                                                        No Matches <span className="text-muted-foreground">Scheduled</span>
-                                                    </h2>
-                                                    <p className="text-sm lg:text-base text-muted-foreground max-w-md mx-auto lg:mx-0 mb-8 leading-relaxed font-medium">
-                                                        You don&apos;t have any upcoming fixtures. Join a league or wait for the next season&apos;s schedule to be generated.
-                                                    </p>
-                                                    <div className="pt-2">
-                                                        <Link href="/leagues" className="inline-flex items-center gap-3 px-8 py-4 bg-primary hover:bg-primary/90 text-primary-foreground font-black tracking-wide rounded-2xl shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/30 uppercase text-sm">
-                                                            <Trophy className="size-5" />
-                                                            Discover Leagues
-                                                        </Link>
-                                                    </div>
-                                                </>
+                                                <Badge variant="secondary" className="bg-white/10 text-white border-none px-3 py-1 text-xs uppercase tracking-widest">Status</Badge>
+                                            )}
+                                            
+                                            <div className="space-y-2">
+                                                <h2 className="text-4xl sm:text-5xl font-black font-heading text-white tracking-tight leading-none">
+                                                    {nextMatch?.isLive ? "Match in Progress" 
+                                                     : pendingActions.toSubmit.length > 0 ? "Pending Results" 
+                                                     : nextMatch ? "Next Challenge" 
+                                                     : "Ready to Compete"}
+                                                </h2>
+                                                <p className="text-white/60 font-medium max-w-lg text-lg">
+                                                    {nextMatch?.isLive ? "Focus up! Play your sets and report the score immediately after." 
+                                                     : pendingActions.toSubmit.length > 0 ? `You have ${pendingActions.toSubmit.length} match result(s) waiting to be reported.` 
+                                                     : nextMatch ? `Scheduled against ${nextMatch.match.opponent?.profile?.displayName} in ${nextMatch.leagueName}.` 
+                                                     : "No active matches scheduled. Join a league to start your journey."}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Dynamic Icon/Graphic */}
+                                        <div className="hidden sm:block">
+                                            {nextMatch?.isLive ? (
+                                                <div className="size-20 rounded-full bg-emerald-500/20 flex items-center justify-center animate-pulse">
+                                                    <Swords className="size-10 text-emerald-400" />
+                                                </div>
+                                            ) : pendingActions.toSubmit.length > 0 ? (
+                                                <div className="size-20 rounded-full bg-amber-500/20 flex items-center justify-center">
+                                                    <AlertCircle className="size-10 text-amber-400" />
+                                                </div>
+                                            ) : (
+                                                <div className="size-20 rounded-full bg-white/10 flex items-center justify-center">
+                                                    <Gamepad2 className="size-10 text-white/80" />
+                                                </div>
                                             )}
                                         </div>
+                                    </div>
 
-                                        {/* Countdown */}
-                                        {nextMatch && (
-                                            <div className={cn(
-                                                "relative z-10 bg-card/60 backdrop-blur-2xl p-6 sm:p-8 rounded-[2rem] border w-full max-w-sm shrink-0 shadow-lg group hover:-translate-y-1 transition-all",
-                                                nextMatch.isChampionsLeague ? "border-amber-500/20" : "border-border/40"
-                                            )}>
-                                                <p className="text-center text-xs font-bold text-muted-foreground uppercase tracking-widest mb-6">
-                                                    {countdown?.isLive ? "Match in Progress" : "Match Begins In"}
-                                                </p>
-                                                {countdown?.isLive ? (
-                                                    <div className="flex items-center justify-center gap-3 text-emerald-500 font-bold text-xl tracking-widest uppercase py-4">
-                                                        <span className="inline-block size-4 rounded-full bg-emerald-500 animate-[ping_1.5s_ease-in-out_infinite]" />
-                                                        Action Time
+                                    {/* Action Area */}
+                                    <div className="relative z-10 pt-8">
+                                        {nextMatch ? (
+                                            <div className="flex flex-wrap items-center gap-4">
+                                                <Button className={cn("h-14 px-8 rounded-2xl font-black uppercase tracking-wide text-sm shadow-xl hover:-translate-y-1 transition-all", nextMatch.isLive ? "bg-emerald-500 hover:bg-emerald-400 text-white" : "bg-white text-black hover:bg-white/90")} asChild>
+                                                    <Link href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`}>
+                                                        {nextMatch.isLive ? "Enter Match Hub" : "View Match Details"}
+                                                    </Link>
+                                                </Button>
+                                                {!nextMatch.isLive && countdown && (
+                                                    <div className="flex gap-2 text-white/80 font-mono text-sm bg-white/5 px-4 py-2 rounded-xl border border-white/10">
+                                                        <Clock className="size-4" />
+                                                        <span>{countdown.days}d {countdown.hrs}h {countdown.min}m</span>
                                                     </div>
-                                                ) : countdown ? (
-                                                    <div className="flex gap-3 sm:gap-4 justify-center">
-                                                        {[
-                                                            ...(countdown.days > 0 ? [{ value: String(countdown.days).padStart(2, "0"), label: "Days" }] : []),
-                                                            { value: String(countdown.hrs).padStart(2, "0"), label: "Hrs" },
-                                                            { value: String(countdown.min).padStart(2, "0"), label: "Min" },
-                                                            { value: String(countdown.sec).padStart(2, "0"), label: "Sec" },
-                                                        ].map((item, idx) => (
-                                                            <div key={item.label + idx} className="flex flex-col items-center">
-                                                                <div className={cn(
-                                                                    "w-14 h-16 sm:w-16 sm:h-20 bg-muted/30 flex items-center justify-center rounded-2xl border shadow-inner",
-                                                                    nextMatch.isChampionsLeague ? "border-amber-500/20" : "border-border/50"
-                                                                )}>
-                                                                    <p className="text-3xl sm:text-4xl font-black font-heading tracking-tight text-foreground">{item.value}</p>
-                                                                </div>
-                                                                <p className="text-[10px] mt-3 font-bold text-muted-foreground uppercase tracking-widest">{item.label}</p>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
+                                                )}
                                             </div>
+                                        ) : pendingActions.toSubmit.length > 0 ? (
+                                            <Button className="h-14 px-8 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-black uppercase tracking-wide text-sm shadow-xl shadow-amber-900/20 hover:-translate-y-1 transition-all" asChild>
+                                                <Link href={`/league/${pendingActions.toSubmit[0].leagueId}`}>
+                                                    Resolve Actions <ArrowRight className="ml-2 size-4" />
+                                                </Link>
+                                            </Button>
+                                        ) : (
+                                            <Button className="h-14 px-8 rounded-2xl bg-white text-black hover:bg-white/90 font-black uppercase tracking-wide text-sm shadow-xl hover:-translate-y-1 transition-all" asChild>
+                                                <Link href="/leagues">
+                                                    Browse Leagues <Trophy className="ml-2 size-4" />
+                                                </Link>
+                                            </Button>
                                         )}
                                     </div>
                                 </div>
-                            </section>
 
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Next season eligibility */}
-                                {myEligibility && (
-                                    <section className="h-full">
-                                        <Link
-                                            href="/leagues"
-                                            className="group relative overflow-hidden rounded-[2rem] border border-border/40 bg-card/60 backdrop-blur-xl p-8 shadow-sm flex flex-col justify-center h-full hover:shadow-md hover:-translate-y-1 transition-all"
+                                {/* Active Leagues Strip */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {(myLeagues || []).slice(0, 2).map(({ league, liveMatches }) => (
+                                        <Link 
+                                            key={league.id} 
+                                            href={getLeaguePath(league.id, { seasonTier: league.season ? { season: { name: league.season.name } } : undefined, division: league.division, gameVersion: league.gameVersion })}
+                                            className="group flex items-center justify-between p-5 rounded-[1.5rem] bg-card border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all"
                                         >
-                                            <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/20 blur-[40px] rounded-full pointer-events-none group-hover:bg-primary/30 transition-colors duration-500" />
-
-                                            <div className="relative z-10 w-full flex items-center justify-between mb-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                                                        <Trophy className="size-6 text-primary" />
-                                                    </div>
-                                                    <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Season Eligibility</span>
+                                            <div className="flex items-center gap-4">
+                                                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                                    <Trophy className="size-6" />
                                                 </div>
-                                                <div className="size-8 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors shadow-sm">
-                                                    <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                                                <div>
+                                                    <h3 className="font-bold font-heading text-lg leading-tight">{league.name}</h3>
+                                                    <p className="text-xs text-muted-foreground font-medium">{league.division.name}</p>
                                                 </div>
                                             </div>
-
-                                            <div className="relative z-10 w-full mt-auto">
-                                                <p className="font-bold font-heading text-foreground text-2xl mb-2 tracking-tight flex items-center gap-3">
-                                                    Tier: <span className="font-black text-primary px-3 py-1 rounded-xl bg-primary/10 border border-primary/20 text-lg uppercase tracking-wide">{myEligibility.label}</span>
-                                                </p>
-                                                <p className="text-sm text-muted-foreground font-medium line-clamp-2 leading-relaxed">
-                                                    Next season is <strong className="text-foreground">{myEligibility.seasonName}</strong>. You are eligible to compete in the {myEligibility.label} tier.
-                                                </p>
-                                            </div>
+                                            {liveMatches && liveMatches.length > 0 && (
+                                                <div className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-black uppercase tracking-widest border border-emerald-500/20 animate-pulse">
+                                                    Live
+                                                </div>
+                                            )}
                                         </Link>
-                                    </section>
-                                )}
-
-                                {/* Recent form & stats */}
-                                {!isNewUser && (
-                                    <section className="h-full">
-                                        <div className="relative overflow-hidden rounded-[2rem] border border-border/40 bg-card/60 backdrop-blur-xl p-8 shadow-sm group h-full flex flex-col justify-between hover:-translate-y-1 transition-all">
-                                            <div className="absolute top-0 right-0 w-32 h-32 bg-accent-purple/10 blur-[40px] rounded-full pointer-events-none group-hover:bg-accent-purple/20 transition-colors duration-500" />
-                                            <div className="relative z-10">
-                                                <div className="flex items-center gap-3 mb-6">
-                                                    <div className="h-12 w-12 rounded-2xl bg-accent-purple/10 flex items-center justify-center shrink-0">
-                                                        <Activity className="size-6 text-accent-purple" />
-                                                    </div>
-                                                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                                                        Performance Stats
-                                                    </h3>
-                                                </div>
-                                                
-                                                <div className="grid grid-cols-2 gap-6 mb-8">
-                                                    <div className="flex flex-col p-4 rounded-2xl bg-card/50 border border-border/50">
-                                                        <span className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase mb-1">Matches</span>
-                                                        <span className="text-3xl font-black font-heading tracking-tight text-foreground drop-shadow-sm">{personalStats?.matchesPlayed ?? "—"}</span>
-                                                    </div>
-                                                    <div className="flex flex-col p-4 rounded-2xl bg-accent-purple/5 border border-accent-purple/20">
-                                                        <span className="text-[10px] text-accent-purple/70 font-bold tracking-widest uppercase mb-1">Win Rate</span>
-                                                        <span className="text-3xl font-black font-heading tracking-tight text-accent-purple drop-shadow-sm">
-                                                            {personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div className="relative z-10">
-                                                    <h3 className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase mb-3">Recent Form</h3>
-                                                    {recentForm.length > 0 ? (
-                                                        <div className="flex gap-2">
-                                                            {recentForm.map((r, i) => (
-                                                                <span
-                                                                    key={i}
-                                                                    className={cn(
-                                                                        "size-10 rounded-xl flex items-center justify-center text-sm font-black shadow-sm transition-transform hover:scale-110 cursor-default border",
-                                                                        r === "W" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-                                                                        r === "L" && "bg-destructive/10 text-destructive border-destructive/30",
-                                                                        r === "D" && "bg-muted text-muted-foreground border-border/50"
-                                                                    )}
-                                                                >
-                                                                    {r}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="p-3 rounded-xl bg-muted/30 border border-border/50 text-center">
-                                                            <span className="text-xs font-bold text-muted-foreground/80 uppercase tracking-wide">No recent matches</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                )}
+                                    ))}
+                                    {(myLeagues?.length || 0) < 2 && (
+                                        <Link href="/leagues" className="flex items-center justify-center p-5 rounded-[1.5rem] border border-dashed border-border/60 hover:border-primary/40 hover:bg-muted/30 transition-all gap-2 text-muted-foreground hover:text-primary">
+                                            <Sparkles className="size-5" />
+                                            <span className="font-bold text-sm">Join another league</span>
+                                        </Link>
+                                    )}
+                                </div>
                             </div>
 
-                            {/* Quick Links Section */}
-                            <section>
-                                <h3 className="text-lg font-bold font-heading mb-4 flex items-center gap-2 px-1">
-                                    <Gamepad2 className="size-5 text-muted-foreground" />
-                                    Quick Access
-                                </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                    <Link href="/community" className="group flex items-center gap-4 rounded-[1.5rem] border border-border/40 bg-card/60 backdrop-blur-xl p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-1 hover:bg-emerald-500/5 hover:border-emerald-500/30">
-                                        <div className="size-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
-                                            <Users className="size-6 text-emerald-500" />
+                            {/* SIDEBAR STATS SECTION (Span 4) */}
+                            <div className="md:col-span-12 lg:col-span-4 space-y-6">
+                                {/* Rank/Eligibility Card */}
+                                <div className="rounded-[2.5rem] bg-gradient-to-b from-card to-muted/20 border border-border/50 p-6 shadow-sm">
+                                    <div className="flex items-center justify-between mb-6">
+                                        <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Current Standing</h3>
+                                        <div className="p-2 bg-muted rounded-full">
+                                            <Activity className="size-4 text-muted-foreground" />
                                         </div>
-                                        <div>
-                                            <p className="font-bold font-heading mb-0.5 text-foreground">Community</p>
-                                            <p className="text-xs text-muted-foreground font-medium">Connect with players</p>
-                                        </div>
-                                        <ChevronRight className="size-4 ml-auto text-muted-foreground/50 group-hover:translate-x-1 group-hover:text-foreground transition-all shrink-0" />
-                                    </Link>
-                                    <Link href="/leagues" className="group flex items-center gap-4 rounded-[1.5rem] border border-border/40 bg-card/60 backdrop-blur-xl p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-1 hover:bg-blue-500/5 hover:border-blue-500/30">
-                                        <div className="size-12 rounded-2xl bg-blue-500/10 flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
-                                            <Trophy className="size-6 text-blue-500" />
-                                        </div>
-                                        <div>
-                                            <p className="font-bold font-heading mb-0.5 text-foreground">All Leagues</p>
-                                            <p className="text-xs text-muted-foreground font-medium">Find competitions</p>
-                                        </div>
-                                        <ChevronRight className="size-4 ml-auto text-muted-foreground/50 group-hover:translate-x-1 group-hover:text-foreground transition-all shrink-0" />
-                                    </Link>
-                                    <Link href="/my-leagues" className="group flex items-center gap-4 rounded-[1.5rem] border border-border/40 bg-card/60 backdrop-blur-xl p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-1 hover:bg-purple-500/5 hover:border-purple-500/30">
-                                        <div className="size-12 rounded-2xl bg-purple-500/10 flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
-                                            <Clock className="size-6 text-purple-500" />
-                                        </div>
-                                        <div>
-                                            <p className="font-bold font-heading mb-0.5 text-foreground">My Leagues</p>
-                                            <p className="text-xs text-muted-foreground font-medium">Your active seasons</p>
-                                        </div>
-                                        <ChevronRight className="size-4 ml-auto text-muted-foreground/50 group-hover:translate-x-1 group-hover:text-foreground transition-all shrink-0" />
-                                    </Link>
-                                </div>
-                            </section>
-
-                            {/* Active Leagues */}
-                            <section>
-                                <div className="flex items-center justify-between gap-4 mb-6 px-1">
-                                    <div className="flex items-center gap-2">
-                                        <Trophy className="size-5 text-primary" />
-                                        <h2 className="text-lg font-bold font-heading flex items-center gap-2 uppercase">Active Leagues</h2>
                                     </div>
-                                    <Link className="text-[10px] font-black text-primary bg-primary/10 border border-transparent hover:border-primary/20 hover:bg-primary/20 px-4 py-2 rounded-xl transition-all shadow-sm uppercase tracking-widest shrink-0" href="/my-leagues">
-                                        View All
-                                    </Link>
-                                </div>
-                                {isLeaguesLoading ? (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                        {[1, 2, 3].map((i) => (
-                                            <div key={i} className="bg-card/60 backdrop-blur-xl h-48 rounded-[1.5rem] border border-border/40 overflow-hidden animate-pulse flex flex-col p-6">
-                                                <div className="h-6 bg-muted/40 rounded w-2/3 mb-3" />
-                                                <div className="h-3 bg-muted/40 rounded w-1/3 mb-auto" />
-                                                <div className="h-10 bg-muted/40 rounded-xl w-full" />
+                                    <div className="text-center py-4">
+                                        {myEligibility ? (
+                                            <>
+                                                <div className="inline-flex p-4 rounded-3xl bg-primary/10 text-primary mb-4 ring-4 ring-primary/5">
+                                                    <Medal className="size-12" />
+                                                </div>
+                                                <h2 className="text-3xl font-black font-heading tracking-tight mb-1">{myEligibility.label}</h2>
+                                                <p className="text-sm text-muted-foreground font-medium">{myEligibility.seasonName} Season</p>
+                                            </>
+                                        ) : (
+                                            <div className="py-8">
+                                                <p className="text-muted-foreground font-medium">No rank data yet</p>
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
-                                ) : displayLeagues.length === 0 ? (
-                                    <div className="bg-card/40 backdrop-blur-2xl rounded-[2rem] border border-border/50 shadow-lg p-12 text-center relative overflow-hidden group">
-                                        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none" />
-                                        <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 blur-[60px] rounded-full pointer-events-none group-hover:bg-primary/20 transition-colors duration-700" />
-                                        <div className="size-20 rounded-full bg-muted/30 border border-border/50 flex items-center justify-center mx-auto mb-6 relative z-10 shadow-inner">
-                                            <Trophy className="size-8 text-muted-foreground/50" />
+                                    <div className="mt-6 pt-6 border-t border-border/50 grid grid-cols-2 gap-4">
+                                        <div className="text-center">
+                                            <p className="text-xs text-muted-foreground font-bold uppercase mb-1">Win Rate</p>
+                                            <p className="text-xl font-black text-foreground">{personalStats?.winRate ?? 0}%</p>
                                         </div>
-                                        <h3 className="text-xl font-black mb-2 font-heading relative z-10 uppercase text-foreground">No Active Leagues</h3>
-                                        <p className="text-muted-foreground text-sm font-medium max-w-md mx-auto relative z-10 mb-8">
-                                            Leagues you join will appear here. Find an active competition to get started.
-                                        </p>
-                                        <div className="relative z-10">
-                                            <Link href="/leagues" className="inline-flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-black tracking-widest rounded-xl transition-all hover:-translate-y-1 shadow-lg shadow-primary/20 uppercase text-[10px]">
-                                                <Trophy className="size-4" />
-                                                Discover Leagues
-                                            </Link>
+                                        <div className="text-center border-l border-border/50">
+                                            <p className="text-xs text-muted-foreground font-bold uppercase mb-1">Matches</p>
+                                            <p className="text-xl font-black text-foreground">{personalStats?.matchesPlayed ?? 0}</p>
                                         </div>
                                     </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                        {displayLeagues.map(({ league, registrationStatus, liveMatches = [], upcomingMatches = [] }) => (
-                                            <Link
-                                                href={getLeaguePath(league.id, {
-                                                    seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                    division: league.division,
-                                                    gameVersion: league.gameVersion,
-                                                })}
-                                                key={league.id}
-                                                className="group relative flex flex-col justify-between bg-card/60 backdrop-blur-xl rounded-[1.5rem] border border-border/40 p-6 hover:-translate-y-1 transition-all duration-300 shadow-sm hover:shadow-lg hover:shadow-primary/5 flex-1 h-full min-h-[180px]"
-                                            >
-                                                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none rounded-[1.5rem]" />
+                                </div>
 
-                                                <div>
-                                                    <div className="flex items-start justify-between gap-4 mb-3">
-                                                        <h3 className="text-lg sm:text-xl font-black tracking-tight font-heading group-hover:text-primary transition-colors line-clamp-2 uppercase text-foreground">
-                                                            {league.name}
-                                                        </h3>
-                                                        <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
-                                                            <Badge variant="outline" className={cn(
-                                                                "text-[9px] font-black uppercase tracking-widest border shrink-0 px-2 py-0.5",
-                                                                league.status === "IN_PROGRESS"
-                                                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                                                                    : league.status === "REGISTRATION_OPEN"
-                                                                        ? "bg-primary/10 text-primary border-primary/20"
-                                                                        : "bg-muted text-muted-foreground border-border/50"
-                                                            )}>
-                                                                {league.status === "IN_PROGRESS" ? "In progress" : league.status === "REGISTRATION_OPEN" ? "Open" : league.status ?? "—"}
-                                                            </Badge>
-                                                            {registrationStatus === "PENDING" && (
-                                                                <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0 px-2 py-0.5">
-                                                                    Pending
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    <p className="font-bold text-muted-foreground uppercase tracking-[0.1em] text-[10px]">
-                                                        {league.division?.name ?? "—"} <span className="mx-2 text-border">•</span> {league.gameVersion}
-                                                    </p>
+                                {/* Form & Announcements */}
+                                <div className="space-y-4">
+                                    <div className="bg-card rounded-[1.5rem] border border-border/50 p-5 shadow-sm">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recent Form</h4>
+                                            <TrendingUp className="size-4 text-muted-foreground" />
+                                        </div>
+                                        <div className="flex justify-between gap-2">
+                                            {recentForm.length > 0 ? recentForm.map((r, i) => (
+                                                <div key={i} className={cn(
+                                                    "flex-1 h-10 rounded-lg flex items-center justify-center text-xs font-black",
+                                                    r === "W" ? "bg-emerald-500 text-white" : r === "L" ? "bg-red-500/10 text-red-500" : "bg-muted text-muted-foreground"
+                                                )}>
+                                                    {r}
                                                 </div>
-
-                                                <div className="mt-6 flex items-center justify-between border-t border-border/30 pt-4">
-                                                    <div className="flex items-center gap-2">
-                                                        {league.status === "IN_PROGRESS" ? (
-                                                            liveMatches.length > 0 ? (
-                                                                <>
-                                                                    <span className="inline-block size-2 rounded-full bg-emerald-500 shrink-0 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
-                                                                    <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-                                                                        {liveMatches.length} Live{liveMatches.length !== 1 ? "s" : ""}
-                                                                    </span>
-                                                                </>
-                                                            ) : upcomingMatches.length > 0 ? (
-                                                                <>
-                                                                    <Clock className="size-3.5 text-primary shrink-0" />
-                                                                    <span className="text-[10px] font-bold text-foreground uppercase tracking-widest">
-                                                                        Next: {format(new Date(upcomingMatches[0].scheduledDate), "MMM d, HH:mm")}
-                                                                    </span>
-                                                                </>
-                                                            ) : (
-                                                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                                                                    No fixtures
-                                                                </span>
-                                                            )
-                                                        ) : (
-                                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                                                                {league.status === "COMPLETED"
-                                                                    ? "Season ended"
-                                                                    : league.status === "CANCELLED"
-                                                                        ? "Cancelled"
-                                                                        : "Awaiting start"}
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="size-8 rounded-lg bg-card border border-border/50 flex flex-col items-center justify-center shrink-0 shadow-sm group-hover:scale-110 group-hover:bg-primary group-hover:border-primary group-hover:text-primary-foreground transition-all">
-                                                        <ChevronRight className="size-4" />
-                                                    </div>
-                                                </div>
-                                            </Link>
-                                        ))}
+                                            )) : <span className="text-xs text-muted-foreground w-full text-center py-2">No recent matches</span>}
+                                        </div>
                                     </div>
-                                )}
-                            </section>
 
+                                    {/* Mini Announcements */}
+                                    {dashboardAnnouncements.length > 0 && (
+                                        <div className="bg-orange-500/5 rounded-[1.5rem] border border-orange-500/10 p-5">
+                                            <div className="flex items-center gap-2 mb-3 text-orange-600 dark:text-orange-400">
+                                                <Megaphone className="size-4" />
+                                                <h4 className="text-xs font-bold uppercase tracking-widest">Latest News</h4>
+                                            </div>
+                                            <div className="space-y-3">
+                                                {dashboardAnnouncements.slice(0, 2).map(a => (
+                                                    <div key={a.id} onClick={() => setSelectedAnnouncement(a)} className="cursor-pointer hover:bg-orange-500/5 p-2 -mx-2 rounded-lg transition-colors">
+                                                        <p className="text-sm font-bold text-foreground line-clamp-1">{a.title}</p>
+                                                        <p className="text-[10px] text-muted-foreground mt-0.5">{format(new Date(a.createdAt), "MMM d")}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         </div>
+
+                        {/* Quick Access Footer */}
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {[
+                                { icon: Users, label: "Community", desc: "Find players", href: "/community", color: "text-blue-500", bg: "bg-blue-500/10" },
+                                { icon: Trophy, label: "Tournaments", desc: "View brackets", href: "/champions-league", color: "text-amber-500", bg: "bg-amber-500/10" },
+                                { icon: Video, label: "Streams", desc: "Watch live", href: "/community", color: "text-purple-500", bg: "bg-purple-500/10" },
+                                { icon: Zap, label: "Support", desc: "Get help", href: "/support", color: "text-rose-500", bg: "bg-rose-500/10" },
+                            ].map((item, i) => (
+                                <Link key={i} href={item.href} className="group p-4 rounded-2xl bg-card border border-border/50 hover:border-primary/20 hover:shadow-lg transition-all flex items-center gap-4">
+                                    <div className={cn("size-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", item.bg, item.color)}>
+                                        <item.icon className="size-5" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-sm">{item.label}</p>
+                                        <p className="text-xs text-muted-foreground">{item.desc}</p>
+                                    </div>
+                                    <ArrowUpRight className="ml-auto size-4 text-muted-foreground/30 group-hover:text-primary transition-colors" />
+                                </Link>
+                            ))}
+                        </div>
+
                     </div>
                 </main>
 
-                <DashboardRightSidebar
-                    isCollapsed={isRightCollapsed}
-                    setIsCollapsed={setIsRightCollapsed}
-                    isNewUser={isNewUser}
-                    recentForm={recentForm}
-                    personalStats={personalStats}
-                    nextSeasonEligibility={myEligibility?.label}
-                />
+                <DashboardRightSidebar isCollapsed={isRightCollapsed} setIsCollapsed={setIsRightCollapsed} isNewUser={isNewUser} recentForm={recentForm} personalStats={personalStats} nextSeasonEligibility={myEligibility?.label} />
             </div>
 
+            {/* Announcement Modal */}
             <Dialog open={!!selectedAnnouncement} onOpenChange={(open) => !open && setSelectedAnnouncement(null)}>
-                <DialogContent className="max-w-2xl bg-card/90 backdrop-blur-2xl border-border/50 shadow-[0_0_50px_-12px_rgba(249,115,22,0.25)] overflow-hidden rounded-[2rem] p-0">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-orange-500/10 blur-[80px] rounded-full pointer-events-none" />
+                <DialogContent className="max-w-2xl bg-card/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-8">
                     {selectedAnnouncement && (
-                        <div className="relative z-10 p-8 sm:p-10">
-                            <DialogHeader className="mb-6">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/30">
-                                        Announcement
-                                    </span>
-                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
-                                        <Clock className="size-3.5" />
-                                        {format(new Date(selectedAnnouncement.createdAt), "MMM do, yyyy")}
-                                    </span>
+                        <>
+                            <DialogHeader>
+                                <div className="flex items-center gap-2 mb-2 text-orange-500">
+                                    <Megaphone className="size-5" />
+                                    <span className="text-xs font-bold uppercase tracking-widest">Announcement</span>
                                 </div>
-                                <DialogTitle className="text-2xl sm:text-4xl font-black font-heading tracking-tight leading-tight text-foreground">
-                                    {selectedAnnouncement.title}
-                                </DialogTitle>
+                                <DialogTitle className="text-3xl font-black font-heading">{selectedAnnouncement.title}</DialogTitle>
+                                <DialogDescription>{format(new Date(selectedAnnouncement.createdAt), "MMMM do, yyyy")}</DialogDescription>
                             </DialogHeader>
-                            <DialogDescription asChild>
-                                <div className="prose prose-orange dark:prose-invert max-w-none prose-p:leading-relaxed prose-p:text-base prose-p:text-muted-foreground">
-                                    <p className="whitespace-pre-wrap">{selectedAnnouncement.body}</p>
-                                </div>
-                            </DialogDescription>
-                            <div className="mt-10 pt-6 border-t border-border/40 flex justify-end">
-                                <Button
-                                    onClick={() => setSelectedAnnouncement(null)}
-                                    className="px-8 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-md hover:shadow-orange-500/25 hover:-translate-y-0.5"
-                                >
-                                    Dismiss
-                                </Button>
+                            <div className="prose prose-sm dark:prose-invert max-w-none mt-4">
+                                <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{selectedAnnouncement.body}</p>
                             </div>
-                        </div>
+                            <div className="mt-8 flex justify-end">
+                                <Button onClick={() => setSelectedAnnouncement(null)} className="rounded-xl font-bold">Dismiss</Button>
+                            </div>
+                        </>
                     )}
                 </DialogContent>
             </Dialog>
 
-            {/* First-time onboarding tutorial modal */}
+            {/* Onboarding Modal */}
             <Dialog open={showOnboardingModal} onOpenChange={(open) => !open && setTutorialSeenAndClose()}>
-                <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl rounded-[2rem] p-8">
-                    <DialogHeader>
-                        <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 mx-auto border border-primary/20">
-                            <Trophy className="size-8 text-primary" />
-                        </div>
-                        <DialogTitle className="text-2xl font-black font-heading text-center mb-2">
-                            Welcome to <span className="text-primary">oneVone Play</span>
-                        </DialogTitle>
-                        <DialogDescription asChild>
-                            <div className="space-y-4 text-center">
-                                <p className="text-muted-foreground font-medium">Ready to dominate the league? Here is how to get started:</p>
-                                <div className="bg-muted/30 rounded-xl p-4 text-left space-y-3 border border-border/50 text-sm">
-                                    <div className="flex gap-3">
-                                        <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 font-bold text-primary text-xs border border-primary/20">1</div>
-                                        <p className="text-foreground/80"><strong className="text-foreground">Discover Leagues</strong> to join a competition.</p>
-                                    </div>
-                                    <div className="flex gap-3">
-                                        <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 font-bold text-primary text-xs border border-primary/20">2</div>
-                                        <p className="text-foreground/80">Track your matches in <strong className="text-foreground">My Leagues</strong>.</p>
-                                    </div>
-                                    <div className="flex gap-3">
-                                        <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 font-bold text-primary text-xs border border-primary/20">3</div>
-                                        <p className="text-foreground/80">Check <strong className="text-foreground">Getting Started</strong> for help.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex flex-col gap-3 pt-4">
-                        <Button onClick={handleGoToGettingStarted} className="w-full font-bold h-12 rounded-xl text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
-                            Go to Getting Started
-                        </Button>
-                        <Button onClick={handleBrowseLeagues} variant="outline" className="w-full font-bold h-12 rounded-xl border-border/50 hover:bg-muted/50">
-                            Browse Leagues
-                        </Button>
+                <DialogContent className="max-w-md bg-card border-border/50 rounded-[2rem] p-8 text-center">
+                    <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6 text-primary">
+                        <Trophy className="size-10" />
                     </div>
+                    <DialogTitle className="text-2xl font-black font-heading mb-2">Welcome to the Arena</DialogTitle>
+                    <DialogDescription className="mb-8">Your competitive journey starts here. Join a league to begin.</DialogDescription>
+                    <Button onClick={() => { setTutorialSeenAndClose(); router.push("/leagues"); }} className="w-full h-12 rounded-xl font-black uppercase tracking-wide shadow-lg shadow-primary/25">Find a League</Button>
                 </DialogContent>
             </Dialog>
         </RouteGuard>
