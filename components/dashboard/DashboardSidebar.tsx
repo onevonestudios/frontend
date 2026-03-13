@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
     Gamepad2, LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
-    ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart
+    ShoppingBag, ChevronLeft, ChevronRight, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart, LifeBuoy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -55,6 +55,7 @@ const adminNavGroups: Array<{
         title: "Operations",
         items: [
             { icon: Scale, label: "Disputes", href: "/admin/disputes", requiredPermissions: ["RESOLVE_DISPUTES"] },
+            { icon: LifeBuoy, label: "Support", href: "/admin/support", requiredPermissions: ["VIEW_SUPPORT"] },
             { icon: Megaphone, label: "Announcements", href: "/admin/announcements", requiredPermissions: ["VIEW_ANNOUNCEMENTS"] },
         ]
     },

@@ -99,9 +99,9 @@ const TermsPage = () => {
                                 <p className="text-slate-400 text-sm font-bold mb-6 relative z-10 font-display">
                                     Our legal and support teams are available 24/7 to clarify any terms or assist with disputes.
                                 </p>
-                                <button className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 relative z-10 font-heading uppercase tracking-widest">
+                                <Link href="/support" className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm shadow-xl shadow-primary/20 hover:opacity-90 transition-all active:scale-95 relative z-10 font-heading uppercase tracking-widest flex items-center justify-center">
                                     Contact Support
-                                </button>
+                                </Link>
                             </div>
                         </div>
                     </div>

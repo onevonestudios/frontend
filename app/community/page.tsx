@@ -250,9 +250,9 @@ export default function CommunityPage() {
                                             Our support team is available 24/7 to assist you with any issues.
                                         </p>
                                         <Button className="w-full rounded-xl" variant="outline" asChild>
-                                            <a href={EXTERNAL_LINKS.support} target="_blank" rel="noopener noreferrer">
+                                            <Link href="/support">
                                                 Contact Support
-                                            </a>
+                                            </Link>
                                         </Button>
                                     </CardContent>
                                 </Card>

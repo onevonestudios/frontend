@@ -24,6 +24,7 @@ import {
 } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { openSupportChat } from "@/components/support/SupportChatWidget";
 
 interface DashboardHeaderProps {
     user?: any;
@@ -235,13 +236,16 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             <>
                                 <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
                                 <div className="px-2 py-1.5 flex flex-col gap-1">
-                                    <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                        <Link href="/support" className="flex items-center gap-3">
+                                    <DropdownMenuItem
+                                        className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors"
+                                        onClick={() => openSupportChat()}
+                                    >
+                                        <div className="flex items-center gap-3">
                                             <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
                                                 <LifeBuoy className="size-4" />
                                             </div>
                                             <span className="font-medium">Support</span>
-                                        </Link>
+                                        </div>
                                     </DropdownMenuItem>
                                 </div>
                             </>
