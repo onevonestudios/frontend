@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDispatch } from "react-redux";
-import { Loader2, ShieldCheck, Gamepad2 } from "lucide-react";
+import { Loader2, ShieldCheck, Gamepad2, Lock, Mail, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLoginMutation } from "@/lib/redux/features/auth/authApiSlice";
@@ -27,6 +27,7 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { RouteGuard } from "@/components/auth/RouteGuard";
+import { cn } from "@/lib/utils";
 
 function AdminSignInContent() {
     const router = useRouter();
@@ -72,128 +73,141 @@ function AdminSignInContent() {
 
     return (
         <RouteGuard requireGuest>
-            {/* Full-page dark admin layout */}
-            <div className="min-h-screen bg-[#0a0a0f] flex flex-col">
+            {/* Full-page light admin layout with grid pattern */}
+            <div className="min-h-screen bg-gray-50 flex flex-col relative overflow-hidden font-display selection:bg-amber-500/20 selection:text-amber-900">
+                {/* Background Effects */}
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white/80" />
+                
                 {/* Top accent bar */}
-                <div className="h-1 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400 animate-pulse" />
+                <div className="h-1 w-full bg-gradient-to-r from-amber-600 via-orange-500 to-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.2)] z-20" />
 
-                <div className="flex-1 flex items-center justify-center p-6">
-                    <div className="w-full max-w-md space-y-8">
+                <div className="flex-1 flex items-center justify-center p-6 relative z-10">
+                    <div className="w-full max-w-[420px] space-y-8">
 
                         {/* Logo + badge */}
-                        <div className="text-center space-y-4">
-                            <div className="inline-flex items-center justify-center gap-3 mb-2">
-                                <div className="size-12 bg-amber-500/20 border border-amber-500/30 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-500/10">
-                                    <Gamepad2 className="size-6 text-amber-400" />
+                        <div className="text-center space-y-6">
+                            <div className="relative inline-block">
+                                <div className="absolute inset-0 bg-amber-500/10 blur-xl rounded-full" />
+                                <div className="relative size-16 bg-white border border-amber-500/20 rounded-2xl flex items-center justify-center shadow-xl shadow-amber-500/5 rotate-3 transition-transform hover:rotate-0 duration-300">
+                                    <Gamepad2 className="size-8 text-amber-500" />
                                 </div>
                             </div>
                             <div>
-                                <h1 className="text-3xl font-black tracking-tight text-white">
-                                    <span className="italic text-amber-400">oneVone</span>{" "}
-                                    <span className="font-light text-white/80">Play</span>
+                                <h1 className="text-4xl font-black tracking-tighter text-gray-900 font-heading">
+                                    oneVone
+                                    <span className="text-amber-500">.</span>
                                 </h1>
-                                <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                                    <ShieldCheck className="size-3.5 text-amber-400" />
-                                    <span className="text-xs font-bold text-amber-300 uppercase tracking-widest">Admin Portal</span>
+                                <div className="inline-flex items-center gap-2 mt-3 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 backdrop-blur-md">
+                                    <ShieldCheck className="size-3.5 text-amber-600" />
+                                    <span className="text-xs font-bold text-amber-700 uppercase tracking-widest">Admin Portal</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Card */}
-                        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-2xl p-8">
-                            {/* Glow effects */}
-                            <div className="absolute -top-24 -right-24 w-64 h-64 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none" />
-                            <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-orange-500/10 blur-[80px] rounded-full pointer-events-none" />
+                        <div className="relative group">
+                            <div className="absolute -inset-0.5 bg-gradient-to-b from-amber-500/10 to-orange-500/10 rounded-[2rem] blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200" />
+                            <div className="relative overflow-hidden rounded-[1.75rem] border border-gray-200 bg-white/80 backdrop-blur-xl shadow-2xl shadow-gray-200/50 p-8 sm:p-10">
+                                {/* Inner Glow effects */}
+                                <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+                                <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-orange-500/5 blur-[60px] rounded-full pointer-events-none" />
 
-                            <div className="relative z-10">
-                                <div className="mb-8">
-                                    <h2 className="text-2xl font-black text-white mb-1">Admin Sign In</h2>
-                                    <p className="text-sm text-white/50 font-medium">
-                                        Restricted access — authorised personnel only
-                                    </p>
-                                </div>
+                                <div className="relative z-10">
+                                    <div className="mb-8 text-center sm:text-left">
+                                        <h2 className="text-xl font-bold text-gray-900 mb-1">Welcome back</h2>
+                                        <p className="text-sm text-gray-500 font-medium">
+                                            Please authenticate to continue
+                                        </p>
+                                    </div>
 
-                                <Form {...form}>
-                                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                                        <FormField
-                                            control={form.control}
-                                            name="email"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel className="text-xs font-bold text-white/60 uppercase tracking-widest">
-                                                        Email Address
-                                                    </FormLabel>
-                                                    <FormControl>
-                                                        <Input
-                                                            type="email"
-                                                            placeholder="admin@onevone.com"
-                                                            className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-amber-500/50 focus:ring-amber-500/20 rounded-xl"
-                                                            disabled={isLoading}
-                                                            {...field}
-                                                        />
-                                                    </FormControl>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
-
-                                        <FormField
-                                            control={form.control}
-                                            name="password"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <div className="flex items-center justify-between">
-                                                        <FormLabel className="text-xs font-bold text-white/60 uppercase tracking-widest">
-                                                            Password
+                                    <Form {...form}>
+                                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+                                            <FormField
+                                                control={form.control}
+                                                name="email"
+                                                render={({ field }) => (
+                                                    <FormItem className="space-y-1.5">
+                                                        <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">
+                                                            Email
                                                         </FormLabel>
-                                                        <Link
-                                                            href="/forgot-password"
-                                                            className="text-xs text-amber-400 hover:text-amber-300 hover:underline font-medium transition-colors"
-                                                            tabIndex={-1}
-                                                        >
-                                                            Forgot password?
-                                                        </Link>
-                                                    </div>
-                                                    <FormControl>
-                                                        <PasswordInput
-                                                            placeholder="••••••••"
-                                                            className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-amber-500/50 focus:ring-amber-500/20 rounded-xl"
-                                                            disabled={isLoading}
-                                                            {...field}
-                                                        />
-                                                    </FormControl>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
+                                                        <FormControl>
+                                                            <div className="relative group/input">
+                                                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 group-focus-within/input:text-amber-500 transition-colors" />
+                                                                <Input
+                                                                    type="email"
+                                                                    placeholder="admin@onevone.com"
+                                                                    className="h-12 pl-11 bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-amber-500 focus:ring-amber-500/20 rounded-xl transition-all"
+                                                                    disabled={isLoading}
+                                                                    {...field}
+                                                                />
+                                                            </div>
+                                                        </FormControl>
+                                                        <FormMessage className="text-red-500" />
+                                                    </FormItem>
+                                                )}
+                                            />
 
-                                        <Button
-                                            type="submit"
-                                            disabled={isLoading}
-                                            className="w-full h-14 text-base font-bold uppercase tracking-wider rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-lg shadow-amber-500/20 transition-all"
-                                            size="lg"
-                                        >
-                                            {isLoading ? (
-                                                <>
-                                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                                    Authenticating...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <ShieldCheck className="mr-2 h-5 w-5" />
-                                                    Sign In to Admin Panel
-                                                </>
-                                            )}
-                                        </Button>
-                                    </form>
-                                </Form>
+                                            <FormField
+                                                control={form.control}
+                                                name="password"
+                                                render={({ field }) => (
+                                                    <FormItem className="space-y-1.5">
+                                                        <div className="flex items-center justify-between ml-1">
+                                                            <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                                                Password
+                                                            </FormLabel>
+                                                            <Link
+                                                                href="/forgot-password"
+                                                                className="text-xs text-amber-600 hover:text-amber-700 hover:underline font-medium transition-colors"
+                                                                tabIndex={-1}
+                                                            >
+                                                                Forgot?
+                                                            </Link>
+                                                        </div>
+                                                        <FormControl>
+                                                            <div className="relative group/input">
+                                                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 group-focus-within/input:text-amber-500 transition-colors z-10" />
+                                                                <PasswordInput
+                                                                    placeholder="••••••••"
+                                                                    className="h-12 pl-11 bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-amber-500 focus:ring-amber-500/20 rounded-xl transition-all"
+                                                                    disabled={isLoading}
+                                                                    {...field}
+                                                                />
+                                                            </div>
+                                                        </FormControl>
+                                                        <FormMessage className="text-red-500" />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <Button
+                                                type="submit"
+                                                disabled={isLoading}
+                                                className="w-full h-12 mt-2 text-sm font-bold uppercase tracking-widest rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-lg shadow-amber-500/20 border border-transparent transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                            >
+                                                {isLoading ? (
+                                                    <>
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                        Verifying...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Sign In
+                                                        <ArrowRight className="ml-2 h-4 w-4 opacity-50" />
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </form>
+                                    </Form>
+                                </div>
                             </div>
                         </div>
 
                         {/* Footer link */}
-                        <p className="text-center text-sm text-white/30">
+                        <p className="text-center text-sm text-gray-500 font-medium">
                             Not an admin?{" "}
-                            <Link href="/signin" className="text-amber-400 hover:text-amber-300 font-bold hover:underline transition-colors">
+                            <Link href="/signin" className="text-amber-600 hover:text-amber-700 font-bold hover:underline transition-colors">
                                 Player sign in
                             </Link>
                         </p>
