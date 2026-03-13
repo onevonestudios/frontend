@@ -39,6 +39,7 @@ const adminNavGroups: Array<{
         items: [
             { icon: CalendarRange, label: "Seasons", href: "/admin/seasons", requiredPermissions: ["VIEW_SEASONS"] },
             { icon: Gamepad2, label: "Game Versions", href: "/admin/game-versions", requiredPermissions: ["VIEW_GAME_VERSIONS"] },
+            { icon: Layers, label: "Manage Divisions", href: "/admin/divisions", requiredPermissions: ["VIEW_DIVISIONS"] },
             { icon: Layers, label: "Manage Leagues", href: "/admin/leagues", requiredPermissions: ["VIEW_LEAGUES"] },
             { icon: Trophy, label: "Champions League", href: "/admin/champions-league", requiredPermissions: ["MANAGE_CHAMPIONS_LEAGUE"] },
             { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation", requiredPermissions: ["VIEW_PROMOTION_RELEGATION"] },
