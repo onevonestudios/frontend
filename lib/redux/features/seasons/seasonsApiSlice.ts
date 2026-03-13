@@ -33,6 +33,7 @@ export interface DivisionDto {
     name: string;
     description: string | null;
     order: number;
+    isActive?: boolean;
 }
 
 export interface TierFeeInput {

@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, ExternalLink, Megaphone, CalendarClock
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock
 } from "lucide-react";
 import { useGetAnnouncementsForLeagueQuery } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -54,12 +54,72 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { SkillTier } from "@/types";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+const OCR_AUTO_DISPUTE_WINDOW_MS = 60 * 60 * 1000;
+
+type MatchResultUiState = {
+    id?: string;
+    status?: string;
+    screenshotUrl?: string | null;
+    submittedBy?: string | null;
+    confirmedBy?: string | null;
+    confirmedAt?: string | null;
+    ocrDetectedScore?: string | null;
+    player1Score?: number;
+    player2Score?: number;
+};
+
+function getResultScreenshotUrl(result?: MatchResultUiState | null): string | null {
+    if (!result?.screenshotUrl) {
+        return null;
+    }
+
+    if (result.screenshotUrl.startsWith("http")) {
+        return result.screenshotUrl;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+    return `${apiUrl}${result.screenshotUrl.startsWith("/") ? "" : "/"}${result.screenshotUrl}`;
+}
+
+function isOcrAutoConfirmed(result?: MatchResultUiState | null): boolean {
+    if (!result || result.status !== "CONFIRMED" || !result.screenshotUrl) {
+        return false;
+    }
+
+    if (!result.submittedBy || !result.confirmedBy || result.submittedBy !== result.confirmedBy) {
+        return false;
+    }
+
+    if (typeof result.player1Score !== "number" || typeof result.player2Score !== "number") {
+        return false;
+    }
+
+    return result.ocrDetectedScore === `${result.player1Score}-${result.player2Score}`;
+}
+
+function canDisputeOcrAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
+    if (!userId || !result?.id || !isOcrAutoConfirmed(result) || !result.confirmedAt) {
+        return false;
+    }
+
+    if (result.submittedBy === userId) {
+        return false;
+    }
+
+    const confirmedAtMs = new Date(result.confirmedAt).getTime();
+    if (Number.isNaN(confirmedAtMs)) {
+        return false;
+    }
+
+    return Date.now() - confirmedAtMs <= OCR_AUTO_DISPUTE_WINDOW_MS;
+}
 
 function LeaguePaymentForm({
     leagueId,
@@ -1609,6 +1669,9 @@ const LeagueDetails = () => {
                                         const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
                                         const p1Name = getPlayerDisplayName(match.player1);
                                         const p2Name = getPlayerDisplayName(match.player2);
+                                        const resultScreenshotUrl = getResultScreenshotUrl(match.result);
+                                        const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
+                                        const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
                                         return (
                                             <div
                                                 key={match.id}
@@ -1634,16 +1697,25 @@ const LeagueDetails = () => {
                                                             {match.status === "IN_PROGRESS" && <span className="size-1 rounded-full bg-emerald-500 animate-pulse" />}
                                                             {match.status === "IN_PROGRESS" ? "Live" : match.status === "COMPLETED" ? "Finished" : match.status}
                                                         </span>
-                                                        {isAdmin && match.result?.screenshotUrl && (
-                                                            <a
-                                                                href={match.result.screenshotUrl.startsWith("http") ? match.result.screenshotUrl : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"}${match.result.screenshotUrl.startsWith("/") ? "" : "/"}${match.result.screenshotUrl}`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="text-muted-foreground hover:text-primary transition-colors"
-                                                                title="View result screenshot"
-                                                            >
-                                                                <ExternalLink className="size-3.5" />
-                                                            </a>
+                                                        {resultScreenshotUrl && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <a
+                                                                        href={resultScreenshotUrl}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="inline-flex items-center text-muted-foreground hover:text-primary transition-colors"
+                                                                        title="View result screenshot"
+                                                                    >
+                                                                        <ImageIcon className="size-3.5" />
+                                                                    </a>
+                                                                </TooltipTrigger>
+                                                                {ocrAutoConfirmed && (
+                                                                    <TooltipContent side="top">
+                                                                        This result was auto-confirmed by the system using OCR.
+                                                                    </TooltipContent>
+                                                                )}
+                                                            </Tooltip>
                                                         )}
                                                     </div>
                                                 </div>
@@ -1667,10 +1739,18 @@ const LeagueDetails = () => {
                                                         {/* Center Score/VS */}
                                                         <div className="shrink-0 flex flex-col items-center">
                                                             {match.result?.status === "CONFIRMED" ? (
-                                                                <div className="flex items-center gap-2">
-                                                                    <span className={cn("text-2xl font-black tabular-nums", match.result.player1Score > match.result.player2Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player1Score}</span>
-                                                                    <span className="text-xs font-bold text-muted-foreground">-</span>
-                                                                    <span className={cn("text-2xl font-black tabular-nums", match.result.player2Score > match.result.player1Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player2Score}</span>
+                                                                <div className="flex flex-col items-center">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={cn("text-2xl font-black tabular-nums", match.result.player1Score > match.result.player2Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player1Score}</span>
+                                                                        <span className="text-xs font-bold text-muted-foreground">-</span>
+                                                                        <span className={cn("text-2xl font-black tabular-nums", match.result.player2Score > match.result.player1Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player2Score}</span>
+                                                                    </div>
+                                                                    {ocrAutoConfirmed && (
+                                                                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                                                                            <ShieldCheck className="size-3" />
+                                                                            Auto
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                             ) : match.result?.status === "PENDING" ? (
                                                                 <div className="flex flex-col items-center">
@@ -1798,6 +1878,24 @@ const LeagueDetails = () => {
                                                                 </Button>
                                                             </>
                                                         )}
+                                                    </div>
+                                                )}
+                                                {canSubmitOrConfirm && canDisputeOcrAutoConfirmed && match.result && (
+                                                    <div className="px-4 pb-4 pt-2 shrink-0">
+                                                        <p className="text-center text-[10px] font-medium text-amber-600 dark:text-amber-400 mb-2">
+                                                            This auto-confirmed result can still be disputed for up to 1 hour after confirmation.
+                                                        </p>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="w-full h-8 text-[10px] font-bold border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+                                                            onClick={() => setDisputeResult({
+                                                                resultId: match.result.id,
+                                                                reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
+                                                            })}
+                                                        >
+                                                            Dispute
+                                                        </Button>
                                                     </div>
                                                 )}
                                             </div>

@@ -1,22 +1,51 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Search, Handshake, WifiOff, Gavel, Timer, TimerOff, History, Hourglass, Shield, Server, Video, CheckCircle2, XCircle, AlertTriangle, Info, Download, ArrowRight, LogIn, Menu, Gamepad2, LayoutDashboard, User } from "lucide-react";
-import { useAuth } from "@/lib/hooks/useAuth";
+import { 
+    Search, 
+    Handshake, 
+    WifiOff, 
+    Gavel, 
+    Timer, 
+    TimerOff, 
+    History, 
+    Hourglass, 
+    Shield, 
+    Server, 
+    Video, 
+    CheckCircle2, 
+    XCircle, 
+    AlertTriangle, 
+    Info, 
+    Download, 
+    ArrowRight,
+    Scale,
+    AlertOctagon,
+    FileText,
+    MonitorPlay
+} from "lucide-react";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-const Rules = () => {
-    const { isAuthenticated } = useAuth();
-    const [showLoggedIn, setShowLoggedIn] = useState(false);
+export default function RulesPage() {
+    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const isNewUser = !user?.profile?.displayName;
+    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
-    useEffect(() => {
-        setShowLoggedIn(isAuthenticated());
-    }, [isAuthenticated]);
     const penalties = [
-        { level: 1, label: "Level 1", labelBg: "bg-yellow-100 text-yellow-800", action: "First Offense", consequence: "Formal Warning Issued" },
-        { level: 2, label: "Level 2", labelBg: "bg-orange-100 text-orange-800", action: "Repeat Infraction", consequence: "Point Deduction (-150 pts)" },
-        { level: 3, label: "Level 3", labelBg: "bg-red-100 text-red-800", action: "Cheating / Abuse", consequence: "Seasonal Ban (Current Season)" },
-        { level: 4, label: "Level 4", labelBg: "bg-black text-white", action: "Severe Violation", consequence: "Lifetime Platform Ban", highlight: true },
+        { level: 1, label: "Level 1", color: "text-yellow-600 bg-yellow-500/10 border-yellow-500/20", action: "First Offense", consequence: "Formal Warning Issued" },
+        { level: 2, label: "Level 2", color: "text-orange-600 bg-orange-500/10 border-orange-500/20", action: "Repeat Infraction", consequence: "Point Deduction (-150 pts)" },
+        { level: 3, label: "Level 3", color: "text-red-600 bg-red-500/10 border-red-500/20", action: "Cheating / Abuse", consequence: "Seasonal Ban (Current Season)" },
+        { level: 4, label: "Level 4", color: "text-white bg-black border-black/20 dark:bg-white dark:text-black", action: "Severe Violation", consequence: "Lifetime Platform Ban", highlight: true },
     ];
 
     const streamRequirements = [
@@ -27,293 +56,287 @@ const Rules = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[hsl(155,25%,97%)] text-[hsl(155,30%,10%)] flex flex-col overflow-x-hidden">
-            {/* Top Navbar */}
-            <header className="sticky top-0 z-50 w-full bg-[hsl(155,25%,97%)]/95 backdrop-blur border-b border-[hsl(155,30%,90%)]">
-                <div className="px-4 md:px-10 py-3 flex items-center justify-between max-w-[1440px] mx-auto w-full">
-                    <Link href="/" className="flex items-center gap-4 text-[hsl(155,30%,10%)]">
-                        <div className="size-8 flex items-center justify-center bg-[hsl(155,70%,50%)] rounded text-white">
-                            <Gamepad2 className="w-5 h-5" />
-                        </div>
-                        <h2 className="text-xl font-bold leading-tight tracking-tight">oneVone Play</h2>
-                    </Link>
-                    <div className="hidden md:flex flex-1 justify-end gap-8 items-center">
-                        <nav className="flex items-center gap-6">
-                            <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#rules">Rules</a>
-                            <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#anticheat">Anti-Cheat</a>
-                            <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#penalties">Penalties</a>
-                            <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#streaming">Streaming</a>
-                        </nav>
-                        {showLoggedIn ? (
-                            <div className="flex items-center gap-3">
-                                <Link href="/profile" className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors p-2 rounded-lg border border-[hsl(155,30%,90%)] hover:border-[hsl(155,70%,50%)]/50 flex items-center gap-2 text-sm font-bold" aria-label="Profile">
-                                    <User className="w-4 h-4" />
-                                    Profile
-                                </Link>
-                                <Link href="/dashboard" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] transition-colors text-[hsl(155,30%,10%)] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
-                                    <LayoutDashboard className="w-4 h-4" />
-                                    Dashboard
-                                </Link>
-                            </div>
-                        ) : (
-                            <Link href="/signin" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] transition-colors text-[hsl(155,30%,10%)] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
-                                <LogIn className="w-4 h-4" />
-                                Log In
-                            </Link>
-                        )}
-                    </div>
-                    <div className="md:hidden flex items-center gap-2">
-                        {showLoggedIn ? (
-                            <>
-                                <Link href="/profile" className="p-2 text-[hsl(155,30%,10%)] rounded-lg" aria-label="Profile">
-                                    <User className="w-5 h-5" />
-                                </Link>
-                                <Link href="/dashboard" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] text-[hsl(155,30%,10%)] px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
-                                    <LayoutDashboard className="w-4 h-4" />
-                                    Dashboard
-                                </Link>
-                            </>
-                        ) : (
-                            <Link href="/signin" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] text-[hsl(155,30%,10%)] px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
-                                <LogIn className="w-4 h-4" />
-                                Log In
-                            </Link>
-                        )}
-                        <button className="p-2 text-[hsl(155,30%,10%)]" aria-label="Menu">
-                            <Menu className="w-6 h-6" />
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content Layout */}
-            <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-10 py-8">
-                {/* Hero Section */}
-                <section className="flex flex-col items-center justify-center text-center py-10 md:py-16 gap-6 relative">
-                    <div className="absolute inset-0 bg-gradient-to-b from-[hsl(155,70%,50%)]/5 to-transparent -z-10 rounded-3xl"></div>
-                    <div className="space-y-4 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[hsl(155,70%,50%)]/20 text-[hsl(155,50%,25%)] text-xs font-bold uppercase tracking-wider">
-                            <Gavel className="w-4 h-4" />
-                            Fair Play Center
-                        </div>
-                        <h1 className="text-4xl md:text-5xl font-black tracking-tight text-[hsl(155,30%,10%)]">Integrity First</h1>
-                        <p className="text-[hsl(155,30%,45%)] text-lg md:text-xl font-normal leading-relaxed">
-                            Ensuring fair competition for everyone. Search our database for specific rules regarding lag, disconnects, and fair play standards.
-                        </p>
-                    </div>
-
-                    {/* Search Bar */}
-                    <div className="w-full max-w-xl mt-4 relative">
-                        <div className="relative flex items-center w-full h-14 rounded-xl shadow-sm bg-white border border-[hsl(155,30%,90%)] overflow-hidden focus-within:ring-2 focus-within:ring-[hsl(155,70%,50%)]/50 transition-all">
-                            <div className="grid place-items-center h-full w-12 text-[hsl(155,30%,45%)]">
-                                <Search className="w-5 h-5" />
-                            </div>
-                            <input
-                                className="peer h-full w-full outline-none text-sm text-gray-700 pr-4 bg-transparent placeholder-[hsl(155,30%,45%)]"
-                                placeholder="Search rules (e.g. 'disconnection', 'stream bitrate', 'ban appeal')..."
-                                type="text"
-                            />
-                        </div>
-                    </div>
-                </section>
-
-                {/* Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-12">
-                    {/* Left Column: Main Rules Content (8 cols) */}
-                    <div className="lg:col-span-8 flex flex-col gap-12">
-                        {/* Match Conduct Section */}
-                        <section id="rules">
-                            <div className="flex items-center gap-3 mb-6">
-                                <Handshake className="w-8 h-8 text-[hsl(155,70%,50%)]" />
-                                <h2 className="text-2xl font-bold text-[hsl(155,30%,10%)]">Match Conduct Protocols</h2>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                {/* Card 1: Disconnection */}
-                                <div className="group bg-white rounded-xl shadow-sm border border-[hsl(155,30%,90%)] overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer">
-                                    <div className="h-40 w-full bg-gradient-to-br from-gray-100 to-gray-200 relative flex items-center justify-center">
-                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
-                                            <WifiOff className="w-12 h-12 text-white opacity-80" />
-                                        </div>
+        <div className="flex h-screen overflow-hidden bg-muted/10">
+            <DashboardSidebar
+                isCollapsed={isLeftCollapsed}
+                setIsCollapsed={setIsLeftCollapsed}
+                isNewUser={isNewUser}
+                activePath="/rules"
+            />
+            <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
+                <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
+                
+                <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                        {/* Page Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                                        <Scale className="size-6" />
                                     </div>
-                                    <div className="p-5 flex flex-col gap-3">
-                                        <h3 className="text-lg font-bold text-[hsl(155,30%,10%)]">Disconnection Protocols</h3>
-                                        <div className="space-y-2">
-                                            <div className="flex items-start gap-2 text-sm text-[hsl(155,30%,45%)]">
-                                                <Timer className="w-4 h-4 text-[hsl(155,70%,50%)] shrink-0 mt-0.5" />
-                                                <p><span className="font-bold text-[hsl(155,30%,10%)]">&lt; 5 Minutes:</span> Immediate Rematch required. Scores reset.</p>
-                                            </div>
-                                            <div className="flex items-start gap-2 text-sm text-[hsl(155,30%,45%)]">
-                                                <TimerOff className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                                                <p><span className="font-bold text-[hsl(155,30%,10%)]">&gt; 75 Minutes:</span> Match score stands as final result.</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Card 2: Disputes */}
-                                <div className="group bg-white rounded-xl shadow-sm border border-[hsl(155,30%,90%)] overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer">
-                                    <div className="h-40 w-full bg-gradient-to-br from-gray-100 to-gray-200 relative flex items-center justify-center">
-                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
-                                            <Gavel className="w-12 h-12 text-white opacity-80" />
-                                        </div>
-                                    </div>
-                                    <div className="p-5 flex flex-col gap-3">
-                                        <h3 className="text-lg font-bold text-[hsl(155,30%,10%)]">Reporting Disputes</h3>
-                                        <div className="space-y-2">
-                                            <div className="flex items-start gap-2 text-sm text-[hsl(155,30%,45%)]">
-                                                <History className="w-4 h-4 text-[hsl(155,70%,50%)] shrink-0 mt-0.5" />
-                                                <p>Disputes must be filed within <span className="font-bold text-[hsl(155,30%,10%)]">15 minutes</span> of match end.</p>
-                                            </div>
-                                            <div className="flex items-start gap-2 text-sm text-[hsl(155,30%,45%)]">
-                                                <Hourglass className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                                                <p>Standard resolution time: <span className="font-bold text-[hsl(155,30%,10%)]">Max 48 hours</span>.</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* Anti-Cheat Infographic */}
-                        <section id="anticheat" className="bg-white rounded-xl p-6 md:p-8 border border-[hsl(155,30%,90%)] shadow-sm">
-                            <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-                                <div className="flex items-center gap-3">
-                                    <Shield className="w-8 h-8 text-[hsl(155,70%,50%)]" />
-                                    <h2 className="text-2xl font-bold text-[hsl(155,30%,10%)]">Anti-Cheat Verification</h2>
-                                </div>
-                                <span className="bg-[hsl(155,70%,50%)]/10 text-[hsl(155,50%,25%)] text-xs font-bold px-3 py-1 rounded-full uppercase">Powered by EA Servers</span>
-                            </div>
-                            <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-6 z-0">
-                                {/* Connector Line (Desktop) */}
-                                <div className="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-[hsl(155,30%,90%)] -z-10 -translate-y-1/2 rounded-full"></div>
-
-                                {/* Step 1 */}
-                                <div className="flex flex-row md:flex-col items-center gap-4 bg-white p-2 w-full md:w-auto z-10">
-                                    <div className="size-14 rounded-full bg-[hsl(155,70%,50%)]/20 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                                        <Server className="w-6 h-6 text-[hsl(155,70%,50%)]" />
-                                    </div>
-                                    <div className="text-left md:text-center">
-                                        <h4 className="font-bold text-[hsl(155,30%,10%)]">Server Check</h4>
-                                        <p className="text-xs text-[hsl(155,30%,45%)] mt-1">Automatic verification</p>
-                                    </div>
-                                </div>
-
-                                {/* Step 2 */}
-                                <div className="flex flex-row md:flex-col items-center gap-4 bg-white p-2 w-full md:w-auto z-10">
-                                    <div className="size-14 rounded-full bg-[hsl(155,70%,50%)]/20 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                                        <Video className="w-6 h-6 text-[hsl(155,70%,50%)]" />
-                                    </div>
-                                    <div className="text-left md:text-center">
-                                        <h4 className="font-bold text-[hsl(155,30%,10%)]">VOD Review</h4>
-                                        <p className="text-xs text-[hsl(155,30%,45%)] mt-1">Manual footage analysis</p>
-                                    </div>
-                                </div>
-
-                                {/* Step 3 */}
-                                <div className="flex flex-row md:flex-col items-center gap-4 bg-white p-2 w-full md:w-auto z-10">
-                                    <div className="size-14 rounded-full bg-[hsl(155,70%,50%)]/20 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                                        <CheckCircle2 className="w-6 h-6 text-[hsl(155,70%,50%)]" />
-                                    </div>
-                                    <div className="text-left md:text-center">
-                                        <h4 className="font-bold text-[hsl(155,30%,10%)]">Validation</h4>
-                                        <p className="text-xs text-[hsl(155,30%,45%)] mt-1">Result confirmation</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="mt-8 bg-[hsl(155,25%,97%)] p-4 rounded-lg flex gap-3">
-                                <Info className="w-5 h-5 text-[hsl(155,30%,45%)] shrink-0" />
-                                <p className="text-sm text-[hsl(155,30%,45%)]">Our system cross-references server logs with mandatory player VODs to detect aim-assist anomalies and connection tampering.</p>
-                            </div>
-                        </section>
-
-                        {/* Penalty Ladder */}
-                        <section id="penalties">
-                            <div className="flex items-center gap-3 mb-6">
-                                <AlertTriangle className="w-8 h-8 text-[hsl(155,70%,50%)]" />
-                                <h2 className="text-2xl font-bold text-[hsl(155,30%,10%)]">Penalty Ladder</h2>
-                            </div>
-                            <div className="overflow-hidden rounded-xl border border-[hsl(155,30%,90%)] shadow-sm bg-white">
-                                <table className="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr className="bg-[hsl(155,25%,97%)] border-b border-[hsl(155,30%,90%)]">
-                                            <th className="p-4 text-sm font-bold text-[hsl(155,30%,10%)] w-1/4">Severity</th>
-                                            <th className="p-4 text-sm font-bold text-[hsl(155,30%,10%)] w-1/3">Action</th>
-                                            <th className="p-4 text-sm font-bold text-[hsl(155,30%,10%)]">Consequence</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[hsl(155,30%,90%)]">
-                                        {penalties.map((penalty) => (
-                                            <tr key={penalty.level} className={`hover:bg-[hsl(155,70%,50%)]/5 transition-colors ${penalty.highlight ? 'bg-red-50/20' : ''}`}>
-                                                <td className="p-4">
-                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${penalty.labelBg}`}>
-                                                        {penalty.label}
-                                                    </span>
-                                                </td>
-                                                <td className={`p-4 text-sm text-[hsl(155,30%,10%)] ${penalty.highlight ? 'font-bold' : 'font-medium'}`}>{penalty.action}</td>
-                                                <td className={`p-4 text-sm ${penalty.highlight ? 'text-red-500 font-bold' : 'text-[hsl(155,30%,45%)]'}`}>{penalty.consequence}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    </div>
-
-                    {/* Right Column: Sidebar (4 cols) */}
-                    <aside className="lg:col-span-4 space-y-8" id="streaming">
-                        {/* Streaming Requirements Widget */}
-                        <div className="bg-[hsl(155,40%,12%)] rounded-xl p-6 text-white sticky top-24 shadow-xl">
-                            <div className="flex items-center gap-3 mb-6 border-b border-white/10 pb-4">
-                                <Video className="w-6 h-6 text-[hsl(155,70%,50%)]" />
-                                <h3 className="text-xl font-bold">Stream Requirements</h3>
-                            </div>
-                            <div className="space-y-4">
-                                <p className="text-white/70 text-sm mb-4">
-                                    All competitive matches must be streamed to verify integrity. Failure to meet these settings may result in forfeit.
+                                    Rules & Regulations
+                                </h1>
+                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
+                                    Official competitive standards, fair play policies, and conduct guidelines.
                                 </p>
-                                <ul className="space-y-3">
-                                    {streamRequirements.map((req, i) => (
-                                        <li key={i} className={`flex items-start gap-3 ${!req.positive && i > 0 ? 'pt-2 border-t border-white/10 mt-2' : ''}`}>
-                                            <req.icon className={`w-5 h-5 shrink-0 mt-0.5 ${req.positive ? 'text-[hsl(155,70%,50%)]' : 'text-red-500'}`} />
-                                            <div>
-                                                <span className={`block text-sm font-bold ${req.positive ? 'text-white' : 'text-red-500'}`}>{req.title}</span>
-                                                <span className="text-xs text-white/60">{req.desc}</span>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <button className="w-full mt-6 bg-[hsl(155,70%,50%)] text-[hsl(155,30%,10%)] py-3 rounded-lg font-bold text-sm hover:bg-white transition-colors flex items-center justify-center gap-2">
-                                    Download OBS Preset
-                                    <Download className="w-4 h-4" />
-                                </button>
                             </div>
                         </div>
 
-                        {/* Quick Contact */}
-                        <div className="bg-white rounded-xl p-6 border border-[hsl(155,30%,90%)] shadow-sm">
-                            <h3 className="text-lg font-bold text-[hsl(155,30%,10%)] mb-2">Need Help?</h3>
-                            <p className="text-sm text-[hsl(155,30%,45%)] mb-4">Not sure if your setup is compliant? Contact support for a pre-check.</p>
-                            <Link className="text-[hsl(155,70%,50%)] font-bold text-sm flex items-center gap-1 hover:underline" href="/support">
-                                Open Support Ticket
-                                <ArrowRight className="w-4 h-4" />
-                            </Link>
+                        {/* Hero Section */}
+                        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-600 p-8 md:p-12 text-white shadow-xl shadow-emerald-500/20 group">
+                            {/* Animated Background */}
+                            <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10" />
+                            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white/10 blur-[100px] rounded-full pointer-events-none group-hover:bg-white/15 transition-colors duration-700" />
+                            
+                            <div className="relative z-10 max-w-3xl space-y-6">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 border border-white/20 backdrop-blur-md text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+                                    <Gavel className="size-3" />
+                                    Fair Play Center
+                                </div>
+                                <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight leading-tight drop-shadow-sm">
+                                    Competitive Integrity First
+                                </h1>
+                                <p className="text-lg md:text-xl text-emerald-50 max-w-xl leading-relaxed font-medium">
+                                    We are committed to ensuring fair competition for everyone. Review our standards regarding lag, disconnects, and anti-cheat protocols.
+                                </p>
+                                
+                                {/* Search Bar */}
+                                <div className="relative max-w-xl mt-8">
+                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-600">
+                                        <Search className="size-5" />
+                                    </div>
+                                    <Input 
+                                        type="text"
+                                        placeholder="Search rules (e.g. 'disconnection', 'bitrate', 'ban appeal')..."
+                                        className="h-14 pl-12 pr-4 rounded-xl bg-white text-emerald-950 placeholder:text-emerald-950/40 border-0 shadow-lg focus-visible:ring-2 focus-visible:ring-white/50 text-base font-medium"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            
+                            {/* Decorative Elements */}
+                            <div className="absolute right-0 top-1/2 -translate-y-1/2 h-full w-1/3 opacity-20 pointer-events-none hidden lg:block">
+                                <Shield className="absolute right-20 top-20 size-64 rotate-12 text-white drop-shadow-2xl" />
+                            </div>
                         </div>
-                    </aside>
-                </div>
-            </main>
 
-            {/* Simple Footer */}
-            <footer className="border-t border-[hsl(155,30%,90%)] bg-white py-8 mt-12">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-10 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <p className="text-sm text-[hsl(155,30%,45%)]">© 2026 oneVone Play. All rights reserved.</p>
-                    <div className="flex gap-6">
-                        <Link className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="/privacy">Privacy Policy</Link>
-                        <Link className="text-sm text-[hsl(155,30%,10%)] font-medium hover:text-[hsl(155,70%,50%)]" href="/terms">Terms of Service</Link>
-                    </div>
-                </div>
-            </footer>
-        </div>
-    );
-};
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* Left Column: Main Rules Content (8 cols) */}
+                            <div className="lg:col-span-8 flex flex-col gap-8">
+                                {/* Match Conduct Section */}
+                                <section id="rules" className="space-y-6">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-8 w-1 bg-primary rounded-full" />
+                                        <h2 className="text-xl font-bold font-heading">Match Conduct Protocols</h2>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {/* Disconnection Card */}
+                                        <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all group">
+                                            <div className="h-32 bg-gradient-to-br from-red-500/10 to-orange-500/10 relative flex items-center justify-center border-b border-border/50">
+                                                <div className="absolute inset-0 flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
+                                                    <WifiOff className="size-12 text-red-500/50" />
+                                                </div>
+                                            </div>
+                                            <CardHeader>
+                                                <CardTitle className="flex items-center gap-2">
+                                                    <WifiOff className="size-5 text-red-500" />
+                                                    Disconnection
+                                                </CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="space-y-4">
+                                                <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                                                    <Timer className="size-5 text-emerald-500 shrink-0 mt-0.5" />
+                                                    <div className="space-y-1">
+                                                        <p className="text-sm font-bold">Under 5 Minutes</p>
+                                                        <p className="text-xs text-muted-foreground">Immediate rematch required. Scores reset to 0-0.</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                                                    <TimerOff className="size-5 text-red-500 shrink-0 mt-0.5" />
+                                                    <div className="space-y-1">
+                                                        <p className="text-sm font-bold">Over 75 Minutes</p>
+                                                        <p className="text-xs text-muted-foreground">Current match score stands as final result.</p>
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
 
-export default Rules;
+                                        {/* Disputes Card */}
+                                        <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all group">
+                                            <div className="h-32 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 relative flex items-center justify-center border-b border-border/50">
+                                                <div className="absolute inset-0 flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
+                                                    <Gavel className="size-12 text-blue-500/50" />
+                                                </div>
+                                            </div>
+                                            <CardHeader>
+                                                <CardTitle className="flex items-center gap-2">
+                                                    <FileText className="size-5 text-blue-500" />
+                                                    Reporting Disputes
+                                                </CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="space-y-4">
+                                                <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                                                    <History className="size-5 text-blue-500 shrink-0 mt-0.5" />
+                                                    <div className="space-y-1">
+                                                        <p className="text-sm font-bold">Filing Window</p>
+                                                        <p className="text-xs text-muted-foreground">Disputes must be filed within <span className="font-bold text-foreground">15 minutes</span> of match end.</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                                                    <Hourglass className="size-5 text-orange-500 shrink-0 mt-0.5" />
+                                                    <div className="space-y-1">
+                                                        <p className="text-sm font-bold">Resolution Time</p>
+                                                        <p className="text-xs text-muted-foreground">Standard admin review time is <span className="font-bold text-foreground">max 48 hours</span>.</p>
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+                                </section>
+
+                                {/* Anti-Cheat Section */}
+                                <section id="anticheat" className="space-y-6">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-8 w-1 bg-primary rounded-full" />
+                                            <h2 className="text-xl font-bold font-heading">Anti-Cheat Verification</h2>
+                                        </div>
+                                        <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Powered by EA Servers</Badge>
+                                    </div>
+
+                                    <Card className="border-border/50 shadow-sm relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none" />
+                                        <CardContent className="p-8">
+                                            <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-8 z-0">
+                                                {/* Connector Line (Desktop) */}
+                                                <div className="hidden md:block absolute top-[28px] left-0 w-full h-1 bg-muted -z-10 rounded-full">
+                                                    <div className="w-full h-full bg-gradient-to-r from-primary/20 via-primary/40 to-primary/20" />
+                                                </div>
+
+                                                {[
+                                                    { icon: Server, title: "Server Check", desc: "Automatic verification" },
+                                                    { icon: Video, title: "VOD Review", desc: "Manual footage analysis" },
+                                                    { icon: CheckCircle2, title: "Validation", desc: "Result confirmation" },
+                                                ].map((step, i) => (
+                                                    <div key={i} className="flex flex-row md:flex-col items-center gap-4 bg-card md:bg-transparent p-2 w-full md:w-auto z-10">
+                                                        <div className="size-14 rounded-2xl bg-primary/10 flex items-center justify-center border-4 border-card shadow-sm shrink-0 text-primary ring-1 ring-primary/20">
+                                                            <step.icon className="size-6" />
+                                                        </div>
+                                                        <div className="text-left md:text-center">
+                                                            <h4 className="font-bold text-foreground">{step.title}</h4>
+                                                            <p className="text-xs text-muted-foreground mt-1">{step.desc}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="mt-8 bg-muted/30 border border-border/50 p-4 rounded-xl flex gap-3">
+                                                <Info className="size-5 text-primary shrink-0 mt-0.5" />
+                                                <p className="text-sm text-muted-foreground leading-relaxed">
+                                                    Our system cross-references server logs with mandatory player VODs to detect aim-assist anomalies, macro usage, and connection tampering.
+                                                </p>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </section>
+
+                                {/* Penalty Ladder */}
+                                <section id="penalties" className="space-y-6">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-8 w-1 bg-destructive rounded-full" />
+                                        <h2 className="text-xl font-bold font-heading">Penalty Ladder</h2>
+                                    </div>
+                                    
+                                    <Card className="border-border/50 shadow-sm overflow-hidden">
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-left border-collapse">
+                                                <thead>
+                                                    <tr className="bg-muted/50 border-b border-border/50">
+                                                        <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground w-1/4">Severity</th>
+                                                        <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground w-1/3">Action</th>
+                                                        <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Consequence</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-border/50">
+                                                    {penalties.map((penalty) => (
+                                                        <tr key={penalty.level} className={cn("hover:bg-muted/30 transition-colors", penalty.highlight && "bg-destructive/5")}>
+                                                            <td className="p-4">
+                                                                <Badge variant="outline" className={cn("font-mono border", penalty.color)}>
+                                                                    {penalty.label}
+                                                                </Badge>
+                                                            </td>
+                                                            <td className={cn("p-4 text-sm font-medium", penalty.highlight && "font-bold text-foreground")}>{penalty.action}</td>
+                                                            <td className={cn("p-4 text-sm text-muted-foreground", penalty.highlight && "text-destructive font-bold")}>{penalty.consequence}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </Card>
+                                </section>
+                            </div>
+
+                            {/* Right Column: Sidebar (4 cols) */}
+                            <aside className="lg:col-span-4 space-y-6" id="streaming">
+                                {/* Streaming Requirements Widget */}
+                                <Card className="bg-slate-950 text-white border-slate-800 shadow-xl overflow-hidden sticky top-6">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 blur-[50px] rounded-full pointer-events-none" />
+                                    <CardHeader className="border-b border-white/10 pb-4 relative z-10">
+                                        <CardTitle className="flex items-center gap-2 text-lg">
+                                            <MonitorPlay className="size-5 text-primary" />
+                                            Stream Requirements
+                                        </CardTitle>
+                                        <CardDescription className="text-slate-400">
+                                            Mandatory settings for competitive play integrity.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-6 pt-6 relative z-10">
+                                        <div className="space-y-4">
+                                            {streamRequirements.map((req, i) => (
+                                                <div key={i} className={cn("flex items-start gap-3", !req.positive && "pt-2")}>
+                                                    <req.icon className={cn("size-5 shrink-0 mt-0.5", req.positive ? "text-primary" : "text-red-500")} />
+                                                    <div className="space-y-0.5">
+                                                        <span className={cn("block text-sm font-bold", req.positive ? "text-white" : "text-red-400")}>{req.title}</span>
+                                                        <span className="text-xs text-slate-400 block leading-snug">{req.desc}</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        
+                                        <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-lg shadow-primary/20 group">
+                                            <Download className="mr-2 size-4 group-hover:-translate-y-0.5 transition-transform" />
+                                            Download OBS Preset
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+
+                                {/* Quick Contact */}
+                                <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="text-lg">Need Clarification?</CardTitle>
+                                        <CardDescription>
+                                            Not sure if your setup is compliant? Contact support for a pre-check.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardFooter>
+                                        <Button variant="outline" className="w-full justify-between group" asChild>
+                                            <Link href="/support">
+                                                Open Support Ticket
+                                                <ArrowRight className="size-4 opacity-50 group-hover:translate-x-1 transition-transform" />
+                                            </Link>
+                                        </Button>
+                                    </CardFooter>
+                                </Card>
+
+                                <div className="rounded-xl bg-muted/30 p-4 border border-border/50 text-xs text-muted-foreground text-center">
+                                    Last updated: <span className="font-mono font-medium text-foreground">March 10, 2026</span>
+                                </div>
+                            </aside>
+                        </div>
+            </div>
+        </main>
+    </div>
+);
+}

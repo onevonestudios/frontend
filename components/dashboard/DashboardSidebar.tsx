@@ -39,6 +39,7 @@ const adminNavGroups: Array<{
         items: [
             { icon: CalendarRange, label: "Seasons", href: "/admin/seasons", requiredPermissions: ["VIEW_SEASONS"] },
             { icon: Gamepad2, label: "Game Versions", href: "/admin/game-versions", requiredPermissions: ["VIEW_GAME_VERSIONS"] },
+            { icon: Layers, label: "Manage Divisions", href: "/admin/divisions", requiredPermissions: ["VIEW_DIVISIONS"] },
             { icon: Layers, label: "Manage Leagues", href: "/admin/leagues", requiredPermissions: ["VIEW_LEAGUES"] },
             { icon: Trophy, label: "Champions League", href: "/admin/champions-league", requiredPermissions: ["MANAGE_CHAMPIONS_LEAGUE"] },
             { icon: ArrowUpDown, label: "Promotion & Relegation", href: "/admin/promotion-relegation", requiredPermissions: ["VIEW_PROMOTION_RELEGATION"] },
@@ -94,9 +95,9 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const permissions = user?.permissions ?? [];
 
-    const commonLinkClass = "flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all";
-    const activeLinkClass = "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-bold";
-    const inactiveLinkClass = "text-muted-foreground hover:bg-muted font-medium hover:text-foreground";
+    const commonLinkClass = "group flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 relative overflow-hidden";
+    const activeLinkClass = "bg-primary text-primary-foreground font-bold shadow-lg shadow-primary/25";
+    const inactiveLinkClass = "text-muted-foreground hover:bg-muted/50 hover:text-foreground font-medium hover:backdrop-blur-md";
 
     const visibleGroups = adminNavGroups
         .map((group) => ({
@@ -110,66 +111,75 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     return (
         <aside
             className={cn(
-                "flex flex-col border-r border-border/50 bg-card/80 backdrop-blur-md transition-all duration-300 ease-in-out relative z-30 shrink-0",
-                isCollapsed ? "w-20" : "w-64"
+                "flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
+                isCollapsed ? "w-[72px]" : "w-[260px]"
             )}
         >
-            {/* Toggle Button - above page content (e.g. leagues filter bar) */}
+            {/* Toggle Button - positioned relative to container */}
             <SidebarToggle
                 isCollapsed={isCollapsed}
                 onToggle={() => setIsCollapsed(!isCollapsed)}
-                className="-right-2.5 top-20"
+                className="absolute -right-3 top-20 z-50 bg-card border border-border shadow-md rounded-full p-1.5"
             />
 
             {/* Logo */}
             <div className={cn(
-                "p-6 flex items-center gap-3 transition-all",
-                isCollapsed ? "justify-center px-2" : ""
+                "h-[88px] flex items-center px-5 transition-all mb-2",
+                isCollapsed ? "justify-center px-0" : ""
             )}>
-                <div className="size-9 bg-primary rounded-xl flex items-center justify-center text-primary-foreground shadow-md shrink-0">
-                    <Gamepad2 className="size-5" />
+                <div className="flex items-center gap-3.5 group cursor-pointer">
+                    <div className="size-10 bg-gradient-to-br from-primary to-primary/80 rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 shrink-0 ring-1 ring-border/20 group-hover:scale-105 transition-transform duration-300">
+                        <Gamepad2 className="size-5" />
+                    </div>
+                    {!isCollapsed && (
+                        <div className="flex flex-col">
+                            <h2 className="text-xl font-black tracking-tight font-heading leading-none">
+                                oneVone
+                            </h2>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+                                Play
+                            </span>
+                        </div>
+                    )}
                 </div>
-                {!isCollapsed && (
-                    <h2 className="text-xl font-bold tracking-tight font-heading whitespace-nowrap overflow-hidden">
-                        <span className="italic text-primary">oneVone</span> <span className="font-light">Play</span>
-                    </h2>
-                )}
             </div>
 
-            {/* Admin Navigation */}
-            {isAdmin && (
-                <nav className="px-4 mt-2 mb-2 flex flex-col gap-2 overflow-y-auto scrollbar-none flex-1">
-                    {isCollapsed ? (
-                        visibleGroups.map((group) => (
-                            <div key={group.title} className="flex flex-col gap-1 border-b border-border/50 pb-2 last:border-0">
-                                {group.visibleItems.map((item) => {
-                                    const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
-                                    return (
-                                        <Link
-                                            key={item.label}
-                                            href={item.href}
-                                            title={item.label}
-                                            className={cn(
-                                                commonLinkClass,
-                                                isActive ? activeLinkClass : inactiveLinkClass,
-                                                "justify-center px-0"
-                                            )}
-                                        >
-                                            <item.icon className="size-5 shrink-0" />
-                                        </Link>
-                                    );
-                                })}
-                            </div>
-                        ))
-                    ) : (
-                        <Accordion type="multiple" defaultValue={["Overview", "Competition"]} className="w-full space-y-1">
-                            {visibleGroups.map((group) => (
-                                <AccordionItem key={group.title} value={group.title} className="border-none">
-                                    <AccordionTrigger className="py-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest hover:no-underline hover:text-primary opacity-70 hover:opacity-100">
-                                        {group.title}
-                                    </AccordionTrigger>
-                                    <AccordionContent className="pb-2">
-                                        <div className="flex flex-col gap-1">
+            {/* Navigation Content */}
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 scrollbar-none space-y-6">
+                
+                {/* Admin Navigation */}
+                {isAdmin ? (
+                    <div className="space-y-4">
+                        {isCollapsed ? (
+                            visibleGroups.map((group) => (
+                                <div key={group.title} className="flex flex-col gap-1 pb-2 border-b border-border/40 last:border-0">
+                                    {group.visibleItems.map((item) => {
+                                        const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
+                                        return (
+                                            <Link
+                                                key={item.label}
+                                                href={item.href}
+                                                title={item.label}
+                                                className={cn(
+                                                    commonLinkClass,
+                                                    isActive ? activeLinkClass : inactiveLinkClass,
+                                                    "justify-center px-0 size-10 mx-auto"
+                                                )}
+                                            >
+                                                <item.icon className="size-5 shrink-0" />
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            ))
+                        ) : (
+                            <Accordion type="multiple" defaultValue={["Overview", "Competition"]} className="w-full space-y-1">
+                                {visibleGroups.map((group) => (
+                                    <AccordionItem key={group.title} value={group.title} className="border-none">
+                                        <AccordionTrigger className="py-2 px-2 text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em] hover:no-underline hover:text-primary opacity-60 hover:opacity-100 transition-opacity">
+                                            {group.title}
+                                        </AccordionTrigger>
+                                        <AccordionContent className="pb-2 pt-1 space-y-1">
                                             {group.visibleItems.map((item) => {
                                                 const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
                                                 return (
@@ -179,96 +189,105 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                                                         className={cn(
                                                             commonLinkClass,
                                                             isActive ? activeLinkClass : inactiveLinkClass,
-                                                            "py-2.5"
                                                         )}
                                                     >
-                                                        <item.icon className="size-5 shrink-0" />
-                                                        <p className="text-sm whitespace-nowrap">{item.label}</p>
+                                                        <item.icon className={cn("size-4 shrink-0 transition-colors", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                                                        <p className="text-sm font-medium whitespace-nowrap">{item.label}</p>
+                                                        {isActive && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white/20 rounded-l-full" />}
                                                     </Link>
                                                 );
                                             })}
-                                        </div>
-                                    </AccordionContent>
-                                </AccordionItem>
-                            ))}
-                        </Accordion>
-                    )}
-                </nav>
-            )}
-
-            {/* Navigation (hide all user nav items for admins) */}
-            {!isAdmin && (
-                <nav className="flex-1 px-4 flex flex-col gap-1 mt-4 overflow-hidden mb-4">
-                    {isNewUser && (
-                        <Link
-                            href="/getting-started"
-                            title={isCollapsed ? "Getting started" : ""}
-                            className={cn(
-                                commonLinkClass,
-                                activePath === "/getting-started" ? activeLinkClass : inactiveLinkClass,
-                                isCollapsed ? "justify-center px-0" : ""
-                            )}
-                        >
-                            <BookOpen className="size-5 shrink-0" />
-                            {!isCollapsed && <p className="text-sm whitespace-nowrap">Getting started</p>}
-                        </Link>
-                    )}
-                    {navItems.map((item) => {
-                        const isActive = activePath === item.href;
-                        return (
+                                        </AccordionContent>
+                                    </AccordionItem>
+                                ))}
+                            </Accordion>
+                        )}
+                    </div>
+                ) : (
+                    /* User Navigation */
+                    <nav className="flex flex-col gap-1.5">
+                        {isNewUser && (
                             <Link
-                                key={item.label}
-                                href={item.href}
-                                title={isCollapsed ? item.label : ""}
+                                href="/getting-started"
+                                title={isCollapsed ? "Getting started" : ""}
                                 className={cn(
                                     commonLinkClass,
-                                    isActive ? activeLinkClass : inactiveLinkClass,
-                                    isCollapsed ? "justify-center px-0" : ""
+                                    activePath === "/getting-started" ? activeLinkClass : "bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 text-primary hover:bg-primary/20",
+                                    isCollapsed ? "justify-center px-0 size-10 mx-auto" : ""
                                 )}
                             >
-                                <item.icon className="size-5 shrink-0" />
-                                {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                                <BookOpen className="size-5 shrink-0" />
+                                {!isCollapsed && <p className="text-sm font-bold whitespace-nowrap">Getting Started</p>}
                             </Link>
-                        );
-                    })}
-                </nav>
-            )}
+                        )}
+                        
+                        {navItems.map((item) => {
+                            const isActive = activePath === item.href;
+                            return (
+                                <Link
+                                    key={item.label}
+                                    href={item.href}
+                                    title={isCollapsed ? item.label : ""}
+                                    className={cn(
+                                        commonLinkClass,
+                                        isActive ? activeLinkClass : inactiveLinkClass,
+                                        isCollapsed ? "justify-center px-0 size-10 mx-auto" : ""
+                                    )}
+                                >
+                                    <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "scale-110" : "group-hover:scale-110")} />
+                                    {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
+                                    {isActive && !isCollapsed && <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent pointer-events-none" />}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+                )}
+            </div>
 
-            {/* Rank Card (hidden for admin) */}
+            {/* Bottom Section (Rank) */}
             {!isAdmin && (
                 <div className={cn(
-                    "p-4 mt-auto border-t border-border/50 transition-all",
+                    "p-4 mt-auto transition-all",
                     isCollapsed ? "p-2 items-center" : ""
                 )}>
-                    {!isCollapsed ? (
-                        <div className="bg-gradient-to-br from-primary/20 to-muted/50 p-4 rounded-2xl border border-border/30 shadow-sm">
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
-                                {isNewUser ? "Onboarding Progress" : "Current Rank"}
-                            </p>
-                            <p className="text-lg font-bold text-foreground">
-                                {isNewUser
-                                    ? "Getting Started"
-                                    : user?.skillTier
-                                        ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
-                                        : "Unranked"}
-                            </p>
-                            {isNewUser && (
-                                <div className="w-full bg-background/50 h-2 rounded-full overflow-hidden mt-2">
-                                    <div
-                                        className="bg-primary h-full rounded-full transition-all duration-1000"
-                                        style={{ width: "15%" }}
-                                    />
+                        {!isCollapsed ? (
+                            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-primary via-primary/90 to-card/60 p-5 shadow-xl shadow-primary/20 group cursor-default">
+                                {/* Texture */}
+                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-20" />
+                                <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/20 blur-2xl rounded-full group-hover:bg-white/30 transition-colors" />
+                                
+                                <div className="relative z-10">
+                                    <p className="text-[10px] font-black text-primary-foreground/60 uppercase tracking-widest mb-1.5">
+                                        {isNewUser ? "Onboarding" : "Current Rank"}
+                                    </p>
+                                    <div className="flex items-end justify-between">
+                                        <p className="text-xl font-black font-heading text-white tracking-tight">
+                                            {isNewUser
+                                                ? "Rookie"
+                                                : user?.skillTier
+                                                    ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
+                                                    : "Unranked"}
+                                        </p>
+                                        <Trophy className="size-6 text-white/80 mb-1" />
+                                    </div>
+                                    {isNewUser && (
+                                        <div className="w-full bg-black/20 h-1.5 rounded-full overflow-hidden mt-3">
+                                            <div
+                                                className="bg-white h-full rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)]"
+                                                style={{ width: "15%" }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center gap-4">
-                            <div className="size-10 bg-primary/20 rounded-xl flex items-center justify-center text-primary shadow-sm hover:scale-110 transition-transform cursor-pointer">
-                                <Trophy className="size-5" />
                             </div>
-                            <div className="size-1 w-full bg-border/50" />
-                        </div>
-                    )}
+                        ) : (
+                            <div className="flex flex-col items-center gap-4 py-2">
+                                <div className="size-1 w-8 bg-border/40 rounded-full" />
+                                <div className="size-10 bg-gradient-to-br from-primary to-primary/80 rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 cursor-pointer hover:scale-110 transition-transform">
+                                    <Trophy className="size-5" />
+                                </div>
+                            </div>
+                        )}
                 </div>
             )}
         </aside>
