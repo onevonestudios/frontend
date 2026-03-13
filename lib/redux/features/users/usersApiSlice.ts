@@ -53,6 +53,10 @@ export interface GetMeResponse {
     skillTier: string | null;
     /** True when user has no password (e.g. OAuth-only); prompt to set password so they can sign in after unlinking. */
     requiresPasswordSetup?: boolean;
+    /** True when account deletion was requested; user can cancel within 7 days. */
+    pendingDeletion?: boolean;
+    /** ISO date when account will be deleted if not cancelled. */
+    deleteAt?: string;
     /** Present for ADMIN/SUPER_ADMIN; empty for USER. Used to show/hide admin nav and actions. */
     permissions?: Permission[];
 }
@@ -110,6 +114,10 @@ export interface AdminUserListItem {
     profile: UserProfile | null;
     skillTier: string | null;
     disabledAt: string | null;
+    /** When set, user requested account deletion; will be anonymized after 7 days. */
+    deleteRequestedAt: string | null;
+    /** When set, user was anonymized (deleted). */
+    deletedAt: string | null;
     createdAt: string;
     phone: string | null;
     dob: string | null;
@@ -178,6 +186,23 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
                 body,
             }),
+            invalidatesTags: ['User'],
+        }),
+
+        requestDeletion: builder.mutation<{ deleteAt: string }, void>({
+            query: () => ({
+                url: '/users/me/request-deletion',
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ deleteAt: string }>,
+        }),
+
+        cancelDeletion: builder.mutation<GetMeResponse, void>({
+            query: () => ({
+                url: '/users/me/cancel-deletion',
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GetMeResponse>,
             invalidatesTags: ['User'],
         }),
 
@@ -289,6 +314,8 @@ export const {
     useUnlinkPlatformMutation,
     useUnlinkOAuthMutation,
     useSetPasswordMutation,
+    useRequestDeletionMutation,
+    useCancelDeletionMutation,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
     useSetBulkUserSkillTierMutation,

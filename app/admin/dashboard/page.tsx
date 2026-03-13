@@ -9,6 +9,7 @@ import {
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetLeaguesQuery, useGetRegistrationsDueRefundQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetDisputesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetAnalyticsOverviewQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -59,6 +60,7 @@ const AdminDashboard = () => {
     const { data: leaguesRegistrationOpenMeta } = useGetLeaguesQuery({ status: "REGISTRATION_OPEN", limit: 1 });
     const { data: usersMeta } = useGetAllUsersQuery({ limit: 1 });
     const { data: leaguesPage } = useGetLeaguesQuery({ limit: 100 });
+    const { data: championsLeagues = [] } = useGetChampionsLeaguesQuery();
     const { data: disputes = [] } = useGetDisputesQuery(undefined);
     const { data: analyticsOverview } = useGetAnalyticsOverviewQuery(undefined);
     const { data: dueRefundList = [] } = useGetRegistrationsDueRefundQuery(undefined);
@@ -76,6 +78,11 @@ const AdminDashboard = () => {
     const openDisputesCount = useMemo(
         () => disputes.filter((d) => d.status === "PENDING").length,
         [disputes]
+    );
+
+    const activeChampionsLeagues = useMemo(
+        () => (championsLeagues || []).filter((cl) => cl.status === "OPEN" || cl.status === "IN_PROGRESS"),
+        [championsLeagues]
     );
 
     return (
@@ -172,10 +179,18 @@ const AdminDashboard = () => {
                                             <p className="text-sm lg:text-base text-amber-800/80 dark:text-amber-200/70 max-w-lg mb-10 leading-relaxed font-medium">
                                                 Oversee all active competitions, approve pending player registrations, review standings, and manage current seasons from a unified control panel.
                                             </p>
-                                            <Link href="/admin/leagues" className="inline-flex items-center gap-3 px-8 py-4 bg-amber-500 hover:bg-amber-400 text-amber-950 font-black tracking-wide rounded-2xl shadow-xl shadow-amber-500/20 transition-all hover:-translate-y-1 hover:shadow-amber-500/30">
-                                                <Layers className="size-5" />
-                                                Open League Hub
-                                            </Link>
+                                            <div className="flex flex-wrap gap-4">
+                                                <Link href="/admin/leagues" className="inline-flex items-center gap-3 px-8 py-4 bg-amber-500 hover:bg-amber-400 text-amber-950 font-black tracking-wide rounded-2xl shadow-xl shadow-amber-500/20 transition-all hover:-translate-y-1 hover:shadow-amber-500/30">
+                                                    <Layers className="size-5" />
+                                                    Open League Hub
+                                                </Link>
+                                                {activeChampionsLeagues.length > 0 && (
+                                                    <Link href="/admin/champions-league" className="inline-flex items-center gap-3 px-8 py-4 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-200 font-black tracking-wide rounded-2xl shadow-sm transition-all hover:-translate-y-1">
+                                                        <Trophy className="size-5" />
+                                                        Champions League ({activeChampionsLeagues.length})
+                                                    </Link>
+                                                )}
+                                            </div>
                                         </div>
                                     </section>
 

@@ -7,7 +7,7 @@ import { Share2, Trophy, Loader2, Crown, ChevronDown, Eye, EyeOff, CalendarClock
 import Image from "next/image";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import {
     useGetChampionsLeaguesQuery,
     useGetChampionsLeagueByIdQuery,
@@ -72,6 +72,21 @@ function formatMatchDate(iso: string | null | undefined): string {
         return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
     } catch {
         return "TBD";
+    }
+}
+
+const MATCH_STATUS_LABEL: Record<string, string> = {
+    SCHEDULED: "Scheduled",
+    IN_PLAY: "In play",
+    COMPLETED: "Completed",
+};
+
+function isScheduledDateInPast(scheduledDate: string | null | undefined): boolean {
+    if (!scheduledDate) return false;
+    try {
+        return new Date(scheduledDate).getTime() < Date.now();
+    } catch {
+        return false;
     }
 }
 
@@ -204,7 +219,7 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
                             ? (m.player1PenaltyScore != null && m.player2PenaltyScore != null
                                 ? `${m.player1Score} (${m.player1PenaltyScore})`
                                 : String(m.player1Score))
-                            : "—"}
+                            : (isComplete ? "TBD" : "—")}
                     </span>
                 </div>
             </div>
@@ -234,23 +249,37 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
                             ? (m.player2PenaltyScore != null && m.player1PenaltyScore != null
                                 ? `${m.player2Score} (${m.player2PenaltyScore})`
                                 : String(m.player2Score))
-                            : "—"}
+                            : (isComplete ? "TBD" : "—")}
                     </span>
                 </div>
             </div>
-            <div className="px-4 py-2 border-t border-border/30 bg-muted/20 flex items-center justify-between gap-2">
-                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                    {formatMatchDate(m.scheduledDate ?? null)}
-                </p>
-                {isMyMatch && !isComplete && m.status === "SCHEDULED" && currentUserId && (
+            <div className="px-4 py-2 border-t border-border/30 bg-muted/20 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                        {formatMatchDate(m.scheduledDate ?? null)}
+                    </p>
+                    <span
+                        className={cn(
+                            "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md",
+                            m.status === "COMPLETED" && "bg-primary/20 text-primary",
+                            m.status === "IN_PLAY" && "bg-amber-500/20 text-amber-600 dark:text-amber-400 animate-pulse",
+                            m.status === "SCHEDULED" && "bg-muted text-muted-foreground"
+                        )}
+                    >
+                        {MATCH_STATUS_LABEL[m.status] ?? m.status}
+                    </span>
+                </div>
+                {isMyMatch && !isComplete && m.status === "SCHEDULED" && !isScheduledDateInPast(m.scheduledDate) && currentUserId && m.player1Id && m.player2Id && (
                     <>
                         {!pendingRequest && (
-                            <RescheduleModal match={m} />
+                            <div className="flex justify-end">
+                                <RescheduleModal match={m} />
+                            </div>
                         )}
                     </>
                 )}
             </div>
-            {pendingRequest && (
+            {pendingRequest && !isComplete && (
                 <div className="px-4 py-2 border-t border-amber-500/20 bg-amber-500/5">
                     <div className="flex flex-col gap-2">
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
@@ -299,8 +328,8 @@ const ChampionsLeagueBracket = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
-    const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForDisplay = useMemo(
         () => (isAdmin ? clList : clList.filter((c) => c.status !== "DRAFT")),
         [isAdmin, clList]
@@ -313,6 +342,7 @@ const ChampionsLeagueBracket = () => {
     const { data: cl, isLoading: clLoading } = useGetChampionsLeagueByIdQuery(selectedClId ?? "", {
         skip: !selectedClId,
         refetchOnMountOrArgChange: true,
+        pollingInterval: 30_000,
     });
     const isCorrectCl = Boolean(cl && selectedClId && cl.id === selectedClId);
 
@@ -331,12 +361,9 @@ const ChampionsLeagueBracket = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     const matchesByRound = useMemo(() => {
         if (!cl?.matches?.length) return {} as Record<ChampionsLeagueRound, ChampionsLeagueMatchDto[]>;

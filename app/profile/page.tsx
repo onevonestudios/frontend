@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useDispatch } from "react-redux";
+import { apiSlice } from "@/lib/redux/api/apiSlice";
 import {
     Fingerprint, CheckCircle2, Link2, Lock,
     Gamepad2, BarChart3, User,
@@ -20,13 +22,14 @@ import {
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
     useUnlinkOAuthMutation,
+    useRequestDeletionMutation,
     type Platform,
     type Gender,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -122,11 +125,13 @@ const Profile = () => {
     const { data: user, isLoading: isUserLoading, refetch: refetchUser } = useGetMeQuery();
     const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
     const [unlinkOAuth, { isLoading: isUnlinkingOAuth }] = useUnlinkOAuthMutation();
+    const [requestDeletion, { isLoading: isRequestingDeletion }] = useRequestDeletionMutation();
+    const dispatch = useDispatch();
 
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
@@ -149,6 +154,7 @@ const Profile = () => {
     const [unlinkPlatformConfirm, setUnlinkPlatformConfirm] = useState<{ linkId: string } | null>(null);
     const [unlinkOAuthConfirm, setUnlinkOAuthConfirm] = useState<{ provider: string } | null>(null);
     const [oauthLinkError, setOauthLinkError] = useState<string | null>(null);
+    const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
     const [linkFormState, setLinkFormState] = useState<LinkPlatformFormState>({
         platform: "",
         platformId: "",
@@ -160,12 +166,9 @@ const Profile = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     // Handle OAuth callback query params (linked=success or error)
     useEffect(() => {
@@ -799,6 +802,28 @@ const Profile = () => {
                                     </div>
                                 </Link>
                             </div>
+
+                            {/* Delete my account */}
+                            <div className="mt-8 pt-8 border-t border-border/50">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDeleteAccountDialog(true)}
+                                    className="w-full block bg-card border border-destructive/20 rounded-2xl p-6 shadow-sm hover:bg-destructive/5 transition-colors group text-left"
+                                >
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="size-12 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center group-hover:bg-destructive/20 transition-colors">
+                                                <Trash2 className="size-6 text-destructive" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold font-heading text-destructive group-hover:text-destructive/90 transition-colors">Delete my account</h3>
+                                                <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data.</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-sm font-bold text-destructive uppercase tracking-wider group-hover:underline">Delete →</span>
+                                    </div>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </main>
@@ -937,6 +962,59 @@ const Profile = () => {
                         <DialogFooter className="pt-4">
                             <Button type="button" onClick={() => setOauthLinkError(null)} className="rounded-xl">
                                 OK
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Delete account confirmation */}
+                <Dialog open={showDeleteAccountDialog} onOpenChange={setShowDeleteAccountDialog}>
+                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-heading">Delete your account?</DialogTitle>
+                            <DialogDescription asChild>
+                                <div className="pt-1 text-muted-foreground text-sm space-y-2">
+                                    <p className="font-medium text-foreground">The following will be permanently removed:</p>
+                                    <ul className="list-disc list-inside space-y-1">
+                                        <li>Profile information (display name, avatar, bio)</li>
+                                        <li>Email and account credentials</li>
+                                        <li>Linked accounts (Twitch, Discord, EA, PSN, Steam)</li>
+                                        <li>Gaming platform links</li>
+                                        <li>League registrations and participation</li>
+                                        <li>Skill verifications</li>
+                                        <li>Wallet balance and transaction history</li>
+                                    </ul>
+                                    <p className="pt-2">
+                                        Your account will be permanently deleted after 7 days. You can sign in within 7 days to cancel the deletion.
+                                    </p>
+                                </div>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                            <Button type="button" variant="outline" onClick={() => setShowDeleteAccountDialog(false)} className="rounded-xl">
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isRequestingDeletion}
+                                onClick={async () => {
+                                    try {
+                                        await requestDeletion().unwrap();
+                                        dispatch(apiSlice.util.invalidateTags(["User"]));
+                                        toast.success("Account deletion requested", {
+                                            description: "You can sign in within 7 days to cancel the deletion.",
+                                        });
+                                        setShowDeleteAccountDialog(false);
+                                        clearTokensAndRedirect();
+                                    } catch {
+                                        toast.error("Failed to request account deletion");
+                                    }
+                                }}
+                                className="rounded-xl"
+                            >
+                                {isRequestingDeletion ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Delete my account
                             </Button>
                         </DialogFooter>
                     </DialogContent>

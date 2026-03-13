@@ -59,6 +59,8 @@ const STATUS_OPTIONS = [
     { value: "", label: "All statuses" },
     { value: "active", label: "Active" },
     { value: "disabled", label: "Disabled" },
+    { value: "pending_deletion", label: "Pending deletion" },
+    { value: "deleted", label: "Deleted" },
 ] as const;
 const ITEMS_PER_PAGE = 20;
 
@@ -118,6 +120,8 @@ export default function AdminUsersPage() {
         return false;
     };
 
+    const canEditUser = (u: AdminUserListItem) => !u.deleteRequestedAt && !u.deletedAt;
+
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
             router.replace("/profile");
@@ -139,7 +143,7 @@ export default function AdminUsersPage() {
 
     const hasActiveFilters = filterStatus || filterSkillTier || !!debouncedSearch.trim();
 
-    const selectableOnPage = users.filter((u) => canChangeDisabled(u));
+    const selectableOnPage = users.filter((u) => canChangeDisabled(u) && canEditUser(u));
     const selectedDisableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !u.disabledAt);
     const selectedEnableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !!u.disabledAt);
 
@@ -493,7 +497,9 @@ export default function AdminUsersPage() {
                                                 {users.map((u: AdminUserListItem) => (
                                                     <TableRow
                                                         key={u.id}
-                                                        className={cn(u.disabledAt && "opacity-70")}
+                                                        className={cn(
+                                                            (u.disabledAt || u.deletedAt || u.deleteRequestedAt) && "opacity-80"
+                                                        )}
                                                     >
                                                         <TableCell className="w-10">
                                                             {canChangeDisabled(u) ? (
@@ -511,7 +517,11 @@ export default function AdminUsersPage() {
                                                             {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
                                                         </TableCell>
                                                         <TableCell>
-                                                            {u.disabledAt ? (
+                                                            {u.deletedAt ? (
+                                                                <span className="text-xs font-medium text-destructive">Deleted</span>
+                                                            ) : u.deleteRequestedAt ? (
+                                                                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Pending deletion</span>
+                                                            ) : u.disabledAt ? (
                                                                 <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Disabled</span>
                                                             ) : (
                                                                 <span className="text-xs text-muted-foreground">Active</span>
@@ -545,70 +555,78 @@ export default function AdminUsersPage() {
                                                             </span>
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {editingTierFor === u.id ? (
-                                                                <div className="flex items-center justify-end gap-2">
-                                                                    <select
-                                                                        value={selectedTier[u.id] ?? u.skillTier ?? ""}
-                                                                        onChange={(e) =>
-                                                                            setSelectedTier((prev) => ({
-                                                                                ...prev,
-                                                                                [u.id]: e.target.value,
-                                                                            }))
-                                                                        }
-                                                                        className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
-                                                                    >
-                                                                        <option value="">Select tier</option>
-                                                                        {SKILL_TIERS.map((t) => (
-                                                                            <option key={t} value={t}>
-                                                                                {t}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
-                                                                    <button
-                                                                        onClick={() => handleSetTier(u.id)}
-                                                                        disabled={isSettingTier || !selectedTier[u.id]}
-                                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
-                                                                    >
-                                                                        {isSettingTier ? (
-                                                                            <Loader2 className="size-3 animate-spin" />
-                                                                        ) : (
-                                                                            <CheckCircle className="size-3" />
-                                                                        )}
-                                                                        Apply
-                                                                    </button>
+                                                            {canEditUser(u) ? (
+                                                                editingTierFor === u.id ? (
+                                                                    <div className="flex items-center justify-end gap-2">
+                                                                        <select
+                                                                            value={selectedTier[u.id] ?? u.skillTier ?? ""}
+                                                                            onChange={(e) =>
+                                                                                setSelectedTier((prev) => ({
+                                                                                    ...prev,
+                                                                                    [u.id]: e.target.value,
+                                                                                }))
+                                                                            }
+                                                                            className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+                                                                        >
+                                                                            <option value="">Select tier</option>
+                                                                            {SKILL_TIERS.map((t) => (
+                                                                                <option key={t} value={t}>
+                                                                                    {t}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                        <button
+                                                                            onClick={() => handleSetTier(u.id)}
+                                                                            disabled={isSettingTier || !selectedTier[u.id]}
+                                                                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
+                                                                        >
+                                                                            {isSettingTier ? (
+                                                                                <Loader2 className="size-3 animate-spin" />
+                                                                            ) : (
+                                                                                <CheckCircle className="size-3" />
+                                                                            )}
+                                                                            Apply
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                setEditingTierFor(null);
+                                                                            }}
+                                                                            className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold"
+                                                                        >
+                                                                            Cancel
+                                                                        </button>
+                                                                    </div>
+                                                                ) : (
                                                                     <button
                                                                         onClick={() => {
-                                                                            setEditingTierFor(null);
+                                                                            setEditingTierFor(u.id);
+                                                                            setSelectedTier((prev) => ({
+                                                                                ...prev,
+                                                                                [u.id]: u.skillTier ?? "",
+                                                                            }));
                                                                         }}
-                                                                        className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold"
+                                                                        className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold hover:bg-amber-500/20"
                                                                     >
-                                                                        Cancel
+                                                                        Set tier
                                                                     </button>
-                                                                </div>
+                                                                )
                                                             ) : (
-                                                                <button
-                                                                    onClick={() => {
-                                                                        setEditingTierFor(u.id);
-                                                                        setSelectedTier((prev) => ({
-                                                                            ...prev,
-                                                                            [u.id]: u.skillTier ?? "",
-                                                                        }));
-                                                                    }}
-                                                                    className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold hover:bg-amber-500/20"
-                                                                >
-                                                                    Set tier
-                                                                </button>
+                                                                <span className="text-muted-foreground">—</span>
                                                             )}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openAdjustWallet(u)}
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20"
-                                                            >
-                                                                <Wallet className="size-3.5" />
-                                                                Adjust wallet
-                                                            </button>
+                                                            {canEditUser(u) ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openAdjustWallet(u)}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20"
+                                                                >
+                                                                    <Wallet className="size-3.5" />
+                                                                    Adjust wallet
+                                                                </button>
+                                                            ) : (
+                                                                <span className="text-muted-foreground">—</span>
+                                                            )}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))}

@@ -59,7 +59,28 @@ export default function SignUpPage() {
             });
 
             router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
-        } catch (error) {
+        } catch (error: unknown) {
+            const err = error as { data?: { code?: string; message?: string; deleteAt?: string } };
+            if (err?.data?.code === "ACCOUNT_PENDING_DELETION") {
+                const deleteAt = err.data.deleteAt;
+                const dateStr = deleteAt
+                    ? (() => {
+                        try {
+                            return new Date(deleteAt).toLocaleDateString(undefined, { dateStyle: "long" });
+                        } catch {
+                            return deleteAt;
+                        }
+                    })()
+                    : "";
+                toast.error("You already have an account", {
+                    description: `It is scheduled for deletion${dateStr ? ` on ${dateStr}` : ""}. Sign in to cancel the deletion.`,
+                    action: {
+                        label: "Sign in",
+                        onClick: () => router.push("/signin"),
+                    },
+                });
+                return;
+            }
             const errorMessage = getErrorMessage(error, "Registration failed. Please try again.");
             toast.error("Registration Failed", {
                 description: errorMessage,

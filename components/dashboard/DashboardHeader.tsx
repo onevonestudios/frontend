@@ -72,6 +72,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
             case "MATCH_RESCHEDULE_REQUESTED":
             case "MATCH_RESCHEDULE_APPROVED":
             case "MATCH_RESCHEDULE_REJECTED":
+            case "MATCH_SCHEDULE_UPDATED":
                 return <CalendarClock className="size-4 text-blue-500" />;
             case "LEAGUE_STARTING":
                 return <Play className="size-4 text-green-500" />;

@@ -33,6 +33,26 @@ export interface AdminWalletTransaction extends WalletTransaction {
     };
 }
 
+export interface AdminSupportDonation {
+    id: string;
+    userId: string;
+    amountCents: number;
+    currency: string;
+    stripePaymentIntentId: string;
+    createdAt: string;
+    user: {
+        id: string;
+        email: string | null;
+        profile: { displayName: string | null } | null;
+    };
+}
+
+export interface AdminSupportDonationsResult {
+    items: AdminSupportDonation[];
+    total: number;
+    totalAmountCents: number;
+}
+
 export interface AdminWalletTransactionsResult {
     items: AdminWalletTransaction[];
     total: number;
@@ -127,6 +147,15 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<AddFundsResult>,
         }),
 
+        supportPlatform: builder.mutation<AddFundsResult, { amountCents: number }>({
+            query: (body) => ({
+                url: '/payment/support',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<AddFundsResult>,
+        }),
+
         getAnalyticsOverview: builder.query<AnalyticsOverview, { seasonId?: string } | void>({
             query: (params) => {
                 const search = new URLSearchParams();
@@ -211,6 +240,24 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Wallet'],
         }),
 
+        getAdminSupportDonations: builder.query<
+            AdminSupportDonationsResult,
+            { userId?: string; dateFrom?: string; dateTo?: string; limit?: number; offset?: number }
+        >({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params?.userId) search.set('userId', params.userId);
+                if (params?.dateFrom) search.set('dateFrom', params.dateFrom);
+                if (params?.dateTo) search.set('dateTo', params.dateTo);
+                if (params?.limit != null) search.set('limit', String(params.limit));
+                if (params?.offset != null) search.set('offset', String(params.offset));
+                const qs = search.toString();
+                return `/admin/wallet/donations${qs ? `?${qs}` : ''}`;
+            },
+            transformResponse: transformResponse<AdminSupportDonationsResult>,
+            providesTags: ['Wallet'],
+        }),
+
         adminAdjustWallet: builder.mutation<
             AdminAdjustWalletResult,
             { userId: string; amountCents: number; description: string }
@@ -230,7 +277,9 @@ export const {
     useGetWalletQuery,
     useGetWalletTransactionsQuery,
     useGetAdminWalletTransactionsQuery,
+    useGetAdminSupportDonationsQuery,
     useAddFundsMutation,
+    useSupportPlatformMutation,
     useGetAnalyticsOverviewQuery,
     useGetAnalyticsPaymentsQuery,
     useGetAnalyticsBreakdownQuery,

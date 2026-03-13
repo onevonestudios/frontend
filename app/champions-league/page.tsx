@@ -2,23 +2,51 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Play, Trophy, Users, Grid3X3, GitBranch, Star, ChevronDown, User, Video, Eye, BarChart3 } from "lucide-react";
+import { Play, Trophy, Users, Grid3X3, GitBranch, CalendarClock } from "lucide-react";
+import { format } from "date-fns";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import {
+    useGetChampionsLeaguesQuery,
+    useGetChampionsLeagueByIdQuery,
+    useGetMyChampionsLeaguesQuery,
+    type ChampionsLeagueRound,
+} from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
 
+const ROUND_ORDER: ChampionsLeagueRound[] = ["ROUND_OF_16", "QUARTER_FINAL", "SEMI_FINAL", "FINAL"];
+const ROUND_LABELS: Record<ChampionsLeagueRound, string> = {
+    ROUND_OF_16: "Round of 16",
+    QUARTER_FINAL: "Quarter-Finals",
+    SEMI_FINAL: "Semi-Finals",
+    FINAL: "Final",
+};
+const ROUND_DESC: Record<ChampionsLeagueRound, string> = {
+    ROUND_OF_16: "8 matches",
+    QUARTER_FINAL: "4 matches",
+    SEMI_FINAL: "2 matches",
+    FINAL: "The Ultimate Showdown",
+};
+const ROUND_ICONS: Record<ChampionsLeagueRound, typeof Users> = {
+    ROUND_OF_16: Users,
+    QUARTER_FINAL: Grid3X3,
+    SEMI_FINAL: GitBranch,
+    FINAL: Trophy,
+};
+
 const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
     const activeCl = clListForUser.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS") ?? clListForUser[0];
+    const { data: bracketData } = useGetChampionsLeagueByIdQuery(activeCl?.id ?? "", { skip: !activeCl?.id, pollingInterval: 30_000 });
+    const { data: myChampionsLeagues = [] } = useGetMyChampionsLeaguesQuery(undefined, { skip: !user, pollingInterval: 30_000 });
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
@@ -29,26 +57,70 @@ const ChampionsLeague = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
-    const players = [
-        { name: "StrikerPro_99", league: "Diamond Elite League", leagueColor: "text-primary", winRate: "92%", record: "45 - 3", bgGradient: "from-primary/20 to-card" },
-        { name: "IronWall_FC", league: "Master League", leagueColor: "text-accent", winRate: "88%", record: "42 - 6", bgGradient: "from-accent/20 to-card" },
-        { name: "GhostDribbler", league: "Platinum Elite", leagueColor: "text-primary", winRate: "85%", record: "40 - 8", bgGradient: "from-primary/10 to-card" },
-        { name: "TheMaestro", league: "Champion II", leagueColor: "text-accent", winRate: "90%", record: "44 - 4", bgGradient: "from-accent/10 to-card" },
-    ];
+    const roundSchedule = useMemo(() => {
+        const matches = bracketData?.matches ?? [];
+        if (matches.length === 0) return null;
+        const byRound: Record<string, { minDate: Date | null; maxDate: Date | null; count: number }> = {};
+        for (const r of ROUND_ORDER) {
+            byRound[r] = { minDate: null, maxDate: null, count: 0 };
+        }
+        for (const m of matches) {
+            const r = m.round;
+            if (!byRound[r]) byRound[r] = { minDate: null, maxDate: null, count: 0 };
+            byRound[r].count += 1;
+            if (m.scheduledDate) {
+                const d = new Date(m.scheduledDate);
+                if (!byRound[r].minDate || d.getTime() < byRound[r].minDate!.getTime()) byRound[r].minDate = d;
+                if (!byRound[r].maxDate || d.getTime() > byRound[r].maxDate!.getTime()) byRound[r].maxDate = d;
+            }
+        }
+        return ROUND_ORDER.map((round) => {
+            const { minDate, maxDate } = byRound[round];
+            const dateLabel = minDate
+                ? maxDate && maxDate.getTime() !== minDate.getTime()
+                    ? `${format(minDate, "MMM d, HH:mm")} – ${format(maxDate, "MMM d, HH:mm")}`
+                    : format(minDate, "MMM d, HH:mm")
+                : "TBD";
+            return {
+                round,
+                icon: ROUND_ICONS[round],
+                date: dateLabel,
+                title: ROUND_LABELS[round],
+                desc: ROUND_DESC[round],
+                highlight: round === "FINAL",
+                hasDate: !!minDate,
+            };
+        });
+    }, [bracketData?.matches]);
 
-    const schedule = [
-        { icon: Users, date: "OCT 12 - 14:00 GMT", title: "Group Stages", desc: "4 Groups, Double Elimination", active: true },
-        { icon: Grid3X3, date: "OCT 13 - 10:00 GMT", title: "Quarter-Finals", desc: "Top 8 Single Match", active: false },
-        { icon: GitBranch, date: "OCT 13 - 16:00 GMT", title: "Semi-Finals", desc: "Best of 3 Format", active: false },
-        { icon: Trophy, date: "OCT 14 - 20:00 GMT", title: "Grand Final", desc: "The Ultimate Showdown", active: true, highlight: true },
-    ];
+    const upcomingForUser = useMemo(() => {
+        const out: { leagueName: string; leagueId: string; round: string; opponent: string; scheduledDate: string | null; isLive: boolean }[] = [];
+        for (const entry of myChampionsLeagues) {
+            const next = entry.nextMatch;
+            if (!next) continue;
+            if (next.scheduledDate || next.status === "IN_PLAY") {
+                out.push({
+                    leagueName: entry.championsLeague.name,
+                    leagueId: entry.championsLeague.id,
+                    round: ROUND_LABELS[next.round],
+                    opponent: next.opponent?.profile?.displayName ?? "TBD",
+                    scheduledDate: next.scheduledDate,
+                    isLive: next.status === "IN_PLAY",
+                });
+            }
+        }
+        return out.sort((a, b) => {
+            if (a.isLive && !b.isLive) return -1;
+            if (!a.isLive && b.isLive) return 1;
+            if (!a.scheduledDate) return 1;
+            if (!b.scheduledDate) return -1;
+            return new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime();
+        });
+    }, [myChampionsLeagues]);
 
     return (
         <RouteGuard requireAuth>
@@ -147,81 +219,89 @@ const ChampionsLeague = () => {
                             </div>
                         </section>
 
+                        {/* Your upcoming matches */}
+                        {upcomingForUser.length > 0 && (
+                            <section className="py-10">
+                                <h2 className="text-2xl font-black tracking-tight font-heading uppercase mb-6 flex items-center gap-2">
+                                    <CalendarClock className="size-6 text-amber-500" />
+                                    Your next match
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {upcomingForUser.slice(0, 2).map((item, idx) => (
+                                        <Link
+                                            key={idx}
+                                            href={`/champions-league/bracket?championsLeagueId=${item.leagueId}`}
+                                            className="group flex items-center justify-between gap-4 p-6 rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all shadow-lg"
+                                        >
+                                            <div>
+                                                <p className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest mb-1">{item.leagueName}</p>
+                                                <p className="text-lg font-black font-heading uppercase">{item.round} · vs {item.opponent}</p>
+                                                <p className="text-sm text-muted-foreground mt-1">
+                                                    {item.isLive ? "Live now" : item.scheduledDate ? format(new Date(item.scheduledDate), "EEEE, MMM d · HH:mm") : "TBD"}
+                                                </p>
+                                            </div>
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 group-hover:text-amber-500">
+                                                View bracket →
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
                         {/* Tournament Schedule */}
                         <section className="py-24" id="schedule">
                             <div className="flex items-center justify-between mb-12">
                                 <hgroup>
                                     <h2 className="text-4xl font-black tracking-tight font-heading uppercase mb-2">Tournament Schedule</h2>
-                                    <p className="text-muted-foreground font-medium uppercase text-[10px] tracking-[0.2em]">Don't miss a single match</p>
+                                    <p className="text-muted-foreground font-medium uppercase text-[10px] tracking-[0.2em]">Don&apos;t miss a single match</p>
                                 </hgroup>
-                                <div className="text-primary font-black text-[10px] tracking-widest bg-primary/10 border border-primary/20 px-6 py-2.5 rounded-full uppercase">LIVE UPDATES</div>
+                                {roundSchedule && roundSchedule.some((r) => r.hasDate) && (
+                                    <div className="text-primary font-black text-[10px] tracking-widest bg-primary/10 border border-primary/20 px-6 py-2.5 rounded-full uppercase">LIVE UPDATES</div>
+                                )}
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                                {schedule.map((item, index) => (
-                                    <div
-                                        key={index}
-                                        className={cn(
-                                            "group relative flex flex-col gap-6 p-8 rounded-2xl bg-card shadow-xl transition-all hover:-translate-y-2 border border-border/50",
-                                            item.active ? 'border-l-8 border-l-primary' : 'border-l-8 border-l-muted',
-                                            item.highlight ? 'bg-primary/5 border-primary/20 shadow-primary/5' : ''
-                                        )}
-                                    >
-                                        <div className={cn(
-                                            "size-14 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110 shadow-lg",
-                                            item.active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                                        )}>
-                                            <item.icon className="w-7 h-7" />
-                                        </div>
-                                        <div>
-                                            <p className={cn(
-                                                "text-[10px] font-black uppercase tracking-widest mb-2",
-                                                item.highlight ? "text-primary" : "text-muted-foreground"
-                                            )}>{item.date}</p>
-                                            <p className="text-2xl font-black font-heading uppercase mb-3">{item.title}</p>
-                                            <p className="text-sm text-muted-foreground font-medium underline-offset-4 decoration-primary/30 group-hover:underline">{item.desc}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-
-                        {/* Top 16 Players Section */}
-                        <section className="py-24 bg-primary/5 rounded-[4rem] px-8 lg:px-16" id="players">
-                            <div className="text-center mb-20">
-                                <h2 className="text-5xl font-black mb-6 uppercase tracking-tight font-heading">The Elite Sixteen</h2>
-                                <p className="text-muted-foreground text-lg font-medium max-w-2xl mx-auto">The top performers from our premier leagues, battling for the legendary Champions Trophy.</p>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-                                {players.map((player, index) => (
-                                    <div key={index} className="bg-card border border-border/50 rounded-2xl overflow-hidden group hover:-translate-y-3 transition-all duration-500 shadow-xl hover:shadow-2xl">
-                                        <div className={cn("h-56 bg-gradient-to-br relative overflow-hidden", player.bgGradient)}>
-                                            <div className="absolute inset-0 bg-primary/5 animate-pulse"></div>
-                                            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-44 h-44 rounded-3xl border-8 border-card shadow-2xl bg-gradient-to-br from-muted to-border flex items-center justify-center -mb-8 overflow-hidden group-hover:scale-110 transition-transform duration-700">
-                                                <Users className="w-16 h-16 text-muted-foreground opacity-40" />
+                            {roundSchedule && roundSchedule.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                    {roundSchedule.map((item) => (
+                                        <div
+                                            key={item.round}
+                                            className={cn(
+                                                "group relative flex flex-col gap-6 p-8 rounded-2xl bg-card shadow-xl transition-all hover:-translate-y-2 border border-border/50",
+                                                item.hasDate ? "border-l-8 border-l-primary" : "border-l-8 border-l-muted",
+                                                item.highlight ? "bg-primary/5 border-primary/20 shadow-primary/5" : ""
+                                            )}
+                                        >
+                                            <div className={cn(
+                                                "size-14 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110 shadow-lg",
+                                                item.hasDate ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                                            )}>
+                                                <item.icon className="w-7 h-7" />
+                                            </div>
+                                            <div>
+                                                <p className={cn(
+                                                    "text-[10px] font-black uppercase tracking-widest mb-2",
+                                                    item.highlight ? "text-primary" : "text-muted-foreground"
+                                                )}>{item.date}</p>
+                                                <p className="text-2xl font-black font-heading uppercase mb-3">{item.title}</p>
+                                                <p className="text-sm text-muted-foreground font-medium underline-offset-4 decoration-primary/30 group-hover:underline">{item.desc}</p>
                                             </div>
                                         </div>
-                                        <div className="p-8 text-center pt-12">
-                                            <p className={cn("text-[9px] font-black uppercase mb-2 tracking-[0.2em]", player.leagueColor)}>{player.league}</p>
-                                            <h3 className="text-2xl font-black font-heading mb-6">{player.name}</h3>
-                                            <div className="grid grid-cols-2 gap-4 border-t border-border/30 pt-6">
-                                                <div className="text-left">
-                                                    <p className="text-[9px] text-muted-foreground uppercase font-black tracking-widest mb-1">Win Rate</p>
-                                                    <p className="font-black text-lg text-primary">{player.winRate}</p>
-                                                </div>
-                                                <div className="text-right">
-                                                    <p className="text-[9px] text-muted-foreground uppercase font-black tracking-widest mb-1">Season Record</p>
-                                                    <p className="font-black text-lg">{player.record}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="mt-16 flex justify-center">
-                                <button className="px-10 py-4 bg-primary text-primary-foreground border-none rounded-2xl font-black uppercase tracking-widest hover:scale-[1.05] transition-all shadow-xl shadow-primary/20 flex items-center gap-3">
-                                    See All 16 Players <ChevronDown className="w-5 h-5" />
-                                </button>
-                            </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="rounded-2xl border border-border/50 bg-card/60 p-10 text-center">
+                                    <p className="text-muted-foreground font-medium">Schedule will be set when the bracket is published. Check back soon or view the bracket for updates.</p>
+                                    {activeCl && (
+                                        <Link
+                                            href={`/champions-league/bracket?championsLeagueId=${activeCl.id}`}
+                                            className="inline-flex items-center gap-2 mt-4 text-primary font-bold hover:underline"
+                                        >
+                                            View Bracket
+                                            <span aria-hidden>→</span>
+                                        </Link>
+                                    )}
+                                </div>
+                            )}
                         </section>
 
                         {/* Live Stream Section */}
@@ -237,7 +317,9 @@ const ChampionsLeague = () => {
                                             <Play className="w-10 h-10 text-primary-foreground fill-current ml-1" />
                                         </div>
                                         <p className="mt-8 text-white font-black text-2xl uppercase tracking-[0.2em]">Stream Offline</p>
-                                        <p className="text-white/60 font-bold uppercase text-[10px] tracking-widest mt-2">Broadcast starts Oct 12, 14:00 GMT</p>
+                                        <p className="text-white/60 font-bold uppercase text-[10px] tracking-widest mt-2">
+                                            {activeCl?.startDate ? `Broadcast starts ${format(new Date(activeCl.startDate), "MMM d, HH:mm")}` : "Broadcast starts when competition opens"}
+                                        </p>
                                     </div>
                                     <div className="w-full h-full bg-cover bg-center transition-transform duration-[2s] group-hover:scale-110" style={{ backgroundImage: `url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=60")` }}></div>
                                 </div>

@@ -10,7 +10,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ const MyLeaguesPage = () => {
         isLoading: isChampionsLeaguesLoading,
         error: championsLeaguesError,
         refetch: refetchChampionsLeagues,
-    } = useGetMyChampionsLeaguesQuery(undefined, { skip: !user });
+    } = useGetMyChampionsLeaguesQuery(undefined, { skip: !user, pollingInterval: 30_000 });
     const [withdrawRegistration, { isLoading: isWithdrawing }] = useWithdrawRegistrationMutation();
 
     const isNewUser = !user?.profile?.displayName;
@@ -88,7 +88,7 @@ const MyLeaguesPage = () => {
     };
 
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !!isNewUser });
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
@@ -98,12 +98,9 @@ const MyLeaguesPage = () => {
     }, [myMatchHistory]);
 
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     const toggleLeagueMatches = (leagueId: string) => {
         setExpandedLeagues((prev) => {
@@ -278,11 +275,13 @@ const MyLeaguesPage = () => {
                                         )}
                                         {!isChampionsLeaguesLoading && !championsLeaguesError && myChampionsLeagues.length > 0 && (
                                             <div className="space-y-6">
-                                                {myChampionsLeagues.map((cl) => {
-                                                    const matches = cl.matches ?? [];
+                                                {myChampionsLeagues.map((entry) => {
+                                                    const league = entry.championsLeague;
+                                                    const matches = entry.matches ?? [];
+                                                    const prizeCents = league.grandPrizeCents ?? 0;
                                                     return (
                                                         <div
-                                                            key={cl.id}
+                                                            key={league.id}
                                                             className="bg-card/60 backdrop-blur-xl border border-amber-500/20 rounded-[1.25rem] overflow-hidden shadow-sm group hover:-translate-y-1 transition-all duration-300 flex flex-col"
                                                         >
                                                             <div className="p-6 md:p-8 flex items-start justify-between gap-4 border-b border-border/30 bg-amber-500/5 shrink-0">
@@ -292,24 +291,24 @@ const MyLeaguesPage = () => {
                                                                     </div>
                                                                     <div>
                                                                         <h3 className="text-xl font-bold font-heading tracking-tight mb-1">
-                                                                            {cl.name}
+                                                                            {league.name}
                                                                         </h3>
                                                                         <div className="flex flex-wrap items-center gap-2">
                                                                             <span className={cn(
                                                                                 "inline-flex text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border",
-                                                                                cl.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                                                                                cl.status === "OPEN" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                                                                                league.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                                                                                league.status === "OPEN" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
                                                                             )}>
-                                                                                {cl.status === "IN_PROGRESS" ? "In progress" : "Open"}
+                                                                                {league.status === "IN_PROGRESS" ? "In progress" : "Open"}
                                                                             </span>
                                                                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
-                                                                                Prize ${(cl.grandPrizeCents / 100).toLocaleString()}
+                                                                                Prize ${(prizeCents / 100).toLocaleString()}
                                                                             </span>
                                                                         </div>
                                                                     </div>
                                                                 </div>
                                                                 <Link
-                                                                    href={`/champions-league/bracket?championsLeagueId=${cl.id}`}
+                                                                    href={`/champions-league/bracket?championsLeagueId=${league.id}`}
                                                                     className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 hover:text-amber-500 transition-colors bg-amber-500/10 hover:bg-amber-500/20 px-3 py-1.5 rounded-lg border border-amber-500/20"
                                                                 >
                                                                     View Bracket
@@ -350,7 +349,7 @@ const MyLeaguesPage = () => {
                                                                     </ul>
                                                                     {matches.length > 5 && (
                                                                         <Link
-                                                                            href={`/champions-league/bracket?championsLeagueId=${cl.id}`}
+                                                                            href={`/champions-league/bracket?championsLeagueId=${league.id}`}
                                                                             className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
                                                                         >
                                                                             View all in bracket
