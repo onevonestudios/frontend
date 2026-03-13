@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useDispatch } from "react-redux";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -162,110 +162,120 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                 </DropdownMenu>
                 <div className="h-8 w-px bg-border mx-2" />
 
-                <DropdownMenu>
-                    <DropdownMenuTrigger className="flex items-center gap-3 pl-2 outline-none cursor-pointer group data-[state=open]:opacity-80 transition-all">
-                        <div className="text-right hidden md:block">
-                            <p className="text-sm font-bold group-hover:text-primary transition-colors">
-                                {isUserLoading ? "Loading..." : user?.profile?.displayName || "Player"}
-                            </p>
-                            <p className="text-[10px] text-primary font-extrabold uppercase tracking-wider">
-                                {isNewUser ? "Starting Journey" : "Online"}
-                            </p>
-                        </div>
-                        <div className="relative">
-                            {user?.profile?.avatarUrl ? (
-                                <Image
-                                    src={user.profile.avatarUrl}
-                                    alt={user.profile.displayName || "Avatar"}
-                                    width={40}
-                                    height={40}
-                                    className="h-10 w-10 rounded-xl border-2 border-primary shadow-md object-cover group-hover:ring-4 group-hover:ring-primary/10 transition-all"
-                                />
-                            ) : (
-                                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-accent border-2 border-primary shadow-md flex items-center justify-center group-hover:ring-4 group-hover:ring-primary/10 transition-all">
-                                    <User className="size-5 text-primary-foreground" />
-                                </div>
-                            )}
-                            <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-950 rounded-full p-0.5 shadow-sm">
-                                <ChevronDown className="size-3 text-muted-foreground group-data-[state=open]:rotate-180 transition-transform duration-300" />
+                {user ? (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger className="flex items-center gap-3 pl-2 outline-none cursor-pointer group data-[state=open]:opacity-80 transition-all">
+                            <div className="text-right hidden md:block">
+                                <p className="text-sm font-bold group-hover:text-primary transition-colors">
+                                    {isUserLoading ? "Loading..." : user?.profile?.displayName || "Player"}
+                                </p>
+                                <p className="text-[10px] text-primary font-extrabold uppercase tracking-wider">
+                                    {isNewUser ? "Starting Journey" : "Online"}
+                                </p>
                             </div>
-                        </div>
-                    </DropdownMenuTrigger>
-
-                    <DropdownMenuContent align="end" className="w-72 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-2 mt-2">
-                        <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 mb-2 flex items-center gap-3 border border-slate-100 dark:border-slate-800">
-                            {user?.profile?.avatarUrl ? (
-                                <Image
-                                    src={user.profile.avatarUrl}
-                                    alt={user.profile.displayName || "Avatar"}
-                                    width={40}
-                                    height={40}
-                                    className="h-10 w-10 rounded-lg border border-slate-200 dark:border-slate-700 object-cover"
-                                />
-                            ) : (
-                                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
-                                    <User className="size-5 text-primary" />
-                                </div>
-                            )}
-                            <div className="flex flex-col overflow-hidden">
-                                <span className="font-bold text-sm truncate">{user?.profile?.displayName || "Player"}</span>
-                                <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
-                            </div>
-                            <div className="ml-auto">
-                                <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                                    PRO
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="px-2 py-1.5 flex flex-col gap-1">
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 mb-1">Account</span>
-
-                            <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                <Link href={isAdmin ? "/admin/profile" : "/profile"} className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
-                                        <UserIcon className="size-4" />
+                            <div className="relative">
+                                {user?.profile?.avatarUrl ? (
+                                    <Image
+                                        src={user.profile.avatarUrl}
+                                        alt={user.profile.displayName || "Avatar"}
+                                        width={40}
+                                        height={40}
+                                        className="h-10 w-10 rounded-xl border-2 border-primary shadow-md object-cover group-hover:ring-4 group-hover:ring-primary/10 transition-all"
+                                    />
+                                ) : (
+                                    <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-accent border-2 border-primary shadow-md flex items-center justify-center group-hover:ring-4 group-hover:ring-primary/10 transition-all">
+                                        <User className="size-5 text-primary-foreground" />
                                     </div>
-                                    <span className="font-medium">My Profile</span>
-                                </Link>
-                            </DropdownMenuItem>
+                                )}
+                                <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-950 rounded-full p-0.5 shadow-sm">
+                                    <ChevronDown className="size-3 text-muted-foreground group-data-[state=open]:rotate-180 transition-transform duration-300" />
+                                </div>
+                            </div>
+                        </DropdownMenuTrigger>
 
-                        </div>
+                        <DropdownMenuContent align="end" className="w-72 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-2 mt-2">
+                            <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 mb-2 flex items-center gap-3 border border-slate-100 dark:border-slate-800">
+                                {user?.profile?.avatarUrl ? (
+                                    <Image
+                                        src={user.profile.avatarUrl}
+                                        alt={user.profile.displayName || "Avatar"}
+                                        width={40}
+                                        height={40}
+                                        className="h-10 w-10 rounded-lg border border-slate-200 dark:border-slate-700 object-cover"
+                                    />
+                                ) : (
+                                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
+                                        <User className="size-5 text-primary" />
+                                    </div>
+                                )}
+                                <div className="flex flex-col overflow-hidden">
+                                    <span className="font-bold text-sm truncate">{user?.profile?.displayName || "Player"}</span>
+                                    <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
+                                </div>
+                                <div className="ml-auto">
+                                    <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                                        PRO
+                                    </span>
+                                </div>
+                            </div>
 
-                        {!isAdmin && (
-                            <>
-                                <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
-                                <div className="px-2 py-1.5 flex flex-col gap-1">
-                                    <DropdownMenuItem
-                                        className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors"
-                                        onClick={() => openSupportChat()}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
-                                                <LifeBuoy className="size-4" />
-                                            </div>
-                                            <span className="font-medium">Support</span>
+                            <div className="px-2 py-1.5 flex flex-col gap-1">
+                                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 mb-1">Account</span>
+
+                                <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
+                                    <Link href={isAdmin ? "/admin/profile" : "/profile"} className="flex items-center gap-3">
+                                        <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700 transition-colors">
+                                            <UserIcon className="size-4" />
                                         </div>
-                                    </DropdownMenuItem>
-                                </div>
-                            </>
-                        )}
+                                        <span className="font-medium">My Profile</span>
+                                    </Link>
+                                </DropdownMenuItem>
 
-                        <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
+                            </div>
 
-                        <div className="px-2 py-1.5 flex flex-col gap-1">
-
-                            <DropdownMenuItem onClick={handleLogout} className="rounded-xl p-3 text-red-600 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-700 cursor-pointer transition-colors mt-1">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-1.5 rounded-lg bg-red-50 dark:bg-red-900/10">
-                                        <LogOut className="size-4" />
+                            {!isAdmin && (
+                                <>
+                                    <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
+                                    <div className="px-2 py-1.5 flex flex-col gap-1">
+                                        <DropdownMenuItem
+                                            className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors"
+                                            onClick={() => openSupportChat()}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+                                                    <LifeBuoy className="size-4" />
+                                                </div>
+                                                <span className="font-medium">Support</span>
+                                            </div>
+                                        </DropdownMenuItem>
                                     </div>
-                                    <span className="font-bold">Log out</span>
-                                </div>
-                            </DropdownMenuItem>
-                        </div>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                                </>
+                            )}
+
+                            <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
+
+                            <div className="px-2 py-1.5 flex flex-col gap-1">
+
+                                <DropdownMenuItem onClick={handleLogout} className="rounded-xl p-3 text-red-600 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-700 cursor-pointer transition-colors mt-1">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-1.5 rounded-lg bg-red-50 dark:bg-red-900/10">
+                                            <LogOut className="size-4" />
+                                        </div>
+                                        <span className="font-bold">Log out</span>
+                                    </div>
+                                </DropdownMenuItem>
+                            </div>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ) : (
+                    <Link
+                        href="/signin"
+                        className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all"
+                    >
+                        <LogIn className="size-4" />
+                        <span>Sign In</span>
+                    </Link>
+                )}
             </div>
         </header>
     );
