@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, AlertCircle, ShieldCheck, BadgeCheck, ExternalLink } from "lucide-react";
+import { Loader2, AlertCircle, ShieldCheck, BadgeCheck, ExternalLink, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
@@ -24,6 +24,24 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -44,7 +62,7 @@ function uploadFullUrl(path: string | null | undefined): string | null {
 export default function AdminSkillVerificationPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: pending = [], isLoading: isListLoading, error: listError, refetch } = useGetPendingVerificationsQuery(undefined, {
+    const { data: pending = [], isLoading: isListLoading, error: listError, refetch, isFetching } = useGetPendingVerificationsQuery(undefined, {
         skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN",
         refetchOnFocus: true,
     });
@@ -104,179 +122,240 @@ export default function AdminSkillVerificationPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_SKILL_VERIFICATION"]}>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className="flex h-screen overflow-hidden bg-muted/10 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
                     isNewUser={isNewUser}
                     activePath="/admin/skill-verification"
                 />
-                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
-                    <div className="flex flex-col min-h-screen">
-                        <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-8xl mx-auto flex flex-col gap-6">
-                                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-widest">
-                                    <ShieldCheck className="size-4" />
-                                    Admin
-                                </span>
+                    
+                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                         {/* Page Header */}
+                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                                        <ShieldCheck className="size-6" />
+                                    </div>
+                                    Skill Verification
+                                </h1>
+                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
+                                    Review pending skill verification submissions from users and assign skill tiers.
+                                </p>
                             </div>
+                            <Button
+                                onClick={() => refetch()}
+                                variant="outline"
+                                className="h-12 px-4 rounded-xl gap-2"
+                            >
+                                <RefreshCw className={cn("size-4", isFetching ? "animate-spin" : "")} />
+                                Refresh
+                            </Button>
                         </div>
 
-                        <section className="p-8 md:p-12 lg:p-8">
-                            <div className="max-w-8xl mx-auto">
-                                <div className="flex flex-col gap-2 mb-8">
-                                    <h2 className="text-2xl font-black font-heading tracking-tight">Skill Verification</h2>
-                                    <p className="text-muted-foreground font-medium text-sm">
-                                        Review pending skill verification submissions and approve or reject with a tier.
-                                    </p>
+                        {/* Stats Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Pending Requests</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-primary">{pending.length}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm opacity-60">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Processed Today</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-muted-foreground">—</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden">
+                            {listError ? (
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                    <AlertCircle className="size-16 text-destructive mb-4" />
+                                    <h3 className="text-xl font-bold mb-2">Failed to load verifications</h3>
+                                    <Button onClick={() => refetch()} variant="outline">
+                                        Try Again
+                                    </Button>
                                 </div>
-
-                                {listError && (
-                                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                                        <AlertCircle className="size-16 text-destructive mb-4" />
-                                        <h3 className="text-xl font-bold mb-2">Failed to load verifications</h3>
-                                        <button
-                                            type="button"
-                                            onClick={() => refetch()}
-                                            className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
-                                        >
-                                            Try Again
-                                        </button>
+                            ) : isListLoading ? (
+                                <div className="flex items-center justify-center py-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                </div>
+                            ) : pending.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                    <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                        <BadgeCheck className="size-8 text-muted-foreground/50" />
                                     </div>
-                                )}
-
-                                {isListLoading && (
-                                    <div className="rounded-2xl border border-border/50 bg-card p-12 flex items-center justify-center">
-                                        <Loader2 className="size-8 animate-spin text-muted-foreground" />
-                                    </div>
-                                )}
-
-                                {!isListLoading && !listError && pending.length === 0 && (
-                                    <div className="rounded-2xl border border-border/50 bg-card p-12 text-center">
-                                        <BadgeCheck className="size-12 text-muted-foreground mx-auto mb-4" />
-                                        <p className="text-muted-foreground font-medium">No pending verifications</p>
-                                    </div>
-                                )}
-
-                                {!isListLoading && !listError && pending.length > 0 && (
-                                    <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
-                                        <table className="w-full">
-                                            <thead>
-                                                <tr className="border-b border-border/50 bg-muted/30">
-                                                    <th className="text-left p-4 font-semibold text-sm">User</th>
-                                                    <th className="text-left p-4 font-semibold text-sm">Game</th>
-                                                    <th className="text-left p-4 font-semibold text-sm">Submitted</th>
-                                                    <th className="text-left p-4 font-semibold text-sm">Screenshot</th>
-                                                    <th className="text-right p-4 font-semibold text-sm w-40">Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {pending.map((v) => (
-                                                    <tr key={v.id} className="border-b border-border/30 hover:bg-muted/20">
-                                                        <td className="p-4">
-                                                            <span className="font-medium">{getDisplayName(v)}</span>
-                                                            {v.user?.email && (
-                                                                <p className="text-xs text-muted-foreground">{v.user.email}</p>
-                                                            )}
-                                                        </td>
-                                                        <td className="p-4 text-sm text-muted-foreground">{v.gameVersion}</td>
-                                                        <td className="p-4 text-sm text-muted-foreground">
+                                    <h3 className="text-xl font-bold mb-2">No pending verifications</h3>
+                                    <p className="text-muted-foreground">All caught up! No users are waiting for skill verification.</p>
+                                </div>
+                            ) : (
+                                <div className="relative overflow-x-auto">
+                                    <Table>
+                                        <TableHeader className="bg-muted/10">
+                                            <TableRow className="hover:bg-transparent border-border/50">
+                                                <TableHead className="font-bold text-sm">User</TableHead>
+                                                <TableHead className="font-bold text-sm">Game Version</TableHead>
+                                                <TableHead className="font-bold text-sm">Submitted</TableHead>
+                                                <TableHead className="font-bold text-sm">Evidence</TableHead>
+                                                <TableHead className="font-bold text-sm text-right">Actions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {pending.map((v) => (
+                                                <TableRow key={v.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                                                    <TableCell>
+                                                        <div className="flex flex-col">
+                                                            <span className="font-bold text-foreground">{getDisplayName(v)}</span>
+                                                            <span className="text-xs text-muted-foreground font-mono">
+                                                                {v.user?.email ?? "—"}
+                                                            </span>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Badge variant="secondary" className="font-medium">
+                                                            {v.gameVersion}
+                                                        </Badge>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="text-sm text-muted-foreground">
                                                             {format(new Date(v.createdAt), "MMM d, yyyy HH:mm")}
-                                                        </td>
-                                                        <td className="p-4">
-                                                            {v.screenshotUrl ? (
-                                                                <a
-                                                                    href={uploadFullUrl(v.screenshotUrl) ?? "#"}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="inline-flex items-center gap-1 text-primary hover:underline text-sm"
-                                                                >
-                                                                    View <ExternalLink className="size-3" />
-                                                                </a>
-                                                            ) : (
-                                                                <span className="text-muted-foreground text-sm">—</span>
-                                                            )}
-                                                        </td>
-                                                        <td className="p-4 text-right">
-                                                            <div className="flex items-center justify-end gap-2">
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    onClick={() => openReview(v, "REJECTED")}
-                                                                >
-                                                                    Reject
-                                                                </Button>
-                                                                <Button
-                                                                    size="sm"
-                                                                    onClick={() => openReview(v, "APPROVED")}
-                                                                >
-                                                                    Approve
-                                                                </Button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {v.screenshotUrl ? (
+                                                            <a
+                                                                href={uploadFullUrl(v.screenshotUrl) ?? "#"}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-colors"
+                                                            >
+                                                                <ExternalLink className="size-3.5" />
+                                                                View Screenshot
+                                                            </a>
+                                                        ) : (
+                                                            <span className="text-muted-foreground text-xs italic">No screenshot</span>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <TooltipProvider>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            size="icon"
+                                                                            variant="ghost"
+                                                                            className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                                                            onClick={() => openReview(v, "REJECTED")}
+                                                                        >
+                                                                            <XCircle className="size-5" />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>Reject Verification</TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+
+                                                            <TooltipProvider>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            size="icon"
+                                                                            variant="ghost"
+                                                                            className="h-9 w-9 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                                                                            onClick={() => openReview(v, "APPROVED")}
+                                                                        >
+                                                                            <CheckCircle2 className="size-5" />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>Approve Verification</TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            )}
+                        </Card>
                     </div>
                 </main>
             </div>
 
             <Dialog open={reviewModal !== null} onOpenChange={(open) => !open && setReviewModal(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>{reviewAction === "APPROVED" ? "Approve" : "Reject"} verification</DialogTitle>
+                        <DialogTitle className={cn("flex items-center gap-2", reviewAction === "APPROVED" ? "text-emerald-600" : "text-destructive")}>
+                            {reviewAction === "APPROVED" ? <CheckCircle2 className="size-5" /> : <XCircle className="size-5" />}
+                            {reviewAction === "APPROVED" ? "Approve Verification" : "Reject Verification"}
+                        </DialogTitle>
                         <DialogDescription>
                             {reviewModal && (
-                                <>
-                                    User: <strong>{getDisplayName(reviewModal)}</strong> · Game: {reviewModal.gameVersion}
-                                </>
+                                <div className="mt-2 p-3 bg-muted/30 rounded-lg border border-border/50">
+                                    <p className="text-sm font-medium text-foreground">{getDisplayName(reviewModal)}</p>
+                                    <p className="text-xs text-muted-foreground mt-1">Game: {reviewModal.gameVersion}</p>
+                                </div>
                             )}
                         </DialogDescription>
                     </DialogHeader>
-                    {reviewAction === "APPROVED" && (
+                    
+                    <div className="space-y-4 py-2">
+                        {reviewAction === "APPROVED" && (
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase text-muted-foreground">Assign Skill Tier</Label>
+                                <Select
+                                    value={selectedTier}
+                                    onValueChange={(val) => setSelectedTier(val as ReviewVerificationRequest["skillTier"])}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {SKILL_TIERS.map((t) => (
+                                            <SelectItem key={t} value={t}>
+                                                {t.charAt(0) + t.slice(1).toLowerCase()}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                         <div className="space-y-2">
-                            <Label>Skill tier</Label>
-                            <select
-                                value={selectedTier}
-                                onChange={(e) => setSelectedTier(e.target.value as ReviewVerificationRequest["skillTier"])}
-                                className={cn(
-                                    "w-full rounded-lg border border-border/50 bg-card px-3 py-2 text-sm font-medium"
-                                )}
-                            >
-                                {SKILL_TIERS.map((t) => (
-                                    <option key={t} value={t}>
-                                        {t.charAt(0) + t.slice(1).toLowerCase()}
-                                    </option>
-                                ))}
-                            </select>
+                            <Label className="text-xs font-bold uppercase text-muted-foreground">Admin Notes (Optional)</Label>
+                            <Textarea
+                                value={adminNotes}
+                                onChange={(e) => setAdminNotes(e.target.value)}
+                                placeholder="Add any notes for the user or internal record..."
+                                className="min-h-[100px] resize-none"
+                            />
                         </div>
-                    )}
-                    <div className="space-y-2">
-                        <Label>Admin notes (optional)</Label>
-                        <textarea
-                            value={adminNotes}
-                            onChange={(e) => setAdminNotes(e.target.value)}
-                            placeholder="Notes for the user..."
-                            className="w-full min-h-[80px] rounded-lg border border-border/50 bg-card px-3 py-2 text-sm"
-                            rows={3}
-                        />
                     </div>
+
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setReviewModal(null)}>
+                        <Button variant="ghost" onClick={() => setReviewModal(null)}>
                             Cancel
                         </Button>
                         <Button
                             onClick={handleSubmitReview}
                             disabled={isReviewing || (reviewAction === "APPROVED" && !selectedTier)}
+                            className={cn(
+                                "shadow-lg",
+                                reviewAction === "APPROVED" 
+                                    ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20" 
+                                    : "bg-destructive hover:bg-destructive/90 shadow-destructive/20"
+                            )}
                         >
-                            {isReviewing ? <Loader2 className="size-4 animate-spin" /> : null}
-                            {reviewAction === "APPROVED" ? "Approve" : "Reject"}
+                            {isReviewing ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                            Confirm {reviewAction === "APPROVED" ? "Approval" : "Rejection"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

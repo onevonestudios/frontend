@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet
+    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet, Search, Filter, Ban, CheckCircle2, UserCog, MoreHorizontal
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -40,6 +40,15 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 function maskEmail(email: string): string {
@@ -56,7 +65,6 @@ function maskEmail(email: string): string {
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
 const STATUS_OPTIONS = [
-    { value: "", label: "All statuses" },
     { value: "active", label: "Active" },
     { value: "disabled", label: "Disabled" },
     { value: "pending_deletion", label: "Pending deletion" },
@@ -71,7 +79,7 @@ export default function AdminUsersPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [editingTierFor, setEditingTierFor] = useState<string | null>(null);
     const [selectedTier, setSelectedTier] = useState<Record<string, string>>({});
-    const [filterStatus, setFilterStatus] = useState("");
+    const [filterStatus, setFilterStatus] = useState("active");
     const [filterSkillTier, setFilterSkillTier] = useState("");
     const [filterSearch, setFilterSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -141,7 +149,7 @@ export default function AdminUsersPage() {
     const totalPages = meta?.totalPages ?? 1;
     const total = meta?.total ?? 0;
 
-    const hasActiveFilters = filterStatus || filterSkillTier || !!debouncedSearch.trim();
+    const hasActiveFilters = filterStatus !== "active" || filterSkillTier || !!debouncedSearch.trim();
 
     const selectableOnPage = users.filter((u) => canChangeDisabled(u) && canEditUser(u));
     const selectedDisableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !u.disabledAt);
@@ -245,7 +253,7 @@ export default function AdminUsersPage() {
         }
     };
     const clearFilters = () => {
-        setFilterStatus("");
+        setFilterStatus("active");
         setFilterSkillTier("");
         setFilterSearch("");
         setDebouncedSearch("");
@@ -296,7 +304,7 @@ export default function AdminUsersPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_USERS"]}>
-            <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
+            <div className="flex h-screen overflow-hidden bg-muted/10 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -304,472 +312,493 @@ export default function AdminUsersPage() {
                     activePath="/admin/users"
                 />
 
-                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0 lg:pt-0">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 md:p-8 space-y-8 flex-1">
-                        <div className="max-w-7xl mx-auto w-full">
-                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-                                <div>
-                                    <h2 className="text-2xl font-black font-heading tracking-tight uppercase flex items-center gap-3 text-foreground/90">
-                                        <Users className="size-8 text-primary" />
-                                        Manage Users
-                                    </h2>
-                                    <p className="text-muted-foreground font-medium text-sm mt-1">
-                                        View all users and update their skill tiers or statuses.
-                                    </p>
-                                </div>
-                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider backdrop-blur-sm self-start md:self-auto">
-                                    <ShieldCheck className="size-4" />
-                                    Admin Level
-                                </div>
+                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                        {/* Page Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                                        <Users className="size-6" />
+                                    </div>
+                                    Manage Users
+                                </h1>
+                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
+                                    View all users, update their skill tiers, manage statuses, and adjust wallets.
+                                </p>
                             </div>
+                            <Button
+                                onClick={() => refetch()}
+                                variant="outline"
+                                className="h-12 px-4 rounded-xl gap-2"
+                            >
+                                <RefreshCw className={cn("size-4", isFetching ? "animate-spin" : "")} />
+                                Refresh
+                            </Button>
+                        </div>
 
-                            {/* Filters Glass Container */}
-                            <div className="flex flex-wrap items-end gap-4 p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl shadow-lg relative overflow-hidden mb-8 group">
-                                <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/15 transition-colors duration-500" />
+                        {/* Stats Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Users</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading">{total}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Active Filters</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="flex items-center gap-2">
+                                        <Badge variant={hasActiveFilters ? "default" : "secondary"}>
+                                            {hasActiveFilters ? "On" : "Off"}
+                                        </Badge>
+                                        {filterStatus && <Badge variant="outline" className="text-[10px]">{filterStatus}</Badge>}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Selection</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-primary">{selectedUserIds.size}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
 
-                                <div className="relative z-10 w-full md:w-auto flex-1 min-w-[200px] space-y-2">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Search Users</Label>
-                                    <Input
-                                        type="text"
-                                        placeholder="Name or email address..."
-                                        value={filterSearch}
-                                        onChange={(e) => setFilterSearch(e.target.value)}
-                                        className="h-11 rounded-xl bg-background/50 border-border/50 focus-visible:ring-primary shadow-inner"
-                                    />
-                                </div>
-
-                                <div className="relative z-10 w-full sm:w-auto space-y-2">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Status</Label>
-                                    <div className="relative">
-                                        <select
-                                            className="h-11 w-full sm:w-40 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            value={filterStatus}
-                                            onChange={(e) => setFilterStatus(e.target.value)}
-                                        >
+                        {/* Filters & Actions */}
+                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col">
+                            <div className="p-4 border-b border-border/50 flex flex-col xl:flex-row gap-4 items-start xl:items-center justify-between bg-muted/20">
+                                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+                                    <div className="relative w-full sm:w-64">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            placeholder="Search by name or email..."
+                                            value={filterSearch}
+                                            onChange={(e) => setFilterSearch(e.target.value)}
+                                            className="pl-9 bg-background border-border/50"
+                                        />
+                                    </div>
+                                    <Select value={filterStatus} onValueChange={setFilterStatus}>
+                                        <SelectTrigger className="w-[140px] bg-background border-border/50">
+                                            <SelectValue placeholder="Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Statuses</SelectItem>
                                             {STATUS_OPTIONS.map((o) => (
-                                                <option key={o.value || "all"} value={o.value}>{o.label}</option>
+                                                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                                             ))}
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div className="relative z-10 w-full sm:w-auto space-y-2">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Skill Tier</Label>
-                                    <div className="relative">
-                                        <select
-                                            className="h-11 w-full sm:w-40 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            value={filterSkillTier}
-                                            onChange={(e) => setFilterSkillTier(e.target.value)}
-                                        >
-                                            <option value="">All Tiers</option>
+                                        </SelectContent>
+                                    </Select>
+                                    <Select value={filterSkillTier} onValueChange={setFilterSkillTier}>
+                                        <SelectTrigger className="w-[140px] bg-background border-border/50">
+                                            <SelectValue placeholder="All Tiers" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Tiers</SelectItem>
                                             {SKILL_TIERS.map((t) => (
-                                                <option key={t} value={t}>{t}</option>
+                                                <SelectItem key={t} value={t}>{t}</SelectItem>
                                             ))}
-                                        </select>
-                                    </div>
+                                        </SelectContent>
+                                    </Select>
+                                    {hasActiveFilters && (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={clearFilters}
+                                            className="h-10 px-3 text-muted-foreground hover:text-foreground"
+                                        >
+                                            <X className="size-4 mr-2" />
+                                            Clear
+                                        </Button>
+                                    )}
                                 </div>
 
-                                {hasActiveFilters && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={clearFilters}
-                                        className="relative z-10 w-full sm:w-auto h-11 px-6 rounded-xl border-border/50 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all shadow-sm group-hover:shadow"
-                                    >
-                                        <X className="size-4 mr-2" />
-                                        Clear Filters
-                                    </Button>
+                                {selectedUserIds.size > 0 && (
+                                    <div className="flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-right-5">
+                                        <div className="h-6 w-px bg-border mx-2 hidden xl:block" />
+                                        <span className="text-sm font-medium text-muted-foreground mr-2">
+                                            {selectedUserIds.size} selected
+                                        </span>
+                                        
+                                        {selectedEnableable.length > 0 && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="border-emerald-500/50 text-emerald-600 hover:bg-emerald-500/10"
+                                                onClick={handleEnableSelected}
+                                                disabled={isEnabling}
+                                            >
+                                                {isEnabling ? <Loader2 className="size-3.5 animate-spin mr-2" /> : <CheckCircle2 className="size-3.5 mr-2" />}
+                                                Enable
+                                            </Button>
+                                        )}
+                                        
+                                        {selectedDisableable.length > 0 && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="border-destructive/50 text-destructive hover:bg-destructive/10"
+                                                onClick={handleDisableSelected}
+                                                disabled={isDisabling}
+                                            >
+                                                {isDisabling ? <Loader2 className="size-3.5 animate-spin mr-2" /> : <Ban className="size-3.5 mr-2" />}
+                                                Disable
+                                            </Button>
+                                        )}
+
+                                        <div className="flex items-center gap-2 bg-background border border-border/50 rounded-lg p-1">
+                                            <Select value={bulkTierValue} onValueChange={setBulkTierValue}>
+                                                <SelectTrigger className="h-7 w-[110px] border-0 bg-transparent text-xs focus:ring-0">
+                                                    <SelectValue placeholder="Set Tier..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {SKILL_TIERS.map((t) => (
+                                                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                className="h-7 px-2 text-xs"
+                                                onClick={handleBulkSetTier}
+                                                disabled={!bulkTierValue || isBulkSettingTier}
+                                            >
+                                                Apply
+                                            </Button>
+                                        </div>
+                                    </div>
                                 )}
                             </div>
 
-                            {usersError && (
-                                <div className="flex flex-col items-center justify-center py-16 text-center">
-                                    <AlertCircle className="size-16 text-destructive mb-4" />
-                                    <h3 className="text-xl font-bold mb-2">Failed to load users</h3>
-                                    <button
-                                        onClick={() => refetch()}
-                                        className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
-                                    >
-                                        <RefreshCw className="size-5" />
-                                        Try Again
-                                    </button>
+                            {isUsersLoading ? (
+                                <div className="flex items-center justify-center py-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
                                 </div>
-                            )}
-
-                            {isUsersLoading && (
-                                <div className="flex justify-center py-16">
-                                    <Loader2 className="size-12 animate-spin text-primary" />
-                                </div>
-                            )}
-
-                            {!isUsersLoading && !usersError && users.length === 0 && (
+                            ) : users.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center">
-                                    <Users className="size-16 text-muted-foreground/50 mb-4" />
+                                    <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                        <Users className="size-8 text-muted-foreground/50" />
+                                    </div>
                                     <h3 className="text-xl font-bold mb-2">No users found</h3>
-                                    <p className="text-muted-foreground">No users in the database.</p>
+                                    <p className="text-muted-foreground max-w-sm">
+                                        Try adjusting your filters or search query to find what you&apos;re looking for.
+                                    </p>
+                                    <Button variant="outline" className="mt-6" onClick={clearFilters}>
+                                        Clear Filters
+                                    </Button>
                                 </div>
-                            )}
-
-                            {!isUsersLoading && !usersError && users.length > 0 && (
-                                <>
-                                    {selectedUserIds.size > 0 && (
-                                        <div className="flex flex-wrap items-center gap-2 mb-4">
-                                            {selectedDisableable.length > 0 && (
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={handleDisableSelected}
-                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
-                                                >
-                                                    {isDisabling ? <Loader2 className="size-4 animate-spin" /> : null}
-                                                    Disable {selectedDisableable.length} selected
-                                                </Button>
-                                            )}
-                                            {selectedEnableable.length > 0 && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={handleEnableSelected}
-                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
-                                                >
-                                                    {isEnabling ? <Loader2 className="size-4 animate-spin" /> : null}
-                                                    Enable {selectedEnableable.length} selected
-                                                </Button>
-                                            )}
-                                            <div className="flex items-center gap-2">
-                                                <select
-                                                    value={bulkTierValue}
-                                                    onChange={(e) => setBulkTierValue(e.target.value)}
-                                                    className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
-                                                    aria-label="Bulk set skill tier"
-                                                >
-                                                    <option value="">Set tier…</option>
-                                                    {SKILL_TIERS.map((t) => (
-                                                        <option key={t} value={t}>{t}</option>
-                                                    ))}
-                                                </select>
-                                                <Button
-                                                    size="sm"
-                                                    variant="secondary"
-                                                    onClick={handleBulkSetTier}
-                                                    disabled={!bulkTierValue || isBulkSettingTier || isDisabling || isEnabling}
-                                                >
-                                                    {isBulkSettingTier ? (
-                                                        <Loader2 className="size-4 animate-spin" />
-                                                    ) : null}
-                                                    Set tier for {selectedUserIds.size} selected
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead className="w-10">
-                                                        {selectableOnPage.length > 0 && (
+                            ) : (
+                                <div className="relative overflow-x-auto">
+                                    <Table>
+                                        <TableHeader className="bg-muted/10">
+                                            <TableRow className="hover:bg-transparent border-border/50">
+                                                <TableHead className="w-12 text-center">
+                                                    <Checkbox
+                                                        checked={selectableOnPage.length > 0 && selectableOnPage.every((u) => selectedUserIds.has(u.id))}
+                                                        onCheckedChange={toggleSelectAll}
+                                                    />
+                                                </TableHead>
+                                                <TableHead className="font-bold text-sm">User</TableHead>
+                                                <TableHead className="font-bold text-sm">Status</TableHead>
+                                                <TableHead className="font-bold text-sm">Skill Tier</TableHead>
+                                                <TableHead className="font-bold text-sm">Next Season</TableHead>
+                                                <TableHead className="font-bold text-sm text-right">Actions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {users.map((u) => (
+                                                <TableRow key={u.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                                                    <TableCell className="text-center">
+                                                        {canChangeDisabled(u) && (
                                                             <Checkbox
-                                                                checked={
-                                                                    selectableOnPage.length > 0 &&
-                                                                    selectableOnPage.every((u) => selectedUserIds.has(u.id))
-                                                                }
-                                                                onCheckedChange={toggleSelectAll}
-                                                                aria-label="Select all"
+                                                                checked={selectedUserIds.has(u.id)}
+                                                                onCheckedChange={() => toggleSelect(u.id)}
                                                             />
                                                         )}
-                                                    </TableHead>
-                                                    <TableHead>Email</TableHead>
-                                                    <TableHead>Name</TableHead>
-                                                    <TableHead>Status</TableHead>
-                                                    <TableHead>Skill tier</TableHead>
-                                                    <TableHead>Next season</TableHead>
-                                                    <TableHead className="text-right">Set tier</TableHead>
-                                                    <TableHead className="text-right">Wallet</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {users.map((u: AdminUserListItem) => (
-                                                    <TableRow
-                                                        key={u.id}
-                                                        className={cn(
-                                                            (u.disabledAt || u.deletedAt || u.deleteRequestedAt) && "opacity-80"
-                                                        )}
-                                                    >
-                                                        <TableCell className="w-10">
-                                                            {canChangeDisabled(u) ? (
-                                                                <Checkbox
-                                                                    checked={selectedUserIds.has(u.id)}
-                                                                    onCheckedChange={() => toggleSelect(u.id)}
-                                                                    aria-label={`Select ${u.profile?.displayName ?? (u.email ? maskEmail(u.email) : u.id)}`}
-                                                                />
-                                                            ) : null}
-                                                        </TableCell>
-                                                        <TableCell className="font-medium">
-                                                            {u.email ? maskEmail(u.email) : "—"}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {u.deletedAt ? (
-                                                                <span className="text-xs font-medium text-destructive">Deleted</span>
-                                                            ) : u.deleteRequestedAt ? (
-                                                                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Pending deletion</span>
-                                                            ) : u.disabledAt ? (
-                                                                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Disabled</span>
-                                                            ) : (
-                                                                <span className="text-xs text-muted-foreground">Active</span>
-                                                            )}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {u.skillTier ?? (
-                                                                <span className="text-muted-foreground">—</span>
-                                                            )}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <span className="inline-flex items-center gap-1.5">
-                                                                {u.nextSeasonEligibility ? (
-                                                                    <>
-                                                                        <span>
-                                                                            {u.nextSeasonEligibility.skillTier}
-                                                                            {u.nextSeasonEligibility.allowedTierTypes?.length
-                                                                                ? ` (${u.nextSeasonEligibility.allowedTierTypes.join(", ")})`
-                                                                                : ""}
-                                                                        </span>
-                                                                        {u.lastPromotionRelegation === "PROMOTION" && (
-                                                                            <span title="Promoted"><ArrowUp className="size-4 text-emerald-600 dark:text-emerald-400" /></span>
-                                                                        )}
-                                                                        {u.lastPromotionRelegation === "RELEGATION" && (
-                                                                            <span title="Relegated"><ArrowDown className="size-4 text-amber-600 dark:text-amber-400" /></span>
-                                                                        )}
-                                                                    </>
-                                                                ) : (
-                                                                    <span className="text-muted-foreground">—</span>
-                                                                )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="flex flex-col">
+                                                            <span className="font-bold text-foreground">
+                                                                {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
                                                             </span>
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            {canEditUser(u) ? (
-                                                                editingTierFor === u.id ? (
-                                                                    <div className="flex items-center justify-end gap-2">
-                                                                        <select
-                                                                            value={selectedTier[u.id] ?? u.skillTier ?? ""}
-                                                                            onChange={(e) =>
-                                                                                setSelectedTier((prev) => ({
-                                                                                    ...prev,
-                                                                                    [u.id]: e.target.value,
-                                                                                }))
-                                                                            }
-                                                                            className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
-                                                                        >
-                                                                            <option value="">Select tier</option>
-                                                                            {SKILL_TIERS.map((t) => (
-                                                                                <option key={t} value={t}>
-                                                                                    {t}
-                                                                                </option>
-                                                                            ))}
-                                                                        </select>
-                                                                        <button
-                                                                            onClick={() => handleSetTier(u.id)}
-                                                                            disabled={isSettingTier || !selectedTier[u.id]}
-                                                                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
-                                                                        >
-                                                                            {isSettingTier ? (
-                                                                                <Loader2 className="size-3 animate-spin" />
-                                                                            ) : (
-                                                                                <CheckCircle className="size-3" />
-                                                                            )}
-                                                                            Apply
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={() => {
-                                                                                setEditingTierFor(null);
-                                                                            }}
-                                                                            className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold"
-                                                                        >
-                                                                            Cancel
-                                                                        </button>
-                                                                    </div>
-                                                                ) : (
+                                                            <span className="text-xs text-muted-foreground font-mono">
+                                                                {u.email ? maskEmail(u.email) : "—"}
+                                                            </span>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {u.deletedAt ? (
+                                                            <Badge variant="destructive" className="text-[10px]">Deleted</Badge>
+                                                        ) : u.deleteRequestedAt ? (
+                                                            <Badge variant="outline" className="text-[10px] border-amber-500 text-amber-600">Deletion Req</Badge>
+                                                        ) : u.disabledAt ? (
+                                                            <Badge variant="outline" className="text-[10px] border-destructive text-destructive">Disabled</Badge>
+                                                        ) : (
+                                                            <Badge variant="outline" className="text-[10px] border-emerald-500 text-emerald-600 bg-emerald-500/5">Active</Badge>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {canEditUser(u) && editingTierFor === u.id ? (
+                                                            <div className="flex items-center gap-2">
+                                                                <Select
+                                                                    value={selectedTier[u.id] ?? u.skillTier ?? ""}
+                                                                    onValueChange={(val) => setSelectedTier(prev => ({ ...prev, [u.id]: val }))}
+                                                                >
+                                                                    <SelectTrigger className="h-8 w-[120px] text-xs">
+                                                                        <SelectValue placeholder="Select" />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        {SKILL_TIERS.map((t) => (
+                                                                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                                <Button
+                                                                    size="icon"
+                                                                    className="h-8 w-8"
+                                                                    onClick={() => handleSetTier(u.id)}
+                                                                    disabled={isSettingTier}
+                                                                >
+                                                                    {isSettingTier ? <Loader2 className="size-3 animate-spin" /> : <CheckCircle className="size-3" />}
+                                                                </Button>
+                                                                <Button
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    className="h-8 w-8"
+                                                                    onClick={() => setEditingTierFor(null)}
+                                                                >
+                                                                    <X className="size-3" />
+                                                                </Button>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex items-center gap-2">
+                                                                <Badge variant="secondary" className="font-normal">
+                                                                    {u.skillTier ?? "Unranked"}
+                                                                </Badge>
+                                                                {canEditUser(u) && (
                                                                     <button
                                                                         onClick={() => {
                                                                             setEditingTierFor(u.id);
-                                                                            setSelectedTier((prev) => ({
-                                                                                ...prev,
-                                                                                [u.id]: u.skillTier ?? "",
-                                                                            }));
+                                                                            setSelectedTier((prev) => ({ ...prev, [u.id]: u.skillTier ?? "" }));
                                                                         }}
-                                                                        className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold hover:bg-amber-500/20"
+                                                                        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
                                                                     >
-                                                                        Set tier
+                                                                        <UserCog className="size-3.5" />
                                                                     </button>
-                                                                )
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="flex items-center gap-2">
+                                                            {u.nextSeasonEligibility ? (
+                                                                <>
+                                                                    <span className="text-sm">
+                                                                        {u.nextSeasonEligibility.skillTier}
+                                                                    </span>
+                                                                    {u.lastPromotionRelegation === "PROMOTION" && (
+                                                                        <ArrowUp className="size-3.5 text-emerald-500" />
+                                                                    )}
+                                                                    {u.lastPromotionRelegation === "RELEGATION" && (
+                                                                        <ArrowDown className="size-3.5 text-amber-500" />
+                                                                    )}
+                                                                </>
                                                             ) : (
-                                                                <span className="text-muted-foreground">—</span>
+                                                                <span className="text-muted-foreground text-xs">—</span>
                                                             )}
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            {canEditUser(u) ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openAdjustWallet(u)}
-                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20"
-                                                                >
-                                                                    <Wallet className="size-3.5" />
-                                                                    Adjust wallet
-                                                                </button>
-                                                            ) : (
-                                                                <span className="text-muted-foreground">—</span>
-                                                            )}
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-
-                                    {totalPages > 1 && (
-                                        <div className="flex items-center justify-between mt-8">
-                                            <p className="text-sm text-muted-foreground">
-                                                Page {currentPage} of {totalPages} ({total} users)
-                                            </p>
-                                            <div className="flex gap-2">
-                                                <button
-                                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                                    disabled={currentPage <= 1}
-                                                    className="px-4 py-2 rounded-xl border border-border bg-card font-bold text-sm disabled:opacity-50"
-                                                >
-                                                    Previous
-                                                </button>
-                                                <button
-                                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                                    disabled={currentPage >= totalPages}
-                                                    className="px-4 py-2 rounded-xl border border-border bg-card font-bold text-sm disabled:opacity-50"
-                                                >
-                                                    Next
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {canEditUser(u) ? (
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                        <MoreHorizontal className="size-4" />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem onClick={() => openAdjustWallet(u)}>
+                                                                        <Wallet className="size-4 mr-2" />
+                                                                        Adjust Wallet
+                                                                    </DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        ) : (
+                                                            <span className="text-muted-foreground text-xs">—</span>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
                             )}
-                        </div>
+                            
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <div className="flex items-center justify-between p-4 border-t border-border/50 bg-muted/10">
+                                    <p className="text-xs text-muted-foreground">
+                                        Showing page {currentPage} of {totalPages} ({total} total)
+                                    </p>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                            disabled={currentPage <= 1}
+                                            className="h-8"
+                                        >
+                                            Previous
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                            disabled={currentPage >= totalPages}
+                                            className="h-8"
+                                        >
+                                            Next
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                        </Card>
                     </div>
                 </main>
             </div>
 
             <Dialog open={!!adjustWalletUser} onOpenChange={(open) => { if (!open) { setAdjustWalletUser(null); setShowAdjustWalletConfirm(false); } }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Adjust wallet</DialogTitle>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Wallet className="size-5 text-primary" />
+                            Adjust Wallet Balance
+                        </DialogTitle>
                         <DialogDescription>
-                            Credit or debit this user&apos;s wallet. Changes are recorded with your description.
+                            Manually credit or debit funds for this user.
                         </DialogDescription>
                     </DialogHeader>
                     {adjustWalletUser && (
-                        <div className="space-y-4 py-4">
-                            <div>
-                                <Label className="text-muted-foreground">User</Label>
+                        <div className="space-y-4 py-2">
+                            <div className="p-3 bg-muted/30 rounded-lg border border-border/50">
+                                <Label className="text-xs font-bold uppercase text-muted-foreground">User</Label>
                                 <p className="text-sm font-medium mt-1">{adjustWalletUser.displayName}</p>
                             </div>
-                            <div>
-                                <Label>Type</Label>
-                                <select
-                                    value={adjustType}
-                                    onChange={(e) => setAdjustType(e.target.value as "credit" | "debit")}
-                                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-                                >
-                                    <option value="credit">Credit</option>
-                                    <option value="debit">Debit</option>
-                                </select>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">Type</Label>
+                                    <Select
+                                        value={adjustType}
+                                        onValueChange={(v) => setAdjustType(v as "credit" | "debit")}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="credit">Credit (+)</SelectItem>
+                                            <SelectItem value="debit">Debit (-)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">Amount (USD)</Label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            value={adjustAmountDollars}
+                                            onChange={(e) => setAdjustAmountDollars(e.target.value)}
+                                            className="pl-7"
+                                        />
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <Label htmlFor="adj-amount">Amount (USD)</Label>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase text-muted-foreground">Description</Label>
                                 <Input
-                                    id="adj-amount"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="0.00"
-                                    value={adjustAmountDollars}
-                                    onChange={(e) => setAdjustAmountDollars(e.target.value)}
-                                    className="mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="adj-desc">Description (required)</Label>
-                                <Input
-                                    id="adj-desc"
-                                    type="text"
-                                    placeholder="e.g. Refund for cancelled league"
+                                    placeholder="Reason for adjustment..."
                                     maxLength={500}
                                     value={adjustDescription}
                                     onChange={(e) => setAdjustDescription(e.target.value)}
-                                    className="mt-1"
                                 />
                             </div>
                         </div>
                     )}
                     <DialogFooter>
                         <Button
-                            type="button"
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => setAdjustWalletUser(null)}
                         >
                             Cancel
                         </Button>
                         <Button
-                            type="button"
                             onClick={requestAdjustWalletConfirm}
                             disabled={isAdjustingWallet || !adjustAmountDollars.trim() || !adjustDescription.trim()}
+                            className="shadow-lg shadow-primary/20"
                         >
-                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
-                            Apply
+                            Review
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={showAdjustWalletConfirm && !!adjustWalletUser} onOpenChange={(open) => { if (!open) setShowAdjustWalletConfirm(false); }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Confirm wallet adjustment</DialogTitle>
+                        <DialogTitle>Confirm Adjustment</DialogTitle>
                         <DialogDescription>
-                            This action will update the user&apos;s balance. Please confirm the details below.
+                            Please verify the details below before proceeding. This action cannot be undone.
                         </DialogDescription>
                     </DialogHeader>
                     {adjustWalletUser && (
-                        <div className="space-y-3 py-2">
-                            <p className="text-sm">
-                                <span className="font-medium">{adjustType === "credit" ? "Credit" : "Debit"}</span>
-                                {" "}${adjustAmountDollars.trim()} for <span className="font-medium">{adjustWalletUser.displayName}</span>
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                                Description: {adjustDescription.trim()}
-                            </p>
+                        <div className="space-y-4 py-2">
+                            <div className="p-4 bg-muted/30 rounded-xl border border-border/50 text-center space-y-1">
+                                <p className="text-xs text-muted-foreground uppercase font-bold">Amount</p>
+                                <p className={cn(
+                                    "text-2xl font-black tracking-tight",
+                                    adjustType === "credit" ? "text-emerald-500" : "text-destructive"
+                                )}>
+                                    {adjustType === "credit" ? "+" : "-"}${adjustAmountDollars.trim()}
+                                </p>
+                                <p className="text-sm font-medium text-foreground pt-2">{adjustWalletUser.displayName}</p>
+                            </div>
+                            <div className="text-sm text-muted-foreground text-center px-4">
+                                &quot;{adjustDescription.trim()}&quot;
+                            </div>
                         </div>
                     )}
                     <DialogFooter>
                         <Button
-                            type="button"
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => setShowAdjustWalletConfirm(false)}
                         >
-                            Cancel
+                            Back
                         </Button>
                         <Button
-                            type="button"
                             onClick={handleAdjustWalletSubmit}
                             disabled={isAdjustingWallet}
+                            className={cn(
+                                "shadow-lg",
+                                adjustType === "credit" ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20" : "bg-destructive hover:bg-destructive/90 shadow-destructive/20"
+                            )}
                         >
-                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
-                            Confirm
+                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                            Confirm {adjustType === "credit" ? "Credit" : "Debit"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

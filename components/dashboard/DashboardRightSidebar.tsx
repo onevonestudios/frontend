@@ -1,7 +1,8 @@
 "use client";
 
-import { Bell, BarChart3, ChevronLeft, ChevronRight, Trophy, Flame } from "lucide-react";
+import { Bell, BarChart3, Trophy, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SidebarToggle } from "./SidebarToggle";
 
 interface DashboardRightSidebarProps {
     isCollapsed: boolean;
@@ -28,12 +29,12 @@ export function DashboardRightSidebar({
             )}
         >
             {/* Toggle Button */}
-            <button
-                onClick={() => setIsCollapsed(!isCollapsed)}
-                className="absolute -left-4 top-16 z-50 size-8 bg-primary/20 backdrop-blur-md border border-primary/50 text-primary rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(0,209,157,0.3)] hover:scale-110 hover:bg-primary hover:text-primary-foreground transition-all"
-            >
-                {isCollapsed ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
-            </button>
+            <SidebarToggle
+                isCollapsed={isCollapsed}
+                onToggle={() => setIsCollapsed(!isCollapsed)}
+                side="right"
+                className="-left-2.5 top-16 shadow-lg"
+            />
 
             <div className={cn(
                 "flex-1 overflow-y-auto overflow-x-hidden p-6 flex flex-col gap-8 no-scrollbar",

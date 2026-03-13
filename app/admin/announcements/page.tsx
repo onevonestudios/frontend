@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, Megaphone, Plus, Trash2, Globe, Layers, Pencil
+    Loader2, Megaphone, Plus, Trash2, Globe, Layers, Pencil, Calendar, CheckCircle2, Pin
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -40,8 +40,18 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 
 export default function AdminAnnouncementsPage() {
     const router = useRouter();
@@ -211,7 +221,7 @@ export default function AdminAnnouncementsPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_ANNOUNCEMENTS"]}>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className="flex h-screen overflow-hidden bg-muted/10 font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -224,101 +234,166 @@ export default function AdminAnnouncementsPage() {
                         isUserLoading={isUserLoading}
                         isNewUser={false}
                     />
-                    <div className="p-8 space-y-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                            <h1 className="text-2xl font-bold font-heading flex items-center gap-2">
-                                <Megaphone className="size-7 text-primary" />
-                                Announcements
-                            </h1>
-                            <div className="flex items-center gap-3">
+                    
+                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                        {/* Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                                        <Megaphone className="size-6" />
+                                    </div>
+                                    Announcements
+                                </h1>
+                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
+                                    Create and manage announcements visible to all users or specific leagues.
+                                </p>
+                            </div>
+                            <Button onClick={() => { resetForm(); setCreateOpen(true); }} className="h-12 px-6 rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5">
+                                <Plus className="size-4 mr-2" />
+                                New Announcement
+                            </Button>
+                        </div>
+
+                        {/* Stats/Info Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Active</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-primary">{announcements.length}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Pinned Global</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-sky-500">{announcements.filter((a: Announcement) => a.pinned && a.scope === "GLOBAL").length}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm opacity-60">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">League Specific</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-muted-foreground">{announcements.filter((a: Announcement) => a.scope === "LEAGUE").length}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        {/* Content Area */}
+                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col">
+                            <div className="p-4 border-b border-border/50 flex flex-col sm:flex-row gap-4 items-center justify-between bg-muted/20">
+                                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                                    <Layers className="size-4" />
+                                    Filter Scope
+                                </div>
                                 <Select
                                     value={filterScope || "all"}
                                     onValueChange={(v) => setFilterScope(v === "all" ? "" : (v as "GLOBAL" | "LEAGUE"))}
                                 >
-                                    <SelectTrigger className="w-[10rem]">
-                                        <SelectValue placeholder="Scope" />
+                                    <SelectTrigger className="w-[180px] bg-background border-border/50 h-9">
+                                        <SelectValue placeholder="All Scopes" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All</SelectItem>
-                                        <SelectItem value="GLOBAL">Global</SelectItem>
-                                        <SelectItem value="LEAGUE">League</SelectItem>
+                                        <SelectItem value="all">All Scopes</SelectItem>
+                                        <SelectItem value="GLOBAL">Global Only</SelectItem>
+                                        <SelectItem value="LEAGUE">League Only</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Button onClick={() => { resetForm(); setCreateOpen(true); }}>
-                                    <Plus className="size-4 mr-2" />
-                                    New announcement
-                                </Button>
                             </div>
-                        </div>
 
-                        <p className="text-sm text-muted-foreground">
-                            Global announcements appear on the dashboard only. League announcements appear only on that league&apos;s page.
-                        </p>
-
-                        {isListLoading ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="size-8 animate-spin text-muted-foreground" />
-                            </div>
-                        ) : announcements.length === 0 ? (
-                            <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
-                                No announcements yet. Create one to show on the dashboard and league pages.
-                            </div>
-                        ) : (
-                            <div className="rounded-2xl border border-border bg-card overflow-hidden">
-                                <div className="overflow-x-auto">
-                                    <table className="w-full">
-                                        <thead>
-                                            <tr className="border-b border-border bg-muted/30">
-                                                <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Scope</th>
-                                                <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Title</th>
-                                                <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">League</th>
-                                                <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Pinned</th>
-                                                <th className="text-left p-4 text-xs font-bold uppercase tracking-wider">Created</th>
-                                                <th className="text-right p-4 text-xs font-bold uppercase tracking-wider">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
+                            {isListLoading ? (
+                                <div className="flex items-center justify-center py-20">
+                                    <Loader2 className="size-8 animate-spin text-primary" />
+                                </div>
+                            ) : announcements.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                    <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                        <Megaphone className="size-8 text-muted-foreground/50" />
+                                    </div>
+                                    <h3 className="text-xl font-bold mb-2">No announcements found</h3>
+                                    <p className="text-muted-foreground max-w-sm mb-6">
+                                        Create your first announcement to share news with your users.
+                                    </p>
+                                    <Button onClick={() => { resetForm(); setCreateOpen(true); }} variant="outline">
+                                        Create Now
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="relative overflow-x-auto">
+                                    <Table>
+                                        <TableHeader className="bg-muted/10">
+                                            <TableRow className="hover:bg-transparent border-border/50">
+                                                <TableHead className="w-[100px] font-bold text-sm">Scope</TableHead>
+                                                <TableHead className="font-bold text-sm">Title</TableHead>
+                                                <TableHead className="font-bold text-sm">League</TableHead>
+                                                <TableHead className="font-bold text-sm">Status</TableHead>
+                                                <TableHead className="font-bold text-sm">Created</TableHead>
+                                                <TableHead className="font-bold text-sm text-right">Actions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
                                             {announcements.map((a: Announcement) => (
-                                                <tr key={a.id} className={cn("border-b border-border/50", a.pinned && "bg-primary/5")}>
-                                                    <td className="p-4">
+                                                <TableRow key={a.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                                                    <TableCell>
                                                         {a.scope === "GLOBAL" ? (
-                                                            <span className="inline-flex items-center gap-1.5 text-sm">
-                                                                <Globe className="size-4 text-muted-foreground" />
+                                                            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 gap-1 pl-1.5">
+                                                                <Globe className="size-3" />
                                                                 Global
-                                                            </span>
+                                                            </Badge>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1.5 text-sm">
-                                                                <Layers className="size-4 text-muted-foreground" />
+                                                            <Badge variant="outline" className="text-muted-foreground border-border gap-1 pl-1.5">
+                                                                <Layers className="size-3" />
                                                                 League
-                                                            </span>
+                                                            </Badge>
                                                         )}
-                                                    </td>
-                                                    <td className="p-4">
-                                                        <span className="font-medium">{a.title}</span>
-                                                        {a.pinned && (
-                                                            <span className="ml-2 text-xs bg-primary/20 text-primary px-2 py-0.5 rounded">Pinned</span>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium text-foreground">{a.title}</div>
+                                                        <div className="text-xs text-muted-foreground line-clamp-1 max-w-[300px]">{a.body}</div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {a.league ? (
+                                                            <span className="text-sm font-medium text-primary">{a.league.name}</span>
+                                                        ) : (
+                                                            <span className="text-sm text-muted-foreground">—</span>
                                                         )}
-                                                    </td>
-                                                    <td className="p-4 text-sm text-muted-foreground">
-                                                        {a.league?.name ?? "—"}
-                                                    </td>
-                                                    <td className="p-4">{a.pinned ? "Yes" : "No"}</td>
-                                                    <td className="p-4 text-sm text-muted-foreground">
-                                                        {format(new Date(a.createdAt), "MMM d, yyyy HH:mm")}
-                                                    </td>
-                                                    <td className="p-4 text-right">
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="flex items-center gap-2">
+                                                            {a.pinned && (
+                                                                <Badge variant="secondary" className="bg-sky-500/10 text-sky-600 border-sky-500/20 gap-1 pl-1.5 text-[10px]">
+                                                                    <Pin className="size-3" /> Pinned
+                                                                </Badge>
+                                                            )}
+                                                            {a.activeUntil && new Date(a.activeUntil) < new Date() && (
+                                                                <Badge variant="outline" className="text-[10px] bg-muted">Expired</Badge>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                                            <Calendar className="size-3.5" />
+                                                            {format(new Date(a.createdAt), "MMM d, yyyy")}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
                                                         <div className="flex items-center justify-end gap-1">
                                                             <Button
                                                                 variant="ghost"
-                                                                size="sm"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:text-primary"
                                                                 onClick={() => setEditingAnnouncement(a)}
                                                             >
                                                                 <Pencil className="size-4" />
                                                             </Button>
                                                             <Button
                                                                 variant="ghost"
-                                                                size="sm"
-                                                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteConfirm({ id: a.id, title: a.title })}
                                                                 disabled={deletingId === a.id}
                                                             >
@@ -329,14 +404,14 @@ export default function AdminAnnouncementsPage() {
                                                                 )}
                                                             </Button>
                                                         </div>
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                             ))}
-                                        </tbody>
-                                    </table>
+                                        </TableBody>
+                                    </Table>
                                 </div>
-                            </div>
-                        )}
+                            )}
+                        </Card>
                     </div>
                 </main>
             </div>
@@ -350,177 +425,183 @@ export default function AdminAnnouncementsPage() {
                     }
                 }}
             >
-                <DialogContent className="max-w-lg">
+                <DialogContent className="max-w-lg bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>{editingAnnouncement ? "Edit announcement" : "New announcement"}</DialogTitle>
+                        <DialogTitle>{editingAnnouncement ? "Edit Announcement" : "New Announcement"}</DialogTitle>
                         <DialogDescription>
-                            Global announcements are shown on the dashboard only. League announcements are shown only on the selected league page.
+                            Create updates visible to your users. Global posts appear on the main dashboard.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
-                        <div>
-                            <Label htmlFor="ann-title">Title</Label>
+                        <div className="space-y-2">
+                            <Label htmlFor="ann-title" className="text-xs font-bold uppercase text-muted-foreground">Title</Label>
                             <Input
                                 id="ann-title"
                                 value={formTitle}
                                 onChange={(e) => setFormTitle(e.target.value)}
-                                placeholder="Announcement title"
-                                maxLength={200}
-                                className="mt-1"
+                                placeholder="e.g. Server Maintenance Update"
+                                maxLength={100}
+                                className="font-bold"
                             />
                         </div>
-                        <div>
-                            <Label htmlFor="ann-body">Body</Label>
+                        <div className="space-y-2">
+                            <Label htmlFor="ann-body" className="text-xs font-bold uppercase text-muted-foreground">Content</Label>
                             <Textarea
                                 id="ann-body"
                                 value={formBody}
                                 onChange={(e) => setFormBody(e.target.value)}
-                                placeholder="Announcement content (supports plain text)"
+                                placeholder="Write your announcement here..."
                                 rows={4}
-                                className="mt-1"
+                                className="resize-none"
                             />
                         </div>
-                        <div>
-                            <Label>Scope</Label>
-                            <Select
-                                value={formScope}
-                                onValueChange={(v) => {
-                                    setFormScope(v as "GLOBAL" | "LEAGUE");
-                                    if (v === "GLOBAL") {
-                                        setFormSeasonId("");
-                                        setFormDivisionId("");
-                                        setFormLeagueId("");
-                                    }
-                                }}
-                            >
-                                <SelectTrigger className="mt-1">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="GLOBAL">Global</SelectItem>
-                                    <SelectItem value="LEAGUE">League</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        {formScope === "LEAGUE" && (
-                            <div className="space-y-4">
-                                <div>
-                                    <Label>Season</Label>
-                                    <Select
-                                        value={formSeasonId}
-                                        onValueChange={(v) => {
-                                            setFormSeasonId(v);
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase text-muted-foreground">Scope</Label>
+                                <Select
+                                    value={formScope}
+                                    onValueChange={(v) => {
+                                        setFormScope(v as "GLOBAL" | "LEAGUE");
+                                        if (v === "GLOBAL") {
+                                            setFormSeasonId("");
                                             setFormDivisionId("");
                                             setFormLeagueId("");
-                                        }}
-                                    >
-                                        <SelectTrigger className="mt-1">
-                                            <SelectValue placeholder="Select season" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {seasons.map((s) => (
-                                                <SelectItem key={s.id} value={s.id}>
-                                                    {s.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="GLOBAL">Global (All Users)</SelectItem>
+                                        <SelectItem value="LEAGUE">Specific League</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase text-muted-foreground">Active Until</Label>
+                                <Input
+                                    type="datetime-local"
+                                    value={formActiveUntil}
+                                    onChange={(e) => setFormActiveUntil(e.target.value)}
+                                    className="text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        {formScope === "LEAGUE" && (
+                            <div className="p-4 bg-muted/30 rounded-xl border border-border/50 space-y-4">
+                                <h4 className="text-sm font-bold flex items-center gap-2">
+                                    <Layers className="size-4 text-primary" />
+                                    Target League
+                                </h4>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs text-muted-foreground">Season</Label>
+                                        <Select
+                                            value={formSeasonId}
+                                            onValueChange={(v) => {
+                                                setFormSeasonId(v);
+                                                setFormDivisionId("");
+                                                setFormLeagueId("");
+                                            }}
+                                        >
+                                            <SelectTrigger className="h-9">
+                                                <SelectValue placeholder="Season" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {seasons.map((s) => (
+                                                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs text-muted-foreground">Division</Label>
+                                        <Select
+                                            value={formDivisionId}
+                                            onValueChange={(v) => {
+                                                setFormDivisionId(v);
+                                                setFormLeagueId("");
+                                            }}
+                                            disabled={!formSeasonId}
+                                        >
+                                            <SelectTrigger className="h-9">
+                                                <SelectValue placeholder="Division" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {divisions.map((d) => (
+                                                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
-                                <div>
-                                    <Label>Division</Label>
-                                    <Select
-                                        value={formDivisionId}
-                                        onValueChange={(v) => {
-                                            setFormDivisionId(v);
-                                            setFormLeagueId("");
-                                        }}
-                                        disabled={!formSeasonId}
-                                    >
-                                        <SelectTrigger className="mt-1">
-                                            <SelectValue placeholder="Select division" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {divisions.map((d) => (
-                                                <SelectItem key={d.id} value={d.id}>
-                                                    {d.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div>
-                                    <Label>League</Label>
+                                <div className="space-y-1">
+                                    <Label className="text-xs text-muted-foreground">League</Label>
                                     <Select
                                         value={formLeagueId}
                                         onValueChange={setFormLeagueId}
                                         disabled={!formSeasonId || !formDivisionId}
                                     >
-                                        <SelectTrigger className="mt-1">
-                                            <SelectValue placeholder="Select league" />
+                                        <SelectTrigger className="h-9">
+                                            <SelectValue placeholder="Select specific league" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {leaguesInSeasonAndDivision.map((l) => (
-                                                <SelectItem key={l.id} value={l.id}>
-                                                    {l.name}
-                                                </SelectItem>
+                                                <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
                                     {formSeasonId && formDivisionId && leaguesInSeasonAndDivision.length === 0 && (
-                                        <p className="text-xs text-muted-foreground mt-1">No leagues in this season and division.</p>
+                                        <p className="text-[10px] text-destructive mt-1">No leagues found in this selection.</p>
                                     )}
                                 </div>
                             </div>
                         )}
-                        <div className="flex items-center gap-2">
+
+                        <div className="flex items-center gap-2 pt-2">
                             <Checkbox
                                 id="ann-pinned"
                                 checked={formPinned}
                                 onCheckedChange={(c) => setFormPinned(!!c)}
                             />
-                            <Label htmlFor="ann-pinned" className="font-normal cursor-pointer">Pin at top</Label>
-                        </div>
-                        <div>
-                            <Label htmlFor="ann-activeUntil">Active until (optional)</Label>
-                            <Input
-                                id="ann-activeUntil"
-                                type="datetime-local"
-                                value={formActiveUntil}
-                                onChange={(e) => setFormActiveUntil(e.target.value)}
-                                className="mt-1"
-                            />
+                            <Label htmlFor="ann-pinned" className="text-sm font-medium cursor-pointer">Pin to top of list</Label>
                         </div>
                     </div>
                     <DialogFooter>
                         <Button
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => { setCreateOpen(false); resetForm(); }}
                         >
                             Cancel
                         </Button>
-                        {editingAnnouncement ? (
-                            <Button onClick={handleUpdate} disabled={isUpdating}>
-                                {isUpdating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Saving…</> : "Save"}
-                            </Button>
-                        ) : (
-                            <Button onClick={handleCreate} disabled={isCreating}>
-                                {isCreating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Creating…</> : "Create"}
-                            </Button>
-                        )}
+                        <Button 
+                            onClick={editingAnnouncement ? handleUpdate : handleCreate} 
+                            disabled={isUpdating || isCreating}
+                            className="shadow-lg shadow-primary/20"
+                        >
+                            {isUpdating || isCreating ? <Loader2 className="size-4 mr-2 animate-spin" /> : null}
+                            {editingAnnouncement ? "Save Changes" : "Create Announcement"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={!!deleteConfirm} onOpenChange={(open) => !open && setDeleteConfirm(null)}>
-                <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                <DialogContent className="max-w-md bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-heading">Delete announcement?</DialogTitle>
+                        <DialogTitle className="text-destructive flex items-center gap-2">
+                            <Trash2 className="size-5" />
+                            Delete Announcement?
+                        </DialogTitle>
                         <DialogDescription>
-                            {deleteConfirm ? `"${deleteConfirm.title}" will be permanently deleted.` : ""}
+                            This action cannot be undone. <span className="font-bold text-foreground">"{deleteConfirm?.title}"</span> will be permanently removed.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="gap-2 sm:gap-0 pt-4">
-                        <Button type="button" variant="outline" onClick={() => setDeleteConfirm(null)} className="rounded-xl">
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => setDeleteConfirm(null)}>
                             Cancel
                         </Button>
                         <Button
@@ -528,10 +609,10 @@ export default function AdminAnnouncementsPage() {
                             variant="destructive"
                             disabled={!!deletingId}
                             onClick={handleDeleteConfirm}
-                            className="rounded-xl"
+                            className="shadow-lg shadow-destructive/20"
                         >
                             {deletingId ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                            Delete
+                            Delete Forever
                         </Button>
                     </DialogFooter>
                 </DialogContent>

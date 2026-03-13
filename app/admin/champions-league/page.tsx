@@ -6,12 +6,20 @@ import {
     Trophy,
     Plus,
     Loader2,
-    MoreVertical,
     Pencil,
     ExternalLink,
     Trash2,
     UserPlus,
     X,
+    Search,
+    Info,
+    Calendar,
+    Medal,
+    Users,
+    CheckCircle2,
+    AlertCircle,
+    PlayCircle,
+    History
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -34,6 +42,7 @@ import { useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,
@@ -43,19 +52,34 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<ChampionsLeagueStatus, string> = {
     DRAFT: "Draft",
     OPEN: "Open",
-    IN_PROGRESS: "In progress",
+    IN_PROGRESS: "In Progress",
     COMPLETED: "Completed",
 };
 
@@ -83,6 +107,7 @@ export default function AdminChampionsLeaguePage() {
     const [commenceEndDate, setCommenceEndDate] = useState("");
     const [resultClId, setResultClId] = useState<string | null>(null);
     const [resultMatchId, setResultMatchId] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
         const t = setTimeout(() => setAddPlayerSearchDebounced(addPlayerSearch), 300);
@@ -112,7 +137,7 @@ export default function AdminChampionsLeaguePage() {
     const [resultP1Penalty, setResultP1Penalty] = useState<number | "">("");
     const [resultP2Penalty, setResultP2Penalty] = useState<number | "">("");
 
-    const { data: user } = useGetMeQuery();
+    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: seasons = [] } = useGetSeasonsQuery();
     const { data: gameVersions = [] } = useGetGameVersionsQuery(undefined);
     const { data: list = [], isLoading: listLoading } = useGetChampionsLeaguesQuery();
@@ -134,6 +159,7 @@ export default function AdminChampionsLeaguePage() {
             );
         }
     }, [commenceOpen, eligibility?.participants]);
+
     const eligibilityErrorMessage =
         eligibilityError && eligibilityErrorPayload
             ? (typeof eligibilityErrorPayload === "object" && eligibilityErrorPayload != null && "data" in eligibilityErrorPayload
@@ -152,6 +178,14 @@ export default function AdminChampionsLeaguePage() {
 
     const validCounts = [2, 4, 8, 16];
     const isParticipantCountValid = validCounts.includes(editableParticipants.length);
+
+    const filteredList = list.filter(cl => 
+        cl.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        cl.sourceSeason?.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    const activeCount = list.filter(cl => cl.status === "OPEN" || cl.status === "IN_PROGRESS").length;
+    const completedCount = list.filter(cl => cl.status === "COMPLETED").length;
 
     const handleCommence = async () => {
         if (!commenceSeasonId) {
@@ -173,7 +207,7 @@ export default function AdminChampionsLeaguePage() {
                 skillTier: commenceSkillTier,
                 participantUserIds: editableParticipants.map((p) => p.userId),
             }).unwrap();
-            toast.success("Champions League commenced");
+            toast.success("Champions League commenced successfully");
             setCommenceOpen(false);
             setCommenceSeasonId("");
             setCommenceGameVersion("");
@@ -229,7 +263,7 @@ export default function AdminChampionsLeaguePage() {
                     endDate: manageEndDate ? manageEndDate : null,
                 },
             }).unwrap();
-            toast.success("Champions League updated");
+            toast.success("Champions League updated successfully");
             setManageCl(null);
         } catch (e: unknown) {
             const msg =
@@ -295,7 +329,7 @@ export default function AdminChampionsLeaguePage() {
                         : {}),
                 },
             }).unwrap();
-            toast.success("Result saved");
+            toast.success("Result saved successfully");
             setResultClId(null);
             setResultMatchId(null);
         } catch (e: unknown) {
@@ -331,7 +365,7 @@ export default function AdminChampionsLeaguePage() {
 
     return (
         <RouteGuard requireAdmin requiredPermissions={["MANAGE_CHAMPIONS_LEAGUE"]}>
-            <div className="flex h-screen overflow-hidden bg-background">
+            <div className="flex h-screen overflow-hidden bg-muted/10">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -339,143 +373,273 @@ export default function AdminChampionsLeaguePage() {
                     activePath="/admin/champions-league"
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
-                    <DashboardHeader user={user} isUserLoading={false} isNewUser={false} />
-                    <div className="p-6 lg:p-10 flex-1">
-                        <div className="max-w-[1200px] mx-auto">
-                            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                    <DashboardHeader
+                        user={user}
+                        isUserLoading={isUserLoading}
+                        isNewUser={false}
+                    />
+                    
+                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                        {/* Page Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
                                         <Trophy className="size-6" />
                                     </div>
-                                    <div>
-                                        <h1 className="text-2xl font-black font-heading tracking-tight">Champions League</h1>
-                                        <p className="text-sm text-muted-foreground">Commence and manage knockout competitions (top 4 per ELITE division).</p>
-                                    </div>
+                                    Champions League
+                                </h1>
+                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
+                                    Commence and manage knockout competitions (top 4 per ELITE division). 
+                                    Oversee brackets, schedule matches, and record results.
+                                </p>
+                            </div>
+                            <Button
+                                onClick={() => setCommenceOpen(true)}
+                                disabled={isCommencing}
+                                className="shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5 font-bold h-12 px-6 rounded-xl"
+                            >
+                                <Plus className="mr-2 h-4 w-4" />
+                                Commence Season
+                            </Button>
+                        </div>
+
+                        {/* Stats / Info Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Competitions</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading">{list.length}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Active</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-emerald-500">{activeCount}</div>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Completed</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-black font-heading text-muted-foreground">{completedCount}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        {/* Main Content Card */}
+                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col">
+                            <div className="p-4 border-b border-border/50 flex flex-col sm:flex-row gap-4 items-center justify-between bg-muted/20">
+                                <div className="relative w-full sm:w-72">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input 
+                                        placeholder="Search by name or season..." 
+                                        className="pl-9 bg-background border-border/50 focus-visible:ring-primary/20"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                    />
                                 </div>
-                                <Button onClick={() => setCommenceOpen(true)} className="gap-2">
-                                    <Plus className="size-4" />
-                                    Commence
-                                </Button>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                                    <Info className="h-3.5 w-3.5" />
+                                    <span>Manage results via actions</span>
+                                </div>
                             </div>
 
-                            {listLoading && (
-                                <div className="flex items-center justify-center py-16">
-                                    <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                            {listLoading ? (
+                                <div className="flex items-center justify-center py-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
                                 </div>
-                            )}
-                            {!listLoading && list.length === 0 && (
-                                <div className="rounded-2xl border border-dashed border-border/50 bg-muted/20 p-12 text-center">
-                                    <Trophy className="size-12 text-muted-foreground/50 mx-auto mb-4" />
-                                    <p className="font-medium text-muted-foreground">No Champions League yet</p>
-                                    <p className="text-sm text-muted-foreground mt-1">Commence one from a season to create a 16-player knockout bracket.</p>
-                                    <Button onClick={() => setCommenceOpen(true)} className="mt-6">
-                                        Commence Champions League
-                                    </Button>
-                                </div>
-                            )}
-                            {!listLoading && list.length > 0 && (
-                                <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                            <tr className="border-b border-border/50 bg-muted/30">
-                                                <th className="text-left p-4 font-semibold">Name</th>
-                                                <th className="text-left p-4 font-semibold">Season</th>
-                                                <th className="text-left p-4 font-semibold">Status</th>
-                                                <th className="text-left p-4 font-semibold">Grand prize</th>
-                                                <th className="text-left p-4 font-semibold">Participants</th>
-                                                <th className="text-left p-4 font-semibold">Winner</th>
-                                                <th className="w-12 p-4" />
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {list.map((cl) => (
-                                                <tr key={cl.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
-                                                    <td className="p-4 font-medium">{cl.name}</td>
-                                                    <td className="p-4 text-muted-foreground">{cl.sourceSeason?.name ?? "—"}</td>
-                                                    <td className="p-4">
-                                                        <span className={cn(
-                                                            "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border",
-                                                            cl.status === "OPEN" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-                                                            cl.status === "IN_PROGRESS" && "bg-primary/10 text-primary border-primary/20",
-                                                            cl.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50",
-                                                            cl.status === "DRAFT" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                                                        )}>
-                                                            {STATUS_LABELS[cl.status]}
-                                                        </span>
-                                                    </td>
-                                                    <td className="p-4">{formatPrize(cl.grandPrizeCents)}</td>
-                                                    <td className="p-4">{cl._count?.participants ?? 0}</td>
-                                                    <td className="p-4 text-muted-foreground">
-                                                        {cl.matches?.[0]?.winner?.profile?.displayName ?? "—"}
-                                                    </td>
-                                                    <td className="p-4">
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="size-8">
-                                                                    <MoreVertical className="size-4" />
+                            ) : (
+                                <div className="relative overflow-x-auto">
+                                    <Table>
+                                        <TableHeader className="bg-muted/10">
+                                            <TableRow className="hover:bg-transparent border-border/50">
+                                                <TableHead className="font-bold">Competition Name</TableHead>
+                                                <TableHead className="font-bold">Season</TableHead>
+                                                <TableHead className="font-bold">Status</TableHead>
+                                                <TableHead className="font-bold">Prize</TableHead>
+                                                <TableHead className="font-bold text-center">Players</TableHead>
+                                                <TableHead className="font-bold">Winner</TableHead>
+                                                <TableHead className="font-bold text-right w-[160px]">Actions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {filteredList.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={7} className="text-center py-16">
+                                                        <div className="flex flex-col items-center gap-3">
+                                                            <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+                                                                <Trophy className="size-6 text-muted-foreground" />
+                                                            </div>
+                                                            <p className="text-lg font-medium text-foreground">No competitions found</p>
+                                                            <p className="text-sm text-muted-foreground max-w-xs text-center">
+                                                                {searchQuery ? "Try adjusting your search terms" : "Commence a new Champions League to get started"}
+                                                            </p>
+                                                            {searchQuery && (
+                                                                <Button variant="link" onClick={() => setSearchQuery("")} className="text-primary">
+                                                                    Clear search
                                                                 </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem asChild>
-                                                                    <Link href={`/champions-league/bracket?championsLeagueId=${cl.id}`}>
-                                                                        <ExternalLink className="size-4 mr-2" />
-                                                                        View bracket
-                                                                    </Link>
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    disabled={cl.status === "COMPLETED"}
-                                                                    onClick={() => cl.status !== "COMPLETED" && openManage(cl)}
-                                                                    title={cl.status === "COMPLETED" ? "Cannot edit a completed competition" : undefined}
-                                                                >
-                                                                    <Pencil className="size-4 mr-2" />
-                                                                    Edit
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    disabled={cl.status === "COMPLETED"}
-                                                                    onClick={() => cl.status !== "COMPLETED" && setResultClId(cl.id)}
-                                                                    title={cl.status === "COMPLETED" ? "Cannot enter results for a completed competition" : undefined}
-                                                                >
-                                                                    Enter result
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    onClick={() => setDeleteConfirmCl(cl)}
-                                                                    className="text-destructive focus:text-destructive"
-                                                                >
-                                                                    <Trash2 className="size-4 mr-2" />
-                                                                    Delete
-                                                                </DropdownMenuItem>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : (
+                                                filteredList.map((cl) => (
+                                                    <TableRow key={cl.id} className="hover:bg-muted/30 border-border/50 transition-colors group">
+                                                        <TableCell>
+                                                            <div className="flex flex-col">
+                                                                <span className="font-bold text-foreground">{cl.name}</span>
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {cl.startDate ? new Date(cl.startDate).toLocaleDateString() : "No date"}
+                                                                </span>
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Badge variant="outline" className="font-medium bg-background border-border/60">
+                                                                {cl.sourceSeason?.name ?? "—"}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <span className={cn(
+                                                                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border",
+                                                                cl.status === "OPEN" && "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+                                                                cl.status === "IN_PROGRESS" && "bg-blue-500/10 text-blue-600 border-blue-500/20",
+                                                                cl.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50",
+                                                                cl.status === "DRAFT" && "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                                                            )}>
+                                                                <span className={cn("size-1.5 rounded-full", 
+                                                                    cl.status === "IN_PROGRESS" ? "bg-blue-500 animate-pulse" : 
+                                                                    cl.status === "OPEN" ? "bg-emerald-500" :
+                                                                    "bg-muted-foreground/50"
+                                                                )} />
+                                                                {STATUS_LABELS[cl.status]}
+                                                            </span>
+                                                        </TableCell>
+                                                        <TableCell className="font-mono font-medium">
+                                                            {formatPrize(cl.grandPrizeCents)}
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
+                                                            <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted/30 border border-border/30 text-xs font-medium">
+                                                                <Users className="size-3 text-muted-foreground" />
+                                                                {cl._count?.participants ?? 0}
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {cl.matches?.[0]?.winner?.profile?.displayName ? (
+                                                                <div className="flex items-center gap-2 text-amber-500 font-bold text-sm">
+                                                                    <Medal className="size-4" />
+                                                                    {cl.matches[0].winner.profile.displayName}
+                                                                </div>
+                                                            ) : (
+                                                                <span className="text-muted-foreground text-xs">—</span>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <div className="flex items-center justify-end gap-1">
+                                                                <TooltipProvider delayDuration={0}>
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Link href={`/champions-league/bracket?championsLeagueId=${cl.id}`}>
+                                                                                <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted hover:text-foreground">
+                                                                                    <ExternalLink className="size-4" />
+                                                                                </Button>
+                                                                            </Link>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>View Bracket</TooltipContent>
+                                                                    </Tooltip>
+                                                                </TooltipProvider>
+
+                                                                {cl.status !== "COMPLETED" && (
+                                                                    <>
+                                                                        <TooltipProvider delayDuration={0}>
+                                                                            <Tooltip>
+                                                                                <TooltipTrigger asChild>
+                                                                                    <Button 
+                                                                                        variant="ghost" 
+                                                                                        size="icon" 
+                                                                                        className="h-8 w-8 hover:bg-muted hover:text-foreground"
+                                                                                        onClick={() => openManage(cl)}
+                                                                                    >
+                                                                                        <Pencil className="size-4" />
+                                                                                    </Button>
+                                                                                </TooltipTrigger>
+                                                                                <TooltipContent>Edit Details</TooltipContent>
+                                                                            </Tooltip>
+                                                                        </TooltipProvider>
+
+                                                                        <TooltipProvider delayDuration={0}>
+                                                                            <Tooltip>
+                                                                                <TooltipTrigger asChild>
+                                                                                    <Button 
+                                                                                        variant="ghost" 
+                                                                                        size="icon" 
+                                                                                        className="h-8 w-8 hover:bg-muted hover:text-foreground"
+                                                                                        onClick={() => setResultClId(cl.id)}
+                                                                                    >
+                                                                                        <PlayCircle className="size-4" />
+                                                                                    </Button>
+                                                                                </TooltipTrigger>
+                                                                                <TooltipContent>Enter Match Results</TooltipContent>
+                                                                            </Tooltip>
+                                                                        </TooltipProvider>
+                                                                    </>
+                                                                )}
+
+                                                                <TooltipProvider delayDuration={0}>
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Button 
+                                                                                variant="ghost" 
+                                                                                size="icon" 
+                                                                                className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
+                                                                                onClick={() => setDeleteConfirmCl(cl)}
+                                                                            >
+                                                                                <Trash2 className="size-4" />
+                                                                            </Button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>Delete</TooltipContent>
+                                                                    </Tooltip>
+                                                                </TooltipProvider>
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
                                 </div>
                             )}
-                        </div>
+                        </Card>
                     </div>
                 </main>
             </div>
 
             {/* Commence modal */}
             <Dialog open={commenceOpen} onOpenChange={setCommenceOpen}>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-2xl bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Commence Champions League</DialogTitle>
+                        <DialogTitle className="text-xl flex items-center gap-2">
+                            <Trophy className="size-5 text-primary" />
+                            Commence Champions League
+                        </DialogTitle>
                         <DialogDescription>
-                            Choose qualification tier (top 4 per division). You need 2, 4, 8, or 16 players. Add or remove participants as needed; all must be registered in the source season.
+                            Setup the tournament parameters. Qualification is based on the top 4 per division of the selected tier.
                         </DialogDescription>
                     </DialogHeader>
                     
                     <div className="grid gap-6 py-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Season</label>
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season</label>
                                 <select
                                     value={commenceSeasonId}
                                     onChange={(e) => setCommenceSeasonId(e.target.value)}
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
                                     <option value="">Select season</option>
                                     {seasons.map((s) => (
@@ -486,11 +650,11 @@ export default function AdminChampionsLeaguePage() {
                                 </select>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Game version <span className="text-muted-foreground font-normal">(Optional)</span></label>
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Game Version</label>
                                 <select
                                     value={commenceGameVersion}
                                     onChange={(e) => setCommenceGameVersion(e.target.value)}
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
                                     <option value="">Default (Active)</option>
                                     {gameVersions.map((g) => (
@@ -501,86 +665,79 @@ export default function AdminChampionsLeaguePage() {
                                 </select>
                             </div>
                         </div>
+
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Qualification tier</label>
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Qualification Tier</label>
                                 <select
                                     value={commenceSkillTier}
                                     onChange={(e) => setCommenceSkillTier(e.target.value as SkillTierOption)}
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
                                     <option value="ELITE">ELITE</option>
                                     <option value="ADVANCED">ADVANCED</option>
                                     <option value="INTERMEDIATE">INTERMEDIATE</option>
                                     <option value="BEGINNER">BEGINNER</option>
                                 </select>
-                                <p className="text-xs text-muted-foreground">Top 4 per division of this tier</p>
+                                <p className="text-[10px] text-muted-foreground">Automatically pulls top 4 players from each division.</p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Grand prize (USD)</label>
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand Prize (USD)</label>
                                 <div className="relative">
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                                    <input
+                                    <Input
                                         type="number"
                                         min={0}
                                         step={100}
                                         value={commenceGrandPrizeCents / 100}
                                         onChange={(e) => setCommenceGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
-                                        className="w-full rounded-lg border border-border/50 bg-background pl-7 pr-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                        className="pl-7"
                                     />
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Competition Name <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                <input
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Competition Name</label>
+                                <Input
                                     type="text"
                                     value={commenceName}
                                     onChange={(e) => setCommenceName(e.target.value)}
                                     placeholder="e.g. Champions League – 2026 Q1"
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                                 />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Start date <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                <input
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Start Date</label>
+                                <Input
                                     type="date"
                                     value={commenceStartDate}
                                     onChange={(e) => setCommenceStartDate(e.target.value)}
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                                 />
-                                <p className="text-xs text-muted-foreground">With end date, fixture dates are auto-scheduled by round.</p>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">End date <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                <input
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">End Date</label>
+                                <Input
                                     type="date"
                                     value={commenceEndDate}
                                     onChange={(e) => setCommenceEndDate(e.target.value)}
-                                    className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-3">
                             <div className="flex items-center justify-between flex-wrap gap-2">
-                                <h4 className="text-sm font-medium">Participants</h4>
+                                <h4 className="text-sm font-bold">Participants</h4>
                                 <div className="flex items-center gap-2">
-                                    <span className={cn(
-                                        "text-xs font-bold px-2 py-0.5 rounded-full",
-                                        isParticipantCountValid
-                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                            : "bg-destructive/10 text-destructive"
-                                    )}>
+                                    <Badge variant={isParticipantCountValid ? "secondary" : "destructive"} className="gap-1">
                                         {editableParticipants.length} players
-                                    </span>
+                                        {!isParticipantCountValid && <AlertCircle className="size-3" />}
+                                    </Badge>
                                     {!isParticipantCountValid && editableParticipants.length > 0 && (
-                                        <span className="text-[10px] text-muted-foreground">(need 2, 4, 8, or 16)</span>
+                                        <span className="text-[10px] text-muted-foreground">(target: 2, 4, 8, or 16)</span>
                                     )}
                                     <Button
                                         type="button"
@@ -637,7 +794,7 @@ export default function AdminChampionsLeaguePage() {
                                     </div>
                                 ) : (
                                     <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
-                                        <p className="text-sm">No participants. Add players or select a different tier/season.</p>
+                                        <p className="text-sm">No participants found. Add manually or change settings.</p>
                                     </div>
                                 )}
                             </div>
@@ -645,37 +802,25 @@ export default function AdminChampionsLeaguePage() {
 
                         {/* Status Messages */}
                         <div className="space-y-2">
-                            {!commenceSeasonId && (
-                                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
-                                    <div className="shrink-0 mt-0.5">⚠️</div>
-                                    <p>Select a season to proceed. You need 2, 4, 8, or 16 participants (qualification by selected tier or add/remove manually).</p>
-                                </div>
-                            )}
                             {commenceSeasonId && eligibilityErrorMessage && (
                                 <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex gap-2">
-                                    <div className="shrink-0 mt-0.5">🚫</div>
+                                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
                                     <p>{eligibilityErrorMessage}</p>
-                                </div>
-                            )}
-                            {commenceSeasonId && !eligibilityLoading && !eligibilityErrorMessage && !isParticipantCountValid && editableParticipants.length > 0 && (
-                                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
-                                    <div className="shrink-0 mt-0.5">⚠️</div>
-                                    <p>Add or remove players so the count is 2, 4, 8, or 16.</p>
                                 </div>
                             )}
                         </div>
                     </div>
 
                     <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="outline" onClick={() => setCommenceOpen(false)}>
+                        <Button variant="ghost" onClick={() => setCommenceOpen(false)}>
                             Cancel
                         </Button>
                         <Button
                             onClick={handleCommence}
                             disabled={isCommencing || !commenceSeasonId || !!eligibilityErrorMessage || !isParticipantCountValid}
-                            className="min-w-[100px]"
+                            className="min-w-[100px] shadow-lg shadow-primary/20"
                         >
-                            {isCommencing ? <Loader2 className="size-4 animate-spin" /> : "Commence"}
+                            {isCommencing ? <Loader2 className="size-4 animate-spin" /> : "Commence Season"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -694,35 +839,35 @@ export default function AdminChampionsLeaguePage() {
                     }
                 }}
             >
-                <DialogContent className="max-w-md">
+                <DialogContent className="max-w-md bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Add player</DialogTitle>
+                        <DialogTitle>Add Player</DialogTitle>
                         <DialogDescription>
-                            Search and select users (checkboxes). Confirm when your list is complete. Only users registered in the source season can be added when you commence.
+                            Search and select users to add to the roster.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3 py-2">
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <label className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground text-muted-foreground transition-colors">
                             <Checkbox
                                 checked={addPlayerSeasonOnly}
                                 disabled={!commenceSeasonId}
                                 onCheckedChange={(checked) => setAddPlayerSeasonOnly(checked === true)}
                             />
-                            <span className={!commenceSeasonId ? "text-muted-foreground" : ""}>
-                                Only show users registered in the selected season
+                            <span className={!commenceSeasonId ? "text-muted-foreground/50" : ""}>
+                                Only show users registered in season
                             </span>
                         </label>
-                        {!commenceSeasonId && (
-                            <p className="text-xs text-muted-foreground">Select a season in the form above to filter by season.</p>
-                        )}
-                        <input
-                            type="text"
-                            placeholder="Search by name or email..."
-                            value={addPlayerSearch}
-                            onChange={(e) => setAddPlayerSearch(e.target.value)}
-                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                        />
-                        <div className="max-h-[240px] overflow-y-auto space-y-1 custom-scrollbar">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                            <Input
+                                type="text"
+                                placeholder="Search by name or email..."
+                                value={addPlayerSearch}
+                                onChange={(e) => setAddPlayerSearch(e.target.value)}
+                                className="pl-9"
+                            />
+                        </div>
+                        <div className="max-h-[240px] overflow-y-auto space-y-1 custom-scrollbar border border-border/50 rounded-lg p-1">
                             {(addPlayerUsersResponse?.data ?? [])
                                 .filter((u) => !editableParticipants.some((p) => p.userId === u.id))
                                 .slice(0, 20)
@@ -736,48 +881,40 @@ export default function AdminChampionsLeaguePage() {
                                         <label
                                             key={u.id}
                                             className={cn(
-                                                "flex items-center gap-3 w-full p-2 rounded-lg border border-border/50 bg-background hover:bg-muted/50 text-left text-sm transition-colors cursor-pointer",
+                                                "flex items-center gap-3 w-full p-2 rounded-lg hover:bg-muted/50 text-left text-sm transition-colors cursor-pointer",
+                                                isSelected && "bg-primary/5 border border-primary/20",
                                                 !canSelect && "opacity-60 cursor-not-allowed"
                                             )}
                                         >
-                                            <input
-                                                type="checkbox"
+                                            <Checkbox
                                                 checked={isSelected}
                                                 disabled={!isSelected && atLimit}
-                                                onChange={() => {
+                                                onCheckedChange={() => {
                                                     if (isSelected) {
                                                         setAddPlayerPending((prev) => prev.filter((p) => p.userId !== u.id));
                                                     } else if (!atLimit) {
                                                         setAddPlayerPending((prev) => [...prev, { userId: u.id, displayName }]);
                                                     }
                                                 }}
-                                                className="rounded border-border"
                                             />
                                             <span className="font-medium truncate flex-1">{displayName}</span>
                                             {u.email && <span className="text-xs text-muted-foreground truncate max-w-[140px]">{u.email}</span>}
                                         </label>
                                     );
                                 })}
+                            {addPlayerUsersResponse?.data?.length === 0 && (
+                                <p className="text-xs text-center text-muted-foreground py-4">No users found.</p>
+                            )}
                         </div>
-                        {addPlayerSearch.trim() && addPlayerUsersResponse?.data != null && addPlayerUsersResponse.data.filter((u) => !editableParticipants.some((p) => p.userId === u.id)).length === 0 && (
-                            <p className="text-sm text-muted-foreground text-center py-4">No users found or all are already added.</p>
-                        )}
                     </div>
                     <DialogFooter className="gap-2 sm:gap-0">
-                        <span className="text-sm text-muted-foreground mr-auto">
+                         <span className="text-sm text-muted-foreground mr-auto flex items-center">
                             {addPlayerPending.length} selected
-                            {editableParticipants.length + addPlayerPending.length < 16 && (
-                                <span className="ml-1">(up to {16 - editableParticipants.length} can be added)</span>
-                            )}
                         </span>
                         <Button
                             type="button"
-                            variant="outline"
-                            onClick={() => {
-                                setAddPlayerOpen(false);
-                                setAddPlayerSearch("");
-                                setAddPlayerPending([]);
-                            }}
+                            variant="ghost"
+                            onClick={() => setAddPlayerOpen(false)}
                         >
                             Cancel
                         </Button>
@@ -803,7 +940,7 @@ export default function AdminChampionsLeaguePage() {
                                 setAddPlayerPending([]);
                             }}
                         >
-                            Confirm add {addPlayerPending.length > 0 ? `(${addPlayerPending.length})` : ""}
+                            Add Players
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -811,7 +948,7 @@ export default function AdminChampionsLeaguePage() {
 
             {/* Delete confirmation */}
             <Dialog open={!!deleteConfirmCl} onOpenChange={(open) => !open && setDeleteConfirmCl(null)}>
-                <DialogContent>
+                <DialogContent className="bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
                         <DialogTitle>Delete Champions League</DialogTitle>
                         <DialogDescription>
@@ -819,7 +956,7 @@ export default function AdminChampionsLeaguePage() {
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteConfirmCl(null)}>
+                        <Button variant="ghost" onClick={() => setDeleteConfirmCl(null)}>
                             Cancel
                         </Button>
                         <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
@@ -831,47 +968,45 @@ export default function AdminChampionsLeaguePage() {
 
             {/* Edit modal */}
             <Dialog open={!!manageCl} onOpenChange={(open) => !open && setManageCl(null)}>
-                <DialogContent>
+                <DialogContent className="bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
                         <DialogTitle>Edit Champions League</DialogTitle>
                     </DialogHeader>
                     {manageCl && (
                         <>
                             {manageCl.status === "COMPLETED" && (
-                                <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
+                                <div className="p-3 rounded-lg bg-muted border border-border/50 text-muted-foreground text-sm">
                                     This competition is completed. Details cannot be edited.
-                                </p>
+                                </div>
                             )}
                             <div className="space-y-4 py-4">
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">Name</label>
-                                    <input
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Name</label>
+                                    <Input
                                         type="text"
                                         value={manageName}
                                         onChange={(e) => setManageName(e.target.value)}
                                         disabled={manageCl.status === "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">Grand prize (USD)</label>
-                                    <input
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand prize (USD)</label>
+                                    <Input
                                         type="number"
                                         min={0}
                                         step={100}
                                         value={manageGrandPrizeCents / 100}
                                         onChange={(e) => setManageGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
                                         disabled={manageCl.status === "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                 </div>
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">Status</label>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</label>
                                     <select
                                         value={manageStatus}
                                         onChange={(e) => setManageStatus(e.target.value as ChampionsLeagueStatus)}
                                         disabled={manageCl.status === "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     >
                                         {(Object.keys(STATUS_LABELS) as ChampionsLeagueStatus[]).map((s) => (
                                             <option key={s} value={s}>
@@ -880,33 +1015,33 @@ export default function AdminChampionsLeaguePage() {
                                         ))}
                                     </select>
                                 </div>
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">Start date <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                    <input
-                                        type="date"
-                                        value={manageStartDate}
-                                        onChange={(e) => setManageStartDate(e.target.value)}
-                                        disabled={manageCl.status === "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">End date <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                    <input
-                                        type="date"
-                                        value={manageEndDate}
-                                        onChange={(e) => setManageEndDate(e.target.value)}
-                                        disabled={manageCl.status === "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                                    />
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Start Date</label>
+                                        <Input
+                                            type="date"
+                                            value={manageStartDate}
+                                            onChange={(e) => setManageStartDate(e.target.value)}
+                                            disabled={manageCl.status === "COMPLETED"}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">End Date</label>
+                                        <Input
+                                            type="date"
+                                            value={manageEndDate}
+                                            onChange={(e) => setManageEndDate(e.target.value)}
+                                            disabled={manageCl.status === "COMPLETED"}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button variant="outline" onClick={() => setManageCl(null)}>
+                                <Button variant="ghost" onClick={() => setManageCl(null)}>
                                     Cancel
                                 </Button>
                                 <Button onClick={handleUpdate} disabled={isUpdating || manageCl.status === "COMPLETED"}>
-                                    {isUpdating ? <Loader2 className="size-4 animate-spin" /> : "Save"}
+                                    {isUpdating ? <Loader2 className="size-4 animate-spin" /> : "Save Changes"}
                                 </Button>
                             </DialogFooter>
                         </>
@@ -916,60 +1051,78 @@ export default function AdminChampionsLeaguePage() {
 
             {/* Enter result modal */}
             <Dialog open={!!resultClId && !resultMatchId} onOpenChange={(open) => !open && setResultClId(null)}>
-                <DialogContent>
+                <DialogContent className="max-w-2xl bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Select match to enter result</DialogTitle>
+                        <DialogTitle>Select Match</DialogTitle>
+                        <DialogDescription>
+                            Choose a match to enter scores or update scheduling.
+                        </DialogDescription>
                     </DialogHeader>
                     {resultClId && (
-                        <div className="py-4">
+                        <div className="py-2">
                             {resultClDetail?.status === "COMPLETED" ? (
                                 <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
                                     This competition is completed. Results cannot be changed.
                                 </p>
                             ) : incompleteMatches.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">No matches ready (need both players set).</p>
+                                <div className="flex flex-col items-center justify-center py-8 text-center">
+                                    <CheckCircle2 className="size-8 text-muted-foreground/30 mb-2" />
+                                    <p className="text-sm font-medium">All ready matches are completed</p>
+                                    <p className="text-xs text-muted-foreground">Wait for previous rounds to finish to see more.</p>
+                                </div>
                             ) : (
-                                <ul className="space-y-2">
+                                <div className="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
                                     {incompleteMatches.map((m) => (
-                                        <li key={m.id}>
-                                            <button
-                                                type="button"
-                                                className="w-full text-left rounded-lg border border-border/50 px-4 py-2 text-sm hover:bg-muted/50"
-                                                onClick={() => {
-                                                    setResultMatchId(m.id);
-                                                    setResultP1(0);
-                                                    setResultP2(0);
-                                                    setResultWinnerId("");
-                                                    setResultWentToPenalties(false);
-                                                    setResultP1Penalty("");
-                                                    setResultP2Penalty("");
-                                                    setResultMatchScheduledDate(
-                                                        m.scheduledDate
-                                                            ? new Date(m.scheduledDate).toISOString().slice(0, 16)
-                                                            : ""
-                                                    );
-                                                }}
-                                            >
-                                                <div className="flex items-center justify-between w-full pr-2">
-                                                    <div>{m.round} #{m.matchOrder + 1}: {m.player1?.profile?.displayName ?? "TBD"} vs {m.player2?.profile?.displayName ?? "TBD"}</div>
-                                                    <span className={cn(
-                                                        "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border shrink-0 ml-2",
-                                                        m.status === "SCHEDULED" && "bg-muted text-muted-foreground border-border/50",
-                                                        m.status === "IN_PLAY" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 animate-pulse",
-                                                        m.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                                    )}>
-                                                        {MATCH_STATUS_LABELS[m.status] ?? m.status}
+                                        <button
+                                            key={m.id}
+                                            type="button"
+                                            className="w-full text-left rounded-xl border border-border/50 bg-card p-4 hover:bg-accent hover:border-accent-foreground/10 transition-all group"
+                                            onClick={() => {
+                                                setResultMatchId(m.id);
+                                                setResultP1(0);
+                                                setResultP2(0);
+                                                setResultWinnerId("");
+                                                setResultWentToPenalties(false);
+                                                setResultP1Penalty("");
+                                                setResultP2Penalty("");
+                                                setResultMatchScheduledDate(
+                                                    m.scheduledDate
+                                                        ? new Date(m.scheduledDate).toISOString().slice(0, 16)
+                                                        : ""
+                                                );
+                                            }}
+                                        >
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                                    {m.round} • Match {m.matchOrder + 1}
+                                                </span>
+                                                <Badge variant="outline" className={cn(
+                                                    "text-[10px]",
+                                                    m.status === "IN_PLAY" && "border-amber-500/50 text-amber-600 bg-amber-500/10",
+                                                    m.status === "COMPLETED" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10"
+                                                )}>
+                                                    {MATCH_STATUS_LABELS[m.status] ?? m.status}
+                                                </Badge>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-4 text-sm font-bold">
+                                                    <span className={m.player1 ? "text-foreground" : "text-muted-foreground"}>
+                                                        {m.player1?.profile?.displayName ?? "TBD"}
+                                                    </span>
+                                                    <span className="text-muted-foreground text-xs font-medium">vs</span>
+                                                    <span className={m.player2 ? "text-foreground" : "text-muted-foreground"}>
+                                                        {m.player2?.profile?.displayName ?? "TBD"}
                                                     </span>
                                                 </div>
-                                                <div className="text-xs text-muted-foreground mt-0.5">
+                                                <div className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">
                                                     {m.scheduledDate
-                                                        ? new Date(m.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
-                                                        : "Date TBD"}
+                                                        ? new Date(m.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+                                                        : "No date set"}
                                                 </div>
-                                            </button>
-                                        </li>
+                                            </div>
+                                        </button>
                                     ))}
-                                </ul>
+                                </div>
                             )}
                         </div>
                     )}
@@ -977,9 +1130,9 @@ export default function AdminChampionsLeaguePage() {
             </Dialog>
 
             <Dialog open={!!resultMatchId && !!resultClId} onOpenChange={(open) => !open && (setResultMatchId(null), setResultClId(null))}>
-                <DialogContent>
+                <DialogContent className="bg-background/95 backdrop-blur-xl border-border/50">
                     <DialogHeader>
-                        <DialogTitle>Enter result</DialogTitle>
+                        <DialogTitle>Update Match</DialogTitle>
                     </DialogHeader>
                     {selectedMatch && (
                         <>
@@ -988,96 +1141,95 @@ export default function AdminChampionsLeaguePage() {
                                     This competition is completed. Results cannot be changed.
                                 </p>
                             )}
-                            <div className="space-y-4 py-4">
-                                <div className="flex items-center justify-between">
-                                    <p className="text-sm text-muted-foreground">
-                                        {selectedMatch.player1?.profile?.displayName ?? "Player 1"} vs {selectedMatch.player2?.profile?.displayName ?? "Player 2"}
-                                    </p>
-                                    <span className={cn(
-                                        "inline-flex px-2 py-0.5 rounded-full text-xs font-medium border",
-                                        selectedMatch.status === "SCHEDULED" && "bg-muted text-muted-foreground border-border/50",
-                                        selectedMatch.status === "IN_PLAY" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 animate-pulse",
-                                        selectedMatch.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                    )}>
-                                        {MATCH_STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}
-                                    </span>
+                            <div className="space-y-6 py-4">
+                                <div className="flex flex-col items-center justify-center p-4 bg-muted/30 rounded-xl border border-border/50">
+                                    <div className="flex items-center gap-8 text-lg font-black">
+                                        <span className="text-center min-w-[100px]">{selectedMatch.player1?.profile?.displayName ?? "P1"}</span>
+                                        <span className="text-muted-foreground text-sm font-medium">VS</span>
+                                        <span className="text-center min-w-[100px]">{selectedMatch.player2?.profile?.displayName ?? "P2"}</span>
+                                    </div>
+                                    <div className="mt-2">
+                                        <Badge variant="secondary">{MATCH_STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</Badge>
+                                    </div>
                                 </div>
+
                                 {selectedMatch.status !== "COMPLETED" && (
                                     <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-2">
-                                        <div className="shrink-0 mt-0.5">⚠️</div>
-                                        <p>Match must be completed (by schedule) before entering a result.</p>
+                                        <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                                        <p>Match must be marked as COMPLETED by the system or scheduled time before results are final.</p>
                                     </div>
                                 )}
-                                <div className="flex gap-4">
-                                    <div>
-                                        <label className="text-xs font-medium mb-1 block">Score 1</label>
-                                        <input
+
+                                <div className="grid grid-cols-2 gap-8">
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center block">Score 1</label>
+                                        <Input
                                             type="number"
                                             min={0}
                                             value={resultP1}
                                             onChange={(e) => setResultP1(parseInt(e.target.value || "0", 10))}
                                             disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                            className="text-center text-lg font-bold"
                                         />
                                     </div>
-                                    <div>
-                                        <label className="text-xs font-medium mb-1 block">Score 2</label>
-                                        <input
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center block">Score 2</label>
+                                        <Input
                                             type="number"
                                             min={0}
                                             value={resultP2}
                                             onChange={(e) => setResultP2(parseInt(e.target.value || "0", 10))}
                                             disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                            className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                            className="text-center text-lg font-bold"
                                         />
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
+
+                                <div className="flex items-center gap-2 justify-center">
+                                    <Checkbox
                                         id="result-penalties"
                                         checked={resultWentToPenalties}
-                                        onChange={(e) => setResultWentToPenalties(e.target.checked)}
+                                        onCheckedChange={(c) => setResultWentToPenalties(c === true)}
                                         disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                        className="rounded border-border/50 disabled:opacity-60 disabled:cursor-not-allowed"
                                     />
                                     <label htmlFor="result-penalties" className="text-sm font-medium cursor-pointer">
-                                        Won on penalties
+                                        Match decided by penalties
                                     </label>
                                 </div>
+
                                 {resultWentToPenalties && (
-                                    <div className="flex gap-4">
-                                        <div>
-                                            <label className="text-xs font-medium mb-1 block">Penalty score (Player 1)</label>
-                                            <input
+                                    <div className="p-4 bg-muted/30 rounded-xl border border-border/50 animate-in slide-in-from-top-2">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 text-center">Penalty Shootout</p>
+                                        <div className="grid grid-cols-2 gap-8">
+                                            <Input
                                                 type="number"
                                                 min={0}
+                                                placeholder="P1 Pens"
                                                 value={resultP1Penalty}
                                                 onChange={(e) => setResultP1Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
                                                 disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                                className="text-center"
                                             />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs font-medium mb-1 block">Penalty score (Player 2)</label>
-                                            <input
+                                            <Input
                                                 type="number"
                                                 min={0}
+                                                placeholder="P2 Pens"
                                                 value={resultP2Penalty}
                                                 onChange={(e) => setResultP2Penalty(e.target.value === "" ? "" : parseInt(e.target.value || "0", 10))}
                                                 disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                                className="w-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                                className="text-center"
                                             />
                                         </div>
                                     </div>
                                 )}
-                                <div>
-                                    <label className="text-sm font-medium mb-1 block">Winner</label>
+
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Winner</label>
                                     <select
                                         value={resultWinnerId}
                                         onChange={(e) => setResultWinnerId(e.target.value)}
                                         disabled={resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}
-                                        className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     >
                                         <option value="">Select winner</option>
                                         {selectedMatch.player1Id && (
@@ -1092,34 +1244,35 @@ export default function AdminChampionsLeaguePage() {
                                         )}
                                     </select>
                                 </div>
-                                <div className="flex flex-wrap items-end gap-2">
-                                    <div className="flex-1 min-w-[200px]">
-                                        <label className="text-sm font-medium mb-1 block">Scheduled date <span className="text-muted-foreground font-normal">(Optional)</span></label>
-                                        <input
-                                            type="datetime-local"
-                                            value={resultMatchScheduledDate}
-                                            onChange={(e) => setResultMatchScheduledDate(e.target.value)}
-                                            disabled={resultClDetail?.status === "COMPLETED"}
-                                            className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                                        />
+
+                                <div className="pt-4 border-t border-border/50">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Scheduling</p>
+                                    <div className="flex gap-2">
+                                        <div className="flex-1">
+                                            <Input
+                                                type="datetime-local"
+                                                value={resultMatchScheduledDate}
+                                                onChange={(e) => setResultMatchScheduledDate(e.target.value)}
+                                                disabled={resultClDetail?.status === "COMPLETED"}
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            onClick={handleUpdateMatchScheduledDate}
+                                            disabled={isUpdatingMatchDate || resultClDetail?.status === "COMPLETED"}
+                                        >
+                                            {isUpdatingMatchDate ? <Loader2 className="size-4 animate-spin" /> : "Update Date"}
+                                        </Button>
                                     </div>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={handleUpdateMatchScheduledDate}
-                                        disabled={isUpdatingMatchDate || resultClDetail?.status === "COMPLETED"}
-                                    >
-                                        {isUpdatingMatchDate ? <Loader2 className="size-4 animate-spin" /> : "Update date"}
-                                    </Button>
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button variant="outline" onClick={() => setResultMatchId(null)}>
-                                    Cancel
+                                <Button variant="ghost" onClick={() => setResultMatchId(null)}>
+                                    Back
                                 </Button>
                                 <Button onClick={handleSubmitResult} disabled={isSubmittingResult || !resultWinnerId || resultClDetail?.status === "COMPLETED" || selectedMatch.status !== "COMPLETED"}>
-                                    {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : "Submit result"}
+                                    {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : "Submit Result"}
                                 </Button>
                             </DialogFooter>
                         </>
