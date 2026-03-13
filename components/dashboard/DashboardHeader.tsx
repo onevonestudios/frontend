@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useDispatch } from "react-redux";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -24,6 +24,7 @@ import {
 } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { openSupportChat } from "@/components/support/SupportChatWidget";
 
 interface DashboardHeaderProps {
     user?: any;
@@ -65,7 +66,15 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                 return <AlertTriangle className="size-4 text-red-500" />;
             case "MATCH_REMINDER_1H":
             case "MATCH_REMINDER_24H":
+            case "MATCH_REMINDER_15M":
+            case "MATCH_REMINDER_5M":
+            case "MATCH_REMINDER_1M":
                 return <Clock className="size-4 text-purple-500" />;
+            case "MATCH_RESCHEDULE_REQUESTED":
+            case "MATCH_RESCHEDULE_APPROVED":
+            case "MATCH_RESCHEDULE_REJECTED":
+            case "MATCH_SCHEDULE_UPDATED":
+                return <CalendarClock className="size-4 text-blue-500" />;
             case "LEAGUE_STARTING":
                 return <Play className="size-4 text-green-500" />;
             default:
@@ -74,7 +83,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     };
 
     return (
-        <header className="sticky top-0 z-10 flex items-center justify-between px-8 py-4 bg-card/60 backdrop-blur-lg border-b border-border/30">
+        <header className="sticky top-0 z-40 flex items-center justify-between px-8 py-4 bg-card/60 backdrop-blur-lg border-b border-border/30">
             <div className="flex items-center gap-6">
                 {/* Empty left side for now, can be used for page titles */}
             </div>
@@ -227,13 +236,16 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             <>
                                 <DropdownMenuSeparator className="bg-slate-100 dark:bg-slate-800 my-1" />
                                 <div className="px-2 py-1.5 flex flex-col gap-1">
-                                    <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                                        <Link href="/support" className="flex items-center gap-3">
+                                    <DropdownMenuItem
+                                        className="rounded-xl p-3 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors"
+                                        onClick={() => openSupportChat()}
+                                    >
+                                        <div className="flex items-center gap-3">
                                             <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
                                                 <LifeBuoy className="size-4" />
                                             </div>
                                             <span className="font-medium">Support</span>
-                                        </Link>
+                                        </div>
                                     </DropdownMenuItem>
                                 </div>
                             </>

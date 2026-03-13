@@ -47,7 +47,7 @@ const FEATURES = [
         icon: BarChart3,
         title: "Leaderboards",
         description: "Standings and rankings across the platform.",
-        href: "/tournament-bracket",
+        href: "/champions-league/bracket",
     },
 ];
 
@@ -106,7 +106,7 @@ export default function GettingStartedPage() {
                                     </li>
                                     <li className="flex gap-3">
                                         <span className="text-primary font-bold shrink-0">3.</span>
-                                        <span>You can join <strong className="text-foreground">up to 2 leagues</strong> at a time.</span>
+                                        <span>You can join <strong className="text-foreground">one league per season</strong>.</span>
                                     </li>
                                     <li className="flex gap-3">
                                         <span className="text-primary font-bold shrink-0">4.</span>

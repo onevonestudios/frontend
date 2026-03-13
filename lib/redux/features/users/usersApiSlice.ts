@@ -2,7 +2,8 @@ import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 // Enums (matching backend Prisma enums)
 export type Platform = 'PC' | 'PS5' | 'XBOX';
-export type GameVersion = 'FC25' | 'FC26';
+/** Game version code from API (e.g. FC25, FC26). Managed via admin game versions. */
+export type GameVersion = string;
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
 
 // Response types
@@ -10,7 +11,7 @@ export interface GamingPlatformLink {
     id: string;
     platform: Platform;
     platformId: string;
-    gameVersion: GameVersion;
+    gameVersion: string;
     verified: boolean;
     createdAt: string;
     updatedAt: string;
@@ -20,7 +21,7 @@ export interface UserProfile {
     displayName: string;
     avatarUrl: string | null;
     bio: string | null;
-    preferredGameVersion: GameVersion | null;
+    preferredGameVersion: string | null;
 }
 
 export interface OAuthAccount {
@@ -50,6 +51,12 @@ export interface GetMeResponse {
     gamingPlatformLinks: GamingPlatformLink[];
     oauthAccounts: OAuthAccount[];
     skillTier: string | null;
+    /** True when user has no password (e.g. OAuth-only); prompt to set password so they can sign in after unlinking. */
+    requiresPasswordSetup?: boolean;
+    /** True when account deletion was requested; user can cancel within 7 days. */
+    pendingDeletion?: boolean;
+    /** ISO date when account will be deleted if not cancelled. */
+    deleteAt?: string;
     /** Present for ADMIN/SUPER_ADMIN; empty for USER. Used to show/hide admin nav and actions. */
     permissions?: Permission[];
 }
@@ -82,13 +89,13 @@ export interface UpdateProfileRequest {
     displayName?: string;
     bio?: string;
     avatarUrl?: string;
-    preferredGameVersion?: GameVersion | null;
+    preferredGameVersion?: string | null;
 }
 
 export interface LinkPlatformRequest {
     platform: Platform;
     platformId: string;
-    gameVersion: GameVersion;
+    gameVersion: string;
 }
 
 export interface NextSeasonEligibility {
@@ -107,6 +114,10 @@ export interface AdminUserListItem {
     profile: UserProfile | null;
     skillTier: string | null;
     disabledAt: string | null;
+    /** When set, user requested account deletion; will be anonymized after 7 days. */
+    deleteRequestedAt: string | null;
+    /** When set, user was anonymized (deleted). */
+    deletedAt: string | null;
     createdAt: string;
     phone: string | null;
     dob: string | null;
@@ -161,9 +172,43 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['User'],
         }),
 
+        unlinkOAuth: builder.mutation<void, string>({
+            query: (provider) => ({
+                url: `/users/me/oauth/${encodeURIComponent(provider)}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['User'],
+        }),
+
+        setPassword: builder.mutation<void, { password: string }>({
+            query: (body) => ({
+                url: '/auth/set-password',
+                method: 'POST',
+                body,
+            }),
+            invalidatesTags: ['User'],
+        }),
+
+        requestDeletion: builder.mutation<{ deleteAt: string }, void>({
+            query: () => ({
+                url: '/users/me/request-deletion',
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ deleteAt: string }>,
+        }),
+
+        cancelDeletion: builder.mutation<GetMeResponse, void>({
+            query: () => ({
+                url: '/users/me/cancel-deletion',
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<GetMeResponse>,
+            invalidatesTags: ['User'],
+        }),
+
         getAllUsers: builder.query<
             GetAllUsersResponse,
-            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string }
+            { page?: number; limit?: number; role?: string; skillTier?: string; search?: string; status?: string; registeredInSeasonId?: string }
         >({
             query: (params) => {
                 const searchParams = new URLSearchParams();
@@ -173,6 +218,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 if (params?.skillTier) searchParams.append('skillTier', params.skillTier);
                 if (params?.search) searchParams.append('search', params.search);
                 if (params?.status) searchParams.append('status', params.status);
+                if (params?.registeredInSeasonId) searchParams.append('registeredInSeasonId', params.registeredInSeasonId);
                 const q = searchParams.toString();
                 return `/users${q ? `?${q}` : ''}`;
             },
@@ -186,6 +232,16 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 body: gameVersion ? { skillTier, gameVersion } : { skillTier },
             }),
             transformResponse: transformResponse<GetMeResponse>,
+            invalidatesTags: ['User'],
+        }),
+
+        setBulkUserSkillTier: builder.mutation<{ updatedCount: number }, { userIds: string[]; skillTier: string }>({
+            query: (body) => ({
+                url: '/users/bulk/skill-tier',
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<{ updatedCount: number }>,
             invalidatesTags: ['User'],
         }),
 
@@ -256,8 +312,13 @@ export const {
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
+    useUnlinkOAuthMutation,
+    useSetPasswordMutation,
+    useRequestDeletionMutation,
+    useCancelDeletionMutation,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
+    useSetBulkUserSkillTierMutation,
     useDisableUsersMutation,
     useEnableUsersMutation,
     useDeleteUsersMutation,

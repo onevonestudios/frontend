@@ -34,10 +34,20 @@ function getDisplayName(v: PendingVerificationItem): string {
     return v.user?.profile?.displayName ?? v.user?.email ?? v.userId ?? "—";
 }
 
+function uploadFullUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+    if (path.startsWith("http")) return path;
+    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+    return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
 export default function AdminSkillVerificationPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: pending = [], isLoading: isListLoading, error: listError, refetch } = useGetPendingVerificationsQuery(undefined, { skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" });
+    const { data: pending = [], isLoading: isListLoading, error: listError, refetch } = useGetPendingVerificationsQuery(undefined, {
+        skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN",
+        refetchOnFocus: true,
+    });
     const [reviewVerification, { isLoading: isReviewing }] = useReviewVerificationMutation();
     const [reviewModal, setReviewModal] = useState<PendingVerificationItem | null>(null);
     const [reviewAction, setReviewAction] = useState<"APPROVED" | "REJECTED">("APPROVED");
@@ -177,7 +187,7 @@ export default function AdminSkillVerificationPage() {
                                                         <td className="p-4">
                                                             {v.screenshotUrl ? (
                                                                 <a
-                                                                    href={v.screenshotUrl}
+                                                                    href={uploadFullUrl(v.screenshotUrl) ?? "#"}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                     className="inline-flex items-center gap-1 text-primary hover:underline text-sm"

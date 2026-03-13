@@ -4,17 +4,19 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X
+    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
+    useSetBulkUserSkillTierMutation,
     useDisableUsersMutation,
     useEnableUsersMutation,
     type AdminUserListItem,
 } from "@/lib/redux/features/users/usersApiSlice";
+import { useAdminAdjustWalletMutation } from "@/lib/redux/features/wallet/walletApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -30,13 +32,35 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
+
+function maskEmail(email: string): string {
+    if (!email || !email.includes("@")) return "***";
+    const [local, domain] = email.split("@");
+    if (!local || !domain) return "***";
+    const localMasked = local.length <= 2 ? "***" : `${local.slice(0, 1)}***`;
+    const dotIdx = domain.lastIndexOf(".");
+    const domainName = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
+    const ext = dotIdx > 0 ? domain.slice(dotIdx) : "";
+    const domainMasked = domainName.length <= 2 ? "***" : `${domainName.slice(0, 1)}***`;
+    return `${localMasked}@${domainMasked}${ext}`;
+}
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
 const STATUS_OPTIONS = [
     { value: "", label: "All statuses" },
     { value: "active", label: "Active" },
     { value: "disabled", label: "Disabled" },
+    { value: "pending_deletion", label: "Pending deletion" },
+    { value: "deleted", label: "Deleted" },
 ] as const;
 const ITEMS_PER_PAGE = 20;
 
@@ -50,21 +74,38 @@ export default function AdminUsersPage() {
     const [filterStatus, setFilterStatus] = useState("");
     const [filterSkillTier, setFilterSkillTier] = useState("");
     const [filterSearch, setFilterSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setDebouncedSearch(filterSearch);
+        }, 300);
+        return () => clearTimeout(t);
+    }, [filterSearch]);
 
     const { data: usersResponse, isLoading: isUsersLoading, isFetching, error: usersError, refetch } = useGetAllUsersQuery({
         page: currentPage,
         limit: ITEMS_PER_PAGE,
         role: "USER",
         skillTier: filterSkillTier || undefined,
-        search: filterSearch.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         status: filterStatus || undefined,
     });
     const [setUserSkillTier, { isLoading: isSettingTier }] = useSetUserSkillTierMutation();
+    const [setBulkUserSkillTier, { isLoading: isBulkSettingTier }] = useSetBulkUserSkillTierMutation();
     const [disableUsers, { isLoading: isDisabling }] = useDisableUsersMutation();
     const [enableUsers, { isLoading: isEnabling }] = useEnableUsersMutation();
+    const [adminAdjustWallet, { isLoading: isAdjustingWallet }] = useAdminAdjustWalletMutation();
     const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
+
+    const [adjustWalletUser, setAdjustWalletUser] = useState<{ id: string; displayName: string } | null>(null);
+    const [adjustType, setAdjustType] = useState<"credit" | "debit">("credit");
+    const [adjustAmountDollars, setAdjustAmountDollars] = useState("");
+    const [adjustDescription, setAdjustDescription] = useState("");
+    const [showAdjustWalletConfirm, setShowAdjustWalletConfirm] = useState(false);
+    const [bulkTierValue, setBulkTierValue] = useState("");
 
     const canChangeDisabled = (u: AdminUserListItem) => {
         if (!user || u.id === user.id) {
@@ -79,6 +120,8 @@ export default function AdminUsersPage() {
         return false;
     };
 
+    const canEditUser = (u: AdminUserListItem) => !u.deleteRequestedAt && !u.deletedAt;
+
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
             router.replace("/profile");
@@ -87,20 +130,20 @@ export default function AdminUsersPage() {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterStatus, filterSkillTier, filterSearch]);
+    }, [filterStatus, filterSkillTier, debouncedSearch]);
 
     useEffect(() => {
         setSelectedUserIds(new Set());
-    }, [currentPage, filterStatus, filterSkillTier, filterSearch]);
+    }, [currentPage, filterStatus, filterSkillTier, debouncedSearch]);
 
     const users = usersResponse?.data ?? [];
     const meta = usersResponse?.meta;
     const totalPages = meta?.totalPages ?? 1;
     const total = meta?.total ?? 0;
 
-    const hasActiveFilters = filterStatus || filterSkillTier || !!filterSearch.trim();
+    const hasActiveFilters = filterStatus || filterSkillTier || !!debouncedSearch.trim();
 
-    const selectableOnPage = users.filter((u) => canChangeDisabled(u));
+    const selectableOnPage = users.filter((u) => canChangeDisabled(u) && canEditUser(u));
     const selectedDisableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !u.disabledAt);
     const selectedEnableable = selectableOnPage.filter((u) => selectedUserIds.has(u.id) && !!u.disabledAt);
 
@@ -114,6 +157,56 @@ export default function AdminUsersPage() {
             }
             return next;
         });
+    };
+
+    const openAdjustWallet = (u: AdminUserListItem) => {
+        setAdjustWalletUser({
+            id: u.id,
+            displayName: u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || u.email || u.id),
+        });
+        setAdjustType("credit");
+        setAdjustAmountDollars("");
+        setAdjustDescription("");
+    };
+
+    const requestAdjustWalletConfirm = () => {
+        if (!adjustWalletUser) return;
+        const amount = parseFloat(adjustAmountDollars);
+        if (Number.isNaN(amount) || amount <= 0) {
+            toast.error("Enter a valid positive amount.");
+            return;
+        }
+        const description = adjustDescription.trim();
+        if (!description) {
+            toast.error("Description is required.");
+            return;
+        }
+        setShowAdjustWalletConfirm(true);
+    };
+
+    const handleAdjustWalletSubmit = async () => {
+        if (!adjustWalletUser) return;
+        const amount = parseFloat(adjustAmountDollars);
+        if (Number.isNaN(amount) || amount <= 0) return;
+        const amountCents = Math.round(amount * 100);
+        const finalCents = adjustType === "debit" ? -amountCents : amountCents;
+        const description = adjustDescription.trim();
+        if (!description) return;
+        try {
+            await adminAdjustWallet({
+                userId: adjustWalletUser.id,
+                amountCents: finalCents,
+                description,
+            }).unwrap();
+            toast.success(`Wallet ${adjustType === "credit" ? "credited" : "debited"} successfully.`);
+            setShowAdjustWalletConfirm(false);
+            setAdjustWalletUser(null);
+        } catch (e: unknown) {
+            const msg = e && typeof e === "object" && "data" in e && typeof (e as { data: { message?: string } }).data?.message === "string"
+                ? (e as { data: { message: string } }).data.message
+                : "Failed to adjust wallet.";
+            toast.error(msg);
+        }
     };
 
     const toggleSelectAll = () => {
@@ -155,6 +248,7 @@ export default function AdminUsersPage() {
         setFilterStatus("");
         setFilterSkillTier("");
         setFilterSearch("");
+        setDebouncedSearch("");
         setCurrentPage(1);
     };
 
@@ -173,6 +267,26 @@ export default function AdminUsersPage() {
             refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to set tier");
+        }
+    };
+
+    const handleBulkSetTier = async () => {
+        if (!bulkTierValue || selectedUserIds.size === 0) {
+            toast.error("Select a tier and at least one user.");
+            return;
+        }
+        try {
+            const { updatedCount } = await setBulkUserSkillTier({
+                userIds: Array.from(selectedUserIds),
+                skillTier: bulkTierValue,
+            }).unwrap();
+            refetch();
+            toast.success(`Skill tier set to ${bulkTierValue} for ${updatedCount} user${updatedCount !== 1 ? "s" : ""}.`);
+            setSelectedUserIds(new Set());
+            setBulkTierValue("");
+        } catch (err: unknown) {
+            const message = (err as { data?: { message?: string } })?.data?.message ?? "Failed to set skill tiers.";
+            toast.error(message);
         }
     };
 
@@ -304,14 +418,14 @@ export default function AdminUsersPage() {
 
                             {!isUsersLoading && !usersError && users.length > 0 && (
                                 <>
-                                    {(selectedDisableable.length > 0 || selectedEnableable.length > 0) && (
+                                    {selectedUserIds.size > 0 && (
                                         <div className="flex flex-wrap items-center gap-2 mb-4">
                                             {selectedDisableable.length > 0 && (
                                                 <Button
                                                     variant="destructive"
                                                     size="sm"
                                                     onClick={handleDisableSelected}
-                                                    disabled={isDisabling || isEnabling}
+                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
                                                 >
                                                     {isDisabling ? <Loader2 className="size-4 animate-spin" /> : null}
                                                     Disable {selectedDisableable.length} selected
@@ -322,12 +436,36 @@ export default function AdminUsersPage() {
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={handleEnableSelected}
-                                                    disabled={isDisabling || isEnabling}
+                                                    disabled={isDisabling || isEnabling || isBulkSettingTier}
                                                 >
                                                     {isEnabling ? <Loader2 className="size-4 animate-spin" /> : null}
                                                     Enable {selectedEnableable.length} selected
                                                 </Button>
                                             )}
+                                            <div className="flex items-center gap-2">
+                                                <select
+                                                    value={bulkTierValue}
+                                                    onChange={(e) => setBulkTierValue(e.target.value)}
+                                                    className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+                                                    aria-label="Bulk set skill tier"
+                                                >
+                                                    <option value="">Set tier…</option>
+                                                    {SKILL_TIERS.map((t) => (
+                                                        <option key={t} value={t}>{t}</option>
+                                                    ))}
+                                                </select>
+                                                <Button
+                                                    size="sm"
+                                                    variant="secondary"
+                                                    onClick={handleBulkSetTier}
+                                                    disabled={!bulkTierValue || isBulkSettingTier || isDisabling || isEnabling}
+                                                >
+                                                    {isBulkSettingTier ? (
+                                                        <Loader2 className="size-4 animate-spin" />
+                                                    ) : null}
+                                                    Set tier for {selectedUserIds.size} selected
+                                                </Button>
+                                            </div>
                                         </div>
                                     )}
                                     <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
@@ -352,31 +490,38 @@ export default function AdminUsersPage() {
                                                     <TableHead>Skill tier</TableHead>
                                                     <TableHead>Next season</TableHead>
                                                     <TableHead className="text-right">Set tier</TableHead>
+                                                    <TableHead className="text-right">Wallet</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {users.map((u: AdminUserListItem) => (
                                                     <TableRow
                                                         key={u.id}
-                                                        className={cn(u.disabledAt && "opacity-70")}
+                                                        className={cn(
+                                                            (u.disabledAt || u.deletedAt || u.deleteRequestedAt) && "opacity-80"
+                                                        )}
                                                     >
                                                         <TableCell className="w-10">
                                                             {canChangeDisabled(u) ? (
                                                                 <Checkbox
                                                                     checked={selectedUserIds.has(u.id)}
                                                                     onCheckedChange={() => toggleSelect(u.id)}
-                                                                    aria-label={`Select ${u.profile?.displayName ?? u.email ?? u.id}`}
+                                                                    aria-label={`Select ${u.profile?.displayName ?? (u.email ? maskEmail(u.email) : u.id)}`}
                                                                 />
                                                             ) : null}
                                                         </TableCell>
                                                         <TableCell className="font-medium">
-                                                            {u.email ?? "—"}
+                                                            {u.email ? maskEmail(u.email) : "—"}
                                                         </TableCell>
                                                         <TableCell>
                                                             {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
                                                         </TableCell>
                                                         <TableCell>
-                                                            {u.disabledAt ? (
+                                                            {u.deletedAt ? (
+                                                                <span className="text-xs font-medium text-destructive">Deleted</span>
+                                                            ) : u.deleteRequestedAt ? (
+                                                                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Pending deletion</span>
+                                                            ) : u.disabledAt ? (
                                                                 <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Disabled</span>
                                                             ) : (
                                                                 <span className="text-xs text-muted-foreground">Active</span>
@@ -410,59 +555,77 @@ export default function AdminUsersPage() {
                                                             </span>
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {editingTierFor === u.id ? (
-                                                                <div className="flex items-center justify-end gap-2">
-                                                                    <select
-                                                                        value={selectedTier[u.id] ?? u.skillTier ?? ""}
-                                                                        onChange={(e) =>
-                                                                            setSelectedTier((prev) => ({
-                                                                                ...prev,
-                                                                                [u.id]: e.target.value,
-                                                                            }))
-                                                                        }
-                                                                        className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
-                                                                    >
-                                                                        <option value="">Select tier</option>
-                                                                        {SKILL_TIERS.map((t) => (
-                                                                            <option key={t} value={t}>
-                                                                                {t}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
-                                                                    <button
-                                                                        onClick={() => handleSetTier(u.id)}
-                                                                        disabled={isSettingTier || !selectedTier[u.id]}
-                                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
-                                                                    >
-                                                                        {isSettingTier ? (
-                                                                            <Loader2 className="size-3 animate-spin" />
-                                                                        ) : (
-                                                                            <CheckCircle className="size-3" />
-                                                                        )}
-                                                                        Apply
-                                                                    </button>
+                                                            {canEditUser(u) ? (
+                                                                editingTierFor === u.id ? (
+                                                                    <div className="flex items-center justify-end gap-2">
+                                                                        <select
+                                                                            value={selectedTier[u.id] ?? u.skillTier ?? ""}
+                                                                            onChange={(e) =>
+                                                                                setSelectedTier((prev) => ({
+                                                                                    ...prev,
+                                                                                    [u.id]: e.target.value,
+                                                                                }))
+                                                                            }
+                                                                            className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+                                                                        >
+                                                                            <option value="">Select tier</option>
+                                                                            {SKILL_TIERS.map((t) => (
+                                                                                <option key={t} value={t}>
+                                                                                    {t}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                        <button
+                                                                            onClick={() => handleSetTier(u.id)}
+                                                                            disabled={isSettingTier || !selectedTier[u.id]}
+                                                                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
+                                                                        >
+                                                                            {isSettingTier ? (
+                                                                                <Loader2 className="size-3 animate-spin" />
+                                                                            ) : (
+                                                                                <CheckCircle className="size-3" />
+                                                                            )}
+                                                                            Apply
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                setEditingTierFor(null);
+                                                                            }}
+                                                                            className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold"
+                                                                        >
+                                                                            Cancel
+                                                                        </button>
+                                                                    </div>
+                                                                ) : (
                                                                     <button
                                                                         onClick={() => {
-                                                                            setEditingTierFor(null);
+                                                                            setEditingTierFor(u.id);
+                                                                            setSelectedTier((prev) => ({
+                                                                                ...prev,
+                                                                                [u.id]: u.skillTier ?? "",
+                                                                            }));
                                                                         }}
-                                                                        className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold"
+                                                                        className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold hover:bg-amber-500/20"
                                                                     >
-                                                                        Cancel
+                                                                        Set tier
                                                                     </button>
-                                                                </div>
+                                                                )
                                                             ) : (
+                                                                <span className="text-muted-foreground">—</span>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {canEditUser(u) ? (
                                                                 <button
-                                                                    onClick={() => {
-                                                                        setEditingTierFor(u.id);
-                                                                        setSelectedTier((prev) => ({
-                                                                            ...prev,
-                                                                            [u.id]: u.skillTier ?? "",
-                                                                        }));
-                                                                    }}
-                                                                    className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold hover:bg-amber-500/20"
+                                                                    type="button"
+                                                                    onClick={() => openAdjustWallet(u)}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20"
                                                                 >
-                                                                    Set tier
+                                                                    <Wallet className="size-3.5" />
+                                                                    Adjust wallet
                                                                 </button>
+                                                            ) : (
+                                                                <span className="text-muted-foreground">—</span>
                                                             )}
                                                         </TableCell>
                                                     </TableRow>
@@ -500,6 +663,117 @@ export default function AdminUsersPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={!!adjustWalletUser} onOpenChange={(open) => { if (!open) { setAdjustWalletUser(null); setShowAdjustWalletConfirm(false); } }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Adjust wallet</DialogTitle>
+                        <DialogDescription>
+                            Credit or debit this user&apos;s wallet. Changes are recorded with your description.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {adjustWalletUser && (
+                        <div className="space-y-4 py-4">
+                            <div>
+                                <Label className="text-muted-foreground">User</Label>
+                                <p className="text-sm font-medium mt-1">{adjustWalletUser.displayName}</p>
+                            </div>
+                            <div>
+                                <Label>Type</Label>
+                                <select
+                                    value={adjustType}
+                                    onChange={(e) => setAdjustType(e.target.value as "credit" | "debit")}
+                                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                                >
+                                    <option value="credit">Credit</option>
+                                    <option value="debit">Debit</option>
+                                </select>
+                            </div>
+                            <div>
+                                <Label htmlFor="adj-amount">Amount (USD)</Label>
+                                <Input
+                                    id="adj-amount"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    value={adjustAmountDollars}
+                                    onChange={(e) => setAdjustAmountDollars(e.target.value)}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="adj-desc">Description (required)</Label>
+                                <Input
+                                    id="adj-desc"
+                                    type="text"
+                                    placeholder="e.g. Refund for cancelled league"
+                                    maxLength={500}
+                                    value={adjustDescription}
+                                    onChange={(e) => setAdjustDescription(e.target.value)}
+                                    className="mt-1"
+                                />
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setAdjustWalletUser(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={requestAdjustWalletConfirm}
+                            disabled={isAdjustingWallet || !adjustAmountDollars.trim() || !adjustDescription.trim()}
+                        >
+                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Apply
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showAdjustWalletConfirm && !!adjustWalletUser} onOpenChange={(open) => { if (!open) setShowAdjustWalletConfirm(false); }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Confirm wallet adjustment</DialogTitle>
+                        <DialogDescription>
+                            This action will update the user&apos;s balance. Please confirm the details below.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {adjustWalletUser && (
+                        <div className="space-y-3 py-2">
+                            <p className="text-sm">
+                                <span className="font-medium">{adjustType === "credit" ? "Credit" : "Debit"}</span>
+                                {" "}${adjustAmountDollars.trim()} for <span className="font-medium">{adjustWalletUser.displayName}</span>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                Description: {adjustDescription.trim()}
+                            </p>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowAdjustWalletConfirm(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleAdjustWalletSubmit}
+                            disabled={isAdjustingWallet}
+                        >
+                            {isAdjustingWallet ? <Loader2 className="size-4 animate-spin" /> : null}
+                            Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </RouteGuard>
     );
 }

@@ -59,6 +59,7 @@ export default function AdminAnnouncementsPage() {
     const [formPinned, setFormPinned] = useState(false);
     const [formActiveUntil, setFormActiveUntil] = useState("");
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; title: string } | null>(null);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
@@ -193,10 +194,10 @@ export default function AdminAnnouncementsPage() {
         }
     };
 
-    const handleDelete = async (id: string, title: string) => {
-        if (!confirm(`Delete announcement "${title}"?`)) {
-            return;
-        }
+    const handleDeleteConfirm = async () => {
+        if (!deleteConfirm) return;
+        const { id, title } = deleteConfirm;
+        setDeleteConfirm(null);
         setDeletingId(id);
         try {
             await deleteAnnouncement(id).unwrap();
@@ -318,7 +319,7 @@ export default function AdminAnnouncementsPage() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                                                onClick={() => handleDelete(a.id, a.title)}
+                                                                onClick={() => setDeleteConfirm({ id: a.id, title: a.title })}
                                                                 disabled={deletingId === a.id}
                                                             >
                                                                 {deletingId === a.id ? (
@@ -506,6 +507,32 @@ export default function AdminAnnouncementsPage() {
                                 {isCreating ? <><Loader2 className="size-4 mr-2 animate-spin" /> Creating…</> : "Create"}
                             </Button>
                         )}
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!deleteConfirm} onOpenChange={(open) => !open && setDeleteConfirm(null)}>
+                <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-heading">Delete announcement?</DialogTitle>
+                        <DialogDescription>
+                            {deleteConfirm ? `"${deleteConfirm.title}" will be permanently deleted.` : ""}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                        <Button type="button" variant="outline" onClick={() => setDeleteConfirm(null)} className="rounded-xl">
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={!!deletingId}
+                            onClick={handleDeleteConfirm}
+                            className="rounded-xl"
+                        >
+                            {deletingId ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                            Delete
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

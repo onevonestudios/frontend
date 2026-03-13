@@ -1,9 +1,17 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Handshake, WifiOff, Gavel, Timer, TimerOff, History, Hourglass, Shield, Server, Video, CheckCircle2, XCircle, AlertTriangle, Info, Download, ArrowRight, LogIn, Menu, Gamepad2 } from "lucide-react";
+import { Search, Handshake, WifiOff, Gavel, Timer, TimerOff, History, Hourglass, Shield, Server, Video, CheckCircle2, XCircle, AlertTriangle, Info, Download, ArrowRight, LogIn, Menu, Gamepad2, LayoutDashboard, User } from "lucide-react";
+import { useAuth } from "@/lib/hooks/useAuth";
 
 const Rules = () => {
+    const { isAuthenticated } = useAuth();
+    const [showLoggedIn, setShowLoggedIn] = useState(false);
+
+    useEffect(() => {
+        setShowLoggedIn(isAuthenticated());
+    }, [isAuthenticated]);
     const penalties = [
         { level: 1, label: "Level 1", labelBg: "bg-yellow-100 text-yellow-800", action: "First Offense", consequence: "Formal Warning Issued" },
         { level: 2, label: "Level 2", labelBg: "bg-orange-100 text-orange-800", action: "Repeat Infraction", consequence: "Point Deduction (-150 pts)" },
@@ -36,13 +44,42 @@ const Rules = () => {
                             <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#penalties">Penalties</a>
                             <a className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors text-sm font-medium" href="#streaming">Streaming</a>
                         </nav>
-                        <Link href="/signin" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] transition-colors text-[hsl(155,30%,10%)] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
-                            <LogIn className="w-4 h-4" />
-                            Log In
-                        </Link>
+                        {showLoggedIn ? (
+                            <div className="flex items-center gap-3">
+                                <Link href="/profile" className="text-[hsl(155,30%,10%)] hover:text-[hsl(155,70%,50%)] transition-colors p-2 rounded-lg border border-[hsl(155,30%,90%)] hover:border-[hsl(155,70%,50%)]/50 flex items-center gap-2 text-sm font-bold" aria-label="Profile">
+                                    <User className="w-4 h-4" />
+                                    Profile
+                                </Link>
+                                <Link href="/dashboard" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] transition-colors text-[hsl(155,30%,10%)] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
+                                    <LayoutDashboard className="w-4 h-4" />
+                                    Dashboard
+                                </Link>
+                            </div>
+                        ) : (
+                            <Link href="/signin" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] transition-colors text-[hsl(155,30%,10%)] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
+                                <LogIn className="w-4 h-4" />
+                                Log In
+                            </Link>
+                        )}
                     </div>
-                    <div className="md:hidden">
-                        <button className="p-2 text-[hsl(155,30%,10%)]">
+                    <div className="md:hidden flex items-center gap-2">
+                        {showLoggedIn ? (
+                            <>
+                                <Link href="/profile" className="p-2 text-[hsl(155,30%,10%)] rounded-lg" aria-label="Profile">
+                                    <User className="w-5 h-5" />
+                                </Link>
+                                <Link href="/dashboard" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] text-[hsl(155,30%,10%)] px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
+                                    <LayoutDashboard className="w-4 h-4" />
+                                    Dashboard
+                                </Link>
+                            </>
+                        ) : (
+                            <Link href="/signin" className="bg-[hsl(155,70%,50%)] hover:bg-[hsl(155,70%,45%)] text-[hsl(155,30%,10%)] px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
+                                <LogIn className="w-4 h-4" />
+                                Log In
+                            </Link>
+                        )}
+                        <button className="p-2 text-[hsl(155,30%,10%)]" aria-label="Menu">
                             <Menu className="w-6 h-6" />
                         </button>
                     </div>
@@ -256,10 +293,10 @@ const Rules = () => {
                         <div className="bg-white rounded-xl p-6 border border-[hsl(155,30%,90%)] shadow-sm">
                             <h3 className="text-lg font-bold text-[hsl(155,30%,10%)] mb-2">Need Help?</h3>
                             <p className="text-sm text-[hsl(155,30%,45%)] mb-4">Not sure if your setup is compliant? Contact support for a pre-check.</p>
-                            <a className="text-[hsl(155,70%,50%)] font-bold text-sm flex items-center gap-1 hover:underline" href="#">
+                            <Link className="text-[hsl(155,70%,50%)] font-bold text-sm flex items-center gap-1 hover:underline" href="/support">
                                 Open Support Ticket
                                 <ArrowRight className="w-4 h-4" />
-                            </a>
+                            </Link>
                         </div>
                     </aside>
                 </div>

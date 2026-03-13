@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, Upload, Loader2, CheckCircle2 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -9,24 +9,28 @@ import {
     useGetMyVerificationsQuery,
     useSubmitVerificationMutation,
 } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
+import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { GameVersion } from "@/lib/redux/features/users/usersApiSlice";
-
-const gameVersionOptions: { value: GameVersion; label: string }[] = [
-    { value: "FC25", label: "EA FC 25" },
-    { value: "FC26", label: "EA FC 26" },
-];
 
 export default function ProfileVerifyPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: verifications } = useGetMyVerificationsQuery();
+    const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
+    const { data: verifications, refetch: refetchVerifications } = useGetMyVerificationsQuery(undefined, { refetchOnMountOrArgChange: 0 });
     const [submitVerification, { isLoading: isSubmitting }] = useSubmitVerificationMutation();
 
-    const [gameVersion, setGameVersion] = useState<GameVersion>("FC25");
+    const [gameVersion, setGameVersion] = useState<string>("");
     const [file, setFile] = useState<File | null>(null);
+
+    useEffect(() => {
+        if (activeGameVersions.length > 0 && !gameVersion) {
+            setGameVersion(activeGameVersions[0].code);
+        } else if (activeGameVersions.length > 0 && gameVersion && !activeGameVersions.some((g) => g.code === gameVersion)) {
+            setGameVersion(activeGameVersions[0].code);
+        }
+    }, [activeGameVersions]); // eslint-disable-line react-hooks/exhaustive-deps -- set initial and when list changes
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -128,7 +132,7 @@ export default function ProfileVerifyPage() {
                             </div>
                         )}
 
-                        {pendingForVersion && (
+                        {pendingForVersion && !submitSuccess && (
                             <div className="mb-8 p-6 rounded-2xl border border-amber-500/30 bg-amber-500/10">
                                 <p className="font-bold text-amber-800 dark:text-amber-200">
                                     You already have a pending verification for {gameVersion}
@@ -147,12 +151,12 @@ export default function ProfileVerifyPage() {
                                     </label>
                                     <select
                                         value={gameVersion}
-                                        onChange={(e) => setGameVersion(e.target.value as GameVersion)}
+                                        onChange={(e) => setGameVersion(e.target.value)}
                                         className="w-full h-12 rounded-xl border border-border bg-background px-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                     >
-                                        {gameVersionOptions.map((opt) => (
-                                            <option key={opt.value} value={opt.value}>
-                                                {opt.label}
+                                        {activeGameVersions.map((gv) => (
+                                            <option key={gv.id} value={gv.code}>
+                                                {gv.name}
                                             </option>
                                         ))}
                                     </select>
@@ -178,7 +182,7 @@ export default function ProfileVerifyPage() {
 
                                 <button
                                     type="submit"
-                                    disabled={!file || isSubmitting || !!pendingForVersion}
+                                    disabled={!file || !gameVersion || isSubmitting || !!pendingForVersion}
                                     className={cn(
                                         "w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed",
                                         file && !isSubmitting && !pendingForVersion

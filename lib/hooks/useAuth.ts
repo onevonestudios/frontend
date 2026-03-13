@@ -69,6 +69,7 @@ export function useAuth() {
         if (typeof window === "undefined") return;
         localStorage.removeItem(ACCESS_TOKEN_KEY);
         localStorage.removeItem(REFRESH_TOKEN_KEY);
+        sessionStorage.removeItem("password-setup-skipped");
         document.cookie = "accessToken=; path=/; max-age=0";
         document.cookie = "refreshToken=; path=/; max-age=0";
         const target = redirectTo ?? (pathname?.startsWith("/admin") ? "/admin/signin" : "/signin");

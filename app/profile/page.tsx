@@ -3,8 +3,11 @@
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDispatch } from "react-redux";
+import { apiSlice } from "@/lib/redux/api/apiSlice";
 import {
-    Fingerprint, CheckCircle2, Link2,
+    Fingerprint, CheckCircle2, Link2, Lock,
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
     Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
@@ -18,16 +21,28 @@ import {
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
+    useUnlinkOAuthMutation,
+    useRequestDeletionMutation,
     type Platform,
-    type GameVersion,
     type Gender,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 
@@ -38,11 +53,6 @@ const platformConfig: Record<Platform, { name: string; color: string; icon: type
     PC: { name: "PC (EA App)", color: "bg-blue-600", icon: Monitor },
     PS5: { name: "PlayStation 5", color: "bg-blue-500", icon: Gamepad2 },
     XBOX: { name: "Xbox", color: "bg-green-600", icon: Gamepad2 },
-};
-
-const gameVersionConfig: Record<GameVersion, { name: string; short: string }> = {
-    FC25: { name: "EA FC 25", short: "FC25" },
-    FC26: { name: "EA FC 26", short: "FC26" },
 };
 
 // Social/Linked Accounts Config
@@ -94,7 +104,7 @@ interface ProfileFormState {
     lastName: string;
     displayName: string;
     bio: string;
-    preferredGameVersion: GameVersion | "";
+    preferredGameVersion: string;
     phone: string;
     dob: string;
     gender: Gender | "";
@@ -103,19 +113,25 @@ interface ProfileFormState {
 interface LinkPlatformFormState {
     platform: Platform | "";
     platformId: string;
-    gameVersion: GameVersion | "";
+    gameVersion: string;
 }
 
 const Profile = () => {
 
 
     // Fetch current user data
-    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { data: user, isLoading: isUserLoading, refetch: refetchUser } = useGetMeQuery();
+    const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !user });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [linkPlatform, { isLoading: isLinking }] = useLinkPlatformMutation();
     const [unlinkPlatform, { isLoading: isUnlinking }] = useUnlinkPlatformMutation();
+    const [unlinkOAuth, { isLoading: isUnlinkingOAuth }] = useUnlinkOAuthMutation();
+    const [requestDeletion, { isLoading: isRequestingDeletion }] = useRequestDeletionMutation();
+    const dispatch = useDispatch();
 
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
@@ -135,6 +151,10 @@ const Profile = () => {
 
     // Link platform modal state
     const [showLinkModal, setShowLinkModal] = useState(false);
+    const [unlinkPlatformConfirm, setUnlinkPlatformConfirm] = useState<{ linkId: string } | null>(null);
+    const [unlinkOAuthConfirm, setUnlinkOAuthConfirm] = useState<{ provider: string } | null>(null);
+    const [oauthLinkError, setOauthLinkError] = useState<string | null>(null);
+    const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
     const [linkFormState, setLinkFormState] = useState<LinkPlatformFormState>({
         platform: "",
         platformId: "",
@@ -146,12 +166,35 @@ const Profile = () => {
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
+
+    // Handle OAuth callback query params (linked=success or error)
+    useEffect(() => {
+        const linked = searchParams.get("linked");
+        const errorMsg = searchParams.get("error");
+        const provider = searchParams.get("provider");
+        if (linked === "success") {
+            toast.success("Account linked", {
+                description: provider ? `${provider.charAt(0).toUpperCase() + provider.slice(1)} has been linked successfully.` : "Your account has been linked successfully.",
+            });
+            refetchUser();
+            router.replace("/profile");
+            return;
+        }
+        if (errorMsg) {
+            let decoded = errorMsg;
+            try {
+                decoded = decodeURIComponent(errorMsg);
+            } catch {
+                decoded = errorMsg;
+            }
+            toast.error("Linking failed", { description: decoded });
+            setOauthLinkError(decoded);
+            router.replace("/profile");
+        }
+    }, [searchParams, refetchUser, router]);
 
     // Initialize form with user data
     useEffect(() => {
@@ -220,7 +263,7 @@ const Profile = () => {
             await linkPlatform({
                 platform: linkFormState.platform as Platform,
                 platformId: linkFormState.platformId,
-                gameVersion: linkFormState.gameVersion as GameVersion,
+                gameVersion: linkFormState.gameVersion,
             }).unwrap();
 
             setShowLinkModal(false);
@@ -236,19 +279,21 @@ const Profile = () => {
         }
     };
 
-    // Unlink a platform
-    const handleUnlinkPlatform = async (linkId: string) => {
-        if (!confirm("Are you sure you want to unlink this platform?")) return;
-
+    // Unlink a platform (called after confirm dialog)
+    const handleUnlinkPlatformConfirm = async () => {
+        if (!unlinkPlatformConfirm) return;
+        const linkId = unlinkPlatformConfirm.linkId;
+        setUnlinkPlatformConfirm(null);
         try {
             await unlinkPlatform(linkId).unwrap();
-
+            await refetchUser();
             toast.success("Platform Unlinked", {
                 description: "The gaming platform has been removed from your profile.",
             });
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as { data?: { message?: string } };
             toast.error("Unlink Failed", {
-                description: error?.data?.message || "Failed to unlink platform.",
+                description: err?.data?.message || "Failed to unlink platform.",
             });
         }
     };
@@ -260,7 +305,7 @@ const Profile = () => {
         const redirectUrl = `${window.location.origin}/profile`;
 
         // Get the current user's token for account linking
-        const token = localStorage.getItem('token');
+        const token = getToken(ACCESS_TOKEN_KEY);
 
         // Redirect to backend OAuth endpoint with token for linking
         const params = new URLSearchParams({
@@ -269,6 +314,25 @@ const Profile = () => {
         });
 
         window.location.href = `${backendUrl}/auth/${provider}?${params.toString()}`;
+    };
+
+    // Disconnect linked OAuth account (called after confirm dialog)
+    const handleUnlinkOAuthConfirm = async () => {
+        if (!unlinkOAuthConfirm) return;
+        const provider = unlinkOAuthConfirm.provider;
+        setUnlinkOAuthConfirm(null);
+        try {
+            await unlinkOAuth(provider.toUpperCase()).unwrap();
+            await refetchUser();
+            toast.success("Account Disconnected", {
+                description: "The linked account has been removed.",
+            });
+        } catch (error: unknown) {
+            const err = error as { data?: { message?: string } };
+            toast.error("Disconnect Failed", {
+                description: err?.data?.message ?? "Failed to disconnect account.",
+            });
+        }
     };
 
     return (
@@ -378,9 +442,10 @@ const Profile = () => {
                                                     onChange={handleInputChange}
                                                     className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
                                                 >
-                                                    <option value="">All (FC25 & FC26)</option>
-                                                    <option value="FC25">{gameVersionConfig.FC25.name}</option>
-                                                    <option value="FC26">{gameVersionConfig.FC26.name}</option>
+                                                    <option value="">All</option>
+                                                    {activeGameVersions.map((gv) => (
+                                                        <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                                    ))}
                                                 </select>
                                                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Leagues will be shown for your selected version</p>
                                             </div>
@@ -506,7 +571,7 @@ const Profile = () => {
                                             {user?.gamingPlatformLinks && user.gamingPlatformLinks.length > 0 ? (
                                                 user.gamingPlatformLinks.map((link: GamingPlatformLink) => {
                                                     const config = platformConfig[link.platform];
-                                                    const gameConfig = gameVersionConfig[link.gameVersion];
+                                                    const gameLabel = activeGameVersions.find((g) => g.code === link.gameVersion)?.name ?? link.gameVersion;
                                                     const IconComponent = config.icon;
 
                                                     return (
@@ -523,12 +588,12 @@ const Profile = () => {
                                                                         )}
                                                                     </div>
                                                                     <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">
-                                                                        {link.platformId} • {gameConfig.short}
+                                                                        {link.platformId} • {gameLabel}
                                                                     </p>
                                                                 </div>
                                                             </div>
                                                             <button
-                                                                onClick={() => handleUnlinkPlatform(link.id)}
+                                                                onClick={() => setUnlinkPlatformConfirm({ linkId: link.id })}
                                                                 disabled={isUnlinking}
                                                                 className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all"
                                                             >
@@ -555,7 +620,6 @@ const Profile = () => {
                                         </button>
                                     </div>
 
-                                    {/* Linked Social Accounts Section */}
                                     <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
                                         <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
                                             <Link2 className="w-5 h-5 text-primary" />
@@ -572,39 +636,84 @@ const Profile = () => {
                                                 );
 
                                                 return (
-                                                    <div key={account.id} className={`flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-transparent ${account.borderColor} hover:bg-muted/40 transition-all cursor-pointer group`}>
-                                                        <div className="flex items-center gap-3">
-                                                            <div className={`size-8 rounded-lg flex items-center justify-center ${account.color}`}>
-                                                                <Icon className="size-4" />
-                                                            </div>
-                                                            <div>
-                                                                <span className="text-sm font-bold">{account.name}</span>
-                                                                {isConnected && connectedAccount && (
-                                                                    <p className="text-[10px] text-muted-foreground">
-                                                                        {connectedAccount.username || connectedAccount.displayName}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                        {isConnected ? (
-                                                            <div className="flex items-center gap-2">
-                                                                <CheckCircle2 className="size-4 text-green-500" />
-                                                                <span className="px-3 py-1.5 text-[10px] uppercase font-black tracking-wider rounded-lg bg-green-500/10 text-green-500">
-                                                                    Connected
-                                                                </span>
-                                                            </div>
-                                                        ) : (
-                                                            <button
-                                                                onClick={() => handleOAuthConnect(account.id)}
-                                                                className="px-3 py-1.5 text-[10px] uppercase font-black tracking-wider rounded-lg bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                                                            >
-                                                                Connect
-                                                            </button>
+                                                    <div
+                                                        key={account.id}
+                                                        className={cn(
+                                                            "relative overflow-hidden rounded-xl border p-3 transition-all duration-200",
+                                                            isConnected
+                                                                ? "bg-card border-border/50"
+                                                                : "bg-muted/10 border-transparent hover:bg-muted/20 hover:border-border/30"
                                                         )}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-3">
+                                                            <div className="flex items-center gap-3 min-w-0">
+                                                                <div className={cn(
+                                                                    "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+                                                                    isConnected ? account.color : "bg-muted text-muted-foreground"
+                                                                )}>
+                                                                    <Icon className="size-5" />
+                                                                </div>
+                                                                <div className="min-w-0 flex-1">
+                                                                    <p className="text-sm font-bold leading-none">{account.name}</p>
+                                                                    {isConnected && connectedAccount ? (
+                                                                        <p className="mt-1 truncate text-xs font-medium text-muted-foreground">
+                                                                            {connectedAccount.username || connectedAccount.displayName}
+                                                                        </p>
+                                                                    ) : (
+                                                                        <p className="mt-1 text-xs text-muted-foreground">Not connected</p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+
+                                                            {isConnected ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setUnlinkOAuthConfirm({ provider: account.id })}
+                                                                    disabled={isUnlinkingOAuth}
+                                                                    className="group flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-background text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                                                    title="Disconnect"
+                                                                >
+                                                                    {isUnlinkingOAuth ? (
+                                                                        <Loader2 className="size-4 animate-spin" />
+                                                                    ) : (
+                                                                        <div className="relative">
+                                                                            <CheckCircle2 className="size-4 text-green-500 transition-all group-hover:scale-0 group-hover:opacity-0" />
+                                                                            <Trash2 className="absolute inset-0 size-4 scale-0 opacity-0 transition-all group-hover:scale-100 group-hover:opacity-100" />
+                                                                        </div>
+                                                                    )}
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleOAuthConnect(account.id)}
+                                                                    className={cn(
+                                                                        "flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-bold uppercase tracking-wider transition-all",
+                                                                        "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                                                                    )}
+                                                                >
+                                                                    Connect
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 );
                                             })}
                                         </div>
+
+                                        {user?.requiresPasswordSetup && (
+                                            <div className="mt-4 pt-4 border-t border-border/50">
+                                                <p className="text-xs text-muted-foreground mb-3">
+                                                    Set a password so you can sign in with email if you unlink your social account.
+                                                </p>
+                                                <Link
+                                                    href="/auth/set-password?redirect=/profile"
+                                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-sm font-bold transition-colors"
+                                                >
+                                                    <Lock className="size-4" />
+                                                    Set password
+                                                </Link>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Skill Tier Card */}
@@ -693,6 +802,28 @@ const Profile = () => {
                                     </div>
                                 </Link>
                             </div>
+
+                            {/* Delete my account */}
+                            <div className="mt-8 pt-8 border-t border-border/50">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDeleteAccountDialog(true)}
+                                    className="w-full block bg-card border border-destructive/20 rounded-2xl p-6 shadow-sm hover:bg-destructive/5 transition-colors group text-left"
+                                >
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="size-12 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center group-hover:bg-destructive/20 transition-colors">
+                                                <Trash2 className="size-6 text-destructive" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold font-heading text-destructive group-hover:text-destructive/90 transition-colors">Delete my account</h3>
+                                                <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data.</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-sm font-bold text-destructive uppercase tracking-wider group-hover:underline">Delete →</span>
+                                    </div>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </main>
@@ -744,8 +875,9 @@ const Profile = () => {
                                         className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
                                     >
                                         <option value="">Select game version</option>
-                                        <option value="FC25">EA FC 25</option>
-                                        <option value="FC26">EA FC 26</option>
+                                        {activeGameVersions.map((gv) => (
+                                            <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                        ))}
                                     </select>
                                 </div>
 
@@ -787,6 +919,135 @@ const Profile = () => {
                         </div>
                     </div>
                 )}
+
+                {/* Unlink platform confirm */}
+                <Dialog open={!!unlinkPlatformConfirm} onOpenChange={(open) => !open && setUnlinkPlatformConfirm(null)}>
+                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-heading">Unlink platform?</DialogTitle>
+                            <DialogDescription>
+                                Are you sure you want to unlink this gaming platform? You can link it again later from your profile.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                            <Button type="button" variant="outline" onClick={() => setUnlinkPlatformConfirm(null)} className="rounded-xl">
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isUnlinking}
+                                onClick={handleUnlinkPlatformConfirm}
+                                className="rounded-xl"
+                            >
+                                {isUnlinking ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Unlink
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* OAuth linking error popup (e.g. account already linked to another user) */}
+                <Dialog open={!!oauthLinkError} onOpenChange={(open) => !open && setOauthLinkError(null)}>
+                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-heading flex items-center gap-2">
+                                <AlertCircle className="size-5 text-destructive shrink-0" />
+                                Linking failed
+                            </DialogTitle>
+                            <DialogDescription asChild>
+                                <p className="pt-1 text-muted-foreground">{oauthLinkError}</p>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="pt-4">
+                            <Button type="button" onClick={() => setOauthLinkError(null)} className="rounded-xl">
+                                OK
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Delete account confirmation */}
+                <Dialog open={showDeleteAccountDialog} onOpenChange={setShowDeleteAccountDialog}>
+                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-heading">Delete your account?</DialogTitle>
+                            <DialogDescription asChild>
+                                <div className="pt-1 text-muted-foreground text-sm space-y-2">
+                                    <p className="font-medium text-foreground">The following will be permanently removed:</p>
+                                    <ul className="list-disc list-inside space-y-1">
+                                        <li>Profile information (display name, avatar, bio)</li>
+                                        <li>Email and account credentials</li>
+                                        <li>Linked accounts (Twitch, Discord, EA, PSN, Steam)</li>
+                                        <li>Gaming platform links</li>
+                                        <li>League registrations and participation</li>
+                                        <li>Skill verifications</li>
+                                        <li>Wallet balance and transaction history</li>
+                                    </ul>
+                                    <p className="pt-2">
+                                        Your account will be permanently deleted after 7 days. You can sign in within 7 days to cancel the deletion.
+                                    </p>
+                                </div>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                            <Button type="button" variant="outline" onClick={() => setShowDeleteAccountDialog(false)} className="rounded-xl">
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isRequestingDeletion}
+                                onClick={async () => {
+                                    try {
+                                        await requestDeletion().unwrap();
+                                        dispatch(apiSlice.util.invalidateTags(["User"]));
+                                        toast.success("Account deletion requested", {
+                                            description: "You can sign in within 7 days to cancel the deletion.",
+                                        });
+                                        setShowDeleteAccountDialog(false);
+                                        clearTokensAndRedirect();
+                                    } catch {
+                                        toast.error("Failed to request account deletion");
+                                    }
+                                }}
+                                className="rounded-xl"
+                            >
+                                {isRequestingDeletion ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Delete my account
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Disconnect linked account confirm */}
+                <Dialog open={!!unlinkOAuthConfirm} onOpenChange={(open) => !open && setUnlinkOAuthConfirm(null)}>
+                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-heading">
+                                Disconnect {unlinkOAuthConfirm ? linkedAccountsConfig.find((a) => a.id === unlinkOAuthConfirm.provider)?.name ?? unlinkOAuthConfirm.provider : ""}?
+                            </DialogTitle>
+                            <DialogDescription>
+                                This account will be removed from your profile. You can connect it again later.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                            <Button type="button" variant="outline" onClick={() => setUnlinkOAuthConfirm(null)} className="rounded-xl">
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isUnlinkingOAuth}
+                                onClick={handleUnlinkOAuthConfirm}
+                                className="rounded-xl"
+                            >
+                                {isUnlinkingOAuth ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Disconnect
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </RouteGuard>
     );

@@ -15,6 +15,7 @@ import {
     type PromotionHistoryEntry,
     type PromotionHistoryFilters,
 } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import {
@@ -53,9 +54,13 @@ export default function AdminPromotionRelegationPage() {
     );
     const [processSeasonEnd, { isLoading: isProcessing }] = useProcessSeasonEndMutation();
     const [processSeasonEndBulk, { isLoading: isBulkProcessing }] = useProcessSeasonEndBulkMutation();
-    const [historyFilters, setHistoryFilters] = useState<PromotionHistoryFilters>({});
+    const [historyFilters, setHistoryFilters] = useState<PromotionHistoryFilters>({ page: 1, limit: 20 });
     const historyQueryParams = useMemo(() => ({ ...historyFilters }), [historyFilters]);
-    const { data: history = [], isLoading: isHistoryLoading, refetch: refetchHistory } = useGetPromotionHistoryQuery(historyQueryParams);
+    const { data: historyData, isLoading: isHistoryLoading, refetch: refetchHistory } = useGetPromotionHistoryQuery(historyQueryParams);
+    const historyItems = historyData?.items ?? [];
+    const historyTotal = historyData?.total ?? 0;
+    const historyPage = historyData?.page ?? 1;
+    const historyTotalPages = historyData?.totalPages ?? 0;
     const [confirmLeagueSeason, setConfirmLeagueSeason] = useState<{ league: League; seasonId: string; seasonName: string } | null>(null);
     const [confirmBulkSeasonIds, setConfirmBulkSeasonIds] = useState<string[] | null>(null);
     const [selectedSeasonIds, setSelectedSeasonIds] = useState<Set<string>>(new Set());
@@ -308,7 +313,7 @@ export default function AdminPromotionRelegationPage() {
                                                         <Input
                                                             type="date"
                                                             value={historyFilters.dateFrom ?? ""}
-                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateFrom: e.target.value || undefined }))}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateFrom: e.target.value || undefined, page: 1 }))}
                                                             className="h-9"
                                                         />
                                                     </div>
@@ -317,7 +322,7 @@ export default function AdminPromotionRelegationPage() {
                                                         <Input
                                                             type="date"
                                                             value={historyFilters.dateTo ?? ""}
-                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateTo: e.target.value || undefined }))}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, dateTo: e.target.value || undefined, page: 1 }))}
                                                             className="h-9"
                                                         />
                                                     </div>
@@ -328,7 +333,7 @@ export default function AdminPromotionRelegationPage() {
                                                             <Input
                                                                 placeholder="Name or email"
                                                                 value={historyFilters.playerSearch ?? ""}
-                                                                onChange={(e) => setHistoryFilters((f) => ({ ...f, playerSearch: e.target.value || undefined }))}
+                                                                onChange={(e) => setHistoryFilters((f) => ({ ...f, playerSearch: e.target.value || undefined, page: 1 }))}
                                                                 className="h-9 pl-8"
                                                             />
                                                         </div>
@@ -337,7 +342,7 @@ export default function AdminPromotionRelegationPage() {
                                                         <label className="text-xs font-medium text-muted-foreground block mb-1">Type</label>
                                                         <Select
                                                             value={historyFilters.type ?? "all"}
-                                                            onValueChange={(v) => setHistoryFilters((f) => ({ ...f, type: v === "all" ? undefined : v }))}
+                                                            onValueChange={(v) => setHistoryFilters((f) => ({ ...f, type: v === "all" ? undefined : v, page: 1 }))}
                                                         >
                                                             <SelectTrigger className="h-9">
                                                                 <SelectValue placeholder="All" />
@@ -354,7 +359,7 @@ export default function AdminPromotionRelegationPage() {
                                                         <Input
                                                             placeholder="Filter by league ID"
                                                             value={historyFilters.leagueId ?? ""}
-                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, leagueId: e.target.value || undefined }))}
+                                                            onChange={(e) => setHistoryFilters((f) => ({ ...f, leagueId: e.target.value || undefined, page: 1 }))}
                                                             className="h-9 font-mono text-xs"
                                                         />
                                                     </div>
@@ -362,7 +367,7 @@ export default function AdminPromotionRelegationPage() {
                                                         variant="outline"
                                                         size="sm"
                                                         className="h-9"
-                                                        onClick={() => setHistoryFilters({})}
+                                                        onClick={() => setHistoryFilters({ page: 1, limit: 20 })}
                                                     >
                                                         Clear filters
                                                     </Button>
@@ -371,9 +376,10 @@ export default function AdminPromotionRelegationPage() {
                                                     <div className="rounded-2xl border border-border/50 bg-card p-8 flex justify-center">
                                                         <Loader2 className="size-8 animate-spin text-muted-foreground" />
                                                     </div>
-                                                ) : history.length === 0 ? (
+                                                ) : historyItems.length === 0 ? (
                                                     <p className="text-muted-foreground text-sm">No history yet.</p>
                                                 ) : (
+                                                    <>
                                                     <div className="rounded-2xl border border-border/50 bg-card overflow-hidden overflow-x-auto">
                                                         <table className="w-full min-w-[600px]">
                                                             <thead>
@@ -386,7 +392,7 @@ export default function AdminPromotionRelegationPage() {
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
-                                                                {(history as PromotionHistoryEntry[]).map((h) => (
+                                                                {historyItems.map((h) => (
                                                                     <tr key={h.id} className="border-b border-border/30">
                                                                         <td className="p-3 text-sm text-muted-foreground">
                                                                             {format(new Date(h.createdAt), "PPp")}
@@ -407,6 +413,39 @@ export default function AdminPromotionRelegationPage() {
                                                             </tbody>
                                                         </table>
                                                     </div>
+                                                    {historyTotalPages > 1 && (
+                                                        <div className="flex items-center justify-between gap-4 mt-3">
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Showing {(historyPage - 1) * (historyFilters.limit ?? 20) + 1}–{Math.min(historyPage * (historyFilters.limit ?? 20), historyTotal)} of {historyTotal}
+                                                            </p>
+                                                            <div className="flex items-center gap-2">
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="h-8"
+                                                                    disabled={historyPage <= 1}
+                                                                    onClick={() => setHistoryFilters((f) => ({ ...f, page: (f.page ?? 1) - 1 }))}
+                                                                >
+                                                                    <ChevronLeft className="size-4" />
+                                                                    Previous
+                                                                </Button>
+                                                                <span className="text-sm font-medium tabular-nums">
+                                                                    Page {historyPage} of {historyTotalPages}
+                                                                </span>
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="h-8"
+                                                                    disabled={historyPage >= historyTotalPages}
+                                                                    onClick={() => setHistoryFilters((f) => ({ ...f, page: (f.page ?? 1) + 1 }))}
+                                                                >
+                                                                    Next
+                                                                    <ChevronRight className="size-4" />
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    </>
                                                 )}
                                                 </div>
                                             )}

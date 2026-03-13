@@ -8,11 +8,13 @@ import {
     ChevronRight, Send, CheckCircle, Activity, Pin
 } from "lucide-react";
 import { useGetAnnouncementsForDashboardQuery, type Announcement } from "@/lib/redux/features/announcements/announcementsApiSlice";
+import { useGetNotificationsQuery } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetMyPendingMatchActionsQuery } from "@/lib/redux/features/matches/matchesApiSlice";
-import { useGetMyMatchHistoryQuery, useGetMyStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -33,6 +35,10 @@ const Dashboard = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myLeagues, isLoading: isLeaguesLoading } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000,
+    });
+    const { data: myChampionsLeagues } = useGetMyChampionsLeaguesQuery(undefined, {
+        pollingInterval: 30_000,
+        skip: !user,
     });
 
     // Redirect admins to their dedicated dashboard
@@ -74,11 +80,28 @@ const Dashboard = () => {
     };
 
     const nextMatch = useMemo(() => {
-        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean }[] = [];
+        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
         (myLeagues ?? []).forEach((entry) => {
             (entry.liveMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }));
             (entry.upcomingMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }));
         });
+
+        (myChampionsLeagues ?? []).forEach((entry) => {
+            if (entry.nextMatch) {
+                const m = entry.nextMatch;
+                if (m.scheduledDate) {
+                    list.push({
+                        match: { id: m.id, scheduledDate: m.scheduledDate, opponent: m.opponent },
+                        leagueName: entry.championsLeague.name,
+                        leagueId: entry.championsLeague.id,
+                        isLive: m.status === 'IN_PLAY',
+                        isChampionsLeague: true,
+                        championsLeagueId: entry.championsLeague.id
+                    });
+                }
+            }
+        });
+
         const now = Date.now();
         const future = list.filter((x) => new Date(x.match.scheduledDate).getTime() >= now || x.isLive);
         const byDate = future.sort((a, b) => {
@@ -87,7 +110,7 @@ const Dashboard = () => {
             return new Date(a.match.scheduledDate).getTime() - new Date(b.match.scheduledDate).getTime();
         });
         return byDate[0] ?? null;
-    }, [myLeagues]);
+    }, [myLeagues, myChampionsLeagues]);
 
     const [countdownNow, setCountdownNow] = useState(() => Date.now());
     useEffect(() => {
@@ -112,13 +135,18 @@ const Dashboard = () => {
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
-    const { data: myStats } = useGetMyStatisticsQuery(undefined, { skip: !!isNewUser });
+    const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !!isNewUser });
     const { data: myEligibility } = useGetMyEligibilityQuery(undefined);
     const { data: pendingActions = { toSubmit: [], pendingApproval: [], toConfirm: [] } } = useGetMyPendingMatchActionsQuery(undefined, {
         skip: !user,
         refetchOnMountOrArgChange: true,
     });
     const { data: dashboardAnnouncements = [] } = useGetAnnouncementsForDashboardQuery(undefined, { skip: !user });
+    const { data: notifications = [] } = useGetNotificationsQuery({ limit: 10 }, { skip: !user });
+    
+    const clNotifications = useMemo(() => 
+        notifications.filter(n => n.type === 'LEAGUE_STARTING' && !n.readAt),
+    [notifications]);
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
@@ -128,12 +156,9 @@ const Dashboard = () => {
     }, [myMatchHistory]);
 
     const personalStats = useMemo(() => {
-        if (!myStats?.length) return null;
-        const total = myStats.reduce((acc, s) => acc + s.matchesPlayed, 0);
-        const wins = myStats.reduce((acc, s) => acc + s.wins, 0);
-        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-        return { matchesPlayed: total, winRate };
-    }, [myStats]);
+        if (!combinedStats) return null;
+        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+    }, [combinedStats]);
 
     const displayLeagues = useMemo(() => {
         const list = myLeagues ?? [];
@@ -144,9 +169,9 @@ const Dashboard = () => {
             COMPLETED: 3,
             CANCELLED: 4,
         };
-        return [...list].sort(
-            (a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99)
-        );
+        return [...list]
+            .sort((a, b) => (order[a.league.status] ?? 99) - (order[b.league.status] ?? 99))
+            .slice(0, 3);
     }, [myLeagues]);
 
     return (
@@ -169,6 +194,49 @@ const Dashboard = () => {
 
                     <div className="p-6 md:p-8 space-y-8 flex-1">
                         <div className="max-w-7xl mx-auto w-full space-y-8">
+
+                            {/* Champions League Qualifications */}
+                            {clNotifications.length > 0 && (
+                                <section>
+                                    <div className="flex flex-col gap-3">
+                                        {clNotifications.map((n) => (
+                                            <div 
+                                                key={n.id}
+                                                className="relative overflow-hidden rounded-[1.25rem] border border-emerald-500/30 bg-emerald-500/10 p-6 shadow-lg shadow-emerald-500/5"
+                                            >
+                                                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+                                                    <Trophy className="size-32 text-emerald-500" />
+                                                </div>
+                                                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                                                    <div className="space-y-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                                                Qualified
+                                                            </span>
+                                                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                                                                Champions League
+                                                            </span>
+                                                        </div>
+                                                        <h3 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-foreground">
+                                                            {n.title}
+                                                        </h3>
+                                                        <p className="text-sm text-muted-foreground font-medium max-w-xl leading-relaxed">
+                                                            {n.body}
+                                                        </p>
+                                                    </div>
+                                                    <Link 
+                                                        href={n.linkUrl || "/champions-league/bracket"}
+                                                        className="shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black tracking-widest rounded-xl transition-all hover:-translate-y-1 shadow-md shadow-emerald-500/20 uppercase text-[10px]"
+                                                    >
+                                                        <Trophy className="size-4" />
+                                                        View Bracket
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
 
                             {/* Global announcements */}
                             {dashboardAnnouncements.length > 0 && (
@@ -350,11 +418,19 @@ const Dashboard = () => {
 
                             {/* Upcoming / Live Match hero */}
                             <section>
-                                <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-emerald-500/5 p-8 lg:p-10 shadow-lg group flex-1">
+                                <div className={cn(
+                                    "relative overflow-hidden rounded-2xl border p-8 lg:p-10 shadow-lg group flex-1 transition-colors duration-500",
+                                    nextMatch?.isChampionsLeague 
+                                        ? "border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-amber-500/5" 
+                                        : "border-primary/20 bg-gradient-to-br from-primary/10 via-card to-emerald-500/5"
+                                )}>
                                     <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none">
-                                        <Trophy className="w-64 h-64 text-primary" />
+                                        <Trophy className={cn("w-64 h-64", nextMatch?.isChampionsLeague ? "text-amber-500" : "text-primary")} />
                                     </div>
-                                    <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+                                    <div className={cn(
+                                        "absolute -bottom-24 -left-24 w-80 h-80 blur-[80px] rounded-full pointer-events-none transition-colors duration-500",
+                                        nextMatch?.isChampionsLeague ? "bg-amber-500/10" : "bg-primary/10"
+                                    )} />
 
                                     <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10">
                                         <div className="flex-1 space-y-6 text-center lg:text-left">
@@ -363,7 +439,11 @@ const Dashboard = () => {
                                                     <div className="inline-flex items-center justify-center lg:justify-start gap-4">
                                                         <span className={cn(
                                                             "px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.25em] shadow-sm backdrop-blur-md",
-                                                            nextMatch.isLive ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-primary/20 text-primary border border-primary/30"
+                                                            nextMatch.isLive 
+                                                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
+                                                                : nextMatch.isChampionsLeague
+                                                                    ? "bg-amber-500/20 text-amber-500 border border-amber-500/30"
+                                                                    : "bg-primary/20 text-primary border border-primary/30"
                                                         )}>
                                                             {nextMatch.isLive ? "Live now" : "Upcoming Match"}
                                                         </span>
@@ -379,7 +459,15 @@ const Dashboard = () => {
                                                             : `Scheduled for ${format(new Date(nextMatch.match.scheduledDate), "EEEE, MMMM do · HH:mm")}`}
                                                     </p>
                                                     <div className="pt-2">
-                                                        <Link href={`/league/${nextMatch.leagueId}`} className="inline-flex items-center gap-3 px-8 py-4 bg-primary hover:bg-primary/90 text-primary-foreground font-black tracking-wide rounded-2xl shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/30 uppercase text-sm">
+                                                        <Link 
+                                                            href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`} 
+                                                            className={cn(
+                                                                "inline-flex items-center gap-3 px-8 py-4 font-black tracking-wide rounded-2xl shadow-xl transition-all hover:-translate-y-1 uppercase text-sm",
+                                                                nextMatch.isChampionsLeague
+                                                                    ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20 hover:shadow-amber-500/30"
+                                                                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20 hover:shadow-primary/30"
+                                                            )}
+                                                        >
                                                             <Video className="size-5" />
                                                             {nextMatch.isLive ? "Enter Match Hub" : "Match Details"}
                                                         </Link>
@@ -410,7 +498,10 @@ const Dashboard = () => {
 
                                         {/* Countdown */}
                                         {nextMatch && (
-                                            <div className="relative z-10 bg-card/60 backdrop-blur-2xl p-6 sm:p-8 rounded-3xl border border-border/40 w-full max-w-sm shrink-0 shadow-lg group hover:-translate-y-1 transition-all">
+                                            <div className={cn(
+                                                "relative z-10 bg-card/60 backdrop-blur-2xl p-6 sm:p-8 rounded-3xl border w-full max-w-sm shrink-0 shadow-lg group hover:-translate-y-1 transition-all",
+                                                nextMatch.isChampionsLeague ? "border-amber-500/20" : "border-border/40"
+                                            )}>
                                                 <p className="text-center text-xs font-bold text-muted-foreground uppercase tracking-widest mb-6">
                                                     {countdown?.isLive ? "Match in Progress" : "Match Begins In"}
                                                 </p>
@@ -428,7 +519,10 @@ const Dashboard = () => {
                                                             { value: String(countdown.sec).padStart(2, "0"), label: "Sec" },
                                                         ].map((item, idx) => (
                                                             <div key={item.label + idx} className="flex flex-col items-center">
-                                                                <div className="w-14 h-16 sm:w-16 sm:h-20 bg-muted/30 flex items-center justify-center rounded-2xl border border-border/50 shadow-inner">
+                                                                <div className={cn(
+                                                                    "w-14 h-16 sm:w-16 sm:h-20 bg-muted/30 flex items-center justify-center rounded-2xl border shadow-inner",
+                                                                    nextMatch.isChampionsLeague ? "border-amber-500/20" : "border-border/50"
+                                                                )}>
                                                                     <p className="text-3xl sm:text-4xl font-black font-heading tracking-tight">{item.value}</p>
                                                                 </div>
                                                                 <p className="text-[10px] mt-3 font-bold text-muted-foreground uppercase tracking-widest">{item.label}</p>
@@ -568,7 +662,7 @@ const Dashboard = () => {
                                 <div className="flex items-center justify-between gap-4 mb-6">
                                     <div className="flex items-center gap-2">
                                         <Trophy className="size-6 text-primary" />
-                                        <h2 className="text-2xl font-bold tracking-tight font-heading uppercase">Active Leagues</h2>
+                                        <h2 className="text-lg font-bold font-heading flex items-center gap-2 uppercase">Active Leagues</h2>
                                     </div>
                                     <Link className="text-[10px] font-black text-primary bg-primary/10 border border-transparent hover:border-primary/20 hover:bg-primary/20 px-4 py-2 rounded-xl transition-all shadow-sm uppercase tracking-widest shrink-0" href="/my-leagues">
                                         View All
@@ -668,7 +762,11 @@ const Dashboard = () => {
                                                             )
                                                         ) : (
                                                             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                                                                {league.status === "REGISTRATION_OPEN" ? "Awaiting start" : "Season ended"}
+                                                                {league.status === "COMPLETED"
+                                                                    ? "Season ended"
+                                                                    : league.status === "CANCELLED"
+                                                                        ? "Cancelled"
+                                                                        : "Awaiting start"}
                                                             </span>
                                                         )}
                                                     </div>
@@ -745,7 +843,7 @@ const Dashboard = () => {
                             <div className="space-y-3 text-muted-foreground text-sm pt-2">
                                 <p>Here&apos;s how to get started:</p>
                                 <ul className="list-disc list-inside space-y-1">
-                                    <li>Join up to 2 leagues from <strong className="text-foreground">Discover Leagues</strong>.</li>
+                                    <li>Join up to 1 league per season from <strong className="text-foreground">Discover Leagues</strong>.</li>
                                     <li>Your matches and results live in <strong className="text-foreground">My Leagues</strong>.</li>
                                     <li>Visit <strong className="text-foreground">Getting Started</strong> anytime for the full guide.</li>
                                 </ul>

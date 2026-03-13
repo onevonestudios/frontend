@@ -92,7 +92,10 @@ export const seasonsApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['Seasons', 'Leagues'],
         }),
 
-        updateSeason: builder.mutation<SeasonDto, { seasonId: string; body: { status: SeasonPeriodStatus } }>({
+        updateSeason: builder.mutation<
+            SeasonDto,
+            { seasonId: string; body: { name?: string; startDate?: string; endDate?: string; status?: SeasonPeriodStatus } }
+        >({
             query: ({ seasonId, body }) => ({
                 url: `/seasons/${seasonId}`,
                 method: 'PATCH',

@@ -14,7 +14,7 @@ export const SITE_CONFIG = {
  */
 export const EXTERNAL_LINKS = {
     support: "#",
-    discord: "#",
+    discord: process.env.NEXT_PUBLIC_COMMUNITY_URL || "#",
     x: "https://x.com/oneVonestudios",
     youtube: "https://www.youtube.com/@onevonestudios",
     twitch: "https://www.twitch.tv/onevonestudios",

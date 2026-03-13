@@ -11,9 +11,9 @@ import { WelcomeJourney } from "@/components/dashboard/WelcomeJourney";
 const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", active: true, href: "/dashboard" },
     { icon: Trophy, label: "My Leagues", active: false, href: "/leagues" },
-    { icon: Calendar, label: "Match Schedule", active: false, href: "/champions-league" },
+    { icon: Calendar, label: "CL Overview", active: false, href: "/champions-league" },
     { icon: Settings, label: "Profile", active: false, href: "/profile" },
-    { icon: BarChart3, label: "Leaderboards", active: false, href: "/tournament-bracket" },
+    { icon: BarChart3, label: "Leaderboards", active: false, href: "/champions-league/bracket" },
     { icon: ShoppingBag, label: "Store", active: false, href: "/store" },
 ];
 

@@ -4,6 +4,7 @@ import { Providers } from "@/components/Providers";
 import StoreProvider from "@/lib/redux/StoreProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
+import { SupportChatWidgetWrapper } from "@/components/support/SupportChatWidgetWrapper";
 
 export const metadata: Metadata = {
   title: "oneVone Play",
@@ -22,6 +23,7 @@ export default function RootLayout({
           <AuthSessionHandler />
           <Providers>{children}</Providers>
           <Toaster />
+          <SupportChatWidgetWrapper />
         </StoreProvider>
       </body>
     </html>

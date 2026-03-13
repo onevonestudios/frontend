@@ -48,6 +48,17 @@ export interface AuditLogsResponse {
 
 export const auditApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
+        getAuditLogById: builder.query<AuditLogItem, string>({
+            query: (id) => `/audit/${id}`,
+            transformResponse: (response: { status: boolean; data: AuditLogItem }) => {
+                if (response.status && response.data) {
+                    return response.data;
+                }
+                throw new Error('Failed to load audit log');
+            },
+            providesTags: (_result, _error, id) => [{ type: 'Audit', id }],
+        }),
+
         getAuditLogs: builder.query<AuditLogsResponse, GetAuditLogsParams | void>({
             query: (params) => {
                 const searchParams = new URLSearchParams();
@@ -71,4 +82,4 @@ export const auditApiSlice = apiSlice.injectEndpoints({
     }),
 });
 
-export const { useGetAuditLogsQuery } = auditApiSlice;
+export const { useGetAuditLogsQuery, useGetAuditLogByIdQuery } = auditApiSlice;

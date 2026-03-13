@@ -59,7 +59,7 @@ const Footer = () => {
             <Link href="/champions-league" className="text-muted-foreground hover:text-primary font-medium transition-colors">Champions League</Link>
             <Link href="/rules" className="text-muted-foreground hover:text-primary font-medium transition-colors">Tournament Rules</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms</Link>
-            <Link href="/tournament-bracket" className="text-muted-foreground hover:text-primary font-medium transition-colors">Leaderboards</Link>
+            <Link href="/champions-league/bracket" className="text-muted-foreground hover:text-primary font-medium transition-colors">Leaderboards</Link>
             <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>Streaming Guide</a>
           </div>
         </div>
@@ -70,7 +70,7 @@ const Footer = () => {
             <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>About Us</a>
             <Link href="/privacy" className="text-muted-foreground hover:text-primary font-medium transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms of Service</Link>
-            <a className="text-muted-foreground hover:text-primary font-medium transition-colors" href={EXTERNAL_LINKS.support}>Support Center</a>
+            <Link href="/support" className="text-muted-foreground hover:text-primary font-medium transition-colors">Support Center</Link>
           </div>
         </div>
       </div>

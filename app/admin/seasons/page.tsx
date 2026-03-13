@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List, BarChart3,
+    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List, BarChart3, Pencil,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -190,6 +190,13 @@ export default function AdminSeasonsPage() {
     const [seasonToDelete, setSeasonToDelete] = useState<{ id: string; name: string } | null>(null);
     const [recalcSeasonId, setRecalcSeasonId] = useState<string | null>(null);
     const [recalculateSeasonStatistics, { isLoading: isRecalculatingSeason }] = useRecalculateSeasonStatisticsMutation();
+    const [seasonToEdit, setSeasonToEdit] = useState<SeasonDto | null>(null);
+    const [editForm, setEditForm] = useState<{ name: string; startDate: string; endDate: string; status: SeasonPeriodStatus }>({
+        name: "",
+        startDate: "",
+        endDate: "",
+        status: "DRAFT",
+    });
     const [pendingStatusChange, setPendingStatusChange] = useState<{
         seasonId: string;
         seasonName: string;
@@ -243,6 +250,46 @@ export default function AdminSeasonsPage() {
                 body: { status: pendingStatusChange.newStatus },
             }).unwrap();
             setPendingStatusChange(null);
+        } catch {
+            // Error handled by mutation
+        }
+    };
+
+    const openEditSeason = (season: SeasonDto) => {
+        setSeasonToEdit(season);
+        setEditForm({
+            name: season.name,
+            startDate: season.startDate ? season.startDate.slice(0, 16) : "",
+            endDate: season.endDate ? season.endDate.slice(0, 16) : "",
+            status: season.status,
+        });
+    };
+
+    const handleSaveEditSeason = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!seasonToEdit) return;
+        if (!editForm.name.trim() || !editForm.startDate || !editForm.endDate) {
+            toast.error("Name and dates are required");
+            return;
+        }
+        const startDate = new Date(editForm.startDate).toISOString();
+        const endDate = new Date(editForm.endDate).toISOString();
+        if (new Date(startDate) >= new Date(endDate)) {
+            toast.error("End date must be after start date");
+            return;
+        }
+        try {
+            await updateSeason({
+                seasonId: seasonToEdit.id,
+                body: {
+                    name: editForm.name.trim(),
+                    startDate,
+                    endDate,
+                    status: editForm.status,
+                },
+            }).unwrap();
+            toast.success("Season updated");
+            setSeasonToEdit(null);
         } catch {
             // Error handled by mutation
         }
@@ -603,6 +650,13 @@ export default function AdminSeasonsPage() {
                                                                     </DropdownMenuTrigger>
                                                                     <DropdownMenuContent align="end" className="min-w-[10rem]">
                                                                         <DropdownMenuItem
+                                                                            onSelect={() => openEditSeason(season)}
+                                                                            className="flex items-center gap-2 cursor-pointer"
+                                                                        >
+                                                                            <Pencil className="size-4" />
+                                                                            Edit season
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
                                                                             onSelect={() => setExpandedSeasonId((id) => (id === season.id ? null : season.id))}
                                                                             className="flex items-center gap-2 cursor-pointer"
                                                                         >
@@ -677,6 +731,73 @@ export default function AdminSeasonsPage() {
                     </div>
                 </main>
             </div>
+
+            <Dialog open={seasonToEdit !== null} onOpenChange={(open) => !open && setSeasonToEdit(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Edit season</DialogTitle>
+                        <DialogDescription>
+                            Update name and dates. Year and quarter are fixed after creation.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {seasonToEdit && (
+                        <form onSubmit={handleSaveEditSeason} className="space-y-4 pt-2">
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Name</label>
+                                <input
+                                    type="text"
+                                    value={editForm.name}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                                    className="w-full rounded-xl border border-border/50 bg-background px-4 py-2 text-sm"
+                                    placeholder="e.g. 2026 Q1"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Start date</label>
+                                <input
+                                    type="datetime-local"
+                                    value={editForm.startDate}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value }))}
+                                    className="w-full rounded-xl border border-border/50 bg-background px-4 py-2 text-sm"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">End date</label>
+                                <input
+                                    type="datetime-local"
+                                    value={editForm.endDate}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, endDate: e.target.value }))}
+                                    className="w-full rounded-xl border border-border/50 bg-background px-4 py-2 text-sm"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Status</label>
+                                <select
+                                    value={editForm.status}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as SeasonPeriodStatus }))}
+                                    className="w-full rounded-xl border border-border/50 bg-background px-4 py-2 text-sm"
+                                >
+                                    {(Object.keys(STATUS_LABELS) as SeasonPeriodStatus[]).map((s) => (
+                                        <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <DialogFooter>
+                                <Button type="button" variant="outline" onClick={() => setSeasonToEdit(null)}>
+                                    Cancel
+                                </Button>
+                                <Button type="submit" disabled={isUpdatingSeason}>
+                                    {isUpdatingSeason ? <Loader2 className="size-4 animate-spin" /> : null}
+                                    Save
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
                 <DialogContent className="sm:max-w-md">
