@@ -1388,7 +1388,7 @@ const LeagueDetails = () => {
                                                         )}
                                                         {isAdmin && entryFeeCents > 0 && (() => {
                                                             const payment = (registration as { payment?: RegistrationPayment | null }).payment;
-                                                            const canRefund = payment?.status === "SUCCEEDED" && payment?.status !== "REFUNDED" &&
+                                                            const canRefund = payment?.status === "SUCCEEDED" &&
                                                                 (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED"));
                                                             return canRefund ? (
                                                             <button

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 const nextConfig: NextConfig = {
+  output: "standalone", // Required for optimized Docker builds
   async redirects() {
     return [
       { source: "/tournament-bracket", destination: "/champions-league/bracket", permanent: true },

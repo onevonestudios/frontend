@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -116,7 +116,7 @@ interface LinkPlatformFormState {
     gameVersion: string;
 }
 
-const Profile = () => {
+const ProfileContent = () => {
 
 
     // Fetch current user data
@@ -1053,4 +1053,10 @@ const Profile = () => {
     );
 };
 
-export default Profile;
+export default function Profile() {
+    return (
+        <Suspense fallback={null}>
+            <ProfileContent />
+        </Suspense>
+    );
+}

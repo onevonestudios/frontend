@@ -80,7 +80,7 @@ const Dashboard = () => {
     };
 
     const nextMatch = useMemo(() => {
-        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
+        const list: { match: { id: string; scheduledDate: string; opponent: { id: string; profile?: { displayName?: string | null } | null } | null }; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
         (myLeagues ?? []).forEach((entry) => {
             (entry.liveMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }));
             (entry.upcomingMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }));

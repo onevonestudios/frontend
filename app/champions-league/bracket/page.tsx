@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Share2, Trophy, Loader2, Crown, ChevronDown, Eye, EyeOff, CalendarClock, Check, X } from "lucide-react";
@@ -320,7 +320,7 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
     );
 }
 
-const ChampionsLeagueBracket = () => {
+const ChampionsLeagueBracketContent = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const urlClId = searchParams.get("championsLeagueId");
@@ -658,4 +658,10 @@ const ChampionsLeagueBracket = () => {
     );
 };
 
-export default ChampionsLeagueBracket;
+export default function ChampionsLeagueBracket() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+            <ChampionsLeagueBracketContent />
+        </Suspense>
+    );
+}

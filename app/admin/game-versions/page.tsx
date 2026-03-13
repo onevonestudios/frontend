@@ -31,10 +31,12 @@ import {
     type GameVersionDto,
     type CreateGameVersionBody,
 } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { toast } from "sonner";
 
 export default function GameVersionsPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+    const { data: user, isLoading: isUserLoading } = useGetMeQuery(undefined);
     const [createOpen, setCreateOpen] = useState(false);
     const [editRow, setEditRow] = useState<GameVersionDto | null>(null);
     const [createForm, setCreateForm] = useState<CreateGameVersionBody>({ code: "", name: "" });
@@ -117,9 +119,9 @@ export default function GameVersionsPage() {
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader
-                        isAdmin
-                        isCollapsed={isLeftCollapsed}
-                        setIsCollapsed={setIsLeftCollapsed}
+                        user={user}
+                        isUserLoading={isUserLoading}
+                        isNewUser={false}
                     />
                     <div className="p-6 flex-1">
                         <div className="mx-auto max-w-4xl">
