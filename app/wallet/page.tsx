@@ -101,27 +101,27 @@ function AddFundsForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6 pt-4">
-            <div className="rounded-xl bg-primary/5 border border-primary/10 p-4 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">Amount to pay</span>
-                <span className="text-xl font-black font-heading text-primary">{formatCents(amountCents)}</span>
+            <div className="rounded-[1rem] bg-emerald-500/10 border border-emerald-500/20 p-5 flex items-center justify-between">
+                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Deposit Amount</span>
+                <span className="text-3xl font-black font-heading text-emerald-500 drop-shadow-sm">{formatCents(amountCents)}</span>
             </div>
             
-            <PaymentElement className="min-h-[200px]" options={{ layout: "tabs" }} />
+            <div className="min-h-[200px] p-2 bg-card rounded-xl border border-border/50 shadow-sm">
+                <PaymentElement options={{ layout: "tabs" }} />
+            </div>
             
-            <div className="flex gap-3 justify-end pt-4">
-                <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+            <div className="flex gap-3 justify-end pt-4 flex-col sm:flex-row">
+                <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting} className="flex-1 h-14 rounded-2xl font-bold border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted">
                     Cancel
                 </Button>
-                <Button type="submit" disabled={!stripe || isSubmitting} className="min-w-[120px] shadow-lg shadow-primary/20">
+                <Button type="submit" disabled={!stripe || isSubmitting} className="flex-1 h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black uppercase tracking-wider text-sm shadow-xl shadow-emerald-500/20">
                     {isSubmitting ? (
                         <>
-                            <Loader2 className="mr-2 size-4 animate-spin" />
-                            Processing
+                            <Loader2 className="mr-2 size-5 animate-spin" />
+                            Processing...
                         </>
                     ) : (
-                        <>
-                            Pay Now
-                        </>
+                        "Pay Now"
                     )}
                 </Button>
             </div>
@@ -221,249 +221,270 @@ function WalletContent() {
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
                     
-                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                    <div className="p-6 lg:p-10 flex-1 space-y-10 max-w-[1600px] mx-auto w-full">
                         {/* Page Header */}
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div>
-                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
-                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                                        <WalletIcon className="size-6" />
-                                    </div>
+                        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative">
+                            <div className="absolute -top-20 -right-20 w-64 h-64 bg-emerald-500/10 blur-[100px] rounded-full pointer-events-none" />
+                            
+                            <div className="flex flex-col gap-4 relative z-10">
+                                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs font-black uppercase tracking-widest w-fit">
+                                    <WalletIcon className="size-4" />
+                                    Treasury
+                                </div>
+                                <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tighter">
                                     My Wallet
                                 </h1>
-                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
-                                    Manage your funds, view transaction history, and handle deposits/withdrawals.
+                                <p className="text-muted-foreground font-medium text-base max-w-xl">
+                                    Manage your funds, add balance for paid leagues, and track your transactions.
                                 </p>
                             </div>
+                            
                             <Button 
                                 onClick={handleOpenAddFunds} 
                                 disabled={!stripePromise}
-                                className="h-12 px-6 rounded-xl shadow-lg shadow-primary/20 font-bold hover:scale-105 transition-all"
+                                className="h-14 px-8 rounded-[1rem] bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/20 font-black uppercase tracking-wider text-xs hover:scale-105 transition-all relative z-10"
                             >
-                                <Plus className="mr-2 size-4" />
-                                Add Funds
+                                <Plus className="mr-2 size-5" />
+                                Deposit Funds
                             </Button>
                         </div>
 
-                        {/* Balance Card */}
+                        {/* Balance & Overview */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <Card className="md:col-span-2 border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card overflow-hidden relative group">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[60px] rounded-full pointer-events-none group-hover:bg-primary/20 transition-colors duration-700" />
-                                <CardContent className="p-8 relative z-10 flex flex-col justify-between h-full">
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                            <ShieldCheck className="size-4 text-primary" />
-                                            Available Balance
-                                        </div>
-                                        {walletLoading ? (
-                                            <div className="h-12 w-32 bg-muted/50 animate-pulse rounded-lg" />
-                                        ) : (
-                                            <div className="text-5xl font-black font-heading tracking-tight text-foreground">
-                                                {formatCents(wallet?.balanceCents ?? 0)}
-                                            </div>
-                                        )}
+                            <div className="md:col-span-2 relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-slate-900 to-black p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col justify-between min-h-[280px] group">
+                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 pointer-events-none mix-blend-overlay" />
+                                <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-emerald-500/20 transition-colors duration-700" />
+                                
+                                <div className="relative z-10 space-y-4">
+                                    <div className="flex items-center gap-3 text-sm font-black text-emerald-400 uppercase tracking-[0.2em]">
+                                        <ShieldCheck className="size-5" />
+                                        Available Balance
                                     </div>
-                                    <div className="mt-8 pt-6 border-t border-border/50 flex flex-wrap gap-4 text-sm text-muted-foreground">
-                                        <div className="flex items-center gap-2">
-                                            <div className="p-1.5 rounded-full bg-emerald-500/10">
-                                                <ArrowDownLeft className="size-3 text-emerald-500" />
-                                            </div>
-                                            <span>Instant deposits</span>
+                                    {walletLoading ? (
+                                        <div className="h-16 w-48 bg-white/5 animate-pulse rounded-2xl" />
+                                    ) : (
+                                        <div className="text-6xl md:text-8xl font-black font-heading tracking-tighter text-white drop-shadow-md">
+                                            {formatCents(wallet?.balanceCents ?? 0)}
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <div className="p-1.5 rounded-full bg-primary/10">
-                                                <ShieldCheck className="size-3 text-primary" />
-                                            </div>
-                                            <span>Secure transactions</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <div className="p-1.5 rounded-full bg-amber-500/10">
-                                                <DollarSign className="size-3 text-amber-500" />
-                                            </div>
-                                            <span>USD Currency</span>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 flex flex-col justify-center p-6 space-y-4">
-                                <div className="p-3 rounded-xl bg-muted/50 w-fit">
-                                    <CreditCard className="size-6 text-muted-foreground" />
+                                    )}
                                 </div>
-                                <div>
-                                    <h3 className="font-bold text-lg">Payment Methods</h3>
-                                    <p className="text-sm text-muted-foreground mt-1">
-                                        Secure payments powered by Stripe. We support major credit cards and debit cards.
+                                
+                                <div className="relative z-10 mt-10 pt-6 border-t border-slate-800 flex flex-wrap gap-6 text-sm text-slate-400 font-medium">
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-full bg-emerald-500/10 text-emerald-400">
+                                            <ArrowDownLeft className="size-4" />
+                                        </div>
+                                        <span>Instant Deposits</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-full bg-blue-500/10 text-blue-400">
+                                            <ShieldCheck className="size-4" />
+                                        </div>
+                                        <span>Stripe Secure</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-full bg-amber-500/10 text-amber-400">
+                                            <DollarSign className="size-4" />
+                                        </div>
+                                        <span>USD Currency</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="relative overflow-hidden rounded-[2.5rem] bg-card border border-border/50 p-8 flex flex-col justify-center gap-6 min-h-[280px] group hover:border-primary/30 transition-colors">
+                                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-emerald-500 opacity-50" />
+                                <div className="p-4 rounded-2xl bg-muted/50 w-fit text-foreground group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary transition-all">
+                                    <CreditCard className="size-8" />
+                                </div>
+                                <div className="space-y-2">
+                                    <h3 className="font-black font-heading text-2xl tracking-tight">Payment Methods</h3>
+                                    <p className="text-muted-foreground font-medium leading-relaxed">
+                                        Secure payments powered by Stripe. We support major credit and debit cards.
                                     </p>
                                 </div>
-                                <Button variant="outline" className="w-full justify-start" disabled>
+                                <Button variant="outline" className="w-full justify-start h-12 rounded-xl font-bold border-border/50 text-muted-foreground hover:text-foreground mt-auto" disabled>
                                     <Plus className="mr-2 size-4" />
-                                    Manage Methods (Coming Soon)
+                                    Manage Methods (Soon)
                                 </Button>
-                            </Card>
+                            </div>
                         </div>
 
-                        {/* Transactions */}
-                        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-                            <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-border/50 bg-muted/20">
-                                <div className="space-y-1">
-                                    <CardTitle className="flex items-center gap-2 text-lg">
-                                        <History className="size-5 text-primary" />
+                        {/* Transactions Table */}
+                        <div className="bg-card/40 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden">
+                            <div className="p-6 md:p-8 flex items-center justify-between border-b border-border/50 bg-muted/10">
+                                <div className="flex items-center gap-4">
+                                    <div className="p-2.5 rounded-xl bg-card border border-border/50 text-foreground shadow-sm">
+                                        <History className="size-5" />
+                                    </div>
+                                    <h2 className="text-xl md:text-2xl font-black font-heading tracking-tight">
                                         Transaction History
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Recent activity on your account
-                                    </CardDescription>
+                                    </h2>
                                 </div>
-                            </CardHeader>
-                            <CardContent className="p-0">
+                            </div>
+                            
+                            <div className="p-0">
                                 {txLoading ? (
-                                    <div className="flex justify-center py-12">
-                                        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                                        <Loader2 className="size-10 animate-spin mb-4 text-primary" />
+                                        <p className="font-bold text-sm uppercase tracking-wider">Loading Ledgers...</p>
                                     </div>
                                 ) : !transactions?.items?.length ? (
-                                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                                        <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                            <History className="size-8 text-muted-foreground/50" />
+                                    <div className="flex flex-col items-center justify-center py-32 text-center px-4">
+                                        <div className="size-20 rounded-[2rem] bg-muted/50 flex items-center justify-center mb-6 ring-1 ring-border/50">
+                                            <History className="size-10 text-muted-foreground/40" />
                                         </div>
-                                        <h3 className="text-lg font-bold mb-1">No transactions yet</h3>
-                                        <p className="text-muted-foreground max-w-sm">
-                                            Your transaction history will appear here once you make a deposit or enter a league.
+                                        <h3 className="text-2xl font-black font-heading mb-2">No transactions yet</h3>
+                                        <p className="text-muted-foreground font-medium max-w-sm text-lg">
+                                            Your activity will appear here once you make a deposit or enter a league.
                                         </p>
                                     </div>
                                 ) : (
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow className="hover:bg-transparent border-border/50">
-                                                <TableHead className="pl-6 h-12">Date</TableHead>
-                                                <TableHead className="h-12">Type</TableHead>
-                                                <TableHead className="h-12">Description</TableHead>
-                                                <TableHead className="text-right h-12">Amount</TableHead>
-                                                <TableHead className="text-right pr-6 h-12">Balance</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {transactions.items.map((tx) => (
-                                                <TableRow key={tx.id} className="hover:bg-muted/30 border-border/50">
-                                                    <TableCell className="pl-6 py-4 font-medium text-sm text-muted-foreground">
-                                                        {format(new Date(tx.createdAt), "MMM d, yyyy HH:mm")}
-                                                    </TableCell>
-                                                    <TableCell className="py-4">
-                                                        <Badge variant="secondary" className="font-medium bg-background border-border/50 gap-1.5 pl-2 pr-3 py-1">
-                                                            {getTxIcon(tx.type)}
-                                                            {txTypeLabel[tx.type] ?? tx.type}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell className="py-4">
-                                                        <span className="text-sm text-foreground max-w-[300px] block truncate" title={tx.metadata?.description ?? undefined}>
-                                                            {tx.metadata?.description ?? "—"}
-                                                        </span>
-                                                    </TableCell>
-                                                    <TableCell className={cn("text-right py-4 font-bold font-mono", tx.amountCents >= 0 ? "text-emerald-500" : "text-foreground")}>
-                                                        {tx.amountCents >= 0 ? "+" : "-"}{formatCents(Math.abs(tx.amountCents))}
-                                                    </TableCell>
-                                                    <TableCell className="text-right pr-6 py-4 font-mono text-muted-foreground text-sm">
-                                                        {tx.balanceCentsAfter != null ? formatCents(tx.balanceCentsAfter) : "—"}
-                                                    </TableCell>
+                                    <div className="overflow-x-auto">
+                                        <Table className="w-full">
+                                            <TableHeader>
+                                                <TableRow className="hover:bg-transparent border-border/50 bg-muted/5">
+                                                    <TableHead className="pl-8 h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Date</TableHead>
+                                                    <TableHead className="h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Type</TableHead>
+                                                    <TableHead className="h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Description</TableHead>
+                                                    <TableHead className="text-right h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Amount</TableHead>
+                                                    <TableHead className="text-right pr-8 h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Balance</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {transactions.items.map((tx) => (
+                                                    <TableRow key={tx.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                                                        <TableCell className="pl-8 py-5 whitespace-nowrap">
+                                                            <div className="font-bold text-foreground">{format(new Date(tx.createdAt), "MMM d, yyyy")}</div>
+                                                            <div className="text-xs text-muted-foreground mt-0.5 font-medium">{format(new Date(tx.createdAt), "HH:mm")}</div>
+                                                        </TableCell>
+                                                        <TableCell className="py-5">
+                                                            <Badge variant="outline" className={cn(
+                                                                "font-black text-[10px] uppercase tracking-wider py-1.5 px-3 border border-border/50 gap-2",
+                                                                tx.amountCents >= 0 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" : "bg-card text-foreground"
+                                                            )}>
+                                                                {getTxIcon(tx.type)}
+                                                                {txTypeLabel[tx.type] ?? tx.type}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="py-5">
+                                                            <span className="font-medium text-muted-foreground max-w-[300px] block truncate" title={tx.metadata?.description ?? undefined}>
+                                                                {tx.metadata?.description ?? "—"}
+                                                            </span>
+                                                        </TableCell>
+                                                        <TableCell className={cn(
+                                                            "text-right py-5 font-black font-heading text-lg tracking-tight", 
+                                                            tx.amountCents >= 0 ? "text-emerald-500" : "text-foreground"
+                                                        )}>
+                                                            {tx.amountCents >= 0 ? "+" : "-"}{formatCents(Math.abs(tx.amountCents))}
+                                                        </TableCell>
+                                                        <TableCell className="text-right pr-8 py-5 font-bold font-mono text-muted-foreground">
+                                                            {tx.balanceCentsAfter != null ? formatCents(tx.balanceCentsAfter) : "—"}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
                                 )}
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </div>
                     </div>
                 </main>
             </div>
 
             {/* Add Funds Modal */}
             <Dialog open={addFundsOpen} onOpenChange={(open) => { if (!open) setClientSecret(null); setAddFundsOpen(open); }}>
-                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50 overflow-hidden">
-                    <DialogHeader className="pb-4 border-b border-border/50">
-                        <DialogTitle className="flex items-center gap-2 text-xl">
-                            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                <Plus className="size-5" />
-                            </div>
-                            Add Funds
-                        </DialogTitle>
-                        <DialogDescription>
-                            Securely add money to your wallet via Stripe.
-                        </DialogDescription>
-                    </DialogHeader>
+                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-emerald-500/20 shadow-2xl shadow-emerald-500/10 rounded-[2rem] overflow-hidden p-0">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-emerald-600" />
                     
-                    <div className="py-4">
-                        {!clientSecret ? (
-                            <div className="space-y-6">
-                                <div className="space-y-3">
-                                    <Label htmlFor="amount" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount (USD)</Label>
-                                    <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">$</span>
-                                        <Input
-                                            id="amount"
-                                            type="number"
-                                            min={1}
-                                            step={1}
-                                            value={addFundsAmount}
-                                            onChange={(e) => setAddFundsAmount(e.target.value)}
-                                            placeholder="10"
-                                            className="pl-8 h-12 text-lg font-bold bg-muted/30 border-border/50 focus-visible:ring-primary/20"
-                                        />
+                    <div className="p-8">
+                        <DialogHeader className="mb-6">
+                            <div className="size-16 rounded-[1.5rem] bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-6 mx-auto ring-1 ring-emerald-500/20">
+                                <Plus className="size-8" />
+                            </div>
+                            <DialogTitle className="text-2xl font-black font-heading text-center tracking-tight">
+                                Add Funds
+                            </DialogTitle>
+                            <DialogDescription className="text-center font-medium">
+                                Securely top up your wallet balance via Stripe.
+                            </DialogDescription>
+                        </DialogHeader>
+                        
+                        <div className="py-2">
+                            {!clientSecret ? (
+                                <div className="space-y-6">
+                                    <div className="space-y-3">
+                                        <Label htmlFor="amount" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Amount (USD)</Label>
+                                        <div className="relative group/input">
+                                            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-xl group-focus-within/input:text-emerald-500 transition-colors">$</span>
+                                            <Input
+                                                id="amount"
+                                                type="number"
+                                                min={1}
+                                                step={1}
+                                                value={addFundsAmount}
+                                                onChange={(e) => setAddFundsAmount(e.target.value)}
+                                                placeholder="10"
+                                                className="pl-10 h-16 text-2xl font-black bg-muted/30 border-border/50 rounded-2xl focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 transition-all placeholder:text-muted-foreground/30"
+                                            />
+                                        </div>
+                                        <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5 ml-1">
+                                            <AlertCircle className="size-3.5 opacity-50" />
+                                            Minimum deposit amount is $1.00
+                                        </p>
                                     </div>
-                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                        <AlertCircle className="size-3" />
-                                        Minimum deposit amount is $1.00
-                                    </p>
-                                </div>
-                                
-                                <div className="grid grid-cols-3 gap-2">
-                                    {['10', '25', '50'].map((amount) => (
-                                        <button
-                                            key={amount}
-                                            type="button"
-                                            onClick={() => setAddFundsAmount(amount)}
-                                            className={cn(
-                                                "py-2 rounded-lg border text-sm font-bold transition-all",
-                                                addFundsAmount === amount 
-                                                    ? "bg-primary/10 border-primary text-primary" 
-                                                    : "bg-background border-border hover:bg-muted"
-                                            )}
-                                        >
-                                            ${amount}
-                                        </button>
-                                    ))}
-                                </div>
+                                    
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {['10', '25', '50'].map((amount) => (
+                                            <button
+                                                key={amount}
+                                                type="button"
+                                                onClick={() => setAddFundsAmount(amount)}
+                                                className={cn(
+                                                    "py-3 rounded-[1rem] border-2 text-lg font-black transition-all hover:-translate-y-0.5",
+                                                    addFundsAmount === amount 
+                                                        ? "bg-emerald-500/10 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-lg shadow-emerald-500/10" 
+                                                        : "bg-card border-border/50 text-muted-foreground hover:bg-muted hover:border-border hover:text-foreground"
+                                                )}
+                                            >
+                                                ${amount}
+                                            </button>
+                                        ))}
+                                    </div>
 
-                                <div className="flex gap-3 justify-end pt-2">
-                                    <Button variant="ghost" onClick={() => setAddFundsOpen(false)}>
-                                        Cancel
-                                    </Button>
-                                    <Button onClick={handleRequestAddFunds} disabled={addFundsLoading} className="min-w-[140px] shadow-lg shadow-primary/20 font-bold">
-                                        {addFundsLoading ? (
-                                            <>
-                                                <Loader2 className="mr-2 size-4 animate-spin" />
-                                                Loading...
-                                            </>
-                                        ) : (
-                                            "Continue"
-                                        )}
-                                    </Button>
+                                    <div className="flex gap-3 justify-end pt-4 flex-col sm:flex-row">
+                                        <Button variant="outline" onClick={() => setAddFundsOpen(false)} className="flex-1 h-14 rounded-2xl font-bold border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted">
+                                            Cancel
+                                        </Button>
+                                        <Button onClick={handleRequestAddFunds} disabled={addFundsLoading} className="flex-1 h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black uppercase tracking-wider text-sm shadow-xl shadow-emerald-500/20">
+                                            {addFundsLoading ? (
+                                                <>
+                                                    <Loader2 className="mr-2 size-5 animate-spin" />
+                                                    Processing...
+                                                </>
+                                            ) : (
+                                                "Continue to Pay"
+                                            )}
+                                        </Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ) : stripePromise ? (
-                            <Elements stripe={stripePromise} options={{ clientSecret }}>
-                                <AddFundsForm
-                                    clientSecret={clientSecret}
-                                    amountCents={addFundsAmountCents}
-                                    onSuccess={handleAddFundsSuccess}
-                                    onCancel={() => { setClientSecret(null); setAddFundsOpen(false); }}
-                                />
-                            </Elements>
-                        ) : (
-                            <div className="py-8 text-center text-muted-foreground bg-muted/20 rounded-xl border border-border/50 border-dashed">
-                                <AlertCircle className="size-8 mx-auto mb-2 opacity-50" />
-                                <p>Payment system is currently unavailable.</p>
-                            </div>
-                        )}
+                            ) : stripePromise ? (
+                                <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: 'night', variables: { colorPrimary: '#10b981', borderRadius: '12px' } } }}>
+                                    <AddFundsForm
+                                        clientSecret={clientSecret}
+                                        amountCents={addFundsAmountCents}
+                                        onSuccess={handleAddFundsSuccess}
+                                        onCancel={() => { setClientSecret(null); setAddFundsOpen(false); }}
+                                    />
+                                </Elements>
+                            ) : (
+                                <div className="py-12 text-center text-muted-foreground bg-muted/20 rounded-[1.5rem] border border-border/50 border-dashed">
+                                    <AlertCircle className="size-10 mx-auto mb-3 opacity-30 text-amber-500" />
+                                    <p className="font-bold">Payment system unavailable</p>
+                                    <p className="text-sm mt-1">Please try again later.</p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </DialogContent>
             </Dialog>
