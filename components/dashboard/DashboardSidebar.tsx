@@ -10,7 +10,7 @@ import {useGetMeQuery} from"@/lib/redux/features/users/usersApiSlice";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from"@/components/ui/accordion";
 import {SidebarToggle} from"./SidebarToggle";
 
-const navItems = [
+export const navItems = [
  {icon: LayoutDashboard, label:"Dashboard", href:"/dashboard"},
  {icon: Medal, label:"My Leagues", href:"/my-leagues"},
  {icon: Layers, label:"Discover Leagues", href:"/leagues"},
@@ -24,7 +24,7 @@ const navItems = [
 ];
 
 /** Admin nav item; show only if user has any of requiredPermissions (or always for admin if none). */
-const adminNavGroups: Array<{
+export const adminNavGroups: Array<{
  title: string;
  items: Array<{icon: typeof LayoutDashboard; label: string; href: string; requiredPermissions?: string[]}>;
 }> = [
@@ -80,7 +80,7 @@ interface DashboardSidebarProps {
  activePath?: string;
 }
 
-function hasAnyPermission(permissions: string[] | undefined, required: string[]): boolean {
+export function hasAnyPermission(permissions: string[] | undefined, required: string[]): boolean {
  if (required.length === 0) {
  return true;
 }
@@ -109,12 +109,12 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  .filter((group) => group.visibleItems.length > 0);
 
  return (
- <aside
+<aside
  className={cn(
-"flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
+ "hidden md:flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
  isCollapsed ?"w-[80px]":"w-[280px]"
  )}
- >
+>
  {/* Toggle Button - positioned relative to container */}
  <SidebarToggle
  isCollapsed={isCollapsed}

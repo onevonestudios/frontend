@@ -3,7 +3,8 @@
 import Link from"next/link";
 import Image from"next/image";
 import {useDispatch} from"react-redux";
-import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command} from"lucide-react";
+import {usePathname} from "next/navigation";
+import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Gamepad2} from"lucide-react";
 import {useAuth} from"@/lib/hooks/useAuth";
 import {apiSlice} from"@/lib/redux/api/apiSlice";
 import {useGetMeQuery} from"@/lib/redux/features/users/usersApiSlice";
@@ -26,6 +27,14 @@ import {cn} from"@/lib/utils";
 import {formatDistanceToNow} from"date-fns";
 import {openSupportChat} from"@/components/support/SupportChatWidget";
 
+import {
+ Sheet,
+ SheetContent,
+ SheetTrigger,
+ SheetTitle,
+} from "@/components/ui/sheet";
+import {navItems, adminNavGroups, hasAnyPermission} from "@/components/dashboard/DashboardSidebar";
+
 interface DashboardHeaderProps {
  user?: any;
  isUserLoading?: boolean;
@@ -36,6 +45,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingProp, isNewUser: isNewUserProp}: DashboardHeaderProps) {
  const dispatch = useDispatch();
+ const pathname = usePathname();
  const {logout} = useAuth();
  const {data: meData, isLoading: isMeLoading} = useGetMeQuery(undefined, {skip: !!userProp});
  const user = userProp ?? meData;
@@ -83,8 +93,75 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
 };
 
  return (
- <header className="sticky top-0 z-40 flex items-center justify-between px-6 lg:px-8 py-3 bg-card/60 backdrop-blur-2xl border-b border-border/50">
- <div className="flex items-center flex-1 gap-6">
+ <header className="sticky top-0 z-40 flex items-center justify-between px-4 md:px-6 lg:px-8 py-3 bg-card/60 backdrop-blur-2xl border-b border-border/50">
+ <div className="flex items-center flex-1 gap-4 md:gap-6">
+ <div className="md:hidden flex items-center">
+ <Sheet>
+ <SheetTrigger asChild>
+ <button className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border/50 transition-all focus:outline-none">
+ <Menu className="size-5" />
+ </button>
+ </SheetTrigger>
+ <SheetContent side="left" className="w-[280px] p-0 border-r border-border/50 bg-card/95 backdrop-blur-3xl flex flex-col h-full">
+ <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+ <div className="h-[88px] flex items-center px-6 border-b border-border/10 shrink-0">
+ <div className="flex items-center gap-3.5 w-full">
+ <div className="size-10 bg-gradient-to-br from-primary to-emerald-500 rounded-xl flex items-center justify-center text-primary-foreground shrink-0 ring-1 ring-white/10">
+ <Gamepad2 className="size-5" />
+ </div>
+ <div className="flex flex-col">
+ <h2 className="text-2xl font-black tracking-tight font-heading leading-none">oneVone</h2>
+ <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.25em] mt-0.5">Play</span>
+ </div>
+ </div>
+ </div>
+ <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 scrollbar-hide space-y-6">
+ {isAdmin ? (
+ <div className="w-full space-y-8">
+ {adminNavGroups
+ .map((group) => ({
+ ...group,
+ visibleItems: group.items.filter(
+ (item) => !item.requiredPermissions || hasAnyPermission(user?.permissions ?? [], item.requiredPermissions)
+ ),
+ }))
+ .filter((group) => group.visibleItems.length > 0)
+ .map((group) => (
+ <div key={group.title} className="space-y-2">
+ <h4 className="px-3 text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">{group.title}</h4>
+ <div className="space-y-1">
+ {group.visibleItems.map((item) => {
+ const isActive = pathname === item.href || (item.href === "/admin/dashboard" && pathname === "/dashboard");
+ return (
+ <Link key={item.label} href={item.href} className={cn("group flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden", isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium")}>
+ {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />}
+ <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "text-primary" : "group-hover:text-foreground group-hover:scale-110")} />
+ <p className="text-sm whitespace-nowrap">{item.label}</p>
+ </Link>
+ );
+ })}
+ </div>
+ </div>
+ ))}
+ </div>
+ ) : (
+ <div className="space-y-1 w-full">
+ {navItems.map((item) => {
+ const isActive = pathname === item.href;
+ return (
+ <Link key={item.label} href={item.href} className={cn("group flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden", isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium")}>
+ {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />}
+ <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "text-primary" : "group-hover:text-foreground group-hover:scale-110")} />
+ <p className="text-sm whitespace-nowrap">{item.label}</p>
+ </Link>
+ );
+ })}
+ </div>
+ )}
+ </div>
+ </SheetContent>
+ </Sheet>
+ </div>
  {/* <button className="hidden md:flex items-center gap-2 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground rounded-xl border border-border/50 transition-all w-64 text-sm group">
  <Search className="size-4 opacity-50 group-hover:opacity-100 transition-opacity"/>
  <span className="flex-1 text-left font-medium">Search anything...</span>
