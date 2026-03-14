@@ -62,6 +62,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { SkillTier } from "@/types";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { isDummyDataEnabled } from "@/lib/dummy/dashboard";
+import {
+    getDummyLeagueMatches,
+    getDummyLeagueStandings,
+    getDummyLeagueRegistrationsWithUser,
+} from "@/lib/dummy/league-details";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -571,7 +577,8 @@ const LeagueDetails = () => {
         }
     };
 
-    const matches = (league as any)?.matches ?? [];
+    const rawMatches = (league as any)?.matches ?? [];
+    const matches = isDummyDataEnabled() && rawMatches.length === 0 ? getDummyLeagueMatches(user?.id) : rawMatches;
     const sortedAndFilteredMatches = useMemo(() => {
         let list = matches as any[];
         if (showMyFixturesOnly && user?.id) {
@@ -738,7 +745,9 @@ const LeagueDetails = () => {
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
     const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
-    const userRegistration = league.registrations?.find((reg: any) => reg.userId === user?.id);
+    const rawRegistrations = league.registrations ?? [];
+    const allRegistrations = isDummyDataEnabled() ? getDummyLeagueRegistrationsWithUser(user?.id) : rawRegistrations;
+    const userRegistration = allRegistrations.find((reg: any) => reg.userId === user?.id);
     const paymentSucceeded = (userRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
     const isUserRegistered = userRegistration && (entryFeeCents === 0 || paymentSucceeded);
     const hasPendingPayment = userRegistration && entryFeeCents > 0 && !paymentSucceeded;
@@ -755,7 +764,6 @@ const LeagueDetails = () => {
         : 1;
     const progressPercent = Math.max(0, Math.min(100, ((totalDays - daysRemaining) / totalDays) * 100));
 
-    const allRegistrations = league.registrations ?? [];
     const approvedRegistrations = allRegistrations.filter((reg: any) => reg.status === "APPROVED");
     const pendingRegistrations = allRegistrations.filter((reg: any) => reg.status === "PENDING");
     const withdrawnRegistrations = allRegistrations.filter((reg: any) => reg.status === "WITHDRAWN");
@@ -770,11 +778,13 @@ const LeagueDetails = () => {
         : filteredByStatusRegistrations.slice(0, 10);
     const standingsFromApi = standingsData?.standings ?? [];
 
-    // Show API standings when present; otherwise show zero standings from fixtures when matches exist
+    // Show API standings when present; otherwise dummy (if enabled) or zero standings from fixtures when matches exist
     const standings =
         standingsFromApi.length > 0
             ? standingsFromApi
-            : zeroStandingsFromFixtures;
+            : isDummyDataEnabled()
+                ? getDummyLeagueStandings(user?.id)
+                : zeroStandingsFromFixtures;
 
     const getPlayerDisplayName = (player: any) =>
         player?.profile?.displayName || player?.email || "Unknown";
