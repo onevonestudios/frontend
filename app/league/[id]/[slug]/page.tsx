@@ -114,6 +114,10 @@ function isOcrAutoConfirmed(result?: MatchResultUiState | null): boolean {
     return result.ocrDetectedScore === `${result.player1Score}-${result.player2Score}`;
 }
 
+function isAdminOverridden(result?: MatchResultUiState | null): boolean {
+    return result?.status === "ADMIN_OVERRIDE";
+}
+
 function canDisputeOcrAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
     if (!userId || !result?.id || !isOcrAutoConfirmed(result) || !result.confirmedAt) {
         return false;
@@ -1276,6 +1280,7 @@ const LeagueDetails = () => {
                                         <h3 className="text-lg font-bold text-white mb-1">No Standings Yet</h3>
                                         <p className="text-sm text-muted-foreground">Standings will update as matches are played.</p>
                                     </div>
+<<<<<<< Updated upstream
                                 ) : (
                                     <div className="rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl overflow-hidden shadow-sm">
                                         <div className="overflow-x-auto">
@@ -1439,6 +1444,125 @@ const LeagueDetails = () => {
                                                                 <Badge variant="default" className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 border-none text-[9px] px-1.5 animate-pulse">
                                                                     LIVE
                                                                 </Badge>
+=======
+                                    <h3 className="text-2xl font-black mb-2 font-heading relative z-10">No fixtures found</h3>
+                                    <p className="text-muted-foreground font-medium max-w-md mx-auto relative z-10">
+                                        You have no fixtures in this league, or try turning off &quot;My fixtures only&quot;.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                    {sortedAndFilteredMatches.map((match: any) => {
+                                        const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
+                                        const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
+                                        const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
+                                        const p1Name = getPlayerDisplayName(match.player1);
+                                        const p2Name = getPlayerDisplayName(match.player2);
+                                        const resultScreenshotUrl = getResultScreenshotUrl(match.result);
+                                        const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
+                                        const adminOverridden = isAdminOverridden(match.result);
+                                        const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
+                                        return (
+                                            <div
+                                                key={match.id}
+                                                className={cn(
+                                                    "bg-card/60 backdrop-blur-xl border border-border/40 rounded-[1.125rem] shadow-sm flex flex-col transition-all duration-300 group hover:-translate-y-1 overflow-hidden",
+                                                    isMyFixture && "ring-1 ring-primary/30 shadow-primary/5"
+                                                )}
+                                            >
+                                                {/* Header Status Bar */}
+                                                <div className="px-4 py-3 bg-muted/10 border-b border-border/30 flex justify-between items-center shrink-0">
+                                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                        {format(matchDate, "MMM do · HH:mm")}
+                                                    </p>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={cn(
+                                                            "inline-flex items-center gap-1.5 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider",
+                                                            match.status === "SCHEDULED" && "bg-blue-500/10 text-blue-500",
+                                                            match.status === "IN_PROGRESS" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20",
+                                                            match.status === "COMPLETED" && "bg-muted text-muted-foreground",
+                                                            match.status === "CANCELLED" && "bg-destructive/10 text-destructive",
+                                                            match.status === "POSTPONED" && "bg-amber-500/10 text-amber-600"
+                                                        )}>
+                                                            {match.status === "IN_PROGRESS" && <span className="size-1 rounded-full bg-emerald-500 animate-pulse" />}
+                                                            {match.status === "IN_PROGRESS" ? "Live" : match.status === "COMPLETED" ? "Finished" : match.status}
+                                                        </span>
+                                                        {resultScreenshotUrl && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <a
+                                                                        href={resultScreenshotUrl}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="inline-flex items-center text-muted-foreground hover:text-primary transition-colors"
+                                                                        title="View result screenshot"
+                                                                    >
+                                                                        <ImageIcon className="size-3.5" />
+                                                                    </a>
+                                                                </TooltipTrigger>
+                                                                {ocrAutoConfirmed && (
+                                                                    <TooltipContent side="top">
+                                                                        This result was auto-confirmed by the system using OCR.
+                                                                    </TooltipContent>
+                                                                )}
+                                                                {adminOverridden && (
+                                                                    <TooltipContent side="top">
+                                                                        This result was finalized by an admin override.
+                                                                    </TooltipContent>
+                                                                )}
+                                                            </Tooltip>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Main Match Body */}
+                                                <div className="p-4 flex-1 flex flex-col justify-center">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        {/* Player 1 */}
+                                                        <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
+                                                            <div className={cn(
+                                                                "size-10 rounded-lg flex items-center justify-center font-black text-xs shrink-0",
+                                                                match.player1Id === user?.id ? "bg-primary/10 text-primary border border-primary/20" : "bg-muted text-muted-foreground"
+                                                            )}>
+                                                                {p1Name.substring(0, 2).toUpperCase()}
+                                                            </div>
+                                                            <p className="text-xs font-bold text-center truncate w-full" title={p1Name}>
+                                                                {p1Name}
+                                                            </p>
+                                                        </div>
+
+                                                        {/* Center Score/VS */}
+                                                        <div className="shrink-0 flex flex-col items-center">
+                                                            {match.result?.status === "CONFIRMED" || adminOverridden ? (
+                                                                <div className="flex flex-col items-center">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={cn("text-2xl font-black tabular-nums", match.result.player1Score > match.result.player2Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player1Score}</span>
+                                                                        <span className="text-xs font-bold text-muted-foreground">-</span>
+                                                                        <span className={cn("text-2xl font-black tabular-nums", match.result.player2Score > match.result.player1Score ? "text-foreground" : "text-muted-foreground")}>{match.result.player2Score}</span>
+                                                                    </div>
+                                                                    {ocrAutoConfirmed && (
+                                                                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                                                                            <ShieldCheck className="size-3" />
+                                                                            Auto
+                                                                        </span>
+                                                                    )}
+                                                                    {adminOverridden && (
+                                                                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-sky-600 dark:text-sky-400">
+                                                                            <ShieldCheck className="size-3" />
+                                                                            Admin Override
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            ) : match.result?.status === "PENDING" ? (
+                                                                <div className="flex flex-col items-center">
+                                                                    <div className="flex items-center gap-1.5 text-lg font-bold tabular-nums text-muted-foreground">
+                                                                        <span>{match.result.player1Score}</span>
+                                                                        <span className="text-xs">-</span>
+                                                                        <span>{match.result.player2Score}</span>
+                                                                    </div>
+                                                                    <span className="text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest mt-0.5">Pending</span>
+                                                                </div>
+>>>>>>> Stashed changes
                                                             ) : (
                                                                 <Badge variant="secondary" className="bg-white/10 text-muted-foreground hover:bg-white/10 border-none text-[9px] px-1.5">
                                                                     {match.status === "COMPLETED" ? "FINISHED" : match.status}
@@ -1564,12 +1688,81 @@ const LeagueDetails = () => {
                                 )}
                             </TabsContent>
 
+<<<<<<< Updated upstream
                             {isAdmin && (
                                 <TabsContent value="admin" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                                     <div className="rounded-[1.5rem] border border-amber-500/20 bg-amber-500/5 p-8">
                                         <div className="flex items-center gap-3 mb-8">
                                             <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500">
                                                 <Settings2 className="size-6" />
+=======
+                                                {/* Action Footer */}
+                                                {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && match.result?.status !== "ADMIN_OVERRIDE" && (
+                                                    <div className="px-4 pb-4 pt-2 shrink-0">
+                                                        {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
+                                                            <div className="flex gap-2">
+                                                                <Button
+                                                                    size="sm"
+                                                                    className="flex-1 h-8 text-[10px] font-bold"
+                                                                    onClick={() => handleConfirmResultClick(match.result.id)}
+                                                                    disabled={isConfirmingResult}
+                                                                >
+                                                                    {isConfirmingResult ? <Loader2 className="size-3 animate-spin mr-1" /> : <Check className="size-3 mr-1" />}
+                                                                    Confirm
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="flex-1 h-8 text-[10px] font-bold border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+                                                                    onClick={() => setDisputeResult({
+                                                                        resultId: match.result.id,
+                                                                        reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
+                                                                    })}
+                                                                >
+                                                                    Dispute
+                                                                </Button>
+                                                            </div>
+                                                        ) : (
+                                                            <>
+                                                                {match.result?.status === "PENDING" && match.result.submittedBy === user?.id && (
+                                                                    <p className="text-center text-[10px] font-medium text-amber-600 dark:text-amber-400 mb-2">
+                                                                        Result submitted – awaiting confirmation. Update below if needed.
+                                                                    </p>
+                                                                )}
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="w-full h-8 text-[10px] font-bold"
+                                                                    onClick={() => openSubmitModal(match)}
+                                                                >
+                                                                    <Send className="size-3 mr-1.5" />
+                                                                    {match.result?.status === "PENDING" && match.result.submittedBy === user?.id
+                                                                        ? "Update result"
+                                                                        : "Submit result"}
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {canSubmitOrConfirm && canDisputeOcrAutoConfirmed && match.result && (
+                                                    <div className="px-4 pb-4 pt-2 shrink-0">
+                                                        <p className="text-center text-[10px] font-medium text-amber-600 dark:text-amber-400 mb-2">
+                                                            This auto-confirmed result can still be disputed for up to 1 hour after confirmation.
+                                                        </p>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="w-full h-8 text-[10px] font-bold border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+                                                            onClick={() => setDisputeResult({
+                                                                resultId: match.result.id,
+                                                                reportedScore: `${match.result.player1Score} – ${match.result.player2Score}`,
+                                                            })}
+                                                        >
+                                                            Dispute
+                                                        </Button>
+                                                    </div>
+                                                )}
+>>>>>>> Stashed changes
                                             </div>
                                             <div>
                                                 <h2 className="text-xl font-bold font-heading uppercase tracking-wide text-white">League Administration</h2>

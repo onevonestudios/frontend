@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -57,6 +58,9 @@ export default function AdminDisputesPage() {
     const [resolveModal, setResolveModal] = useState<{ dispute: DisputeDto; action: "RESOLVED" | "DISMISSED" } | null>(null);
     const [recalcMatchId, setRecalcMatchId] = useState<string | null>(null);
     const [resolutionNotes, setResolutionNotes] = useState("");
+    const [overridePlayer1Score, setOverridePlayer1Score] = useState(0);
+    const [overridePlayer2Score, setOverridePlayer2Score] = useState(0);
+    const [overrideEvidence, setOverrideEvidence] = useState<File | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -67,6 +71,21 @@ export default function AdminDisputesPage() {
         }
     }, [isUserLoading, user, isAdmin, router]);
 
+    useEffect(() => {
+        if (!resolveModal) {
+            setResolutionNotes("");
+            setOverridePlayer1Score(0);
+            setOverridePlayer2Score(0);
+            setOverrideEvidence(null);
+            return;
+        }
+
+        setResolutionNotes("");
+        setOverridePlayer1Score(resolveModal.dispute.matchResult.player1Score);
+        setOverridePlayer2Score(resolveModal.dispute.matchResult.player2Score);
+        setOverrideEvidence(null);
+    }, [resolveModal]);
+
     if (!isUserLoading && user && !isAdmin) {
         return null;
     }
@@ -76,14 +95,24 @@ export default function AdminDisputesPage() {
     const handleResolve = async () => {
         if (!resolveModal) return;
         try {
-            await resolveDispute({
-                disputeId: resolveModal.dispute.id,
-                status: resolveModal.action,
-                resolutionNotes: resolutionNotes.trim() || undefined,
-            }).unwrap();
+            if (resolveModal.action === "RESOLVED") {
+                await resolveDispute({
+                    disputeId: resolveModal.dispute.id,
+                    status: "RESOLVED",
+                    player1Score: overridePlayer1Score,
+                    player2Score: overridePlayer2Score,
+                    resolutionNotes: resolutionNotes.trim() || undefined,
+                    evidence: overrideEvidence ?? undefined,
+                }).unwrap();
+            } else {
+                await resolveDispute({
+                    disputeId: resolveModal.dispute.id,
+                    status: "DISMISSED",
+                    resolutionNotes: resolutionNotes.trim() || undefined,
+                }).unwrap();
+            }
             toast.success(resolveModal.action === "RESOLVED" ? "Dispute resolved" : "Dispute dismissed");
             setResolveModal(null);
-            setResolutionNotes("");
             refetch();
         } catch (err: unknown) {
             const message = err && typeof err === "object" && "data" in err && err.data && typeof (err.data as { message?: string }).message === "string"
@@ -371,11 +400,58 @@ export default function AdminDisputesPage() {
                         </DialogTitle>
                         <DialogDescription>
                             {resolveModal?.action === "RESOLVED"
-                                ? "Mark this dispute as resolved. The match result will stand unless you update it manually."
-                                : "Dismiss this dispute. The result will return to PENDING status for opponent confirmation."}
+                                ? "Enter the final admin-decided score. This will finalize the match as an admin override."
+                                : "Dismiss this dispute and keep the currently reported result as the final score."}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
+                        {resolveModal?.action === "RESOLVED" && (
+                            <>
+                                <div className="rounded-xl border border-border/50 bg-muted/20 p-3 text-sm">
+                                    <p className="font-medium text-foreground">
+                                        Current reported score: {resolveModal.dispute.matchResult.player1Score} - {resolveModal.dispute.matchResult.player2Score}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Saving this form will mark the result as a final admin override and hide normal player confirmation flows.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold uppercase text-muted-foreground">Player 1 Score</Label>
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={20}
+                                            value={overridePlayer1Score}
+                                            onChange={(e) => setOverridePlayer1Score(Math.max(0, Number(e.target.value) || 0))}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold uppercase text-muted-foreground">Player 2 Score</Label>
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={20}
+                                            value={overridePlayer2Score}
+                                            onChange={(e) => setOverridePlayer2Score(Math.max(0, Number(e.target.value) || 0))}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">Replacement Evidence (Optional)</Label>
+                                    <Input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setOverrideEvidence(e.target.files?.[0] ?? null)}
+                                    />
+                                    <p className="text-[11px] text-muted-foreground">
+                                        If provided, this image becomes the result screenshot shown with the final admin decision.
+                                    </p>
+                                </div>
+                            </>
+                        )}
                         <div className="space-y-2">
                             <Label className="text-xs font-bold uppercase text-muted-foreground">Resolution Notes (Optional)</Label>
                             <Textarea
@@ -388,7 +464,7 @@ export default function AdminDisputesPage() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="ghost" onClick={() => { setResolveModal(null); setResolutionNotes(""); }}>
+                        <Button variant="ghost" onClick={() => setResolveModal(null)}>
                             Cancel
                         </Button>
                         <Button
