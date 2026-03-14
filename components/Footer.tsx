@@ -29,8 +29,8 @@ function TikTokIcon({ className }: { className?: string }) {
 
 const Footer = () => {
   return (
-    <footer className="bg-white py-24 px-6 border-t border-slate-100 relative z-20">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-16">
+    <footer className="bg-white py-16 md:py-24 px-6 border-t border-slate-100 relative z-20">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-16">
         <div className="flex flex-col gap-8 md:col-span-2">
           <Logo size="lg" />
           <p className="text-muted-foreground max-w-sm font-medium font-display leading-relaxed text-base">
@@ -75,7 +75,7 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto mt-20 pt-10 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4 text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-heading">
+      <div className="max-w-7xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-4 text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-heading">
         <p>{SITE_CONFIG.copyright}</p>
         <p>{SITE_CONFIG.madeBy}</p>
       </div>

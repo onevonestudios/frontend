@@ -2,14 +2,14 @@ import { Percent, Video, CheckCircle } from "lucide-react";
 
 const MonetizeSection = () => {
   return (
-    <section className="py-32 bg-surface border-y border-slate-100 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center relative z-10">
+    <section className="py-20 md:py-32 bg-surface border-y border-slate-100 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center relative z-10">
         {/* Left Content */}
         <div>
           <div className="inline-block bg-accent-purple/10 text-accent-purple border border-accent-purple/20 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-6 font-heading">
             For Serious Gamers
           </div>
-          <h2 className="text-6xl font-bold tracking-tight mb-8 uppercase leading-none font-heading">
+          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-8 uppercase leading-none font-heading">
             Monetize Your <br />
             <span className="text-gradient-skills">God-Tier Skills</span>
           </h2>
@@ -68,15 +68,15 @@ const MonetizeSection = () => {
               className="w-full rounded-2xl"
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqCBxjiJEzSzZVwGp160aBRRjm1Im_i7DL6DoALtBBqftjIAIdvA_3BVzJKuumL0ROPReVELYtkPhlTQ7nA0M76wuJqIrn5C0kLCFZ5CKHQ1sEcRNqkoo3qvyZtv3uDfr1Re7B_W3aV1tOwA6TIMtCl8SkTKqSLdk1eTDl3NQrh6K8dYk1Kj4QR-rtEPrAdIHuIG2GyxXLTaYi3GF9YQMFkmukOVrgwJqXeMWUfNf6gMf4QEtJVrZsv8ZwHyxfwinQqaJjTiRou5w"
             />
-            <div className="absolute bottom-10 left-10 right-10 bg-white/95 backdrop-blur-md border border-slate-100 p-8 rounded-2xl shadow-xl flex items-center justify-between">
+            <div className="absolute bottom-4 left-4 right-4 md:bottom-10 md:left-10 md:right-10 bg-white/95 backdrop-blur-md border border-slate-100 p-6 md:p-8 rounded-2xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0">
               <div>
                 <p className="text-muted-foreground text-xs uppercase tracking-widest font-heading mb-1">Match Earnings</p>
-                <p className="text-5xl font-bold text-primary font-heading">$1,250.00</p>
+                <p className="text-4xl sm:text-5xl font-bold text-primary font-heading">$1,250.00</p>
               </div>
-              <div className="h-14 w-px bg-slate-100" />
-              <div className="text-right">
+              <div className="hidden sm:block h-14 w-px bg-slate-100" />
+              <div className="text-left sm:text-right">
                 <p className="text-muted-foreground text-xs uppercase tracking-widest font-heading mb-1">Status</p>
-                <p className="text-emerald-500 font-bold flex items-center justify-end gap-1 font-heading text-xl">
+                <p className="text-emerald-500 font-bold flex items-center sm:justify-end gap-1 font-heading text-xl">
                   <CheckCircle className="w-5 h-5" /> Paid
                 </p>
               </div>
