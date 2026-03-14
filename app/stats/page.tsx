@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { BarChart3, TrendingUp, ExternalLink, Trophy, Award, Target } from "lucide-react";
+import { BarChart3, TrendingUp, ExternalLink, Trophy, Award, Target, ChevronLeft, ChevronRight } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
     useGetMeQuery,
@@ -28,6 +28,26 @@ export default function StatsPage() {
     const { data: myMatchHistory = [] } = useGetMyMatchHistoryQuery({ limit: 50 });
     const [selectedOpponentId, setSelectedOpponentId] = useState<string>("");
     const { data: headToHead } = useGetHeadToHeadQuery(selectedOpponentId, { skip: !selectedOpponentId });
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
+
+    const sortedStats = useMemo(() => {
+        if (!myStats) return [];
+        return [...myStats].sort((a: any, b: any) => {
+            const leagueA = a.league;
+            const leagueB = b.league;
+            
+            // Try to sort by season start date, then created at
+            const dateA = new Date(leagueA?.seasonStartDate || leagueA?.createdAt || 0).getTime();
+            const dateB = new Date(leagueB?.seasonStartDate || leagueB?.createdAt || 0).getTime();
+            
+            return dateB - dateA;
+        });
+    }, [myStats]);
+
+    const totalPages = Math.ceil(sortedStats.length / itemsPerPage);
+    const paginatedStats = sortedStats.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const isNewUser = !user?.profile?.displayName;
@@ -182,50 +202,77 @@ export default function StatsPage() {
                                                 <p className="text-sm mt-1 text-muted-foreground/70">Join a league to start building your record.</p>
                                             </div>
                                         ) : (
-                                            <table className="w-full text-sm">
-                                                <thead>
-                                                    <tr className="border-b border-border/50 text-left bg-muted/10">
-                                                        <th className="py-4 px-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">League</th>
-                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">P</th>
-                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">W-D-L</th>
-                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">GD</th>
-                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Pts</th>
-                                                        <th className="py-4 px-8 w-10" aria-label="Link to league" />
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {myStats.slice(0, 10).map((s) => {
-                                                        const league = s as { league?: { id?: string; name?: string; division?: { name: string }; seasonTier?: { season?: { name: string } }; gameVersion?: string; season?: { name: string } } };
-                                                        const leagueName = league.league?.name ?? s.leagueId;
-                                                        const leagueHref = getLeaguePath(s.leagueId, league.league ?? {});
-                                                        return (
-                                                        <tr key={s.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors group">
-                                                            <td className="py-5 px-8 font-bold text-foreground truncate max-w-[12rem] md:max-w-[16rem]" title={leagueName}>
-                                                                {leagueName}
-                                                            </td>
-                                                            <td className="py-5 px-4 font-medium text-muted-foreground">{s.matchesPlayed}</td>
-                                                            <td className="py-5 px-4 font-mono font-bold tracking-tight">
-                                                                <span className="text-emerald-500">{s.wins}</span>-
-                                                                <span className="text-muted-foreground">{s.draws}</span>-
-                                                                <span className="text-rose-500">{s.losses}</span>
-                                                            </td>
-                                                            <td className="py-5 px-4 font-bold">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
-                                                            <td className="py-5 px-4 font-black text-lg">{s.points ?? (s.wins * 3 + s.draws)}</td>
-                                                            <td className="py-5 px-8 text-right">
-                                                                <Link
-                                                                    href={leagueHref}
-                                                                    className="inline-flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:scale-110 transition-all shadow-sm"
-                                                                    title={`Open ${leagueName}`}
-                                                                    aria-label={`Open ${leagueName}`}
-                                                                >
-                                                                    <ExternalLink className="size-4 ml-0.5 mb-0.5" />
-                                                                </Link>
-                                                            </td>
+                                            <>
+                                                <table className="w-full text-sm">
+                                                    <thead>
+                                                        <tr className="border-b border-border/50 text-left bg-muted/10">
+                                                            <th className="py-4 px-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">League</th>
+                                                            <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">P</th>
+                                                            <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">W-D-L</th>
+                                                            <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">GD</th>
+                                                            <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Pts</th>
+                                                            <th className="py-4 px-8 w-10" aria-label="Link to league" />
                                                         </tr>
-                                                    );
-                                                    })}
-                                                </tbody>
-                                            </table>
+                                                    </thead>
+                                                    <tbody>
+                                                        {paginatedStats.map((s) => {
+                                                            const league = s as { league?: { id?: string; name?: string; division?: { name: string }; seasonTier?: { season?: { name: string } }; gameVersion?: string; season?: { name: string } } };
+                                                            const leagueName = league.league?.name ?? s.leagueId;
+                                                            const leagueHref = getLeaguePath(s.leagueId, league.league ?? {});
+                                                            return (
+                                                            <tr key={s.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors group">
+                                                                <td className="py-2 px-8 font-bold text-foreground truncate max-w-[12rem] md:max-w-[16rem]" title={leagueName}>
+                                                                    {leagueName}
+                                                                </td>
+                                                                <td className="py-2 px-4 font-medium text-muted-foreground">{s.matchesPlayed}</td>
+                                                                <td className="py-2 px-4 font-mono font-bold tracking-tight">
+                                                                    <span className="text-emerald-500">{s.wins}</span>-
+                                                                    <span className="text-muted-foreground">{s.draws}</span>-
+                                                                    <span className="text-rose-500">{s.losses}</span>
+                                                                </td>
+                                                                <td className="py-2 px-4 font-bold">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
+                                                                <td className="py-2 px-4 font-black text-lg">{s.points ?? (s.wins * 3 + s.draws)}</td>
+                                                                <td className="py-2 px-8 text-right">
+                                                                    <Link
+                                                                        href={leagueHref}
+                                                                        className="inline-flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:scale-110 transition-all shadow-sm"
+                                                                        title={`Open ${leagueName}`}
+                                                                        aria-label={`Open ${leagueName}`}
+                                                                    >
+                                                                        <ExternalLink className="size-4 ml-0.5 mb-0.5" />
+                                                                    </Link>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                                {sortedStats.length > itemsPerPage && (
+                                                    <div className="flex items-center justify-between px-8 py-4 border-t border-border/50 bg-muted/5">
+                                                        <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+                                                            Showing <span className="text-foreground">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="text-foreground">{Math.min(currentPage * itemsPerPage, sortedStats.length)}</span> of <span className="text-foreground">{sortedStats.length}</span> results
+                                                        </div>
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                                                disabled={currentPage === 1}
+                                                                className="p-2 rounded-lg hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-muted-foreground hover:text-foreground"
+                                                                title="Previous Page"
+                                                            >
+                                                                <ChevronLeft className="size-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                                                disabled={currentPage === totalPages}
+                                                                className="p-2 rounded-lg hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-muted-foreground hover:text-foreground"
+                                                                title="Next Page"
+                                                            >
+                                                                <ChevronRight className="size-4" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </div>
                                 </div>

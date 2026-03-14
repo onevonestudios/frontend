@@ -835,7 +835,7 @@ const LeagueDetails = () => {
                                         </div>
                                         
                                         <div>
-                                            <h1 className="text-4xl md:text-6xl font-black font-heading text-white tracking-tight leading-none mb-4">
+                                            <h1 className="text-4xl md:text-4xl font-black font-heading text-white tracking-tight leading-none mb-4">
                                                 {league.name}
                                             </h1>
                                             <div className="flex flex-wrap items-center gap-6 text-indigo-200/80 font-medium text-sm md:text-base">
@@ -1146,15 +1146,15 @@ const LeagueDetails = () => {
                                 </div>
 
                                 {allRegistrations.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-white/10 bg-white/5 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
                                             <Users className="size-8 text-muted-foreground" />
                                         </div>
-                                        <h3 className="text-lg font-bold text-white mb-1">No Registrations Yet</h3>
+                                        <h3 className="text-lg font-bold text-foreground mb-1">No Registrations Yet</h3>
                                         <p className="text-sm text-muted-foreground">Be the first to join the roster!</p>
                                     </div>
                                 ) : filteredByStatusRegistrations.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-white/10 bg-white/5 p-8 text-center">
+                                    <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
                                         <p className="text-muted-foreground text-sm">No registrations match this filter.</p>
                                         {isAdmin && registrationListFilter !== "all" && (
                                             <Button variant="link" onClick={() => setRegistrationListFilter("all")} className="mt-2 text-primary">
@@ -1173,22 +1173,22 @@ const LeagueDetails = () => {
                                             return (
                                                 <div
                                                     key={registration.id}
-                                                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-card/40 p-4 transition-all hover:border-primary/30 hover:bg-card/60"
+                                                    className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card/40 p-4 transition-all hover:border-primary/30 hover:bg-card/60"
                                                 >
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="flex items-center gap-3 min-w-0">
-                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-white/10 to-white/5 font-black text-sm text-white shadow-inner ring-1 ring-white/10">
-                                                                {player?.profile?.username?.charAt(0).toUpperCase() || player?.email?.charAt(0).toUpperCase() || "?"}
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted font-black text-sm text-foreground shadow-inner ring-1 ring-border/10">
+                                                                {(player?.profile?.username || player?.profile?.displayName || player?.email || "?").charAt(0).toUpperCase()}
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="truncate text-sm font-bold text-white">
+                                                                <p className="truncate text-sm font-bold text-foreground">
                                                                     {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
                                                                 </p>
                                                                 <div className="flex items-center gap-2 mt-1">
                                                                     <Badge variant="secondary" className={cn("text-[9px] px-1.5 py-0 border-none", 
                                                                         registration.status === "APPROVED" && "bg-emerald-500/20 text-emerald-400",
                                                                         registration.status === "PENDING" && "bg-amber-500/20 text-amber-400",
-                                                                        registration.status === "WITHDRAWN" && "bg-white/10 text-muted-foreground",
+                                                                        registration.status === "WITHDRAWN" && "bg-muted text-muted-foreground",
                                                                         (isRejected || registration.status === "DRAFT") && "bg-red-500/20 text-red-400"
                                                                     )}>
                                                                         {registration.status}
@@ -1209,7 +1209,7 @@ const LeagueDetails = () => {
                                                                     {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" ? (
                                                                         <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-500 px-1.5 py-0">Paid</Badge>
                                                                     ) : (registration as { payment?: RegistrationPayment | null }).payment?.status === "REFUNDED" ? (
-                                                                        <Badge variant="outline" className="text-[9px] border-white/10 text-muted-foreground px-1.5 py-0">Refunded</Badge>
+                                                                        <Badge variant="outline" className="text-[9px] border-border/50 text-muted-foreground px-1.5 py-0">Refunded</Badge>
                                                                     ) : (
                                                                         <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-500 px-1.5 py-0">Unpaid</Badge>
                                                                     )}
@@ -1273,19 +1273,19 @@ const LeagueDetails = () => {
                                 </div>
 
                                 {standings.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-white/10 bg-white/5 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
                                             <Trophy className="size-8 text-muted-foreground" />
                                         </div>
-                                        <h3 className="text-lg font-bold text-white mb-1">No Standings Yet</h3>
+                                        <h3 className="text-lg font-bold text-foreground mb-1">No Standings Yet</h3>
                                         <p className="text-sm text-muted-foreground">Standings will update as matches are played.</p>
                                     </div>
                                 ) : (
-                                    <div className="rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl overflow-hidden shadow-sm">
+                                    <div className="rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl overflow-hidden shadow-sm">
                                         <div className="overflow-x-auto">
                                             <Table>
-                                                <TableHeader className="bg-white/5">
-                                                    <TableRow className="border-white/5 hover:bg-transparent">
+                                                <TableHeader className="bg-muted/50">
+                                                    <TableRow className="border-border/10 hover:bg-transparent">
                                                         <TableHead className="w-12 font-black uppercase tracking-widest text-[10px] text-muted-foreground text-center">Pos</TableHead>
                                                         <TableHead className="font-black uppercase tracking-widest text-[10px] text-muted-foreground">Player</TableHead>
                                                         <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">P</TableHead>
@@ -1305,7 +1305,7 @@ const LeagueDetails = () => {
                                                             <TableRow
                                                                 key={row.player.id}
                                                                 className={cn(
-                                                                    "border-white/5 transition-colors hover:bg-white/5",
+                                                                    "border-border/10 transition-colors hover:bg-muted/30",
                                                                     row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5",
                                                                     row.isRelegationZone && !isCurrentUser && "bg-red-500/5",
                                                                     isCurrentUser && "bg-primary/10"
@@ -1400,15 +1400,15 @@ const LeagueDetails = () => {
                                 </div>
 
                                 {matches.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-white/10 bg-white/5 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
                                             <Calendar className="size-8 text-muted-foreground" />
                                         </div>
-                                        <h3 className="text-lg font-bold text-white mb-1">No Fixtures Yet</h3>
-                                        <p className="text-sm text-muted-foreground">The schedule hasn't been generated yet.</p>
+                                        <h3 className="text-lg font-bold text-foreground mb-1">No Fixtures Yet</h3>
+                                        <p className="text-sm text-muted-foreground">The schedule hasn&apos;t been generated yet.</p>
                                     </div>
                                 ) : sortedAndFilteredMatches.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-white/10 bg-white/5 p-8 text-center">
+                                    <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
                                         <p className="text-muted-foreground text-sm">No fixtures found matching your filters.</p>
                                         <Button variant="link" onClick={() => setShowMyFixturesOnly(false)} className="mt-2 text-primary">
                                             View all matches
@@ -1431,10 +1431,10 @@ const LeagueDetails = () => {
                                                     key={match.id}
                                                     className={cn(
                                                         "group relative flex flex-col rounded-2xl border bg-card/40 backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/60 hover:-translate-y-1 overflow-hidden",
-                                                        isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-white/10"
+                                                        isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50"
                                                     )}
                                                 >
-                                                    <div className="flex items-center justify-between border-b border-white/5 bg-white/5 px-4 py-3">
+                                                    <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">
                                                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                                                             {format(matchDate, "MMM d · HH:mm")}
                                                         </span>
@@ -1444,7 +1444,7 @@ const LeagueDetails = () => {
                                                                     LIVE
                                                                 </Badge>
                                                             ) : (
-                                                                <Badge variant="secondary" className="bg-white/10 text-muted-foreground hover:bg-white/10 border-none text-[9px] px-1.5">
+                                                                <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted border-none text-[9px] px-1.5">
                                                                     {match.status === "COMPLETED" ? "FINISHED" : match.status}
                                                                 </Badge>
                                                             )}
