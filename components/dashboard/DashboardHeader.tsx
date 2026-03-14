@@ -85,14 +85,13 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     return (
         <header className="sticky top-0 z-40 flex items-center justify-between px-6 lg:px-8 py-3 bg-card/60 backdrop-blur-2xl border-b border-border/50">
             <div className="flex items-center flex-1 gap-6">
-                {/* Search Bar / Command Palette Trigger */}
-                <button className="hidden md:flex items-center gap-2 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground rounded-xl border border-border/50 transition-all w-64 text-sm group">
+                {/* <button className="hidden md:flex items-center gap-2 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground rounded-xl border border-border/50 transition-all w-64 text-sm group">
                     <Search className="size-4 opacity-50 group-hover:opacity-100 transition-opacity" />
                     <span className="flex-1 text-left font-medium">Search anything...</span>
                     <kbd className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-background border border-border/50 text-[10px] font-mono font-bold opacity-70">
                         <Command className="size-3" /> K
                     </kbd>
-                </button>
+                </button> */}
             </div>
             
             <div className="flex items-center gap-3 md:gap-4">

@@ -111,32 +111,32 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
     return (
         <aside
             className={cn(
-                "flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
-                isCollapsed ? "w-[72px]" : "w-[260px]"
+                "flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
+                isCollapsed ? "w-[80px]" : "w-[280px]"
             )}
         >
             {/* Toggle Button - positioned relative to container */}
             <SidebarToggle
                 isCollapsed={isCollapsed}
                 onToggle={() => setIsCollapsed(!isCollapsed)}
-                className="absolute -right-3 top-20 z-50 bg-card border border-border shadow-md rounded-full p-1.5"
+                className="absolute -right-3 top-8 z-50 bg-card border border-border shadow-md rounded-full p-1.5"
             />
 
             {/* Logo */}
             <div className={cn(
-                "h-[88px] flex items-center px-5 transition-all mb-2",
+                "h-[88px] flex items-center px-6 transition-all mb-4 mt-2",
                 isCollapsed ? "justify-center px-0" : ""
             )}>
-                <div className="flex items-center gap-3.5 group cursor-pointer">
-                    <div className="size-10 bg-gradient-to-br from-primary to-primary/80 rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 shrink-0 ring-1 ring-border/20 group-hover:scale-105 transition-transform duration-300">
+                <div className="flex items-center gap-3.5 group cursor-pointer w-full">
+                    <div className="size-10 bg-gradient-to-br from-primary to-emerald-500 rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 shrink-0 ring-1 ring-white/10 group-hover:scale-105 transition-transform duration-300">
                         <Gamepad2 className="size-5" />
                     </div>
                     {!isCollapsed && (
                         <div className="flex flex-col">
-                            <h2 className="text-xl font-black tracking-tight font-heading leading-none">
+                            <h2 className="text-2xl font-black tracking-tight font-heading leading-none">
                                 oneVone
                             </h2>
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+                            <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.25em] mt-0.5">
                                 Play
                             </span>
                         </div>
@@ -145,14 +145,14 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
             </div>
 
             {/* Navigation Content */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 scrollbar-none space-y-6">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 scrollbar-hide space-y-6">
                 
                 {/* Admin Navigation */}
                 {isAdmin ? (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         {isCollapsed ? (
                             visibleGroups.map((group) => (
-                                <div key={group.title} className="flex flex-col gap-1 pb-2 border-b border-border/40 last:border-0">
+                                <div key={group.title} className="flex flex-col gap-2 pb-4 border-b border-border/40 last:border-0">
                                     {group.visibleItems.map((item) => {
                                         const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
                                         return (
@@ -161,25 +161,24 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                                                 href={item.href}
                                                 title={item.label}
                                                 className={cn(
-                                                    commonLinkClass,
-                                                    isActive ? activeLinkClass : inactiveLinkClass,
-                                                    "justify-center px-0 size-10 mx-auto"
+                                                    "group flex items-center justify-center size-12 rounded-2xl cursor-pointer transition-all duration-300 mx-auto relative",
+                                                    isActive ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                                                 )}
                                             >
-                                                <item.icon className="size-5 shrink-0" />
+                                                <item.icon className={cn("size-5 shrink-0", isActive ? "" : "group-hover:scale-110 transition-transform")} />
                                             </Link>
                                         );
                                     })}
                                 </div>
                             ))
                         ) : (
-                            <Accordion type="multiple" defaultValue={["Overview", "Competition"]} className="w-full space-y-1">
+                            <div className="w-full space-y-8">
                                 {visibleGroups.map((group) => (
-                                    <AccordionItem key={group.title} value={group.title} className="border-none">
-                                        <AccordionTrigger className="py-2 px-2 text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em] hover:no-underline hover:text-primary opacity-60 hover:opacity-100 transition-opacity">
+                                    <div key={group.title} className="space-y-2">
+                                        <h4 className="px-3 text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">
                                             {group.title}
-                                        </AccordionTrigger>
-                                        <AccordionContent className="pb-2 pt-1 space-y-1">
+                                        </h4>
+                                        <div className="space-y-1">
                                             {group.visibleItems.map((item) => {
                                                 const isActive = activePath === item.href || (item.href === "/admin/dashboard" && activePath === "/dashboard");
                                                 return (
@@ -187,37 +186,39 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                                                         key={item.label}
                                                         href={item.href}
                                                         className={cn(
-                                                            commonLinkClass,
-                                                            isActive ? activeLinkClass : inactiveLinkClass,
+                                                            "group flex items-center gap-3 px-3 py-3 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden",
+                                                            isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium"
                                                         )}
                                                     >
-                                                        <item.icon className={cn("size-4 shrink-0 transition-colors", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
-                                                        <p className="text-sm font-medium whitespace-nowrap">{item.label}</p>
-                                                        {isActive && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white/20 rounded-l-full" />}
+                                                        {isActive && (
+                                                            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />
+                                                        )}
+                                                        <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "text-primary" : "group-hover:text-foreground group-hover:scale-110")} />
+                                                        <p className="text-sm whitespace-nowrap">{item.label}</p>
                                                     </Link>
                                                 );
                                             })}
-                                        </AccordionContent>
-                                    </AccordionItem>
+                                        </div>
+                                    </div>
                                 ))}
-                            </Accordion>
+                            </div>
                         )}
                     </div>
                 ) : (
                     /* User Navigation */
-                    <nav className="flex flex-col gap-1.5">
+                    <nav className="flex flex-col gap-2">
                         {isNewUser && (
                             <Link
                                 href="/getting-started"
                                 title={isCollapsed ? "Getting started" : ""}
                                 className={cn(
-                                    commonLinkClass,
-                                    activePath === "/getting-started" ? activeLinkClass : "bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 text-primary hover:bg-primary/20",
-                                    isCollapsed ? "justify-center px-0 size-10 mx-auto" : ""
+                                    "group flex items-center gap-3 px-3 py-3 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden",
+                                    activePath === "/getting-started" ? "bg-primary text-primary-foreground font-bold shadow-lg shadow-primary/25" : "bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 text-primary hover:bg-primary/20 font-bold",
+                                    isCollapsed ? "justify-center px-0 size-12 mx-auto" : ""
                                 )}
                             >
                                 <BookOpen className="size-5 shrink-0" />
-                                {!isCollapsed && <p className="text-sm font-bold whitespace-nowrap">Getting Started</p>}
+                                {!isCollapsed && <p className="text-sm whitespace-nowrap">Getting Started</p>}
                             </Link>
                         )}
                         
@@ -229,12 +230,12 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                                     href={item.href}
                                     title={isCollapsed ? item.label : ""}
                                     className={cn(
-                                        commonLinkClass,
-                                        isActive ? activeLinkClass : inactiveLinkClass,
-                                        isCollapsed ? "justify-center px-0 size-10 mx-auto" : ""
+                                        "group flex items-center gap-3 px-3 py-3 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden",
+                                        isActive ? "bg-primary text-primary-foreground font-bold shadow-lg shadow-primary/25" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium",
+                                        isCollapsed ? "justify-center px-0 size-12 mx-auto" : ""
                                     )}
                                 >
-                                    <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "scale-110" : "group-hover:scale-110")} />
+                                    <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "" : "group-hover:scale-110")} />
                                     {!isCollapsed && <p className="text-sm whitespace-nowrap">{item.label}</p>}
                                     {isActive && !isCollapsed && <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent pointer-events-none" />}
                                 </Link>
@@ -247,33 +248,36 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
             {/* Bottom Section (Rank) */}
             {!isAdmin && (
                 <div className={cn(
-                    "p-4 mt-auto transition-all",
-                    isCollapsed ? "p-2 items-center" : ""
+                    "p-5 mt-auto transition-all",
+                    isCollapsed ? "p-3 items-center" : ""
                 )}>
                         {!isCollapsed ? (
-                            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-primary via-primary/90 to-card/60 p-5 shadow-xl shadow-primary/20 group cursor-default">
+                            <div className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-card to-muted/30 border border-border/50 p-5 shadow-sm group cursor-default">
                                 {/* Texture */}
-                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-20" />
-                                <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/20 blur-2xl rounded-full group-hover:bg-white/30 transition-colors" />
+                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 pointer-events-none" />
                                 
                                 <div className="relative z-10">
-                                    <p className="text-[10px] font-black text-primary-foreground/60 uppercase tracking-widest mb-1.5">
-                                        {isNewUser ? "Onboarding" : "Current Rank"}
-                                    </p>
-                                    <div className="flex items-end justify-between">
-                                        <p className="text-xl font-black font-heading text-white tracking-tight">
-                                            {isNewUser
-                                                ? "Rookie"
-                                                : user?.skillTier
-                                                    ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
-                                                    : "Unranked"}
-                                        </p>
-                                        <Trophy className="size-6 text-white/80 mb-1" />
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
+                                            <Trophy className="size-5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">
+                                                {isNewUser ? "Onboarding" : "Current Rank"}
+                                            </p>
+                                            <p className="text-lg font-black font-heading text-foreground tracking-tight leading-none">
+                                                {isNewUser
+                                                    ? "Rookie"
+                                                    : user?.skillTier
+                                                        ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
+                                                        : "Unranked"}
+                                            </p>
+                                        </div>
                                     </div>
                                     {isNewUser && (
-                                        <div className="w-full bg-black/20 h-1.5 rounded-full overflow-hidden mt-3">
+                                        <div className="w-full bg-muted h-2 rounded-full overflow-hidden mt-3 border border-border/50">
                                             <div
-                                                className="bg-white h-full rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)]"
+                                                className="bg-primary h-full rounded-full"
                                                 style={{ width: "15%" }}
                                             />
                                         </div>
@@ -283,7 +287,7 @@ export function DashboardSidebar({ isCollapsed, setIsCollapsed, isNewUser, activ
                         ) : (
                             <div className="flex flex-col items-center gap-4 py-2">
                                 <div className="size-1 w-8 bg-border/40 rounded-full" />
-                                <div className="size-10 bg-gradient-to-br from-primary to-primary/80 rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 cursor-pointer hover:scale-110 transition-transform">
+                                <div className="size-12 bg-card border border-border/50 rounded-2xl flex items-center justify-center text-primary shadow-sm cursor-pointer hover:bg-muted/50 hover:scale-105 transition-all">
                                     <Trophy className="size-5" />
                                 </div>
                             </div>
