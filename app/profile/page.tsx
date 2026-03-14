@@ -353,148 +353,140 @@ const ProfileContent = () => {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-8 md:p-12 lg:p-16 flex flex-1 justify-center">
-                        <div className="flex flex-col max-w-[1200px] flex-1">
-                            {/* User Profile Heading */}
-                            <div className="flex flex-wrap justify-between gap-3 mb-8">
-                                <div className="flex min-w-72 flex-col gap-1">
-                                    <h1 className="text-4xl font-black leading-tight tracking-tight font-heading">Profile Settings</h1>
-                                    <p className="text-muted-foreground text-base font-normal leading-normal">Manage your competitive identity, linked accounts, and global ranking presence.</p>
+                    <div className="p-6 md:p-10 lg:p-12 flex flex-1 justify-center">
+                        <div className="flex flex-col max-w-[1000px] flex-1 w-full mx-auto relative z-10">
+                            {/* Page Header */}
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                                <div>
+                                    <h1 className="text-3xl md:text-4xl font-black font-heading tracking-tight">Account Settings</h1>
+                                    <p className="text-muted-foreground mt-2 font-medium">Manage your identity, gaming profiles, and linked accounts.</p>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        onClick={handleSaveProfile}
-                                        disabled={isUpdating}
-                                        className="fixed bottom-8 right-8 z-50 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded-full font-bold transition-all shadow-2xl shadow-primary/40 uppercase tracking-wider flex items-center gap-3 disabled:opacity-50 hover:scale-105 active:scale-95 border-2 border-primary-foreground/10 backdrop-blur-sm"
-                                    >
-                                        {isUpdating ? (
-                                            <Loader2 className="size-4 animate-spin" />
-                                        ) : (
-                                            <Save className="size-4" />
-                                        )}
-                                        Save Changes
-                                    </button>
-                                </div>
+                                <button
+                                    onClick={handleSaveProfile}
+                                    disabled={isUpdating}
+                                    className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 h-14 px-10 rounded-full bg-primary text-primary-foreground font-black hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 text-sm uppercase tracking-wider border-2 border-primary-foreground/10"
+                                >
+                                    {isUpdating ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
+                                    Save Changes
+                                </button>
                             </div>
 
-                            {/* Main Grid */}
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                                {/* Left Column: Identity */}
-                                <div className="lg:col-span-4 space-y-6">
-                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <Fingerprint className="w-5 h-5 text-primary" />
-                                            Identity
-                                        </h3>
-                                        <div className="space-y-4">
-                                            <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-12 pb-24">
+                                {/* Profile Picture & Public Info */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-foreground">Public Profile</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">This information will be displayed publicly to other players.</p>
+                                    </div>
+                                    <div className="lg:w-2/3 space-y-6">
+                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start shadow-sm">
+                                            {/* Avatar */}
+                                            <div className="flex flex-col items-center gap-4 shrink-0">
+                                                <div className="relative group/avatar cursor-pointer">
+                                                    <div className="size-32 rounded-full border-4 border-background bg-muted/50 shadow-xl overflow-hidden relative ring-2 ring-border/50 group-hover/avatar:ring-primary/50 transition-all">
+                                                        {user?.profile?.avatarUrl ? (
+                                                            <Image src={user.profile.avatarUrl} alt="Profile" width={128} height={128} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                                                                <User className="size-12 text-primary/40" />
+                                                            </div>
+                                                        )}
+                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center transition-all backdrop-blur-sm gap-1">
+                                                            <User className="size-5 text-white" />
+                                                            <span className="text-white text-[10px] font-bold uppercase tracking-widest">Update</span>
+                                                        </div>
+                                                    </div>
+                                                    {user?.skillTier && (
+                                                        <div className="absolute bottom-0 right-0 bg-primary text-primary-foreground px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border-4 border-background shadow-sm">
+                                                            Tier {user.skillTier}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Inputs */}
+                                            <div className="flex-1 w-full space-y-5">
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">First Name</label>
+                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Display Name</label>
                                                     <input
-                                                        name="firstName"
-                                                        value={formState.firstName}
+                                                        name="displayName"
+                                                        value={formState.displayName}
                                                         onChange={handleInputChange}
-                                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
-                                                        type="text"
-                                                        placeholder="John"
+                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                        placeholder="Your Gamertag"
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Last Name</label>
-                                                    <input
-                                                        name="lastName"
-                                                        value={formState.lastName}
+                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Bio</label>
+                                                    <textarea
+                                                        name="bio"
+                                                        value={formState.bio}
                                                         onChange={handleInputChange}
-                                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
-                                                        type="text"
-                                                        placeholder="Doe"
+                                                        rows={4}
+                                                        className="w-full rounded-xl border-2 border-border/50 bg-background/50 p-4 text-sm font-medium focus:border-primary focus:ring-0 transition-all resize-none"
+                                                        placeholder="Tell others about yourself..."
                                                     />
                                                 </div>
-                                            </div>
-                                            <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Display Name / Gamertag</label>
-                                                <input
-                                                    name="displayName"
-                                                    value={formState.displayName}
-                                                    onChange={handleInputChange}
-                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
-                                                    type="text"
-                                                    placeholder="StrikerElite_99"
-                                                />
-                                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">This is how other players will see you</p>
-                                            </div>
-                                            <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Bio</label>
-                                                <textarea
-                                                    name="bio"
-                                                    value={formState.bio}
-                                                    onChange={handleInputChange}
-                                                    rows={3}
-                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium resize-none"
-                                                    placeholder="Tell other players about yourself..."
-                                                />
-                                            </div>
-                                            <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Preferred game version</label>
-                                                <select
-                                                    name="preferredGameVersion"
-                                                    value={formState.preferredGameVersion}
-                                                    onChange={handleInputChange}
-                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
-                                                >
-                                                    <option value="">All</option>
-                                                    {activeGameVersions.map((gv) => (
-                                                        <option key={gv.id} value={gv.code}>{gv.name}</option>
-                                                    ))}
-                                                </select>
-                                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Leagues will be shown for your selected version</p>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
 
-                                    {/* Personal Info Card */}
-                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <User className="w-5 h-5 text-primary" />
-                                            Personal Info
-                                        </h3>
-                                        <div className="space-y-4">
+                                <hr className="border-border/30" />
+
+                                {/* Personal Details */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-foreground">Personal Details</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Manage your private information and preferences.</p>
+                                    </div>
+                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Phone Number</label>
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">First Name</label>
+                                                <input
+                                                    name="firstName"
+                                                    value={formState.firstName}
+                                                    onChange={handleInputChange}
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                    placeholder="John"
+                                                />
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Last Name</label>
+                                                <input
+                                                    name="lastName"
+                                                    value={formState.lastName}
+                                                    onChange={handleInputChange}
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                    placeholder="Doe"
+                                                />
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Phone Number</label>
                                                 <input
                                                     name="phone"
                                                     value={formState.phone}
                                                     onChange={handleInputChange}
-                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
-                                                    type="tel"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                     placeholder="+1 234 567 8900"
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Date of Birth</label>
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date of Birth</label>
                                                 <DatePicker
-                                                    date={
-                                                        formState.dob
-                                                            ? (() => {
-                                                                const [y, m, d] = formState.dob.split('-').map(Number);
-                                                                return new Date(y, m - 1, d);
-                                                            })()
-                                                            : undefined
-                                                    }
-                                                    setDate={(date) => {
-                                                        const formatted = date ? format(date, "yyyy-MM-dd") : "";
-                                                        setFormState(prev => ({ ...prev, dob: formatted }));
-                                                    }}
-                                                    placeholder="Select date of birth"
+                                                    date={formState.dob ? (() => { const [y, m, d] = formState.dob.split('-').map(Number); return new Date(y, m - 1, d); })() : undefined}
+                                                    setDate={(date) => { const formatted = date ? format(date, "yyyy-MM-dd") : ""; setFormState(prev => ({ ...prev, dob: formatted })); }}
+                                                    placeholder="Select date"
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Gender</label>
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Gender</label>
                                                 <select
                                                     name="gender"
                                                     value={formState.gender}
                                                     onChange={handleInputChange}
-                                                    className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                                 >
                                                     <option value="">Select gender</option>
                                                     <option value="MALE">Male</option>
@@ -503,99 +495,58 @@ const ProfileContent = () => {
                                                     <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
                                                 </select>
                                             </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Preferred Game</label>
+                                                <select
+                                                    name="preferredGameVersion"
+                                                    value={formState.preferredGameVersion}
+                                                    onChange={handleInputChange}
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
+                                                >
+                                                    <option value="">All Versions</option>
+                                                    {activeGameVersions.map((gv) => (
+                                                        <option key={gv.id} value={gv.code}>{gv.name}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Center Column: Avatar Canvas */}
-                                <div className="lg:col-span-4 space-y-6">
-                                    <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col items-center text-center gap-6 h-full justify-center shadow-sm">
-                                        <div className="relative group">
-                                            <div className="size-48 rounded-3xl border-4 border-primary/20 p-2 bg-muted/30 shadow-2xl overflow-hidden relative group-hover:border-primary/50 transition-all">
-                                                {user?.profile?.avatarUrl ? (
-                                                    <Image
-                                                        src={user.profile.avatarUrl}
-                                                        alt="Profile"
-                                                        width={192}
-                                                        height={192}
-                                                        className="w-full h-full object-cover rounded-2xl"
-                                                    />
-                                                ) : (
-                                                    <div className="w-full h-full rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                                                        <User className="size-16 text-primary/40" />
-                                                    </div>
-                                                )}
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer rounded-2xl backdrop-blur-[2px]">
-                                                    <span className="text-white text-xs font-bold uppercase tracking-widest">Change Avatar</span>
-                                                </div>
-                                            </div>
-                                            {user?.skillTier && (
-                                                <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground px-4 py-1.5 rounded-xl text-[10px] font-black shadow-lg uppercase tracking-widest border-2 border-card">
-                                                    {user.skillTier}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div>
-                                            <h2 className="text-xl font-bold mb-1 font-heading">{formState.displayName || "Your Gamertag"}</h2>
-                                            <p className="text-xs opacity-60 max-w-xs mx-auto">SVG, PNG or JPG. Recommended size 512x512px.</p>
-                                        </div>
-                                        <div className="w-full bg-muted/30 p-4 rounded-2xl border border-border/50 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="size-2 rounded-full bg-primary animate-pulse"></div>
-                                                <div className="text-left">
-                                                    <p className="text-[10px] font-bold uppercase tracking-wider">Account Status</p>
-                                                    <p className="text-xs font-medium text-primary">
-                                                        {user?.emailVerified ? "Verified & Active" : "Email Not Verified"}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            {user?.emailVerified && <CheckCircle2 className="w-5 h-5 text-primary" />}
-                                        </div>
+                                <hr className="border-border/30" />
+
+                                {/* Gaming Platforms */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-foreground">Gaming Platforms</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Link your platform accounts to participate in tournaments and leagues.</p>
                                     </div>
-                                </div>
-
-                                {/* Right Column: Linked Gaming Platforms */}
-                                <div className="lg:col-span-4 space-y-6">
-                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
-                                        <div className="flex items-center justify-between">
-                                            <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                                <Link2 className="w-5 h-5 text-primary" />
-                                                Gaming Platforms
-                                            </h3>
-                                            <span className="text-xs text-muted-foreground">
-                                                {user?.gamingPlatformLinks?.length || 0} linked
-                                            </span>
-                                        </div>
-
+                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
                                         <div className="space-y-4">
                                             {user?.gamingPlatformLinks && user.gamingPlatformLinks.length > 0 ? (
                                                 user.gamingPlatformLinks.map((link: GamingPlatformLink) => {
                                                     const config = platformConfig[link.platform];
                                                     const gameLabel = activeGameVersions.find((g) => g.code === link.gameVersion)?.name ?? link.gameVersion;
                                                     const IconComponent = config.icon;
-
                                                     return (
-                                                        <div key={link.id} className="flex items-center justify-between p-4 rounded-2xl bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors group">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className={`size-10 ${config.color} rounded-xl flex items-center justify-center text-white shadow-sm`}>
-                                                                    <IconComponent className="w-5 h-5" />
+                                                        <div key={link.id} className="flex items-center justify-between p-4 rounded-xl border-2 border-border/50 bg-background/50 hover:border-primary/30 transition-colors group">
+                                                            <div className="flex items-center gap-4">
+                                                                <div className={cn("size-12 rounded-lg flex items-center justify-center text-white shadow-sm", config.color)}>
+                                                                    <IconComponent className="size-6" />
                                                                 </div>
                                                                 <div>
                                                                     <div className="flex items-center gap-2">
-                                                                        <p className="text-sm font-bold">{config.name}</p>
-                                                                        {link.verified && (
-                                                                            <CheckCircle2 className="size-3.5 text-primary" />
-                                                                        )}
+                                                                        <p className="font-bold text-base">{config.name}</p>
+                                                                        {link.verified && <CheckCircle2 className="size-4 text-emerald-500" />}
                                                                     </div>
-                                                                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">
-                                                                        {link.platformId} • {gameLabel}
+                                                                    <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                                                                        {link.platformId} <span className="mx-1 opacity-50">•</span> {gameLabel}
                                                                     </p>
                                                                 </div>
                                                             </div>
                                                             <button
                                                                 onClick={() => setUnlinkPlatformConfirm({ linkId: link.id })}
-                                                                disabled={isUnlinking}
-                                                                className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all"
+                                                                className="size-10 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
                                                             >
                                                                 <Trash2 className="size-4" />
                                                             </button>
@@ -603,226 +554,166 @@ const ProfileContent = () => {
                                                     );
                                                 })
                                             ) : (
-                                                <div className="text-center py-8 text-muted-foreground">
-                                                    <Gamepad2 className="size-12 mx-auto mb-3 opacity-30" />
-                                                    <p className="text-sm font-medium">No platforms linked yet</p>
-                                                    <p className="text-xs opacity-60">Link your gaming accounts to compete</p>
+                                                <div className="text-center py-10 rounded-xl border-2 border-dashed border-border/50 bg-muted/5">
+                                                    <Gamepad2 className="size-10 mx-auto mb-3 text-muted-foreground/30" />
+                                                    <p className="text-sm font-bold text-foreground">No platforms linked</p>
+                                                    <p className="text-xs text-muted-foreground mt-1">Connect your gaming accounts to start competing.</p>
                                                 </div>
                                             )}
+                                            <button
+                                                onClick={() => setShowLinkModal(true)}
+                                                className="w-full mt-2 h-14 rounded-xl border-2 border-dashed border-primary/30 hover:border-primary bg-primary/5 hover:bg-primary/10 text-primary font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                                            >
+                                                <Plus className="size-5" />
+                                                Link New Platform
+                                            </button>
                                         </div>
-
-                                        <button
-                                            onClick={() => setShowLinkModal(true)}
-                                            className="w-full py-3 border-2 border-dashed border-border hover:border-primary/50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all flex items-center justify-center gap-2"
-                                        >
-                                            <Plus className="size-4" />
-                                            Link New Platform
-                                        </button>
                                     </div>
+                                </div>
 
-                                    <div className="bg-card border border-border/50 p-6 rounded-2xl flex flex-col gap-6 shadow-sm">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <Link2 className="w-5 h-5 text-primary" />
-                                            Linked Accounts
-                                        </h3>
+                                <hr className="border-border/30" />
+
+                                {/* Linked Accounts (OAuth) */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-foreground">Linked Connections</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Connect social and external accounts for faster login and identity verification.</p>
+                                    </div>
+                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
                                         <div className="space-y-3">
                                             {linkedAccountsConfig.map((account) => {
                                                 const Icon = account.icon;
-                                                const isConnected = user?.oauthAccounts?.some(
-                                                    (oauth) => oauth.provider.toLowerCase() === account.id
-                                                );
-                                                const connectedAccount = user?.oauthAccounts?.find(
-                                                    (oauth) => oauth.provider.toLowerCase() === account.id
-                                                );
-
+                                                const isConnected = user?.oauthAccounts?.some(oauth => oauth.provider.toLowerCase() === account.id);
+                                                const connectedAccount = user?.oauthAccounts?.find(oauth => oauth.provider.toLowerCase() === account.id);
                                                 return (
-                                                    <div
-                                                        key={account.id}
-                                                        className={cn(
-                                                            "relative overflow-hidden rounded-xl border p-3 transition-all duration-200",
-                                                            isConnected
-                                                                ? "bg-card border-border/50"
-                                                                : "bg-muted/10 border-transparent hover:bg-muted/20 hover:border-border/30"
-                                                        )}
-                                                    >
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <div className="flex items-center gap-3 min-w-0">
-                                                                <div className={cn(
-                                                                    "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-                                                                    isConnected ? account.color : "bg-muted text-muted-foreground"
-                                                                )}>
-                                                                    <Icon className="size-5" />
-                                                                </div>
-                                                                <div className="min-w-0 flex-1">
-                                                                    <p className="text-sm font-bold leading-none">{account.name}</p>
-                                                                    {isConnected && connectedAccount ? (
-                                                                        <p className="mt-1 truncate text-xs font-medium text-muted-foreground">
-                                                                            {connectedAccount.username || connectedAccount.displayName}
-                                                                        </p>
-                                                                    ) : (
-                                                                        <p className="mt-1 text-xs text-muted-foreground">Not connected</p>
-                                                                    )}
-                                                                </div>
+                                                    <div key={account.id} className={cn("flex items-center justify-between p-4 rounded-xl border-2 transition-all", isConnected ? "border-border/50 bg-background/50 shadow-sm" : "border-transparent bg-muted/10 hover:bg-muted/20")}>
+                                                        <div className="flex items-center gap-4">
+                                                            <div className={cn("size-10 rounded-lg flex items-center justify-center shadow-sm", isConnected ? account.color : "bg-background border border-border/50 text-muted-foreground")}>
+                                                                <Icon className="size-5" />
                                                             </div>
-
-                                                            {isConnected ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setUnlinkOAuthConfirm({ provider: account.id })}
-                                                                    disabled={isUnlinkingOAuth}
-                                                                    className="group flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-background text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                                                                    title="Disconnect"
-                                                                >
-                                                                    {isUnlinkingOAuth ? (
-                                                                        <Loader2 className="size-4 animate-spin" />
-                                                                    ) : (
-                                                                        <div className="relative">
-                                                                            <CheckCircle2 className="size-4 text-green-500 transition-all group-hover:scale-0 group-hover:opacity-0" />
-                                                                            <Trash2 className="absolute inset-0 size-4 scale-0 opacity-0 transition-all group-hover:scale-100 group-hover:opacity-100" />
-                                                                        </div>
-                                                                    )}
-                                                                </button>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleOAuthConnect(account.id)}
-                                                                    className={cn(
-                                                                        "flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-bold uppercase tracking-wider transition-all",
-                                                                        "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
-                                                                    )}
-                                                                >
-                                                                    Connect
-                                                                </button>
-                                                            )}
+                                                            <div>
+                                                                <p className="font-bold text-sm">{account.name}</p>
+                                                                <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                                                                    {isConnected && connectedAccount ? (connectedAccount.username || connectedAccount.displayName) : "Not connected"}
+                                                                </p>
+                                                            </div>
                                                         </div>
+                                                        {isConnected ? (
+                                                            <button
+                                                                onClick={() => setUnlinkOAuthConfirm({ provider: account.id })}
+                                                                disabled={isUnlinkingOAuth}
+                                                                className="h-9 px-4 rounded-lg border border-border/50 hover:border-destructive hover:text-destructive hover:bg-destructive/10 text-xs font-bold transition-colors"
+                                                            >
+                                                                Disconnect
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => handleOAuthConnect(account.id)}
+                                                                className="h-9 px-4 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground text-xs font-bold transition-colors"
+                                                            >
+                                                                Connect
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 );
                                             })}
                                         </div>
-
                                         {user?.requiresPasswordSetup && (
-                                            <div className="mt-4 pt-4 border-t border-border/50">
-                                                <p className="text-xs text-muted-foreground mb-3">
-                                                    Set a password so you can sign in with email if you unlink your social account.
-                                                </p>
-                                                <Link
-                                                    href="/auth/set-password?redirect=/profile"
-                                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-sm font-bold transition-colors"
-                                                >
-                                                    <Lock className="size-4" />
-                                                    Set password
-                                                </Link>
+                                            <div className="mt-6 p-5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-4">
+                                                <AlertCircle className="size-5 text-amber-500 shrink-0 mt-0.5" />
+                                                <div>
+                                                    <p className="text-sm font-bold text-amber-600 dark:text-amber-500 mb-1">Password Required</p>
+                                                    <p className="text-xs text-muted-foreground mb-4">Set a password so you can sign in with email if you disconnect your social accounts.</p>
+                                                    <Link href="/auth/set-password?redirect=/profile" className="inline-flex h-9 px-5 items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors shadow-sm">
+                                                        Set Password
+                                                    </Link>
+                                                </div>
                                             </div>
                                         )}
                                     </div>
-
-                                    {/* Skill Tier Card */}
-                                    {user?.skillTier ? (
-                                        <div className="bg-card border border-border/50 p-6 rounded-2xl shadow-sm">
-                                            <h3 className="text-lg font-bold flex items-center gap-2 font-heading mb-4">
-                                                <BarChart3 className="w-5 h-5 text-primary" />
-                                                Skill Rating
-                                            </h3>
-                                            <div className="flex items-center gap-4 p-4 bg-primary/5 rounded-2xl border border-primary/20">
-                                                <div className="size-16 bg-primary rounded-2xl flex items-center justify-center">
-                                                    <span className="text-2xl font-black text-primary-foreground">
-                                                        {user.skillTier.charAt(0)}
-                                                    </span>
-                                                </div>
-                                                <div>
-                                                    <p className="font-black text-lg">{user.skillTier}</p>
-                                                    <p className="text-xs text-muted-foreground">Verified skill tier</p>
-                                                </div>
-                                            </div>
-                                            <Link
-                                                href="/profile/verify"
-                                                className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
-                                            >
-                                                Request re-verification
-                                            </Link>
-                                        </div>
-                                    ) : (
-                                        <div className="bg-card border border-border/50 p-6 rounded-2xl shadow-sm">
-                                            <h3 className="text-lg font-bold flex items-center gap-2 font-heading mb-4">
-                                                <BarChart3 className="w-5 h-5 text-primary" />
-                                                Skill Rating
-                                            </h3>
-                                            <p className="text-muted-foreground text-sm mb-4">
-                                                Get verified to join tiered leagues and show your skill level.
-                                            </p>
-                                            <Link
-                                                href="/profile/verify"
-                                                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm uppercase tracking-wider hover:bg-primary/90 transition-all"
-                                            >
-                                                Get verified
-                                            </Link>
-                                        </div>
-                                    )}
                                 </div>
-                            </div>
 
-                            {/* Stats CTA */}
-                            <div className="mt-12">
-                                <Link
-                                    href="/stats"
-                                    className="block bg-card border border-border/50 rounded-2xl p-6 shadow-sm hover:bg-muted/20 hover:border-primary/30 transition-colors group"
-                                >
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                                                <BarChart3 className="size-6 text-primary" />
+                                <hr className="border-border/30" />
+
+                                {/* Security & Verification */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-foreground">Security & Verification</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Manage your account status and skill tier verifications.</p>
+                                    </div>
+                                    <div className="lg:w-2/3 flex flex-col gap-6">
+                                        {/* Email Verification */}
+                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex items-center justify-between shadow-sm">
+                                            <div className="flex flex-col gap-1">
+                                                <p className="font-bold text-sm">Account Email</p>
+                                                <p className="text-xs font-medium text-muted-foreground">{user?.email}</p>
                                             </div>
-                                            <div>
-                                                <h3 className="text-lg font-bold font-heading group-hover:text-primary transition-colors">My Stats & Head-to-head</h3>
-                                                <p className="text-sm text-muted-foreground">View career summary, performance by league, and head-to-head records.</p>
+                                            <div className={cn("px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2", user?.emailVerified ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20")}>
+                                                {user?.emailVerified ? (
+                                                    <><CheckCircle2 className="size-3.5" /> Verified</>
+                                                ) : (
+                                                    <><AlertCircle className="size-3.5" /> Unverified</>
+                                                )}
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View stats →</span>
-                                    </div>
-                                </Link>
-                            </div>
 
-                            {/* Getting started / Replay tutorial */}
-                            <div className="mt-6">
-                                <Link
-                                    href="/getting-started"
-                                    className="block bg-card border border-border/50 rounded-2xl p-6 shadow-sm hover:bg-muted/20 hover:border-primary/30 transition-colors group"
-                                >
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                                                <BookOpen className="size-6 text-primary" />
+                                        {/* Skill Tier */}
+                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                            <div className="flex items-center justify-between mb-6">
+                                                <div className="flex items-center gap-2">
+                                                    <BarChart3 className="size-5 text-primary" />
+                                                    <p className="font-bold text-base">Official Skill Rating</p>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <h3 className="text-lg font-bold font-heading group-hover:text-primary transition-colors">Getting started</h3>
-                                                <p className="text-sm text-muted-foreground">Replay the onboarding tutorial: league entry and platform features.</p>
-                                            </div>
+                                            {user?.skillTier ? (
+                                                <div className="flex items-center justify-between bg-background/50 p-4 rounded-xl border border-border/50">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-heading font-black text-xl shadow-sm">
+                                                            {user.skillTier.charAt(0)}
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-black text-lg">Tier {user.skillTier}</p>
+                                                            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">Verified rating</p>
+                                                        </div>
+                                                    </div>
+                                                    <Link href="/profile/verify" className="text-xs font-bold text-primary hover:underline px-3 py-1.5 bg-primary/5 rounded-lg">
+                                                        Request Review
+                                                    </Link>
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <p className="text-sm font-medium text-muted-foreground mb-5">Get verified to join tiered leagues and match with opponents of similar skill.</p>
+                                                    <Link href="/profile/verify" className="inline-flex h-12 px-6 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold transition-colors shadow-sm">
+                                                        Get Verified
+                                                    </Link>
+                                                </div>
+                                            )}
                                         </div>
-                                        <span className="text-sm font-bold text-primary uppercase tracking-wider group-hover:underline">View guide →</span>
                                     </div>
-                                </Link>
-                            </div>
+                                </div>
 
-                            {/* Delete my account */}
-                            <div className="mt-8 pt-8 border-t border-border/50">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowDeleteAccountDialog(true)}
-                                    className="w-full block bg-card border border-destructive/20 rounded-2xl p-6 shadow-sm hover:bg-destructive/5 transition-colors group text-left"
-                                >
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="size-12 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center group-hover:bg-destructive/20 transition-colors">
-                                                <Trash2 className="size-6 text-destructive" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-lg font-bold font-heading text-destructive group-hover:text-destructive/90 transition-colors">Delete my account</h3>
-                                                <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data.</p>
-                                            </div>
-                                        </div>
-                                        <span className="text-sm font-bold text-destructive uppercase tracking-wider group-hover:underline">Delete →</span>
+                                <hr className="border-border/30" />
+
+                                {/* Danger Zone */}
+                                <div className="flex flex-col lg:flex-row gap-8">
+                                    <div className="lg:w-1/3 space-y-2">
+                                        <h2 className="text-lg font-bold font-heading text-destructive">Danger Zone</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Irreversible and destructive actions.</p>
                                     </div>
-                                </button>
+                                    <div className="lg:w-2/3 bg-destructive/5 border border-destructive/20 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
+                                        <div>
+                                            <h3 className="font-bold text-destructive text-base mb-1">Delete Account</h3>
+                                            <p className="text-xs font-medium text-muted-foreground">Permanently remove your account and all associated data from OnevOne Studios.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowDeleteAccountDialog(true)}
+                                            className="h-12 px-6 rounded-xl bg-destructive hover:bg-destructive/90 text-white text-sm font-bold transition-colors shrink-0 shadow-sm"
+                                        >
+                                            Delete Account
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -110,35 +110,48 @@ export default function StatsPage() {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-8 md:p-12 lg:p-16 flex flex-1 justify-center">
-                        <div className="flex flex-col max-w-[1200px] flex-1">
-                            <div className="mb-8">
-                                <h1 className="text-4xl font-black leading-tight tracking-tight font-heading">My Stats</h1>
-                                <p className="text-muted-foreground text-base font-normal leading-normal mt-1">
-                                    Career summary, performance by league, and head-to-head records.
-                                </p>
+                    <div className="p-6 md:p-10 lg:p-12 flex flex-1 justify-center relative">
+                        <div className="absolute inset-0 bg-gradient-to-br from-rose-500/5 via-background to-background pointer-events-none" />
+                        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-rose-500/5 blur-[120px] rounded-full pointer-events-none" />
+
+                        <div className="flex flex-col max-w-[1400px] flex-1 relative z-10">
+                            <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                                <div className="space-y-4">
+                                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs font-black uppercase tracking-widest w-fit">
+                                        <BarChart3 className="size-4" />
+                                        Performance
+                                    </div>
+                                    <h1 className="text-4xl md:text-5xl font-black leading-tight tracking-tighter font-heading text-foreground">
+                                        My Stats
+                                    </h1>
+                                    <p className="text-muted-foreground text-lg font-medium leading-normal max-w-xl">
+                                        Your comprehensive career summary, league-by-league breakdown, and head-to-head records.
+                                    </p>
+                                </div>
                             </div>
 
                             {/* Career Summary */}
-                            <div className="mb-8">
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="mb-12">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     {careerStats.map((stat, i) => (
-                                        <div key={i} className="bg-card border border-border/50 rounded-2xl p-6 flex flex-col justify-between hover:border-primary/20 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 group">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div className={cn("p-3 rounded-xl transition-colors group-hover:bg-opacity-80", stat.bg)}>
-                                                    <stat.icon className={cn("w-6 h-6", stat.color)} />
+                                        <div key={i} className="bg-card/40 backdrop-blur-xl border border-border/50 rounded-[2rem] p-8 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5 group relative overflow-hidden">
+                                            <div className={cn("absolute -top-10 -right-10 w-40 h-40 blur-[50px] rounded-full pointer-events-none opacity-20 group-hover:opacity-40 transition-opacity", stat.bg.replace('/10', ''))} />
+                                            
+                                            <div className="flex justify-between items-start mb-6 relative z-10">
+                                                <div className={cn("p-4 rounded-[1.25rem] transition-transform group-hover:scale-110 shadow-sm border border-border/50", stat.bg)}>
+                                                    <stat.icon className={cn("w-7 h-7", stat.color)} />
                                                 </div>
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">{stat.label}</p>
-                                                <div className="flex items-baseline gap-1 mb-1">
-                                                    <h3 className="text-3xl font-black font-heading text-foreground">{stat.value}</h3>
+                                            <div className="relative z-10">
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-2">{stat.label}</p>
+                                                <div className="flex items-baseline gap-1 mb-2">
+                                                    <h3 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-foreground drop-shadow-sm">{stat.value}</h3>
                                                 </div>
-                                                <div className="flex items-center justify-between">
-                                                    <p className="text-xs font-medium text-muted-foreground">
+                                                <div className="flex items-center justify-between pt-4 border-t border-border/50 mt-4">
+                                                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                                                         {stat.sub}
                                                     </p>
-                                                    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground")}>
+                                                    <span className={cn("text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-background border border-border/50 text-foreground")}>
                                                         {stat.detail}
                                                     </span>
                                                 </div>
@@ -149,27 +162,35 @@ export default function StatsPage() {
                             </div>
 
                             {/* By league & Head-to-head */}
-                            <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-                                <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
-                                    <div className="bg-muted/30 px-6 py-4 border-b border-border/50">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <BarChart3 className="w-5 h-5 text-primary" />
-                                            By league
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                <div className="lg:col-span-7 bg-card/60 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden shadow-xl flex flex-col">
+                                    <div className="bg-gradient-to-r from-muted/50 to-transparent px-8 py-6 border-b border-border/50">
+                                        <h3 className="text-2xl font-black flex items-center gap-3 font-heading tracking-tight">
+                                            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
+                                                <BarChart3 className="w-5 h-5" />
+                                            </div>
+                                            League Performance
                                         </h3>
                                     </div>
-                                    <div className="p-4 overflow-x-auto">
+                                    <div className="p-0 flex-1 overflow-x-auto">
                                         {myStats.length === 0 ? (
-                                            <p className="text-sm text-muted-foreground py-4">No league stats yet.</p>
+                                            <div className="flex flex-col items-center justify-center py-20 text-center px-4">
+                                                <div className="size-16 rounded-3xl bg-muted/50 flex items-center justify-center mb-4 ring-1 ring-border/50">
+                                                    <BarChart3 className="size-8 text-muted-foreground/40" />
+                                                </div>
+                                                <p className="text-lg font-bold text-muted-foreground">No league stats yet.</p>
+                                                <p className="text-sm mt-1 text-muted-foreground/70">Join a league to start building your record.</p>
+                                            </div>
                                         ) : (
                                             <table className="w-full text-sm">
                                                 <thead>
-                                                    <tr className="border-b border-border text-left text-muted-foreground">
-                                                        <th className="pb-2 pr-4">League</th>
-                                                        <th className="pb-2 pr-4">P</th>
-                                                        <th className="pb-2 pr-4">W-D-L</th>
-                                                        <th className="pb-2 pr-4">GD</th>
-                                                        <th className="pb-2 pr-4">Pts</th>
-                                                        <th className="pb-2 w-10" aria-label="Link to league" />
+                                                    <tr className="border-b border-border/50 text-left bg-muted/10">
+                                                        <th className="py-4 px-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">League</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">P</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">W-D-L</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">GD</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Pts</th>
+                                                        <th className="py-4 px-8 w-10" aria-label="Link to league" />
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -178,22 +199,26 @@ export default function StatsPage() {
                                                         const leagueName = league.league?.name ?? s.leagueId;
                                                         const leagueHref = getLeaguePath(s.leagueId, league.league ?? {});
                                                         return (
-                                                        <tr key={s.id} className="border-b border-border/50">
-                                                            <td className="py-2 pr-4 font-medium truncate max-w-[10rem]" title={leagueName}>
+                                                        <tr key={s.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors group">
+                                                            <td className="py-5 px-8 font-bold text-foreground truncate max-w-[12rem] md:max-w-[16rem]" title={leagueName}>
                                                                 {leagueName}
                                                             </td>
-                                                            <td className="py-2 pr-4">{s.matchesPlayed}</td>
-                                                            <td className="py-2 pr-4">{s.wins}-{s.draws}-{s.losses}</td>
-                                                            <td className="py-2 pr-4">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
-                                                            <td className="py-2 pr-4">{s.points ?? (s.wins * 3 + s.draws)}</td>
-                                                            <td className="py-2">
+                                                            <td className="py-5 px-4 font-medium text-muted-foreground">{s.matchesPlayed}</td>
+                                                            <td className="py-5 px-4 font-mono font-bold tracking-tight">
+                                                                <span className="text-emerald-500">{s.wins}</span>-
+                                                                <span className="text-muted-foreground">{s.draws}</span>-
+                                                                <span className="text-rose-500">{s.losses}</span>
+                                                            </td>
+                                                            <td className="py-5 px-4 font-bold">{(s.goalsFor - s.goalsAgainst) >= 0 ? "+" : ""}{s.goalsFor - s.goalsAgainst}</td>
+                                                            <td className="py-5 px-4 font-black text-lg">{s.points ?? (s.wins * 3 + s.draws)}</td>
+                                                            <td className="py-5 px-8 text-right">
                                                                 <Link
                                                                     href={leagueHref}
-                                                                    className="inline-flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
+                                                                    className="inline-flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:scale-110 transition-all shadow-sm"
                                                                     title={`Open ${leagueName}`}
                                                                     aria-label={`Open ${leagueName}`}
                                                                 >
-                                                                    <ExternalLink className="size-4" />
+                                                                    <ExternalLink className="size-4 ml-0.5 mb-0.5" />
                                                                 </Link>
                                                             </td>
                                                         </tr>
@@ -205,72 +230,95 @@ export default function StatsPage() {
                                     </div>
                                 </div>
 
-                                <div className="bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
-                                    <div className="bg-muted/30 px-6 py-4 border-b border-border/50">
-                                        <h3 className="text-lg font-bold flex items-center gap-2 font-heading">
-                                            <TrendingUp className="w-5 h-5 text-primary" />
-                                            Head-to-head
+                                <div className="lg:col-span-5 bg-card/60 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden shadow-xl flex flex-col relative group">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-rose-500/10 transition-colors duration-700" />
+                                    
+                                    <div className="bg-gradient-to-r from-muted/50 to-transparent px-8 py-6 border-b border-border/50 relative z-10">
+                                        <h3 className="text-2xl font-black flex items-center gap-3 font-heading tracking-tight">
+                                            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                                                <TrendingUp className="w-5 h-5" />
+                                            </div>
+                                            Head-to-Head
                                         </h3>
                                     </div>
-                                    <div className="p-4 space-y-4">
-                                        <select
-                                            value={selectedOpponentId}
-                                            onChange={(e) => setSelectedOpponentId(e.target.value)}
-                                            className="w-full rounded-xl border border-border/50 bg-muted/50 p-3 text-sm"
-                                        >
-                                            <option value="">Select opponent</option>
-                                            {Array.from(new Map(myMatchHistory.map((m) => {
-                                                const match = m.match as { player1?: { id: string; profile?: { displayName?: string } }; player2?: { id: string; profile?: { displayName?: string } } } | undefined;
-                                                const opp = match?.player1?.id === m.opponentId ? match?.player1 : match?.player2;
-                                                return [m.opponentId, opp?.profile?.displayName ?? m.opponentId];
-                                            })).entries()).map(([id, name]) => (
-                                                <option key={id} value={id}>{name ?? id}</option>
-                                            ))}
-                                        </select>
-                                        {headToHead && (
-                                            <>
+                                    <div className="p-8 space-y-8 flex-1 relative z-10">
+                                        <div className="space-y-3">
+                                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Opponent</label>
+                                            <div className="relative group/select">
+                                                <select
+                                                    value={selectedOpponentId}
+                                                    onChange={(e) => setSelectedOpponentId(e.target.value)}
+                                                    className="w-full h-14 rounded-2xl border-2 border-border/50 bg-background/50 pl-4 pr-10 text-base font-bold focus:border-rose-500 focus:ring-0 transition-colors appearance-none cursor-pointer"
+                                                >
+                                                    <option value="">Choose a rival...</option>
+                                                    {Array.from(new Map(myMatchHistory.map((m) => {
+                                                        const match = m.match as { player1?: { id: string; profile?: { displayName?: string } }; player2?: { id: string; profile?: { displayName?: string } } } | undefined;
+                                                        const opp = match?.player1?.id === m.opponentId ? match?.player1 : match?.player2;
+                                                        return [m.opponentId, opp?.profile?.displayName ?? m.opponentId];
+                                                    })).entries()).map(([id, name]) => (
+                                                        <option key={id} value={id}>{name ?? id}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground group-focus-within/select:text-rose-500 transition-colors">
+                                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-down size-5"><path d="m6 9 6 6 6-6"/></svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {headToHead ? (
+                                            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
                                                 <div className="flex gap-4 text-center">
-                                                    <div className="flex-1 rounded-xl bg-primary/10 border border-primary/20 p-3">
-                                                        <p className="text-2xl font-black text-primary">{headToHead.wins}</p>
-                                                        <p className="text-xs text-muted-foreground">Wins</p>
+                                                    <div className="flex-1 rounded-[1.5rem] bg-emerald-500/10 border border-emerald-500/20 p-5 flex flex-col items-center justify-center hover:scale-105 transition-transform shadow-sm">
+                                                        <p className="text-4xl font-black text-emerald-500 font-heading mb-1">{headToHead.wins}</p>
+                                                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Wins</p>
                                                     </div>
-                                                    <div className="flex-1 rounded-xl bg-muted p-3">
-                                                        <p className="text-2xl font-black">{headToHead.draws}</p>
-                                                        <p className="text-xs text-muted-foreground">Draws</p>
+                                                    <div className="flex-1 rounded-[1.5rem] bg-muted/50 border border-border/50 p-5 flex flex-col items-center justify-center hover:scale-105 transition-transform shadow-sm">
+                                                        <p className="text-4xl font-black font-heading mb-1">{headToHead.draws}</p>
+                                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Draws</p>
                                                     </div>
-                                                    <div className="flex-1 rounded-xl bg-destructive/10 border border-destructive/20 p-3">
-                                                        <p className="text-2xl font-black text-destructive">{headToHead.losses}</p>
-                                                        <p className="text-xs text-muted-foreground">Losses</p>
+                                                    <div className="flex-1 rounded-[1.5rem] bg-rose-500/10 border border-rose-500/20 p-5 flex flex-col items-center justify-center hover:scale-105 transition-transform shadow-sm">
+                                                        <p className="text-4xl font-black text-rose-500 font-heading mb-1">{headToHead.losses}</p>
+                                                        <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">Losses</p>
                                                     </div>
                                                 </div>
+                                                
                                                 {headToHead.matches?.length > 0 && (
-                                                    <div className="mt-4">
-                                                        <p className="text-xs font-medium text-muted-foreground mb-2">Last 5 Matches</p>
-                                                        <div className="flex flex-wrap gap-2">
+                                                    <div className="bg-background/50 rounded-2xl p-6 border border-border/50">
+                                                        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">Last 5 Encounters</p>
+                                                        <div className="flex flex-wrap gap-3">
                                                             {headToHead.matches.slice(0, 5).map((m, idx) => (
                                                                 <div 
                                                                     key={idx} 
                                                                     className={cn(
-                                                                        "px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5",
+                                                                        "h-10 px-4 rounded-xl text-sm font-black border-2 flex items-center gap-2 transition-all hover:scale-105",
                                                                         m.result === "win" 
-                                                                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" 
+                                                                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" 
                                                                             : m.result === "loss" 
-                                                                                ? "bg-rose-500/10 text-rose-600 border-rose-500/20" 
-                                                                                : "bg-muted text-muted-foreground border-border"
+                                                                                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30" 
+                                                                                : "bg-muted text-foreground border-border/50"
                                                                     )}
                                                                 >
                                                                     <span className="uppercase">{m.result === "win" ? "W" : m.result === "loss" ? "L" : "D"}</span>
-                                                                    <span className="opacity-70">|</span>
+                                                                    <div className="w-px h-4 bg-current opacity-20" />
                                                                     <span>{m.score}</span>
                                                                 </div>
                                                             ))}
                                                         </div>
                                                     </div>
                                                 )}
-                                            </>
-                                        )}
-                                        {selectedOpponentId && !headToHead && (
-                                            <p className="text-sm text-muted-foreground">No head-to-head record.</p>
+                                            </div>
+                                        ) : selectedOpponentId ? (
+                                            <div className="flex flex-col items-center justify-center py-12 text-center bg-muted/10 rounded-2xl border border-border/50 border-dashed">
+                                                <Target className="size-10 text-muted-foreground/30 mb-3" />
+                                                <p className="font-bold text-lg text-foreground">No history</p>
+                                                <p className="text-sm text-muted-foreground max-w-[200px] mt-1">You haven't played against this opponent yet.</p>
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-center justify-center py-12 text-center bg-muted/10 rounded-2xl border border-border/50 border-dashed">
+                                                <TrendingUp className="size-10 text-muted-foreground/30 mb-3" />
+                                                <p className="font-bold text-lg text-foreground">Select a rival</p>
+                                                <p className="text-sm text-muted-foreground max-w-[200px] mt-1">Choose an opponent to view your head-to-head record.</p>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
