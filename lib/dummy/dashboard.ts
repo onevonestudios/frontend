@@ -1,7 +1,16 @@
 /**
  * Dummy data for dashboard UI preview when real data is unavailable.
  * Used for design review and empty-state visualization.
+ *
+ * Dummy data is only available in development and only when explicitly enabled
+ * via NEXT_PUBLIC_DUMMY_DATA_ENABLED=true in .env.local. It is never used in production.
  */
+
+/** Returns true only in development when NEXT_PUBLIC_DUMMY_DATA_ENABLED=true. Always false in production. */
+export function isDummyDataEnabled(): boolean {
+    if (process.env.NODE_ENV === "production") return false;
+    return process.env.NEXT_PUBLIC_DUMMY_DATA_ENABLED === "true";
+}
 
 export type NextMatchEntry = {
     match: {

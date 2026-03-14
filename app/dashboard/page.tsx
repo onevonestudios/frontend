@@ -31,6 +31,7 @@ import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegati
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { cn } from "@/lib/utils";
 import {
+    isDummyDataEnabled,
     DUMMY_NEXT_MATCH,
     DUMMY_ELIGIBILITY,
     DUMMY_RECENT_FORM,
@@ -114,7 +115,7 @@ const Dashboard = () => {
             return new Date(a.match.scheduledDate).getTime() - new Date(b.match.scheduledDate).getTime();
         })[0] ?? null;
 
-        return realNextMatch ?? DUMMY_NEXT_MATCH;
+        return realNextMatch ?? (isDummyDataEnabled() ? DUMMY_NEXT_MATCH : null);
     }, [myLeagues, myChampionsLeagues]);
 
     const [countdownNow, setCountdownNow] = useState(() => Date.now());
@@ -149,16 +150,18 @@ const Dashboard = () => {
     const { data: notifications = [] } = useGetNotificationsQuery({ limit: 10 }, { skip: !user });
     
     const recentForm = useMemo(() => {
-        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return DUMMY_RECENT_FORM;
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) {
+            return isDummyDataEnabled() ? DUMMY_RECENT_FORM : [];
+        }
         return myMatchHistory.slice(0, 5).map((h) => h.result === "win" ? "W" : h.result === "loss" ? "L" : "D");
     }, [myMatchHistory]);
 
     const personalStats = useMemo(
-        () => combinedStats ? { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate } : DUMMY_PERSONAL_STATS,
+        () => combinedStats ? { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate } : (isDummyDataEnabled() ? DUMMY_PERSONAL_STATS : null),
         [combinedStats]
     );
 
-    const displayEligibility = myEligibility ?? DUMMY_ELIGIBILITY;
+    const displayEligibility = myEligibility ?? (isDummyDataEnabled() ? DUMMY_ELIGIBILITY : null);
 
     // Primary league for Current Standing (prefer nextMatch league, else first myLeague)
     const primaryLeague = useMemo(() => {
@@ -179,12 +182,15 @@ const Dashboard = () => {
             seasonId: first.league.season?.id,
             leagueForPath: { division: first.league.division, gameVersion: first.league.gameVersion, season: first.league.season },
         };
-        return { leagueId: DUMMY_STANDINGS_LEAGUE.id, leagueName: DUMMY_STANDINGS_LEAGUE.name, seasonId: undefined, leagueForPath: null };
+        if (isDummyDataEnabled()) {
+            return { leagueId: DUMMY_STANDINGS_LEAGUE.id, leagueName: DUMMY_STANDINGS_LEAGUE.name, seasonId: undefined, leagueForPath: null };
+        }
+        return { leagueId: "", leagueName: "No league", seasonId: undefined, leagueForPath: null };
     }, [nextMatch, myLeagues]);
 
     const { data: standingsData } = useGetLeagueStandingsQuery(
         { leagueId: primaryLeague.leagueId, seasonId: primaryLeague.seasonId },
-        { skip: primaryLeague.leagueId === "dummy-league-id" }
+        { skip: primaryLeague.leagueId === "dummy-league-id" || !primaryLeague.leagueId }
     );
 
     const condensedStandings = useMemo(() => {
@@ -201,7 +207,7 @@ const Dashboard = () => {
             rows.push(...bottom2.filter((r) => r.player.id !== user?.id));
             return [...new Map(rows.map((r) => [r.player.id, r])).values()].sort((a, b) => a.position - b.position);
         }
-        return getDummyStandingsWithUser(user?.id);
+        return isDummyDataEnabled() ? getDummyStandingsWithUser(user?.id) : [];
     }, [standingsData?.standings, user?.id]);
 
     const getTimeGreeting = () => {
@@ -346,41 +352,58 @@ const Dashboard = () => {
                                 </div>
 
                                 {/* Active Leagues & Recent Form Strip */}
-                                <div className="flex flex-col xl:flex-row gap-4 shrink-0">
+                                <div className="flex flex-col md:flex-row gap-4 shrink-0">
                                     {(myLeagues || []).slice(0, 2).map(({ league, liveMatches }) => (
                                         <Link 
                                             key={league.id} 
                                             href={getLeaguePath(league.id, { seasonTier: league.season ? { season: { name: league.season.name } } : undefined, division: league.division, gameVersion: league.gameVersion })}
-                                            className="group flex-1 flex items-center justify-between p-5 rounded-[1.5rem] bg-card border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all min-h-[100px] min-w-0"
+                                            className="group flex-1 relative flex flex-col justify-center p-6 rounded-[2rem] bg-gradient-to-br from-card to-card/50 border border-border/50 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden min-h-[120px] min-w-0"
                                         >
-                                            <div className="flex items-center gap-4">
-                                                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                                    <Trophy className="size-6" />
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl -mr-10 -mt-10 transition-colors group-hover:bg-primary/20 pointer-events-none" />
+                                            
+                                            <div className="flex items-center justify-between mb-4 relative z-10">
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="p-1.5 rounded-lg bg-primary/10 text-primary shadow-inner">
+                                                        <Trophy className="size-4" />
+                                                    </div>
+                                                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate max-w-[120px]">{league.division.name}</span>
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <h3 className="font-bold font-heading text-lg leading-tight truncate">{league.name}</h3>
-                                                    <p className="text-xs text-muted-foreground font-medium truncate">{league.division.name}</p>
+                                                {liveMatches && liveMatches.length > 0 && (
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[9px] font-black uppercase tracking-wider animate-pulse shrink-0 shadow-sm">
+                                                        <span className="size-1.5 rounded-full bg-emerald-500" /> Live
+                                                    </span>
+                                                )}
+                                            </div>
+                                            
+                                            <div className="flex items-center justify-between relative z-10 gap-4">
+                                                <h3 className="font-black font-heading text-xl leading-tight truncate group-hover:text-primary transition-colors">{league.name}</h3>
+                                                <div className="size-8 rounded-full bg-muted/50 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors shadow-sm">
+                                                    <ArrowRight className="size-4" />
                                                 </div>
                                             </div>
-                                            {liveMatches && liveMatches.length > 0 && (
-                                                <div className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-black uppercase tracking-widest border border-emerald-500/20 animate-pulse ml-2 shrink-0">
-                                                    Live
-                                                </div>
-                                            )}
                                         </Link>
                                     ))}
                                     
                                     {/* Recent Form */}
-                                    <div className="bg-card flex-1 rounded-[1.5rem] border border-border/50 p-5 shadow-sm flex flex-col justify-center min-h-[100px] min-w-0">
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recent Form</h4>
-                                            <TrendingUp className="size-4 text-muted-foreground shrink-0 ml-2" />
+                                    <div className="flex-1 relative p-6 rounded-[2rem] bg-gradient-to-br from-card to-card/50 border border-border/50 shadow-sm flex flex-col justify-center min-h-[120px] overflow-hidden min-w-0">
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none" />
+                                        
+                                        <div className="flex items-center justify-between mb-4 relative z-10">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 shadow-inner">
+                                                    <TrendingUp className="size-4" />
+                                                </div>
+                                                <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Recent Form</h4>
+                                            </div>
                                         </div>
-                                        <div className="flex justify-between gap-2">
+                                        
+                                        <div className="flex items-center justify-between gap-2 relative z-10">
                                             {recentForm.length > 0 ? recentForm.map((r, i) => (
                                                 <div key={i} className={cn(
-                                                    "flex-1 h-8 rounded-lg flex items-center justify-center text-[10px] font-black",
-                                                    r === "W" ? "bg-emerald-500 text-white" : r === "L" ? "bg-red-500/10 text-red-500" : "bg-muted text-muted-foreground"
+                                                    "flex-1 h-10 rounded-xl flex items-center justify-center text-xs font-black shadow-sm transition-transform hover:scale-105",
+                                                    r === "W" ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border border-emerald-500/50" : 
+                                                    r === "L" ? "bg-gradient-to-b from-red-400 to-red-600 text-white border border-red-500/50" : 
+                                                    "bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-300 border border-border"
                                                 )}>
                                                     {r}
                                                 </div>
@@ -411,7 +434,7 @@ const Dashboard = () => {
                                                 </div>
                                             </div>
                                             <Link
-                                                href={primaryLeague.leagueId !== "dummy-league-id" ? getLeaguePath(primaryLeague.leagueId, { seasonTier: primaryLeague.seasonId ? { season: { id: primaryLeague.seasonId } } : undefined } as any) : "/leagues"}
+                                                href={primaryLeague.leagueId && primaryLeague.leagueId !== "dummy-league-id" ? getLeaguePath(primaryLeague.leagueId, { seasonTier: primaryLeague.seasonId ? { season: { id: primaryLeague.seasonId } } : undefined } as any) : "/leagues"}
                                                 className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border/50"
                                             >
                                                 Full <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
