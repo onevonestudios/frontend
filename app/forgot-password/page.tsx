@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Loader2, Mail, Gamepad2, ArrowRight } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, ArrowRight } from "lucide-react";
+import { Logo } from "@/components/brand";
 import { toast } from "sonner";
 
 import { useForgotPasswordMutation } from "@/lib/redux/features/auth/authApiSlice";
@@ -69,19 +70,10 @@ export default function ForgotPasswordPage() {
 
                         {/* Logo */}
                         <div className="text-center space-y-6">
-                            <div className="relative inline-block">
-                                <div className="absolute inset-0 bg-primary/10 blur-xl rounded-full" />
-                                <div className="relative size-16 bg-white border border-primary/20 rounded-2xl flex items-center justify-center shadow-xl shadow-primary/5 rotate-3 transition-transform hover:rotate-0 duration-300">
-                                    <Gamepad2 className="size-8 text-primary" />
-                                </div>
-                            </div>
-                            <div>
-                                <h1 className="text-4xl font-black tracking-tighter text-gray-900 font-heading">
-                                    oneVone
-                                    <span className="text-primary">.</span>
-                                </h1>
-                                <p className="text-gray-500 font-medium mt-2">Reset your password</p>
-                            </div>
+                            <Link href="/" className="inline-block">
+                                <Logo size="lg" className="justify-center" />
+                            </Link>
+                            <p className="text-gray-500 font-medium">Reset your password</p>
                         </div>
 
                         {/* Card */}

@@ -4,7 +4,8 @@ import Link from"next/link";
 import Image from"next/image";
 import {useDispatch} from"react-redux";
 import {usePathname} from "next/navigation";
-import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Gamepad2} from"lucide-react";
+import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu} from"lucide-react";
+import { Logo } from "@/components/brand";
 import {useAuth} from"@/lib/hooks/useAuth";
 import {apiSlice} from"@/lib/redux/api/apiSlice";
 import {useGetMeQuery} from"@/lib/redux/features/users/usersApiSlice";
@@ -105,15 +106,9 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
  <SheetContent side="left" className="w-[280px] p-0 border-r border-border/50 bg-card/95 backdrop-blur-3xl flex flex-col h-full">
  <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
  <div className="h-[88px] flex items-center px-6 border-b border-border/10 shrink-0">
- <div className="flex items-center gap-3.5 w-full">
- <div className="size-10 bg-gradient-to-br from-primary to-emerald-500 rounded-xl flex items-center justify-center text-primary-foreground shrink-0 ring-1 ring-white/10">
- <Gamepad2 className="size-5" />
- </div>
- <div className="flex flex-col">
- <h2 className="text-2xl font-black tracking-tight font-heading leading-none">oneVone</h2>
- <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.25em] mt-0.5">Play</span>
- </div>
- </div>
+ <Link href="/dashboard" className="flex items-center gap-3.5 w-full">
+ <Logo size="md" />
+ </Link>
  </div>
  <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 scrollbar-hide space-y-6">
  {isAdmin ? (

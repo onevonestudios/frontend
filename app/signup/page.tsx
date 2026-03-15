@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail, Lock, User, ArrowRight, Gamepad2 } from "lucide-react";
+import { Loader2, Mail, Lock, User, ArrowRight } from "lucide-react";
+import { Logo } from "@/components/brand";
 import { toast } from "sonner";
 
 import { useSignupMutation } from "@/lib/redux/features/auth/authApiSlice";
@@ -99,19 +100,10 @@ export default function SignUpPage() {
 
                         {/* Logo */}
                         <div className="text-center space-y-6">
-                            <div className="relative inline-block">
-                                <div className="absolute inset-0 bg-primary/10 blur-xl rounded-full" />
-                                <div className="relative size-16 bg-white border border-primary/20 rounded-2xl flex items-center justify-center shadow-xl shadow-primary/5 rotate-3 transition-transform hover:rotate-0 duration-300">
-                                    <Gamepad2 className="size-8 text-primary" />
-                                </div>
-                            </div>
-                            <div>
-                                <h1 className="text-4xl font-black tracking-tighter text-gray-900 font-heading">
-                                    oneVone
-                                    <span className="text-primary">.</span>
-                                </h1>
-                                <p className="text-gray-500 font-medium mt-2">Join the Pro League</p>
-                            </div>
+                            <Link href="/" className="inline-block">
+                                <Logo size="lg" className="justify-center" />
+                            </Link>
+                            <p className="text-gray-500 font-medium">Join the Pro League</p>
                         </div>
 
                         {/* Card */}

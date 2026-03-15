@@ -2,9 +2,10 @@
 
 import Link from"next/link";
 import {
- Gamepad2, LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
+ LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
  ShoppingBag, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart, LifeBuoy
 } from"lucide-react";
+import { Logo } from "@/components/brand";
 import {cn} from"@/lib/utils";
 import {useGetMeQuery} from"@/lib/redux/features/users/usersApiSlice";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from"@/components/ui/accordion";
@@ -38,7 +39,7 @@ export const adminNavGroups: Array<{
  title:"Competition",
  items: [
  {icon: CalendarRange, label:"Seasons", href:"/admin/seasons", requiredPermissions: ["VIEW_SEASONS"]},
- {icon: Gamepad2, label:"Game Versions", href:"/admin/game-versions", requiredPermissions: ["VIEW_GAME_VERSIONS"]},
+ {icon: LayoutDashboard, label:"Game Versions", href:"/admin/game-versions", requiredPermissions: ["VIEW_GAME_VERSIONS"]},
  {icon: Layers, label:"Manage Divisions", href:"/admin/divisions", requiredPermissions: ["VIEW_DIVISIONS"]},
  {icon: Layers, label:"Manage Leagues", href:"/admin/leagues", requiredPermissions: ["VIEW_LEAGUES"]},
  {icon: Trophy, label:"Champions League", href:"/admin/champions-league", requiredPermissions: ["MANAGE_CHAMPIONS_LEAGUE"]},
@@ -111,7 +112,7 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  return (
 <aside
  className={cn(
- "hidden md:flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 shrink-0",
+ "hidden md:flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-smooth relative z-30 shrink-0",
  isCollapsed ?"w-[80px]":"w-[280px]"
  )}
 >
@@ -127,21 +128,9 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
 "h-[88px] flex items-center px-6 transition-all mb-4 mt-2",
  isCollapsed ?"justify-center px-0":""
  )}>
- <div className="flex items-center gap-3.5 group cursor-pointer w-full">
- <div className="size-10 bg-gradient-to-br from-primary to-emerald-500 rounded-xl flex items-center justify-center text-primary-foreground shrink-0 ring-1 ring-white/10 group-hover:scale-105 transition-transform duration-300">
- <Gamepad2 className="size-5"/>
- </div>
- {!isCollapsed && (
- <div className="flex flex-col">
- <h2 className="text-2xl font-black tracking-tight font-heading leading-none">
- oneVone
- </h2>
- <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.25em] mt-0.5">
- Play
- </span>
- </div>
- )}
- </div>
+ <Link href="/dashboard" className="flex items-center gap-3.5 group cursor-pointer w-full">
+ <Logo size={isCollapsed ? "sm" : "md"} showText={!isCollapsed} className={isCollapsed ? "gap-0 mx-auto" : ""} />
+ </Link>
  </div>
 
  {/* Navigation Content */}

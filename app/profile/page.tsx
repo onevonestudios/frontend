@@ -412,7 +412,7 @@ const ProfileContent = () => {
                                                         name="displayName"
                                                         value={formState.displayName}
                                                         onChange={handleInputChange}
-                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                         placeholder="Your Gamertag"
                                                     />
                                                 </div>
@@ -423,7 +423,7 @@ const ProfileContent = () => {
                                                         value={formState.bio}
                                                         onChange={handleInputChange}
                                                         rows={4}
-                                                        className="w-full rounded-xl border-2 border-border/50 bg-background/50 p-4 text-sm font-medium focus:border-primary focus:ring-0 transition-all resize-none"
+                                                        className="w-full rounded-xl border-2 border-border/50 bg-background p-4 text-sm font-medium focus:border-primary focus:ring-0 transition-all resize-none"
                                                         placeholder="Tell others about yourself..."
                                                     />
                                                 </div>
@@ -448,7 +448,7 @@ const ProfileContent = () => {
                                                     name="firstName"
                                                     value={formState.firstName}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                     placeholder="John"
                                                 />
                                             </div>
@@ -458,7 +458,7 @@ const ProfileContent = () => {
                                                     name="lastName"
                                                     value={formState.lastName}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                     placeholder="Doe"
                                                 />
                                             </div>
@@ -468,7 +468,7 @@ const ProfileContent = () => {
                                                     name="phone"
                                                     value={formState.phone}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                     placeholder="+1 234 567 8900"
                                                 />
                                             </div>
@@ -486,7 +486,7 @@ const ProfileContent = () => {
                                                     name="gender"
                                                     value={formState.gender}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                                 >
                                                     <option value="">Select gender</option>
                                                     <option value="MALE">Male</option>
@@ -501,7 +501,7 @@ const ProfileContent = () => {
                                                     name="preferredGameVersion"
                                                     value={formState.preferredGameVersion}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background/50 px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
+                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                                 >
                                                     <option value="">All Versions</option>
                                                     {activeGameVersions.map((gv) => (
@@ -748,7 +748,7 @@ const ProfileContent = () => {
                                         name="platform"
                                         value={linkFormState.platform}
                                         onChange={handleLinkInputChange}
-                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
+                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                     >
                                         <option value="">Select platform</option>
                                         <option value="PC">PC (EA App)</option>
@@ -763,7 +763,7 @@ const ProfileContent = () => {
                                         name="gameVersion"
                                         value={linkFormState.gameVersion}
                                         onChange={handleLinkInputChange}
-                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
+                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                     >
                                         <option value="">Select game version</option>
                                         {activeGameVersions.map((gv) => (
@@ -780,7 +780,7 @@ const ProfileContent = () => {
                                         name="platformId"
                                         value={linkFormState.platformId}
                                         onChange={handleLinkInputChange}
-                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
+                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                         type="text"
                                         placeholder="Enter your gaming ID"
                                     />

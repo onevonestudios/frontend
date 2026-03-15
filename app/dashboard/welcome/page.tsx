@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import {
-    Gamepad2, LayoutDashboard, Trophy, Calendar, Settings, BarChart3,
+    LayoutDashboard, Trophy, Calendar, Settings, BarChart3,
     ShoppingBag, Search, Wallet, Bell
 } from "lucide-react";
+import { Logo } from "@/components/brand";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { WelcomeJourney } from "@/components/dashboard/WelcomeJourney";
 
@@ -24,13 +25,10 @@ const DashboardWelcomePage = () => {
                 {/* Sidebar */}
                 <aside className="w-64 hidden lg:flex flex-col border-r border-border/50 bg-card/80 backdrop-blur-md">
                     {/* Logo */}
-                    <div className="p-6 flex items-center gap-3">
-                        <div className="size-9 bg-primary rounded-xl flex items-center justify-center text-primary-foreground shadow-md">
-                            <Gamepad2 className="size-5" />
-                        </div>
-                        <h2 className="text-xl font-bold tracking-tight font-heading">
-                            <span className="italic text-primary">oneVone</span> <span className="font-light">Play</span>
-                        </h2>
+                    <div className="p-6 flex items-center">
+                        <Link href="/dashboard">
+                            <Logo size="sm" />
+                        </Link>
                     </div>
 
                     {/* Navigation */}

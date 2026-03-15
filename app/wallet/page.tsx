@@ -425,7 +425,7 @@ function WalletContent() {
                                                 value={addFundsAmount}
                                                 onChange={(e) => setAddFundsAmount(e.target.value)}
                                                 placeholder="10"
-                                                className="pl-10 h-16 text-2xl font-black bg-muted/30 border-border/50 rounded-2xl focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 transition-all placeholder:text-muted-foreground/30"
+                                                className="pl-10 h-16 text-2xl font-black bg-background border-border/50 rounded-2xl focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 transition-all placeholder:text-muted-foreground/30"
                                             />
                                         </div>
                                         <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5 ml-1">

@@ -73,7 +73,7 @@ export function DashboardRightSidebar({
  return (
 <aside
  className={cn(
- "hidden xl:flex border-l border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] relative z-30 flex-col shrink-0",
+ "hidden xl:flex border-l border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-smooth relative z-30 flex-col shrink-0",
  isCollapsed ?"w-[80px]":"w-[320px]"
  )}
 >

@@ -295,7 +295,7 @@ export default function StatsPage() {
                                                 <select
                                                     value={selectedOpponentId}
                                                     onChange={(e) => setSelectedOpponentId(e.target.value)}
-                                                    className="w-full h-14 rounded-2xl border-2 border-border/50 bg-background/50 pl-4 pr-10 text-base font-bold focus:border-rose-500 focus:ring-0 transition-colors appearance-none cursor-pointer"
+                                                    className="w-full h-14 rounded-2xl border-2 border-border/50 bg-background pl-4 pr-10 text-base font-bold focus:border-rose-500 focus:ring-0 transition-colors appearance-none cursor-pointer"
                                                 >
                                                     <option value="">Choose a rival...</option>
                                                     {Array.from(new Map(myMatchHistory.map((m) => {

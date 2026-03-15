@@ -321,7 +321,7 @@ const ChampionsLeague = () => {
                                             {activeCl?.startDate ? `Broadcast starts ${format(new Date(activeCl.startDate), "MMM d, HH:mm")}` : "Broadcast starts when competition opens"}
                                         </p>
                                     </div>
-                                    <div className="w-full h-full bg-cover bg-center transition-transform duration-[2s] group-hover:scale-110" style={{ backgroundImage: `url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=60")` }}></div>
+                                    <div className="w-full h-full bg-cover bg-center transition-transform duration-2000 group-hover:scale-110" style={{ backgroundImage: `url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=60")` }}></div>
                                 </div>
                             </div>
                         </section>

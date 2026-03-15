@@ -156,7 +156,7 @@ function VerifyEmailContent() {
                                         inputMode="numeric"
                                         pattern="[0-9]*"
                                         maxLength={1}
-                                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 border-border/50 bg-background/50 text-center text-2xl font-black font-heading text-foreground focus:border-primary focus:ring-0 focus:bg-background transition-all shadow-sm outline-none"
+                                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 border-border/50 bg-background text-center text-2xl font-black font-heading text-foreground focus:border-primary focus:ring-0 transition-all shadow-sm outline-none"
                                         value={otp[index] || ""}
                                         onChange={(e) => {
                                             const val = e.target.value;

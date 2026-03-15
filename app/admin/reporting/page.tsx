@@ -312,7 +312,7 @@ export default function AdminReportingPage() {
                                         </Label>
                                         <select
                                             id="reporting-season"
-                                            className="flex h-10 w-[220px] min-w-0 rounded-xl border border-border/60 bg-background/50 focus:ring-2 focus:ring-primary/50 focus:border-primary px-4 py-2 text-sm font-semibold transition-all shadow-sm"
+                                            className="flex h-10 w-[220px] min-w-0 rounded-xl border border-border/60 bg-background focus:ring-2 focus:ring-primary/50 focus:border-primary px-4 py-2 text-sm font-semibold transition-all shadow-sm"
                                             value={seasonId}
                                             onChange={(e) => setSeasonId(e.target.value)}
                                         >

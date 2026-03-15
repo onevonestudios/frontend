@@ -1,26 +1,17 @@
 import { cn } from "@/lib/utils";
+import { Gamepad2 } from "lucide-react";
 
 interface LogoIconProps {
     className?: string;
 }
 
 /**
- * oneVone Play logo icon (hexagon shape)
+ * oneVone Play logo icon (Gamepad2)
  * Used in Navbar, Footer, and auth pages
  */
 export function LogoIcon({ className }: LogoIconProps) {
     return (
-        <svg
-            className={cn("size-6 text-white", className)}
-            fill="none"
-            viewBox="0 0 48 48"
-            xmlns="http://www.w3.org/2000/svg"
-        >
-            <path
-                d="M24 4L4 14V34L24 44L44 34V14L24 4ZM24 10.5L38 17.5V30.5L24 37.5L10 30.5V17.5L24 10.5Z"
-                fill="currentColor"
-            />
-        </svg>
+        <Gamepad2 className={cn("size-6 text-white", className)} />
     );
 }
 
@@ -54,14 +45,21 @@ export function Logo({ size = "md", showText = true, className }: LogoProps) {
 
     return (
         <div className={cn("flex items-center gap-3", className)}>
-            <div className={cn("bg-primary rounded shadow-sm", sizeClasses[size])}>
+            <div className={cn("bg-primary rounded-full shadow-sm", sizeClasses[size])}>
                 <LogoIcon className={iconSizes[size]} />
             </div>
             {showText && (
-                <h2 className={cn("font-bold tracking-tight font-heading", textSizes[size])}>
-                    <span className="text-primary">one</span>V
-                    <span className="text-primary">one</span> Play
-                </h2>
+                <div className={cn("font-bold tracking-tight font-heading normal-case flex items-start text-foreground ml-[-0.5rem]", textSizes[size])}>
+                    <div className="flex items-center leading-none">
+                        <span className="text-primary">oneV</span>
+                    </div>
+                    <div className="flex flex-col leading-none">
+                        <span className="text-primary">one</span>
+                        <div className="flex w-full justify-between text-[0.3em] font-black text-primary uppercase mt-0.5 opacity-90 tracking-widest text-gradient-primary">
+                            <span>s</span><span>t</span><span>u</span><span>d</span><span>i</span><span>o</span><span>s</span>
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

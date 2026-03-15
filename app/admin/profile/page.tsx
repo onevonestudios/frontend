@@ -174,23 +174,23 @@ export default function AdminProfilePage() {
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                 <div className="flex flex-col gap-2">
                                                     <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">First Name</label>
-                                                    <input name="firstName" value={formState.firstName} onChange={handleInputChange} className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium" type="text" placeholder="First name" />
+                                                    <input name="firstName" value={formState.firstName} onChange={handleInputChange} className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all" type="text" placeholder="First name" />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
                                                     <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Last Name</label>
-                                                    <input name="lastName" value={formState.lastName} onChange={handleInputChange} className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium" type="text" placeholder="Last name" />
+                                                    <input name="lastName" value={formState.lastName} onChange={handleInputChange} className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all" type="text" placeholder="Last name" />
                                                 </div>
                                             </div>
 
                                             <div className="flex flex-col gap-2">
                                                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Display Name</label>
-                                                <input name="displayName" value={formState.displayName} onChange={handleInputChange} className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium" type="text" placeholder="Display name" />
+                                                <input name="displayName" value={formState.displayName} onChange={handleInputChange} className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all" type="text" placeholder="Display name" />
                                                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Shown in audit log and across the platform</p>
                                             </div>
 
                                             <div className="flex flex-col gap-2">
                                                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Email</label>
-                                                <input value={user?.email ?? ""} readOnly className="w-full rounded-xl border border-border/50 bg-muted/30 p-3.5 text-sm text-muted-foreground cursor-not-allowed" />
+                                                <input value={user?.email ?? ""} readOnly className="w-full h-12 rounded-xl border-2 border-border/50 bg-muted/30 px-4 text-sm font-bold text-muted-foreground cursor-not-allowed" />
                                             </div>
 
                                             <div className="border-t border-border/50 my-6" />
@@ -207,7 +207,7 @@ export default function AdminProfilePage() {
                                                         name="phone"
                                                         value={formState.phone}
                                                         onChange={handleInputChange}
-                                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium"
+                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
                                                         type="tel"
                                                         placeholder="+1 234 567 8900"
                                                     />
@@ -236,7 +236,7 @@ export default function AdminProfilePage() {
                                                         name="gender"
                                                         value={formState.gender}
                                                         onChange={handleInputChange}
-                                                        className="w-full rounded-xl border border-border/50 bg-muted/50 p-3.5 text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all font-medium appearance-none"
+                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
                                                     >
                                                         <option value="">Select gender</option>
                                                         <option value="MALE">Male</option>
