@@ -2,13 +2,13 @@ import { ShieldCheck, Server, Gavel } from "lucide-react";
 
 const SecuritySection = () => {
   return (
-    <section className="max-w-7xl mx-auto px-6 mb-32">
-      <div className="bg-slate-50 rounded-3xl border border-slate-100 p-10 md:p-16 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-center gap-16 relative z-10">
+    <section className="max-w-7xl mx-auto px-6 mb-20 md:mb-32">
+      <div className="bg-slate-50 rounded-3xl border border-slate-100 p-6 sm:p-10 md:p-16 relative overflow-hidden">
+        <div className="flex flex-col md:flex-row items-center gap-10 md:gap-16 relative z-10">
           <div className="flex-1">
-            <div className="flex items-center gap-3 mb-6">
-              <ShieldCheck className="w-10 h-10 text-emerald-500" />
-              <h3 className="text-4xl font-bold uppercase font-heading">Security & Fair Play</h3>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-6">
+              <ShieldCheck className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-500" />
+              <h3 className="text-3xl sm:text-4xl font-bold uppercase font-heading">Security & Fair Play</h3>
             </div>
             <p className="text-muted-foreground text-lg font-display mb-10">
               We take competition seriously. Our platform is built on enterprise-grade security with direct API integrations.

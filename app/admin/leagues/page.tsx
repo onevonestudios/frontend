@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
     ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar, BarChart3,
+    Filter, X, CheckCircle, Monitor, CalendarDays, MoreHorizontal, ArrowUpDown
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -26,10 +27,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { League, SkillTier } from "@/types";
 import type { LeagueStatus } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS, getLeaguePath } from "@/types/league";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
     { icon: Layers, label: "All Leagues", value: null },
@@ -69,94 +80,126 @@ function AdminLeagueRow({
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
 
     return (
-        <tr className={cn("border-b border-border/30 hover:bg-muted/20", selected && "bg-primary/5")}>
-            <td className="p-3">
+        <tr className={cn("group border-b border-white/5 hover:bg-white/5 transition-colors", selected && "bg-primary/5")}>
+            <td className="p-4 align-middle">
                 <button
                     type="button"
                     onClick={onToggleSelect}
                     disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
                     className={cn(
-                        "p-1 rounded hover:bg-muted",
+                        "flex items-center justify-center p-1 rounded-md transition-colors",
+                        selected ? "text-primary" : "text-muted-foreground hover:text-foreground",
                         (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-50 cursor-not-allowed"
                     )}
-                    aria-label={league.status === "CANCELLED" || league.status === "COMPLETED" ? "Cannot select" : selected ? "Deselect" : "Select"}
                 >
                     {selected ? (
-                        <CheckSquare className="size-5 text-primary" />
+                        <CheckSquare className="size-5" />
                     ) : (
-                        <Square className="size-5 text-muted-foreground" />
+                        <Square className="size-5" />
                     )}
                 </button>
             </td>
-            <td className="p-3">
-                <span className="font-medium text-sm truncate block max-w-[12rem]" title={league.name}>
-                    {league.name}
-                </span>
+            <td className="p-4 align-middle">
+                <div className="flex flex-col">
+                    <span className="font-bold text-sm text-foreground truncate max-w-[14rem]" title={league.name}>
+                        {league.name}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                        ID: {league.id.substring(0, 8)}
+                    </span>
+                </div>
             </td>
-            <td className="p-3 text-sm text-muted-foreground">
+            <td className="p-4 align-middle text-sm text-muted-foreground font-medium">
                 {league.division?.name ?? "—"}
             </td>
-            <td className="p-3 text-sm text-muted-foreground">
-                {league.seasonTier?.season?.name ?? "—"}
+            <td className="p-4 align-middle text-sm text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                    <CalendarDays className="size-3.5 opacity-70" />
+                    {league.seasonTier?.season?.name ?? "—"}
+                </div>
             </td>
-            <td className="p-3">
-                <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full uppercase", tierConfig.labelColor, tierConfig.bgColor)}>
+            <td className="p-4 align-middle">
+                <Badge variant="outline" className={cn("text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider border-none", tierConfig.labelColor, tierConfig.bgColor)}>
                     {tierConfig.label.replace(" Tier", "")}
-                </span>
+                </Badge>
             </td>
-            <td className="p-3 text-sm text-muted-foreground">
-                {league.platform ? PLATFORM_LABELS[league.platform] : "Cross-play"}
+            <td className="p-4 align-middle">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <Monitor className="size-3.5" />
+                    {league.platform ? PLATFORM_LABELS[league.platform] : "Cross-play"}
+                </div>
             </td>
-            <td className="p-3">
-                <select
-                    value={league.status}
-                    onChange={(e) => onStatusChange(e.target.value as LeagueStatus)}
-                    disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
-                    className={cn(
-                        "rounded-lg border border-border/50 bg-card px-2 py-1.5 text-xs font-medium min-w-[8rem]",
-                        (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-70 cursor-not-allowed"
-                    )}
-                    title={league.status === "CANCELLED" || league.status === "COMPLETED" ? "Locked" : undefined}
-                >
-                    {LEAGUE_STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                            {LEAGUE_STATUS_LABELS[s]}
-                        </option>
-                    ))}
-                </select>
+            <td className="p-4 align-middle">
+                <div className="relative">
+                    <select
+                        value={league.status}
+                        onChange={(e) => onStatusChange(e.target.value as LeagueStatus)}
+                        disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
+                        className={cn(
+                            "h-8 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] font-bold uppercase tracking-wider min-w-[8rem] focus:ring-1 focus:ring-primary/50 outline-none transition-all appearance-none cursor-pointer",
+                            (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-60 cursor-not-allowed",
+                            league.status === "IN_PROGRESS" && "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
+                            league.status === "REGISTRATION_OPEN" && "text-blue-400 border-blue-500/30 bg-blue-500/10",
+                            league.status === "DRAFT" && "text-muted-foreground"
+                        )}
+                    >
+                        {LEAGUE_STATUS_OPTIONS.map((s) => (
+                            <option key={s} value={s}>
+                                {LEAGUE_STATUS_LABELS[s]}
+                            </option>
+                        ))}
+                    </select>
+                    <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+                </div>
             </td>
-            <td className="p-3 text-sm">
-                <span className="text-muted-foreground">
-                    {league.currentPlayerCount} / {league.maxPlayers}
-                </span>
-                {league.pendingApprovalCount != null && league.pendingApprovalCount > 0 && (
-                    <span className="ml-1 text-amber-600 dark:text-amber-400 font-medium text-xs">
-                        ({league.pendingApprovalCount} pending)
+            <td className="p-4 align-middle text-sm">
+                <div className="flex flex-col">
+                    <span className="font-bold text-foreground">
+                        {league.currentPlayerCount} <span className="text-muted-foreground font-normal">/ {league.maxPlayers}</span>
                     </span>
-                )}
+                    {league.pendingApprovalCount != null && league.pendingApprovalCount > 0 && (
+                        <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wide">
+                            {league.pendingApprovalCount} pending
+                        </span>
+                    )}
+                </div>
             </td>
-            <td className="p-3">
+            <td className="p-4 align-middle">
                 <div className="flex items-center gap-2">
                     <Link
                         href={getLeaguePath(league.id, league)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90"
+                        className="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                        title="Manage League"
                     >
-                        <Settings2 className="size-3.5" />
-                        Manage
+                        <Settings2 className="size-4" />
                     </Link>
-                    {onRecalcStats && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs gap-1"
-                            onClick={() => onRecalcStats(league.id, league.name)}
-                            disabled={isRecalculating}
-                            title="Recalculate standings and stats for this league"
-                        >
-                            {isRecalculating ? <Loader2 className="size-3.5 animate-spin" /> : <BarChart3 className="size-3.5" />}
-                            Recalc stats
-                        </Button>
-                    )}
+                    
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="size-8 rounded-lg hover:bg-white/10">
+                                <MoreHorizontal className="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48 bg-card border-border/50 backdrop-blur-xl">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator className="bg-white/10" />
+                            <DropdownMenuItem asChild>
+                                <Link href={getLeaguePath(league.id, league)} className="cursor-pointer">
+                                    <Settings2 className="mr-2 size-4" /> Manage
+                                </Link>
+                            </DropdownMenuItem>
+                            {onRecalcStats && (
+                                <DropdownMenuItem 
+                                    onClick={() => onRecalcStats(league.id, league.name)}
+                                    disabled={isRecalculating}
+                                    className="cursor-pointer"
+                                >
+                                    {isRecalculating ? <Loader2 className="mr-2 size-4 animate-spin" /> : <BarChart3 className="mr-2 size-4" />}
+                                    Recalculate Stats
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </td>
         </tr>
@@ -439,7 +482,7 @@ function AdminLeaguesContent() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_LEAGUES"]}>
-            <div className="flex h-screen overflow-hidden bg-muted/20 text-foreground selection:bg-primary/20">
+            <div className="flex h-screen overflow-hidden bg-muted/10 text-foreground selection:bg-primary/20">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -454,206 +497,215 @@ function AdminLeaguesContent() {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 md:p-8 space-y-8 flex-1">
-                        <div className="max-w-7xl mx-auto w-full">
-                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                    <div className="max-w-[1600px] mx-auto w-full p-4 md:p-6 lg:p-8 space-y-8 pb-20">
+                        {/* Hero Section */}
+                        <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-indigo-950 via-slate-950 to-black p-8 md:p-12 shadow-2xl group">
+                            <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-20 pointer-events-none mix-blend-overlay" />
+                            <div className="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/20 blur-[100px] rounded-full pointer-events-none group-hover:bg-indigo-500/30 transition-colors duration-700" />
+                            
+                            <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                                 <div>
-                                    <h2 className="text-2xl font-black font-heading tracking-tight uppercase flex items-center gap-3 text-foreground/90">
-                                        <Trophy className="size-8 text-primary" />
-                                        Manage Leagues
+                                    <Badge variant="outline" className="mb-4 bg-primary/10 text-primary border-primary/20 px-3 py-1 uppercase tracking-widest text-[10px] font-black">
+                                        Administration
+                                    </Badge>
+                                    <h2 className="text-4xl md:text-5xl font-black font-heading text-white tracking-tight leading-none mb-4">
+                                        League Management
                                     </h2>
-                                    <p className="text-muted-foreground font-medium text-sm mt-1">
-                                        View and manage all leagues, registrations, standings, and fixtures.
+                                    <p className="text-indigo-200/60 font-medium text-lg max-w-2xl leading-relaxed">
+                                        Create, monitor, and manage leagues across all divisions and seasons. Handle statuses, dates, and fixtures from a central command center.
                                     </p>
                                 </div>
-                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-sm font-bold uppercase tracking-wider backdrop-blur-sm self-start md:self-auto">
-                                    <ShieldCheck className="size-4" />
-                                    Admin Level
+                                <div className="flex items-center gap-3 bg-white/5 border border-white/10 p-2 rounded-2xl backdrop-blur-md">
+                                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-500/20 text-indigo-400">
+                                        <Trophy className="size-5" />
+                                        <span className="font-bold tabular-nums">{totalLeagues}</span>
+                                    </div>
+                                    <div className="h-8 w-px bg-white/10" />
+                                    <Badge variant="secondary" className="bg-amber-500/10 text-amber-400 border-amber-500/20">
+                                        <ShieldCheck className="mr-1.5 size-3.5" /> Admin Access
+                                    </Badge>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Filters Glass Container */}
+                        <div className="flex flex-col gap-6 p-6 md:p-8 rounded-[2rem] border border-white/10 bg-card/40 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+                            <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none transition-colors duration-500" />
+
+                            <div className="flex flex-wrap items-end gap-4 relative z-10">
+                                <div className="w-full lg:w-auto flex-1 min-w-[240px] space-y-2">
+                                    <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider pl-1">Search Leagues</Label>
+                                    <div className="relative group/search">
+                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within/search:text-primary transition-colors pointer-events-none" />
+                                        <Input
+                                            type="text"
+                                            placeholder="League name or division..."
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            className="w-full h-12 pl-11 pr-4 rounded-xl bg-black/20 border-white/10 focus-visible:ring-primary focus-visible:border-primary/50 transition-all placeholder:text-muted-foreground/50"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="w-full sm:w-auto space-y-2">
+                                    <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider pl-1">Platform</Label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedPlatform}
+                                            onChange={(e) => setSelectedPlatform(e.target.value)}
+                                            className="h-12 w-full sm:w-48 appearance-none rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-medium focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 hover:bg-black/30 transition-colors cursor-pointer"
+                                        >
+                                            <option value="">All Platforms</option>
+                                            <option value="crossplay">Cross-play</option>
+                                            <option value="PS5">PlayStation 5</option>
+                                            <option value="XBOX">Xbox Series X|S</option>
+                                            <option value="PC">PC Only</option>
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                    </div>
+                                </div>
+
+                                <div className="w-full sm:w-auto space-y-2">
+                                    <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider pl-1">Status</Label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedStatus}
+                                            onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
+                                            className="h-12 w-full sm:w-48 appearance-none rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-medium focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 hover:bg-black/30 transition-colors cursor-pointer"
+                                        >
+                                            <option value="">All Statuses</option>
+                                            {LEAGUE_STATUS_OPTIONS.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {LEAGUE_STATUS_LABELS[s]}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                    </div>
+                                </div>
+
+                                <div className="w-full sm:w-auto space-y-2">
+                                    <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider pl-1">Season</Label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedSeasonId}
+                                            onChange={(e) => handleSeasonChange(e.target.value)}
+                                            className="h-12 w-full sm:w-48 appearance-none rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-medium focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 hover:bg-black/30 transition-colors cursor-pointer"
+                                        >
+                                            <option value="">All Seasons</option>
+                                            {seasons.map((s) => (
+                                                <option key={s.id} value={s.id}>
+                                                    {s.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Filters Glass Container */}
-                            <div className="flex flex-col gap-6 p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl shadow-lg relative overflow-hidden mb-8 group">
-                                <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/15 transition-colors duration-500" />
+                            <div className="flex items-center gap-2 overflow-x-auto pb-2 relative z-10 pt-4 border-t border-white/5 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
+                                {TIER_FILTERS.map((tier) => (
+                                    <button
+                                        key={tier.label}
+                                        onClick={() => handleTierChange(tier.value)}
+                                        className={cn(
+                                            "flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap border",
+                                            selectedTier === tier.value
+                                                ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
+                                                : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white border-white/5 hover:border-white/10"
+                                        )}
+                                    >
+                                        <tier.icon className="size-3.5" />
+                                        {tier.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
 
-                                <div className="flex flex-wrap items-end gap-4 relative z-10">
-                                    <div className="w-full md:w-auto flex-1 min-w-[200px] space-y-2">
-                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Search Leagues</Label>
-                                        <div className="relative">
-                                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
-                                            <Input
-                                                type="text"
-                                                placeholder="League name or division..."
-                                                value={searchQuery}
-                                                onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full h-11 pl-12 pr-4 rounded-xl bg-background/50 border-border/50 focus-visible:ring-primary shadow-inner"
-                                            />
+                        {leaguesError && (
+                            <div className="flex flex-col items-center justify-center py-20 text-center rounded-[2rem] border border-red-500/20 bg-red-500/5">
+                                <AlertCircle className="size-16 text-red-500 mb-6 animate-pulse" />
+                                <h3 className="text-2xl font-black font-heading text-red-500 mb-2">Failed to load leagues</h3>
+                                <p className="text-muted-foreground mb-8">Something went wrong while fetching the data.</p>
+                                <Button
+                                    onClick={() => refetch()}
+                                    className="px-8 h-12 rounded-xl font-bold uppercase tracking-wider bg-red-500 hover:bg-red-600 text-white"
+                                >
+                                    <RefreshCw className="mr-2 size-4" />
+                                    Try Again
+                                </Button>
+                            </div>
+                        )}
+
+                        {isLeaguesLoading && (
+                            <div className="rounded-[2rem] border border-white/10 bg-card/40 overflow-hidden backdrop-blur-sm">
+                                <div className="p-8 space-y-4">
+                                    {[...Array(8)].map((_, i) => (
+                                        <div key={i} className="flex items-center gap-4 animate-pulse">
+                                            <div className="h-12 w-12 bg-white/5 rounded-xl" />
+                                            <div className="flex-1 space-y-2">
+                                                <div className="h-4 w-1/4 bg-white/5 rounded-md" />
+                                                <div className="h-3 w-1/3 bg-white/5 rounded-md" />
+                                            </div>
+                                            <div className="h-8 w-24 bg-white/5 rounded-lg" />
                                         </div>
-                                    </div>
-
-                                    <div className="w-full sm:w-auto space-y-2">
-                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Platform</Label>
-                                        <div className="relative">
-                                            <select
-                                                value={selectedPlatform}
-                                                onChange={(e) => setSelectedPlatform(e.target.value)}
-                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            >
-                                                <option value="">All Platforms</option>
-                                                <option value="crossplay">Cross-play</option>
-                                                <option value="PS5">PlayStation 5</option>
-                                                <option value="XBOX">Xbox Series X|S</option>
-                                                <option value="PC">PC Only</option>
-                                            </select>
-                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                                        </div>
-                                    </div>
-
-                                    <div className="w-full sm:w-auto space-y-2">
-                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Status</Label>
-                                        <div className="relative">
-                                            <select
-                                                value={selectedStatus}
-                                                onChange={(e) => handleStatusFilterChange((e.target.value || "") as LeagueStatus | "")}
-                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            >
-                                                <option value="">All Statuses</option>
-                                                {LEAGUE_STATUS_OPTIONS.map((s) => (
-                                                    <option key={s} value={s}>
-                                                        {LEAGUE_STATUS_LABELS[s]}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                                        </div>
-                                    </div>
-
-                                    <div className="w-full sm:w-auto space-y-2">
-                                        <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Season</Label>
-                                        <div className="relative">
-                                            <select
-                                                value={selectedSeasonId}
-                                                onChange={(e) => handleSeasonChange(e.target.value)}
-                                                className="h-11 w-full sm:w-44 appearance-none rounded-xl border border-border/50 bg-background/50 px-4 py-2 text-sm font-medium shadow-inner focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary hover:bg-background/80 transition-colors"
-                                            >
-                                                <option value="">All Seasons</option>
-                                                {seasons.map((s) => (
-                                                    <option key={s.id} value={s.id}>
-                                                        {s.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 overflow-x-auto pb-2 relative z-10 pt-4 border-t border-border/30">
-                                    {TIER_FILTERS.map((tier) => (
-                                        <button
-                                            key={tier.label}
-                                            onClick={() => handleTierChange(tier.value)}
-                                            className={cn(
-                                                "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap",
-                                                selectedTier === tier.value
-                                                    ? "bg-primary text-primary-foreground shadow-md"
-                                                    : "bg-background/50 text-muted-foreground hover:bg-background/80 hover:text-foreground border border-border/30"
-                                            )}
-                                        >
-                                            <tier.icon className="size-3.5" />
-                                            {tier.label}
-                                        </button>
                                     ))}
                                 </div>
                             </div>
+                        )}
 
-                            {leaguesError && (
-                                <div className="flex flex-col items-center justify-center py-16 text-center">
-                                    <AlertCircle className="size-16 text-destructive mb-4" />
-                                    <h3 className="text-xl font-bold mb-2">Failed to load leagues</h3>
-                                    <button
-                                        onClick={() => refetch()}
-                                        className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold flex items-center gap-2"
-                                    >
-                                        <RefreshCw className="size-5" />
-                                        Try Again
-                                    </button>
+                        {!isLeaguesLoading && !leaguesError && filteredLeagues.length === 0 && (
+                            <div className="flex flex-col items-center justify-center py-24 text-center rounded-[2rem] border border-dashed border-white/10 bg-white/5">
+                                <div className="p-6 rounded-full bg-white/5 mb-6">
+                                    <Trophy className="size-12 text-muted-foreground/50" />
                                 </div>
-                            )}
+                                <h3 className="text-2xl font-black font-heading text-white mb-2">No leagues found</h3>
+                                <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+                                    {searchQuery || selectedPlatform || selectedTier
+                                        ? "No leagues match your current filters. Try adjusting them."
+                                        : "No leagues in the database. Run the backend seed command to generate initial data."}
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setSearchQuery("");
+                                        setSelectedPlatform("");
+                                        setSelectedStatus("");
+                                        setSelectedTier(null);
+                                    }}
+                                    className="h-12 px-8 rounded-xl font-bold uppercase tracking-wider border-white/10 bg-white/5 hover:bg-white/10 text-white"
+                                >
+                                    Clear Filters
+                                </Button>
+                            </div>
+                        )}
 
-                            {isLeaguesLoading && (
-                                <div className="rounded-2xl border border-border/50 bg-card overflow-hidden">
-                                    <table className="w-full">
-                                        <thead>
-                                            <tr className="border-b border-border/50 bg-muted/30">
-                                                <th className="text-left p-4 w-12" />
-                                                <th className="text-left p-4">Name</th>
-                                                <th className="text-left p-4">Division</th>
-                                                <th className="text-left p-4">Season</th>
-                                                <th className="text-left p-4">Tier</th>
-                                                <th className="text-left p-4">Platform</th>
-                                                <th className="text-left p-4">Status</th>
-                                                <th className="text-left p-4">Players</th>
-                                                <th className="text-left p-4 w-32">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {[...Array(8)].map((_, i) => (
-                                                <tr key={i} className="border-b border-border/30">
-                                                    <td className="p-4"><div className="h-5 w-5 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-32 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-20 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-16 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-24 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-4 w-14 bg-muted rounded animate-pulse" /></td>
-                                                    <td className="p-4"><div className="h-9 w-20 bg-muted rounded animate-pulse" /></td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-
-                            {!isLeaguesLoading && !leaguesError && filteredLeagues.length === 0 && (
-                                <div className="flex flex-col items-center justify-center py-16 text-center">
-                                    <Trophy className="size-16 text-muted-foreground/50 mb-4" />
-                                    <h3 className="text-xl font-bold mb-2">No leagues found</h3>
-                                    <p className="text-muted-foreground mb-6">
-                                        {searchQuery || selectedPlatform || selectedTier
-                                            ? "Try adjusting filters."
-                                            : "No leagues in the database. Run the backend seed from the backend folder: pnpm prisma db seed"}
-                                    </p>
-                                    <Link
-                                        href="/leagues"
-                                        className="px-6 py-3 bg-card border border-border/50 rounded-xl font-bold"
-                                    >
-                                        Discover Leagues
-                                    </Link>
-                                </div>
-                            )}
-
-                            {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
-                                <>
-                                    {selectedLeagueIds.size > 0 && (
-                                        <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-primary/10 border border-primary/20 mb-6">
-                                            <span className="text-sm font-bold">
-                                                {selectedLeagueIds.size} selected
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={openBulkEditDates}
-                                                disabled={isBulkUpdating || isBulkEditUpdating}
-                                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border/50 bg-card text-sm font-bold hover:bg-muted/50 disabled:opacity-50"
-                                            >
-                                                <Calendar className="size-4" />
-                                                Set dates
-                                            </button>
+                        {!isLeaguesLoading && !leaguesError && filteredLeagues.length > 0 && (
+                            <>
+                                {selectedLeagueIds.size > 0 && (
+                                    <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-primary/10 border border-primary/20 backdrop-blur-xl animate-in slide-in-from-top-4 fade-in duration-300">
+                                        <span className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
+                                            <CheckCircle className="size-3.5" />
+                                            {selectedLeagueIds.size} selected
+                                        </span>
+                                        <div className="h-6 w-px bg-primary/20" />
+                                        <Button
+                                            type="button"
+                                            onClick={openBulkEditDates}
+                                            disabled={isBulkUpdating || isBulkEditUpdating}
+                                            size="sm"
+                                            variant="secondary"
+                                            className="h-9 rounded-lg text-xs font-bold uppercase tracking-wider"
+                                        >
+                                            <Calendar className="mr-2 size-3.5" />
+                                            Set dates
+                                        </Button>
+                                        <div className="flex items-center gap-2">
                                             <select
                                                 value={bulkStatus}
                                                 onChange={(e) => setBulkStatus(e.target.value as LeagueStatus | "")}
-                                                className="rounded-xl border border-border/50 bg-card px-4 py-2 text-sm font-medium"
+                                                className="h-9 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary/50"
                                             >
                                                 <option value="">Update status to...</option>
                                                 {LEAGUE_STATUS_OPTIONS.map((s) => (
@@ -662,54 +714,54 @@ function AdminLeaguesContent() {
                                                     </option>
                                                 ))}
                                             </select>
-                                            <button
+                                            <Button
                                                 onClick={handleBulkStatusUpdate}
                                                 disabled={!bulkStatus || isBulkUpdating}
-                                                className={cn(
-                                                    "px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-bold",
-                                                    (!bulkStatus || isBulkUpdating) && "opacity-50 cursor-not-allowed"
-                                                )}
+                                                size="sm"
+                                                className="h-9 rounded-lg text-xs font-bold uppercase tracking-wider"
                                             >
-                                                {isBulkUpdating ? (
-                                                    <Loader2 className="size-4 animate-spin inline mr-2" />
-                                                ) : null}
+                                                {isBulkUpdating ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <CheckCircle className="mr-2 size-3.5" />}
                                                 Apply
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={clearSelection}
-                                                className="text-sm font-medium text-muted-foreground hover:text-foreground"
-                                            >
-                                                Clear selection
-                                            </button>
+                                            </Button>
                                         </div>
-                                    )}
-                                    <div className="rounded-2xl border border-border/50 bg-card overflow-hidden overflow-x-auto">
-                                        <table className="w-full min-w-[800px]">
+                                        <div className="flex-1" />
+                                        <button
+                                            type="button"
+                                            onClick={clearSelection}
+                                            className="text-xs font-bold text-muted-foreground hover:text-white uppercase tracking-wider transition-colors"
+                                        >
+                                            Clear selection
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div className="rounded-[2rem] border border-white/10 bg-card/40 backdrop-blur-xl overflow-hidden shadow-xl">
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full min-w-[1000px]">
                                             <thead>
-                                                <tr className="border-b border-border/50 bg-muted/30">
-                                                    <th className="text-left p-3 w-12">
+                                                <tr className="border-b border-white/10 bg-white/5">
+                                                    <th className="text-left p-4 w-12">
                                                         <button
                                                             type="button"
                                                             onClick={() => toggleSelectAll(filteredLeagues)}
-                                                            className="p-1 rounded hover:bg-muted"
+                                                            className="flex items-center justify-center p-1 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-foreground"
                                                             title={allSelectableSelected ? "Deselect all" : "Select all (excluding cancelled)"}
                                                         >
                                                             {allSelectableSelected ? (
                                                                 <CheckSquare className="size-5 text-primary" />
                                                             ) : (
-                                                                <Square className="size-5 text-muted-foreground" />
+                                                                <Square className="size-5" />
                                                             )}
                                                         </button>
                                                     </th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Name</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Division</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Season</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Tier</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Platform</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Status</th>
-                                                    <th className="text-left p-3 font-semibold text-sm">Players</th>
-                                                    <th className="text-left p-3 font-semibold text-sm w-40">Actions</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">League Name</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Division</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Season</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Tier</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Platform</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Status</th>
+                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Players</th>
+                                                    <th className="text-right p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -727,39 +779,42 @@ function AdminLeaguesContent() {
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-border/50">
-                                        <p className="text-sm text-muted-foreground">
-                                            Showing {startItem}–{endItem} of {totalLeagues} league{totalLeagues !== 1 ? "s" : ""}
-                                        </p>
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                                disabled={currentPageFromMeta <= 1 || isFetching}
-                                                className="gap-1"
-                                            >
-                                                <ChevronLeft className="size-4" />
-                                                Previous
-                                            </Button>
-                                            <span className="text-sm font-medium px-3">
-                                                Page {currentPageFromMeta} of {totalPages || 1}
-                                            </span>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setCurrentPage((p) => p + 1)}
-                                                disabled={currentPageFromMeta >= totalPages || isFetching}
-                                                className="gap-1"
-                                            >
-                                                Next
-                                                <ChevronRight className="size-4" />
-                                            </Button>
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 px-2">
+                                    <p className="text-xs font-medium text-muted-foreground">
+                                        Showing <span className="text-foreground font-bold">{startItem}–{endItem}</span> of <span className="text-foreground font-bold">{totalLeagues}</span> leagues
+                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                            disabled={currentPageFromMeta <= 1 || isFetching}
+                                            className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
+                                        >
+                                            <ChevronLeft className="mr-1 size-3.5" />
+                                            Previous
+                                        </Button>
+                                        <div className="flex items-center gap-1 px-2">
+                                            <span className="text-xs font-bold text-foreground">{currentPageFromMeta}</span>
+                                            <span className="text-xs text-muted-foreground">/</span>
+                                            <span className="text-xs font-medium text-muted-foreground">{totalPages || 1}</span>
                                         </div>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage((p) => p + 1)}
+                                            disabled={currentPageFromMeta >= totalPages || isFetching}
+                                            className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
+                                        >
+                                            Next
+                                            <ChevronRight className="ml-1 size-3.5" />
+                                        </Button>
                                     </div>
-                                </>
-                            )}
-                        </div>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </main>
             </div>
@@ -771,7 +826,7 @@ function AdminLeaguesContent() {
                         <DialogDescription>
                             Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed so it can start afresh. Registration dates will be cleared. This cannot be undone.
                             {pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 && (
-                                <span className="block mt-2 font-medium">
+                                <span className="block mt-2 font-medium text-foreground">
                                     {pendingDraftLeagueIds.length} leagues selected.
                                 </span>
                             )}
@@ -786,7 +841,7 @@ function AdminLeaguesContent() {
                             onClick={handleConfirmDraftReset}
                             disabled={isBulkUpdating}
                         >
-                            {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {isBulkUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
                             Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
                         </Button>
                     </DialogFooter>
@@ -798,7 +853,7 @@ function AdminLeaguesContent() {
                     <DialogHeader>
                         <DialogTitle>Recalculate league statistics?</DialogTitle>
                         <DialogDescription>
-                            Recompute standings and player statistics for &quot;{recalcLeague?.name}&quot; from match results. Use this after correcting match data or resolving disputes.
+                            Recompute standings and player statistics for <span className="font-bold text-foreground">"{recalcLeague?.name}"</span> from match results. Use this after correcting match data or resolving disputes.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -806,7 +861,7 @@ function AdminLeaguesContent() {
                             Cancel
                         </Button>
                         <Button onClick={handleConfirmRecalcLeague} disabled={isRecalculatingLeague}>
-                            {isRecalculatingLeague ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {isRecalculatingLeague ? <Loader2 className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
                             Recalculate
                         </Button>
                     </DialogFooter>
@@ -820,7 +875,7 @@ function AdminLeaguesContent() {
                         <DialogDescription>
                             {pendingStatusChange && (
                                 <>
-                                    Change status to <strong>{LEAGUE_STATUS_LABELS[pendingStatusChange.newStatus]}</strong>
+                                    Change status to <span className="font-bold text-foreground">{LEAGUE_STATUS_LABELS[pendingStatusChange.newStatus]}</span>
                                     {pendingStatusChange.leagueIds.length === 1
                                         ? " for this league?"
                                         : ` for ${pendingStatusChange.leagueIds.length} leagues?`}
@@ -836,7 +891,7 @@ function AdminLeaguesContent() {
                             onClick={handleConfirmStatusChange}
                             disabled={isBulkUpdating}
                         >
-                            {isBulkUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {isBulkUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle className="mr-2 size-4" />}
                             Confirm
                         </Button>
                     </DialogFooter>
@@ -852,41 +907,45 @@ function AdminLeaguesContent() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                        <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-wider">Registration opens (optional)</Label>
-                            <Input
-                                type="date"
-                                value={bulkRegStart}
-                                onChange={(e) => setBulkRegStart(e.target.value)}
-                                className="h-10 rounded-lg"
-                            />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider">Reg. Opens</Label>
+                                <Input
+                                    type="date"
+                                    value={bulkRegStart}
+                                    onChange={(e) => setBulkRegStart(e.target.value)}
+                                    className="h-10 rounded-lg"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider">Reg. Closes</Label>
+                                <Input
+                                    type="date"
+                                    value={bulkRegEnd}
+                                    onChange={(e) => setBulkRegEnd(e.target.value)}
+                                    className="h-10 rounded-lg"
+                                />
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-wider">Registration closes (optional)</Label>
-                            <Input
-                                type="date"
-                                value={bulkRegEnd}
-                                onChange={(e) => setBulkRegEnd(e.target.value)}
-                                className="h-10 rounded-lg"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-wider">Season start</Label>
-                            <Input
-                                type="date"
-                                value={bulkSeasonStart}
-                                onChange={(e) => setBulkSeasonStart(e.target.value)}
-                                className="h-10 rounded-lg"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-wider">Season end</Label>
-                            <Input
-                                type="date"
-                                value={bulkSeasonEnd}
-                                onChange={(e) => setBulkSeasonEnd(e.target.value)}
-                                className="h-10 rounded-lg"
-                            />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider">Season Start</Label>
+                                <Input
+                                    type="date"
+                                    value={bulkSeasonStart}
+                                    onChange={(e) => setBulkSeasonStart(e.target.value)}
+                                    className="h-10 rounded-lg"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider">Season End</Label>
+                                <Input
+                                    type="date"
+                                    value={bulkSeasonEnd}
+                                    onChange={(e) => setBulkSeasonEnd(e.target.value)}
+                                    className="h-10 rounded-lg"
+                                />
+                            </div>
                         </div>
                     </div>
                     <DialogFooter>
@@ -900,7 +959,7 @@ function AdminLeaguesContent() {
                                 (!bulkEditStatus && !bulkSeasonStart && !bulkSeasonEnd && !bulkRegStart && !bulkRegEnd)
                             }
                         >
-                            {isBulkEditUpdating ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {isBulkEditUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
                             Apply to selected
                         </Button>
                     </DialogFooter>

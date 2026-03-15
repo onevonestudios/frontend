@@ -33,6 +33,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { isDummyDataEnabled, DUMMY_RECENT_FORM, DUMMY_PERSONAL_STATS } from "@/lib/dummy/dashboard";
+import { DUMMY_CHAMPIONS_LEAGUE_ID, DUMMY_CHAMPIONS_LEAGUE_SUMMARY, getDummyChampionsLeague } from "@/lib/dummy/champions-league";
 
 const ROUND_LABELS: Record<ChampionsLeagueRound, string> = {
     ROUND_OF_16: "Round of 16",
@@ -330,20 +332,25 @@ const ChampionsLeagueBracketContent = () => {
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
     const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
-    const clListForDisplay = useMemo(
-        () => (isAdmin ? clList : clList.filter((c) => c.status !== "DRAFT")),
-        [isAdmin, clList]
-    );
+    const clListForDisplay = useMemo(() => {
+        const base = isAdmin ? clList : clList.filter((c) => c.status !== "DRAFT");
+        if (isDummyDataEnabled() && base.length === 0) {
+            return [DUMMY_CHAMPIONS_LEAGUE_SUMMARY];
+        }
+        return base;
+    }, [isAdmin, clList]);
     const defaultClId = clListForDisplay.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS")?.id ?? clListForDisplay[0]?.id ?? null;
     const urlClIdValid = urlClId && clListForDisplay.some((c) => c.id === urlClId) ? urlClId : null;
     const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
     const selectedClId = urlClIdValid ?? localSelectedId ?? defaultClId ?? null;
+    const isUsingDummyCl = isDummyDataEnabled() && selectedClId === DUMMY_CHAMPIONS_LEAGUE_ID;
 
-    const { data: cl, isLoading: clLoading } = useGetChampionsLeagueByIdQuery(selectedClId ?? "", {
-        skip: !selectedClId,
+    const { data: clFromApi, isLoading: clLoading } = useGetChampionsLeagueByIdQuery(selectedClId ?? "", {
+        skip: !selectedClId || selectedClId === DUMMY_CHAMPIONS_LEAGUE_ID,
         refetchOnMountOrArgChange: true,
         pollingInterval: 30_000,
     });
+    const cl = isUsingDummyCl ? getDummyChampionsLeague(user?.id ?? "dummy-user") : clFromApi;
     const isCorrectCl = Boolean(cl && selectedClId && cl.id === selectedClId);
 
     useEffect(() => {
@@ -357,12 +364,14 @@ const ChampionsLeagueBracketContent = () => {
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     const recentForm = useMemo(() => {
-        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
+        if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) {
+            return isDummyDataEnabled() ? DUMMY_RECENT_FORM : [];
+        }
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
     const personalStats = useMemo(() => {
-        if (!combinedStats) return null;
-        return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+        if (combinedStats) return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
+        return isDummyDataEnabled() ? DUMMY_PERSONAL_STATS : null;
     }, [combinedStats]);
 
     const matchesByRound = useMemo(() => {

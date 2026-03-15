@@ -7,6 +7,21 @@ export interface SubmitResultArg {
     screenshot?: File;
 }
 
+export type ResolveDisputeArg =
+    | {
+        disputeId: string;
+        status: 'RESOLVED';
+        player1Score: number;
+        player2Score: number;
+        resolutionNotes?: string;
+        evidence?: File;
+    }
+    | {
+        disputeId: string;
+        status: 'DISMISSED';
+        resolutionNotes?: string;
+    };
+
 export const matchesApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         submitResult: builder.mutation<unknown, SubmitResultArg>({
@@ -75,12 +90,29 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Matches'],
         }),
 
-        resolveDispute: builder.mutation<unknown, { disputeId: string; status: 'RESOLVED' | 'DISMISSED'; resolutionNotes?: string }>({
-            query: ({ disputeId, status, resolutionNotes }) => ({
-                url: `/matches/disputes/${disputeId}/resolve`,
-                method: 'PATCH',
-                body: { status, resolutionNotes },
-            }),
+        resolveDispute: builder.mutation<unknown, ResolveDisputeArg>({
+            query: (arg) => {
+                const formData = new FormData();
+                formData.append('status', arg.status);
+
+                if (arg.resolutionNotes) {
+                    formData.append('resolutionNotes', arg.resolutionNotes);
+                }
+
+                if (arg.status === 'RESOLVED') {
+                    formData.append('player1Score', String(arg.player1Score));
+                    formData.append('player2Score', String(arg.player2Score));
+                    if (arg.evidence) {
+                        formData.append('evidence', arg.evidence);
+                    }
+                }
+
+                return {
+                    url: `/matches/disputes/${arg.disputeId}/resolve`,
+                    method: 'PATCH',
+                    body: formData,
+                };
+            },
             invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
 
@@ -164,6 +196,9 @@ export interface DisputeDto {
     createdAt: string;
     matchResult: {
         id: string;
+        status: string;
+        confirmedBy?: string | null;
+        confirmedAt?: string | null;
         screenshotUrl: string | null;
         match: {
             id: string;

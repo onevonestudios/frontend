@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDispatch } from "react-redux";
-import { Loader2, ShieldCheck, Gamepad2, Lock, Mail, ArrowRight } from "lucide-react";
+import { Loader2, ShieldCheck, Lock, Mail, ArrowRight } from "lucide-react";
+import { Logo } from "@/components/brand";
 import { toast } from "sonner";
 
 import { useLoginMutation } from "@/lib/redux/features/auth/authApiSlice";
@@ -87,21 +88,12 @@ function AdminSignInContent() {
 
                         {/* Logo + badge */}
                         <div className="text-center space-y-6">
-                            <div className="relative inline-block">
-                                <div className="absolute inset-0 bg-amber-500/10 blur-xl rounded-full" />
-                                <div className="relative size-16 bg-white border border-amber-500/20 rounded-2xl flex items-center justify-center shadow-xl shadow-amber-500/5 rotate-3 transition-transform hover:rotate-0 duration-300">
-                                    <Gamepad2 className="size-8 text-amber-500" />
-                                </div>
-                            </div>
-                            <div>
-                                <h1 className="text-4xl font-black tracking-tighter text-gray-900 font-heading">
-                                    oneVone
-                                    <span className="text-amber-500">.</span>
-                                </h1>
-                                <div className="inline-flex items-center gap-2 mt-3 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 backdrop-blur-md">
-                                    <ShieldCheck className="size-3.5 text-amber-600" />
-                                    <span className="text-xs font-bold text-amber-700 uppercase tracking-widest">Admin Portal</span>
-                                </div>
+                            <Link href="/" className="inline-block">
+                                <Logo size="lg" className="justify-center" />
+                            </Link>
+                            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 backdrop-blur-md">
+                                <ShieldCheck className="size-3.5 text-amber-600" />
+                                <span className="text-xs font-bold text-amber-700 uppercase tracking-widest">Admin Portal</span>
                             </div>
                         </div>
 

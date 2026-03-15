@@ -86,11 +86,19 @@ export default {
           "50%": { opacity: "0" },
         },
       },
+      transitionDuration: {
+        "2000": "2000ms",
+      },
+      transitionTimingFunction: {
+        smooth: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+      },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
         blink: "blink 1s ease-in-out infinite",
+        "bounce-slow": "bounce 3s ease-in-out infinite",
+        "bounce-slower": "bounce 4s ease-in-out infinite",
       },
     },
   },

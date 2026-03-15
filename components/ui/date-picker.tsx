@@ -26,7 +26,7 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                 <Button
                     variant={"outline"}
                     className={cn(
-                        "w-full justify-start text-left font-normal h-12 rounded-xl border-input/50 bg-muted/40 hover:bg-muted/60 hover:text-foreground",
+                        "w-full justify-start text-left font-bold h-12 rounded-xl border-2 border-border/50 bg-background hover:bg-background hover:text-foreground",
                         !date && "text-muted-foreground",
                         disabled && "opacity-50 cursor-not-allowed"
                     )}

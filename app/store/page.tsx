@@ -67,8 +67,8 @@ export default function StorePage() {
                             
                             {/* Floating Icons Animation */}
                             <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-20">
-                                <Gem className="absolute top-20 left-20 size-12 text-white animate-bounce duration-[3000ms]" />
-                                <Shirt className="absolute bottom-32 right-32 size-16 text-white animate-bounce duration-[4000ms] delay-500" />
+                                <Gem className="absolute top-20 left-20 size-12 text-white animate-bounce-slow" />
+                                <Shirt className="absolute bottom-32 right-32 size-16 text-white animate-bounce-slower delay-500" />
                                 <Star className="absolute top-40 right-1/4 size-8 text-yellow-300 animate-pulse" />
                             </div>
 

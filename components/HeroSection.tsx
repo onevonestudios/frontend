@@ -25,13 +25,13 @@ const HeroSection = () => {
         </div> */}
 
         {/* Main Heading */}
-        <h1 className="text-7xl md:text-[8.5rem] font-bold leading-[0.85] tracking-tighter mb-6 uppercase font-heading">
+        <h1 className="text-5xl sm:text-6xl md:text-[8.5rem] font-bold leading-[0.85] tracking-tighter mb-6 uppercase font-heading">
           Dominate <br />
           <span className="text-gradient-primary">The Pitch</span>
         </h1>
 
         {/* Subheading */}
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl font-medium leading-relaxed font-display mb-12">
+        <p className="text-lg md:text-2xl text-muted-foreground max-w-3xl font-medium leading-relaxed font-display mb-12">
           The world's most competitive eSports platform for FC tournaments.
         </p>
 
@@ -46,14 +46,16 @@ const HeroSection = () => {
         </div>
 
         {/* Cross-Play Badge */}
-        <div className="mt-16 flex flex-col items-center gap-3">
-          <div className="flex items-center gap-2 px-6 py-3 bg-white rounded-full border border-slate-200 shadow-sm">
-            <span className="text-accent-purple font-bold">✓</span>
-            <span className="text-sm font-bold uppercase tracking-widest font-heading text-lg mr-4">
-              Certified Cross-Play
-            </span>
-            <div className="h-4 w-px bg-slate-200" />
-            <div className="flex items-center gap-4 ml-2">
+        <div className="mt-12 md:mt-16 flex flex-col items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2 px-6 py-3 bg-white rounded-3xl sm:rounded-full border border-slate-200 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-accent-purple font-bold">✓</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-widest font-heading sm:text-lg sm:mr-4">
+                Certified Cross-Play
+              </span>
+            </div>
+            <div className="hidden sm:block h-4 w-px bg-slate-200" />
+            <div className="flex items-center gap-4 sm:ml-2 mt-2 sm:mt-0">
               <Gamepad className="w-5 h-5 text-muted-foreground" />
               <Gamepad2 className="w-5 h-5 text-muted-foreground" />
               <Monitor className="w-5 h-5 text-muted-foreground" />

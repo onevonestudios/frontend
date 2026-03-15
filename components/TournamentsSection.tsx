@@ -3,10 +3,10 @@ import Link from "next/link";
 
 const TournamentsSection = () => {
   return (
-    <section className="max-w-7xl mx-auto px-6 py-32">
-      <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-4">
+    <section className="max-w-7xl mx-auto px-6 py-20 md:py-32">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 md:mb-16 gap-4">
         <div>
-          <h2 className="text-6xl font-bold tracking-tight leading-none font-heading">Elite Tournaments</h2>
+          <h2 className="text-4xl md:text-6xl font-bold tracking-tight leading-none font-heading">Elite Tournaments</h2>
           <p className="text-muted-foreground mt-4 font-display font-medium text-lg">
             Compete for the biggest prize pools in FC gaming.
           </p>
@@ -27,20 +27,20 @@ const TournamentsSection = () => {
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
-          <div className="relative z-10 p-12 h-full flex flex-col justify-end min-h-[450px]">
-            <div className="absolute top-8 right-8 bg-[#FFD700] text-foreground font-black px-5 py-2 rounded-lg shadow-xl transform rotate-2 font-heading text-xl tracking-wide">
+          <div className="relative z-10 p-8 md:p-12 h-full flex flex-col justify-end min-h-[350px] md:min-h-[450px]">
+            <div className="absolute top-4 right-4 md:top-8 md:right-8 bg-[#FFD700] text-foreground font-black px-4 md:px-5 py-1.5 md:py-2 rounded-lg shadow-xl transform rotate-2 font-heading text-lg md:text-xl tracking-wide">
               $15,000+ POOL
             </div>
-            <div className="flex items-center gap-3 mb-5">
-              <span className="px-4 py-1.5 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider font-heading">
+            <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-4 md:mb-5">
+              <span className="px-3 md:px-4 py-1.5 rounded-full bg-primary text-white text-[10px] md:text-xs font-bold uppercase tracking-wider font-heading">
                 Elite Tier
               </span>
-              <span className="px-4 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider font-heading">
+              <span className="px-3 md:px-4 py-1.5 rounded-full bg-emerald-500 text-white text-[10px] md:text-xs font-bold uppercase tracking-wider font-heading">
                 Free Entry
               </span>
             </div>
-            <h3 className="text-5xl font-bold mb-4 uppercase italic font-heading">Champions League</h3>
-            <p className="text-muted-foreground font-display text-base mb-10 max-w-md leading-relaxed">
+            <h3 className="text-3xl md:text-5xl font-bold mb-3 md:mb-4 uppercase italic font-heading">Champions League</h3>
+            <p className="text-muted-foreground font-display text-sm md:text-base mb-8 md:mb-10 max-w-md leading-relaxed">
               The pinnacle of competition. The top 4 players from our top 4 leagues qualify for this prestigious, sponsor-backed showdown for the Champions Trophy.
             </p>
             <Link href="/champions-league" className="w-full sm:w-auto">
@@ -60,20 +60,20 @@ const TournamentsSection = () => {
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
-          <div className="relative z-10 p-12 h-full flex flex-col justify-end min-h-[450px]">
-            <div className="absolute top-8 right-8 bg-accent-purple text-white font-black px-5 py-2 rounded-lg shadow-xl transform -rotate-2 font-heading text-xl tracking-wide">
+          <div className="relative z-10 p-8 md:p-12 h-full flex flex-col justify-end min-h-[350px] md:min-h-[450px]">
+            <div className="absolute top-4 right-4 md:top-8 md:right-8 bg-accent-purple text-white font-black px-4 md:px-5 py-1.5 md:py-2 rounded-lg shadow-xl transform -rotate-2 font-heading text-lg md:text-xl tracking-wide">
               $5,000+ WEEKLY
             </div>
-            <div className="flex items-center gap-3 mb-5">
-              <span className="px-4 py-1.5 rounded-full bg-accent-purple/10 text-accent-purple border border-accent-purple/20 text-xs font-bold uppercase tracking-wider font-heading">
+            <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-4 md:mb-5">
+              <span className="px-3 md:px-4 py-1.5 rounded-full bg-accent-purple/10 text-accent-purple border border-accent-purple/20 text-[10px] md:text-xs font-bold uppercase tracking-wider font-heading">
                 Open Tier
               </span>
-              <span className="px-4 py-1.5 rounded-full bg-white/80 border border-slate-200 text-xs font-bold uppercase tracking-wider font-heading">
+              <span className="px-3 md:px-4 py-1.5 rounded-full bg-white/80 border border-slate-200 text-[10px] md:text-xs font-bold uppercase tracking-wider font-heading">
                 Wednesdays
               </span>
             </div>
-            <h3 className="text-5xl font-bold mb-4 uppercase italic font-heading">Weekly Pro Clash</h3>
-            <p className="text-muted-foreground font-display text-base mb-10 max-w-md leading-relaxed">
+            <h3 className="text-3xl md:text-5xl font-bold mb-3 md:mb-4 uppercase italic font-heading">Weekly Pro Clash</h3>
+            <p className="text-muted-foreground font-display text-sm md:text-base mb-8 md:mb-10 max-w-md leading-relaxed">
               Mid-week madness. Fast-paced swiss format tournament open to all skill levels.
             </p>
             <button className="w-full sm:w-auto bg-foreground text-white px-10 py-4 rounded-xl font-bold font-heading text-xl uppercase tracking-wide hover:bg-slate-800 transition-all shadow-lg">
