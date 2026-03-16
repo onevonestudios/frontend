@@ -80,7 +80,7 @@ const PitchDeck = () => {
                     <div className="bg-primary p-2 rounded-lg shadow-lg shadow-primary/20">
                         <Gamepad2 className="size-6 text-white" />
                     </div>
-                    <span className="text-xl font-black uppercase tracking-tighter font-heading">oneVone <span className="text-primary italic">Play</span></span>
+                    <span className="text-xl font-black uppercase tracking-tighter font-heading">oneVone <span className="text-primary italic">Studios</span></span>
                 </div>
                 <div className="flex items-center gap-6">
                     <div className="hidden md:flex gap-1">
@@ -283,7 +283,7 @@ const PitchDeck = () => {
                             <div className="space-y-4">
                                 {[
                                     { title: "Entry Fee Rake", val: "50%", desc: "Primary revenue driver from all paid competitions." },
-                                    { title: "oneVone Play Premium", val: "$9.99/mo", desc: "Advanced stats, priority support, and lower withdrawal fees." },
+                                    { title: "oneVoneStudios Premium", val: "$9.99/mo", desc: "Advanced stats, priority support, and lower withdrawal fees." },
                                     { title: "Champions League Payouts", val: "100%", desc: "Sponsor-backed prize pools for elite seasonal events." }
                                 ].map((row, i) => (
                                     <div key={i} className="flex justify-between items-center p-6 rounded-2xl bg-white/5 border border-white/10 group hover:bg-white/10 transition-all">
@@ -389,7 +389,7 @@ const PitchDeck = () => {
                                 </button>
                             </div>
                             <div className="pt-20 text-xs font-black uppercase tracking-[0.5em] text-white/40">
-                                © 2026 oneVone Play. Confidential.
+                                © 2026 oneVoneStudios. Confidential.
                             </div>
                         </div>
                     </div>

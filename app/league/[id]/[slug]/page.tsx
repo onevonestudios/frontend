@@ -346,7 +346,7 @@ const LeagueDetails = () => {
             try {
                 await navigator.share({
                     title: league?.name || "League Details",
-                    text: `Check out this league on oneVone Play!`,
+                    text: `Check out this league on oneVoneStudios!`,
                     url,
                 });
             } catch (err) {

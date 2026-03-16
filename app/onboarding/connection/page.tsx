@@ -26,7 +26,7 @@ const OnboardingConnection = () => {
                                 <path d="M44 4H30.6666V17.3334H17.3334V30.6666H4V44H44V4Z" fill="currentColor"></path>
                             </svg>
                         </div>
-                        <h2 className="text-xl font-bold tracking-tight">oneVone Play</h2>
+                        <h2 className="text-xl font-bold tracking-tight">oneVoneStudios</h2>
                     </Link>
                     <div className="flex items-center gap-6">
                         <button className="text-sm font-medium text-gray-500 hover:text-primary transition-colors">Help & Support</button>

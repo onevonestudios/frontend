@@ -7,7 +7,7 @@ import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
 import { SupportChatWidgetWrapper } from "@/components/support/SupportChatWidgetWrapper";
 
 export const metadata: Metadata = {
-  title: "oneVone Play",
+  title: "oneVoneStudios",
   description: "The ultimate 1v1 football eSports platform",
 };
 

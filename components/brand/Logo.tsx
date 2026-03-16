@@ -6,7 +6,7 @@ interface LogoIconProps {
 }
 
 /**
- * oneVone Play logo icon (Gamepad2)
+ * oneVoneStudios logo icon (Gamepad2)
  * Used in Navbar, Footer, and auth pages
  */
 export function LogoIcon({ className }: LogoIconProps) {

@@ -35,7 +35,7 @@ const MatchLobby = () => {
                     </div>
                     <div className="flex flex-col">
                         <Link href="/" className="text-foreground text-xl font-extrabold leading-tight tracking-tight">
-                            oneVone <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Play</span>
+                            oneVone <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Studios</span>
                         </Link>
                         <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground">Match Lobby</span>
                     </div>
@@ -196,7 +196,7 @@ const MatchLobby = () => {
                                     <span className="text-[10px] mt-2 font-bold opacity-80">Awaiting Nightmare_FC</span>
                                 </button>
                                 <p className="text-center text-xs text-muted-foreground font-medium px-8 leading-relaxed">
-                                    Results are <span className="text-primary font-bold uppercase tracking-wider">automatically recorded</span> from the stream via oneVone Play proprietary API.
+                                    Results are <span className="text-primary font-bold uppercase tracking-wider">automatically recorded</span> from the stream via oneVoneStudios proprietary API.
                                 </p>
                             </div>
                         </div>
@@ -282,7 +282,7 @@ const MatchLobby = () => {
                     <a className="text-xs font-semibold hover:text-primary transition-colors" href="#">Support</a>
                 </div>
                 <p className="text-[10px] tracking-[0.2em] font-bold uppercase opacity-50">
-                    © 2024 oneVone Play | Competitive Gaming Infrastructure v4.2.0
+                    © 2024 oneVoneStudios | Competitive Gaming Infrastructure v4.2.0
                 </p>
             </footer>
         </div>
