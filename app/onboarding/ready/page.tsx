@@ -34,7 +34,7 @@ const OnboardingReady = () => {
                     <div>
                         <div className="flex items-center gap-2 mb-6">
                             <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground font-bold">1</div>
-                            <span className="font-bold text-lg">oneVone Play</span>
+                            <span className="font-bold text-lg">oneVoneStudios</span>
                         </div>
                         <div className="flex flex-col gap-2">
                             <p className="text-sm font-medium leading-normal">Step 4 of 4</p>

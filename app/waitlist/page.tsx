@@ -61,7 +61,7 @@ export default function WaitlistPage() {
                         </h1>
 
                         <p className="text-lg md:text-2xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
-                            Join the exclusive waitlist for oneVone Play. Compete in leagues, climb the ranks, and earn real rewards in the ultimate esports ecosystem.
+                            Join the exclusive waitlist for oneVoneStudios. Compete in leagues, climb the ranks, and earn real rewards in the ultimate esports ecosystem.
                         </p>
 
                         <div className="max-w-md mx-auto w-full pt-4">

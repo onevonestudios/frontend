@@ -139,7 +139,7 @@ const ChampionsLeague = () => {
                                             <span className="text-primary italic">LEAGUE</span>
                                         </h1>
                                         <p className="text-xl text-muted-foreground max-w-lg font-medium leading-relaxed">
-                                            The pinnacle of oneVone Play. The top players from our elite leagues qualify for this prestigious showdown. Zero buy-in, ultimate glory.
+                                            The pinnacle of oneVoneStudios. The top players from our elite leagues qualify for this prestigious showdown. Zero buy-in, ultimate glory.
                                         </p>
                                     </div>
 

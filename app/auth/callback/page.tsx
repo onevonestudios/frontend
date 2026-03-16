@@ -63,7 +63,7 @@ function AuthCallbackContent() {
                         "Authenticating..."
                     ) : state === "success" ? (
                         <>
-                            Welcome to <span className="text-primary">oneVone Play</span>
+                            Welcome to <span className="text-primary">oneVoneStudios</span>
                         </>
                     ) : (
                         "Authentication Failed"

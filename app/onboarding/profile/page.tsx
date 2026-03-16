@@ -188,7 +188,7 @@ const OnboardingProfile = () => {
 
                 {/* Helper text */}
                 <p className="text-center text-xs text-muted-foreground mt-6 opacity-60">
-                    © 2024 oneVone Play Inc. By continuing, you agree to our <Link href="/terms" className="underline">Terms of Service</Link>.
+                    © 2024 oneVoneStudios Inc. By continuing, you agree to our <Link href="/terms" className="underline">Terms of Service</Link>.
                 </p>
             </div>
         </div>

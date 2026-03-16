@@ -25,7 +25,7 @@ const PrivacyPage = () => {
             id: "general",
             icon: Shield,
             title: "1. General Information",
-            content: "oneVone Play (operated by oneVone Studios) is dedicated to protecting your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our platform for professional 1v1 gaming competitions. We act as the data controller for the processing of your personal data."
+            content: "oneVoneStudios (operated by oneVone Studios) is dedicated to protecting your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our platform for professional 1v1 gaming competitions. We act as the data controller for the processing of your personal data."
         },
         {
             id: "collection",
@@ -49,7 +49,7 @@ const PrivacyPage = () => {
             id: "international",
             icon: Globe,
             title: "5. International Transfers",
-            content: "oneVone Play operates globally. Your data may be transferred to and processed in countries outside of your home jurisdiction. For users in the EU or UK, we ensure such transfers are protected by Standard Contractual Clauses or other approved legal mechanisms."
+            content: "oneVoneStudios operates globally. Your data may be transferred to and processed in countries outside of your home jurisdiction. For users in the EU or UK, we ensure such transfers are protected by Standard Contractual Clauses or other approved legal mechanisms."
         },
         {
             id: "retention",
@@ -73,7 +73,7 @@ const PrivacyPage = () => {
             id: "children",
             icon: Baby,
             title: "9. Children's Privacy",
-            content: "oneVone Play is not intended for children under the age of 13 (or 16 in certain jurisdictions). We do not knowingly collect data from children. If we become aware that a child has provided us with personal information, we will take immediate steps to delete such data and close the associated account."
+            content: "oneVoneStudios is not intended for children under the age of 13 (or 16 in certain jurisdictions). We do not knowingly collect data from children. If we become aware that a child has provided us with personal information, we will take immediate steps to delete such data and close the associated account."
         },
         {
             id: "contact",
@@ -142,7 +142,7 @@ const PrivacyPage = () => {
                     <div className="lg:col-span-8">
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 md:p-16 space-y-20">
                             <p className="text-lg text-slate-600 mb-12 leading-relaxed font-display font-medium">
-                                At oneVone Play, we understand that your data is personal and important. This policy
+                                At oneVoneStudios, we understand that your data is personal and important. This policy
                                 outlines our commitment to transparency and explains how we handle your information
                                 when you compete on our platform.
                             </p>
@@ -177,7 +177,7 @@ const PrivacyPage = () => {
 
             <footer className="mt-20 py-12 border-t border-slate-100 text-center">
                 <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] font-heading">
-                    © 2026 oneVone Play. All rights reserved. Your trust is our foundation.
+                    © 2026 oneVoneStudios. All rights reserved. Your trust is our foundation.
                 </p>
             </footer>
         </div>

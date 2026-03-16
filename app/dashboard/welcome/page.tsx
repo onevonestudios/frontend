@@ -106,7 +106,7 @@ const DashboardWelcomePage = () => {
                     <section>
                         <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">Support Hub</h3>
                         <div className="bg-card rounded-2xl p-5 border border-border/30 shadow-sm space-y-4">
-                            <p className="text-sm text-muted-foreground">Welcome to oneVone Play! If you need any help getting started, our community is here for you.</p>
+                            <p className="text-sm text-muted-foreground">Welcome to oneVoneStudios! If you need any help getting started, our community is here for you.</p>
                             <div className="flex gap-2">
                                 <div className="size-8 rounded-lg bg-muted flex items-center justify-center text-primary font-bold text-[10px] cursor-pointer hover:bg-primary hover:text-white transition-all">FB</div>
                                 <div className="size-8 rounded-lg bg-muted flex items-center justify-center text-primary font-bold text-[10px] cursor-pointer hover:bg-primary hover:text-white transition-all">DC</div>
