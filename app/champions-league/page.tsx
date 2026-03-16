@@ -4,7 +4,6 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Play, Trophy, Users, Grid3X3, GitBranch, CalendarClock } from "lucide-react";
 import { format } from "date-fns";
-import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import {
@@ -14,9 +13,8 @@ import {
     type ChampionsLeagueRound,
 } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { cn } from "@/lib/utils";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
-import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
-import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 const ROUND_ORDER: ChampionsLeagueRound[] = ["ROUND_OF_16", "QUARTER_FINAL", "SEMI_FINAL", "FINAL"];
 const ROUND_LABELS: Record<ChampionsLeagueRound, string> = {
@@ -47,10 +45,6 @@ const ChampionsLeague = () => {
     const { data: myChampionsLeagues = [] } = useGetMyChampionsLeaguesQuery(undefined, { skip: !user, pollingInterval: 30_000 });
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
-    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    const isNewUser = !user?.profile?.displayName;
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
-    const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
@@ -123,24 +117,10 @@ const ChampionsLeague = () => {
     }, [myChampionsLeagues]);
 
     return (
-        <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
-                <DashboardSidebar
-                    isCollapsed={isLeftCollapsed}
-                    setIsCollapsed={setIsLeftCollapsed}
-                    isNewUser={isNewUser}
-                    activePath="/champions-league"
-                />
-
-                {/* Main Content */}
-                <main className="flex-1 overflow-y-auto overflow-x-hidden">
-                    <DashboardHeader
-                        user={user}
-                        isUserLoading={isUserLoading}
-                        isNewUser={isNewUser}
-                    />
-
-                    <div className="max-w-[1200px] mx-auto px-8 lg:px-12 py-12">
+        <div className="min-h-screen bg-muted/30 font-display">
+            <Navbar />
+            <main className="overflow-x-hidden">
+                <div className="max-w-[1200px] mx-auto px-8 lg:px-12 py-12">
                         {/* Hero Section */}
                         <section className="py-12 lg:py-16">
                             <div className="flex flex-col lg:flex-row gap-16 items-center">
@@ -249,7 +229,8 @@ const ChampionsLeague = () => {
                             </section>
                         )}
 
-                        {/* Tournament Schedule */}
+                        {/* Tournament Schedule - logged in users only */}
+                        {user && (
                         <section className="py-24" id="schedule">
                             <div className="flex items-center justify-between mb-12">
                                 <hgroup>
@@ -303,6 +284,7 @@ const ChampionsLeague = () => {
                                 </div>
                             )}
                         </section>
+                        )}
 
                         {/* Live Stream Section */}
                         <section className="py-24 scroll-mt-24" id="live">
@@ -337,63 +319,10 @@ const ChampionsLeague = () => {
                                 ))}
                             </div>
                         </section>
-                    </div>
-
-                    {/* Footer */}
-                    <footer className="border-t border-border/50 bg-card/50 py-20 mt-12">
-                        <div className="max-w-[1200px] mx-auto px-10">
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-16">
-                                <div className="space-y-6">
-                                    <h3 className="text-2xl font-black font-heading italic text-primary">oneVone <span className="font-light text-foreground">Play</span></h3>
-                                    <p className="text-sm text-muted-foreground leading-relaxed font-medium">The ultimate platform for competitive 1v1 football. Join the leagues, master the meta, and rise to global glory.</p>
-                                </div>
-                                <div>
-                                    <h4 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em] mb-8">Tournament</h4>
-                                    <ul className="space-y-4 text-sm font-bold text-muted-foreground">
-                                        <li><a href="#" className="hover:text-primary transition-colors">Hall of Fame</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Official Rulebook</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Prize Pool Structure</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Competitive Integrity</a></li>
-                                    </ul>
-                                </div>
-                                <div>
-                                    <h4 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em] mb-8">Community</h4>
-                                    <ul className="space-y-4 text-sm font-bold text-muted-foreground">
-                                        <li><a href="#" className="hover:text-primary transition-colors">Discord Headquarters</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Twitter / X</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Instagram Premium</a></li>
-                                        <li><a href="#" className="hover:text-primary transition-colors">Twitch Official</a></li>
-                                    </ul>
-                                </div>
-                                <div>
-                                    <h4 className="text-[10px] font-black text-foreground uppercase tracking-[0.2em] mb-8">Season Updates</h4>
-                                    <p className="text-sm text-muted-foreground mb-6 font-medium">Get exclusive notifications about upcoming seasons and drops.</p>
-                                    <div className="flex gap-2">
-                                        <input type="email" placeholder="Join the list" className="flex-1 px-5 py-3 rounded-xl border border-border/50 bg-muted text-sm font-bold focus:ring-2 focus:ring-primary shadow-inner" />
-                                        <button className="px-5 py-3 bg-primary text-primary-foreground rounded-xl font-black shadow-lg shadow-primary/20 hover:scale-105 transition-all">→</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="mt-20 pt-10 border-t border-border/30 text-center">
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">
-                                    © 2024 oneVone Studios. All Rights Reserved. Not affiliated with EA Sports.
-                                </p>
-                            </div>
-                        </div>
-                    </footer>
-                </main>
-
-                {!isAdmin && (
-                    <DashboardRightSidebar
-                        isCollapsed={isRightCollapsed}
-                        setIsCollapsed={setIsRightCollapsed}
-                        isNewUser={isNewUser}
-                        recentForm={recentForm}
-                        personalStats={personalStats}
-                    />
-                )}
-            </div>
-        </RouteGuard>
+                </div>
+            </main>
+            <Footer />
+        </div>
     );
 };
 

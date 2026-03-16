@@ -156,6 +156,16 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<AddFundsResult>,
         }),
 
+        withdrawFunds: builder.mutation<{ success: boolean; message: string; }, { amountCents: number; method: string; email: string }>({
+            query: (body) => ({
+                url: '/wallet/withdraw',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<{ success: boolean; message: string; }>,
+            invalidatesTags: ['Wallet'],
+        }),
+
         getAnalyticsOverview: builder.query<AnalyticsOverview, { seasonId?: string } | void>({
             query: (params) => {
                 const search = new URLSearchParams();
@@ -279,6 +289,7 @@ export const {
     useGetAdminWalletTransactionsQuery,
     useGetAdminSupportDonationsQuery,
     useAddFundsMutation,
+    useWithdrawFundsMutation,
     useSupportPlatformMutation,
     useGetAnalyticsOverviewQuery,
     useGetAnalyticsPaymentsQuery,

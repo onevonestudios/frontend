@@ -4,7 +4,7 @@ const PathToProSection = () => {
   return (
     <section className="max-w-7xl mx-auto px-6 py-20 md:py-32 relative">
       <div className="text-center mb-16 md:mb-24 relative z-10">
-        <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 font-heading">YOUR PATH TO PRO</h2>
+        <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 font-heading">YOUR PATH TO GLORY</h2>
         <p className="text-muted-foreground font-medium font-display text-lg">
           Three steps to monetize your skills and climb the ranks.
         </p>
@@ -19,9 +19,9 @@ const PathToProSection = () => {
           <div className="h-20 w-20 flex items-center justify-center mb-10 bg-primary/10 rounded-2xl">
             <Trophy className="w-10 h-10 text-primary" />
           </div>
-          <h3 className="text-xl font-bold mb-4 font-heading">1. Join a League</h3>
+          <h3 className="text-lg font-bold mb-4 font-heading">1. Join a League</h3>
           <p className="text-muted-foreground font-display leading-relaxed">
-            Enter the ecosystem. Start in our <span className="text-primary font-bold">Free Leagues</span> to test your skills, or buy-in directly to Pro Tiers for higher stakes.
+            Enter the ecosystem. Start in our <span className="text-primary font-bold">free leagues</span> to test your skills, or buy-in directly to pro tiers for higher stakes.
           </p>
         </div>
 
@@ -30,9 +30,9 @@ const PathToProSection = () => {
           <div className="h-20 w-20 flex items-center justify-center mb-10 bg-accent-purple/10 rounded-2xl">
             <Cast className="w-10 h-10 text-accent-purple" />
           </div>
-          <h3 className="text-xl font-bold mb-4 font-heading">2. Stream & Verify</h3>
+          <h3 className="text-lg font-bold mb-4 font-heading">2. Live Matches, No Disputes</h3>
           <p className="text-muted-foreground font-display leading-relaxed">
-            Connect Twitch or YouTube. Our automated overlay system verifies scores in real-time. <span className="text-accent-purple font-bold">No disputes, just gameplay.</span>
+          Stream gameplay live in real time on Twitch or YouTube for community transparency. <span className="text-accent-purple font-bold">No disputes, just gameplay.</span>
           </p>
         </div>
 
@@ -41,9 +41,9 @@ const PathToProSection = () => {
           <div className="h-20 w-20 flex items-center justify-center mb-10 bg-accent-coral/10 rounded-2xl">
             <Coins className="w-10 h-10 text-accent-coral" />
           </div>
-          <h3 className="text-xl font-bold mb-4 font-heading">3. Rank & Earn Rewards</h3>
+          <h3 className="text-lg font-bold mb-4 font-heading">3. Rank & Earn Rewards</h3>
           <p className="text-muted-foreground font-display leading-relaxed">
-            Finish in the top 8 of your league to <span className="text-accent-coral font-bold"> claim your share of the prize pool.</span> Rewards are distributed based on your final standing.
+            Finish in the top 7 of your league and <span className="text-accent-coral font-bold"> claim your share of the prize pool.</span> The higher you rank, the bigger the reward.
           </p>
         </div>
       </div>
