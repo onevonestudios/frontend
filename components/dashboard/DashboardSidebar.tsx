@@ -1,9 +1,10 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from"next/link";
 import {
  LayoutDashboard, Trophy, Medal, Calendar, CalendarRange, Settings,
- ShoppingBag, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart, LifeBuoy
+ ShoppingBag, Layers, Users, Scale, ArrowUpDown, Wallet, PieChart, FileBarChart, BadgeCheck, Megaphone, ClipboardList, TrendingUp, ShieldCheck, BookOpen, Heart, LifeBuoy, ArrowUpRight
 } from"lucide-react";
 import { Logo } from "@/components/brand";
 import {cn} from"@/lib/utils";
@@ -68,6 +69,7 @@ export const adminNavGroups: Array<{
  {icon: PieChart, label:"Analytics", href:"/admin/analytics", requiredPermissions: ["VIEW_ANALYTICS"]},
  {icon: FileBarChart, label:"Reporting", href:"/admin/reporting", requiredPermissions: ["VIEW_FINANCIALS"]},
  {icon: Wallet, label:"Wallet Transactions", href:"/admin/wallet/transactions", requiredPermissions: ["VIEW_FINANCIALS"]},
+ {icon: ArrowUpRight, label:"Withdrawal Requests", href:"/admin/wallet/withdrawals", requiredPermissions: ["VIEW_FINANCIALS"]},
  {icon: Heart, label:"Support Donations", href:"/admin/wallet/donations", requiredPermissions: ["VIEW_FINANCIALS"]},
  {icon: ClipboardList, label:"Audit log", href:"/admin/audit", requiredPermissions: ["VIEW_AUDIT_LOG"]},
  ]
@@ -92,9 +94,16 @@ export function hasAnyPermission(permissions: string[] | undefined, required: st
 }
 
 export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, activePath}: DashboardSidebarProps) {
+ const [mounted, setMounted] = useState(false);
  const {data: user} = useGetMeQuery();
+
+ useEffect(() => setMounted(true), []);
+
  const isAdmin = user?.role ==="ADMIN"|| user?.role ==="SUPER_ADMIN";
  const permissions = user?.permissions ?? [];
+
+ const effectiveIsAdmin = mounted ? isAdmin : false;
+ const effectiveIsNewUser = mounted ? isNewUser : false;
 
  const commonLinkClass ="group flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 relative overflow-hidden";
  const activeLinkClass ="bg-primary text-primary-foreground font-bold";
@@ -137,7 +146,7 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 scrollbar-hide space-y-6">
 
  {/* Admin Navigation */}
- {isAdmin ? (
+ {effectiveIsAdmin ? (
  <div className="space-y-6">
  {isCollapsed ? (
  visibleGroups.map((group) => (
@@ -196,7 +205,7 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  ) : (
  /* User Navigation */
  <nav className="flex flex-col gap-2">
- {isNewUser && (
+ {effectiveIsNewUser && (
  <Link
  href="/getting-started"
  title={isCollapsed ?"Getting started":""}
@@ -235,7 +244,7 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  </div>
 
  {/* Bottom Section (Rank) */}
- {!isAdmin && (
+ {!effectiveIsAdmin && (
  <div className={cn(
 "p-5 mt-auto transition-all",
  isCollapsed ?"p-3 items-center":""
@@ -252,10 +261,10 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  </div>
  <div>
  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">
- {isNewUser ?"Onboarding":"Current Rank"}
+ {effectiveIsNewUser ?"Onboarding":"Current Rank"}
  </p>
  <p className="text-lg font-black font-heading text-foreground tracking-tight leading-none">
- {isNewUser
+ {effectiveIsNewUser
  ?"Rookie"
  : user?.skillTier
  ? user.skillTier.charAt(0) + user.skillTier.slice(1).toLowerCase()
@@ -263,7 +272,7 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  </p>
  </div>
  </div>
- {isNewUser && (
+ {effectiveIsNewUser && (
  <div className="w-full bg-muted h-2 rounded-full overflow-hidden mt-3 border border-border/50">
  <div
  className="bg-primary h-full rounded-full"

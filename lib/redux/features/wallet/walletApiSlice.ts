@@ -64,6 +64,41 @@ export interface AddFundsResult {
     amountCents: number;
 }
 
+export type WithdrawalStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
+
+export interface WithdrawalRequest {
+    id: string;
+    userId: string;
+    amountCents: number;
+    method: string;
+    payoutEmail: string;
+    status: WithdrawalStatus;
+    transactionId: string | null;
+    rejectionReason: string | null;
+    processedAt: string | null;
+    processedBy: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface WithdrawFundsResult {
+    id: string;
+    message: string;
+}
+
+export interface AdminWithdrawalRequest extends WithdrawalRequest {
+    user: {
+        id: string;
+        email: string | null;
+        profile: { displayName: string | null } | null;
+    };
+}
+
+export interface AdminWithdrawalsResult {
+    items: AdminWithdrawalRequest[];
+    total: number;
+}
+
 export interface AnalyticsOverview {
     totalRevenueCents: number;
     totalRefundedCents: number;
@@ -156,14 +191,69 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<AddFundsResult>,
         }),
 
-        withdrawFunds: builder.mutation<{ success: boolean; message: string; }, { amountCents: number; method: string; email: string }>({
+        sendWithdrawalOtp: builder.mutation<unknown, { amountCents: number; method: string; email: string }>({
+            query: (body) => ({
+                url: '/wallet/withdraw/send-otp',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: (x: unknown) => x,
+        }),
+
+        confirmWithdrawal: builder.mutation<WithdrawFundsResult, { otp: string }>({
+            query: (body) => ({
+                url: '/wallet/withdraw/confirm',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<WithdrawFundsResult>,
+            invalidatesTags: ['Wallet', 'WithdrawalRequests'],
+        }),
+
+        withdrawFunds: builder.mutation<WithdrawFundsResult, { amountCents: number; method: string; email: string }>({
             query: (body) => ({
                 url: '/wallet/withdraw',
                 method: 'POST',
                 body,
             }),
-            transformResponse: transformResponse<{ success: boolean; message: string; }>,
-            invalidatesTags: ['Wallet'],
+            transformResponse: transformResponse<WithdrawFundsResult>,
+            invalidatesTags: ['Wallet', 'WithdrawalRequests'],
+        }),
+
+        getWithdrawalRequests: builder.query<WithdrawalRequest[], void>({
+            query: () => '/wallet/withdrawal-requests',
+            transformResponse: transformResponse<WithdrawalRequest[]>,
+            providesTags: ['WithdrawalRequests'],
+        }),
+
+        getAdminWithdrawalRequests: builder.query<
+            AdminWithdrawalsResult,
+            { status?: string; userId?: string; limit?: number; offset?: number }
+        >({
+            query: (params) => {
+                const search = new URLSearchParams();
+                if (params?.status) search.set('status', params.status);
+                if (params?.userId) search.set('userId', params.userId);
+                if (params?.limit != null) search.set('limit', String(params.limit));
+                if (params?.offset != null) search.set('offset', String(params.offset));
+                const qs = search.toString();
+                return `/admin/wallet/withdrawals${qs ? `?${qs}` : ''}`;
+            },
+            transformResponse: transformResponse<AdminWithdrawalsResult>,
+            providesTags: ['AdminWithdrawals'],
+        }),
+
+        updateWithdrawalStatus: builder.mutation<
+            { success: boolean },
+            { id: string; status: 'PROCESSING' | 'COMPLETED' | 'REJECTED'; rejectionReason?: string }
+        >({
+            query: ({ id, status, rejectionReason }) => ({
+                url: `/admin/wallet/withdrawals/${id}`,
+                method: 'PATCH',
+                body: status === 'REJECTED' ? { status, rejectionReason: rejectionReason?.trim() || null } : { status },
+            }),
+            transformResponse: transformResponse<{ success: boolean }>,
+            invalidatesTags: ['AdminWithdrawals', 'WithdrawalRequests'],
         }),
 
         getAnalyticsOverview: builder.query<AnalyticsOverview, { seasonId?: string } | void>({
@@ -286,10 +376,15 @@ export const walletApiSlice = apiSlice.injectEndpoints({
 export const {
     useGetWalletQuery,
     useGetWalletTransactionsQuery,
+    useGetWithdrawalRequestsQuery,
     useGetAdminWalletTransactionsQuery,
+    useGetAdminWithdrawalRequestsQuery,
     useGetAdminSupportDonationsQuery,
     useAddFundsMutation,
+    useSendWithdrawalOtpMutation,
+    useConfirmWithdrawalMutation,
     useWithdrawFundsMutation,
+    useUpdateWithdrawalStatusMutation,
     useSupportPlatformMutation,
     useGetAnalyticsOverviewQuery,
     useGetAnalyticsPaymentsQuery,

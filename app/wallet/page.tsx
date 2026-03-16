@@ -19,7 +19,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
-import { useGetWalletQuery, useGetWalletTransactionsQuery, useAddFundsMutation, useWithdrawFundsMutation } from "@/lib/redux/features/wallet/walletApiSlice";
+import { useGetWalletQuery, useGetWalletTransactionsQuery, useGetWithdrawalRequestsQuery, useAddFundsMutation, useSendWithdrawalOtpMutation, useConfirmWithdrawalMutation } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { isDummyDataEnabled, getDummyWallet, getDummyWalletTransactions } from "@/lib/dummy/wallet";
 import { cn } from "@/lib/utils";
@@ -136,8 +136,12 @@ function WalletContent() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: wallet, isLoading: walletLoading } = useGetWalletQuery();
     const { data: transactions, isLoading: txLoading } = useGetWalletTransactionsQuery({ limit: 50, offset: 0 });
+    const { data: withdrawalRequests = [], isLoading: withdrawalRequestsLoading } = useGetWithdrawalRequestsQuery(undefined, {
+        pollingInterval: 15_000,
+    });
     const [addFunds, { isLoading: addFundsLoading }] = useAddFundsMutation();
-    const [withdrawFunds, { isLoading: withdrawFundsLoading }] = useWithdrawFundsMutation();
+    const [sendWithdrawalOtp, { isLoading: sendOtpLoading }] = useSendWithdrawalOtpMutation();
+    const [confirmWithdrawal, { isLoading: confirmWithdrawalLoading }] = useConfirmWithdrawalMutation();
 
     const [addFundsOpen, setAddFundsOpen] = useState(false);
     const [addFundsAmount, setAddFundsAmount] = useState("10");
@@ -145,9 +149,13 @@ function WalletContent() {
     const [addFundsAmountCents, setAddFundsAmountCents] = useState(0);
     
     const [withdrawOpen, setWithdrawOpen] = useState(false);
+    const [withdrawStep, setWithdrawStep] = useState<'form' | 'summary' | 'otp'>('form');
     const [withdrawAmount, setWithdrawAmount] = useState("");
     const [withdrawMethod, setWithdrawMethod] = useState("paypal");
     const [withdrawEmail, setWithdrawEmail] = useState("");
+    const [withdrawOtp, setWithdrawOtp] = useState("");
+    const [resendTimer, setResendTimer] = useState(0);
+    const [canResend, setCanResend] = useState(false);
 
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const hasHandledSuccessRef = useRef(false);
@@ -157,8 +165,10 @@ function WalletContent() {
     const useDummy = isDummyDataEnabled();
     const displayWallet = useDummy ? getDummyWallet() : (wallet ?? { balanceCents: 0 });
     const displayTransactions = useDummy ? getDummyWalletTransactions(50, 0) : (transactions ?? { items: [], total: 0 });
+    const displayWithdrawalRequests = useDummy ? [] : withdrawalRequests;
     const showBalanceLoading = walletLoading && !useDummy;
     const showTxLoading = txLoading && !useDummy;
+    const showWithdrawalRequestsLoading = withdrawalRequestsLoading && !useDummy;
 
     useEffect(() => {
         if (hasHandledSuccessRef.current || searchParams.get("success") !== "true") {
@@ -169,6 +179,18 @@ function WalletContent() {
         toast.success("Funds added successfully");
         window.history.replaceState({}, "", "/wallet");
     }, [searchParams, dispatch]);
+
+    useEffect(() => {
+        if (withdrawStep !== "otp" || resendTimer <= 0) {
+            if (resendTimer <= 0 && withdrawStep === "otp") setCanResend(true);
+            return;
+        }
+        const t = setTimeout(() => {
+            setResendTimer((prev) => (prev <= 1 ? 0 : prev - 1));
+            if (resendTimer <= 1) setCanResend(true);
+        }, 1000);
+        return () => clearTimeout(t);
+    }, [withdrawStep, resendTimer]);
 
     const handleOpenAddFunds = () => {
         setClientSecret(null);
@@ -200,41 +222,86 @@ function WalletContent() {
         toast.success("Funds added successfully");
     };
 
-    const handleWithdrawFunds = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const validateWithdrawForm = (): number | null => {
         const amount = parseFloat(withdrawAmount);
-        
         if (isNaN(amount) || amount <= 0) {
             toast.error("Please enter a valid amount");
-            return;
+            return null;
         }
-
         const amountCents = Math.round(amount * 100);
-        const currentBalance = displayWallet.balanceCents;
-
-        if (amountCents > currentBalance) {
+        if (amountCents > displayWallet.balanceCents) {
             toast.error("Insufficient funds");
-            return;
+            return null;
         }
-
-        if (!withdrawEmail || !withdrawEmail.includes('@')) {
+        if (!withdrawEmail || !withdrawEmail.includes("@")) {
             toast.error("Please enter a valid email address");
+            return null;
+        }
+        return amountCents;
+    };
+
+    const handleWithdrawReview = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (validateWithdrawForm() != null) {
+            setWithdrawStep("summary");
+        }
+    };
+
+    const handleSendOtp = async () => {
+        const amountCents = validateWithdrawForm();
+        if (amountCents == null) return;
+        try {
+            await sendWithdrawalOtp({
+                amountCents,
+                method: withdrawMethod,
+                email: withdrawEmail,
+            }).unwrap();
+            toast.success("Verification code sent to your email");
+            setWithdrawStep("otp");
+            setWithdrawOtp("");
+            setResendTimer(60);
+            setCanResend(false);
+        } catch (err: unknown) {
+            const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to send code";
+            toast.error(msg);
+        }
+    };
+
+    const handleResendOtp = async () => {
+        if (!canResend) return;
+        const amountCents = validateWithdrawForm();
+        if (amountCents == null) return;
+        setCanResend(false);
+        setResendTimer(60);
+        try {
+            await sendWithdrawalOtp({
+                amountCents,
+                method: withdrawMethod,
+                email: withdrawEmail,
+            }).unwrap();
+            toast.success("New code sent to your email");
+        } catch (err: unknown) {
+            setCanResend(true);
+            const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to resend code";
+            toast.error(msg);
+        }
+    };
+
+    const handleWithdrawConfirm = async () => {
+        if (withdrawOtp.length !== 6) {
+            toast.error("Enter the 6-digit code");
             return;
         }
-
         try {
-            await withdrawFunds({ 
-                amountCents, 
-                method: withdrawMethod, 
-                email: withdrawEmail 
-            }).unwrap();
-            
+            await confirmWithdrawal({ otp: withdrawOtp }).unwrap();
             toast.success("Withdrawal request submitted successfully");
             setWithdrawOpen(false);
+            setWithdrawStep("form");
+            setWithdrawOtp("");
             setWithdrawAmount("");
             setWithdrawEmail("");
         } catch (err: unknown) {
-            const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to submit withdrawal request";
+            const msg = (err as { data?: { message?: string } })?.data?.message || "Invalid or expired code";
             toast.error(msg);
         }
     };
@@ -369,6 +436,75 @@ function WalletContent() {
                                     <Plus className="mr-2 size-4" />
                                     Manage Methods (Soon)
                                 </Button>
+                            </div>
+                        </div>
+
+                        {/* Withdrawal Requests */}
+                        <div className="bg-card/40 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden">
+                            <div className="p-6 md:p-8 flex items-center justify-between border-b border-border/50 bg-muted/10">
+                                <div className="flex items-center gap-4">
+                                    <div className="p-2.5 rounded-xl bg-card border border-border/50 text-foreground shadow-sm">
+                                        <ArrowUpRight className="size-5" />
+                                    </div>
+                                    <h2 className="text-xl md:text-2xl font-black font-heading tracking-tight">
+                                        Withdrawal Requests
+                                    </h2>
+                                </div>
+                            </div>
+                            <div className="p-0">
+                                {showWithdrawalRequestsLoading ? (
+                                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                                        <Loader2 className="size-10 animate-spin mb-4 text-primary" />
+                                        <p className="font-bold text-sm uppercase tracking-wider">Loading...</p>
+                                    </div>
+                                ) : !displayWithdrawalRequests.length ? (
+                                    <div className="flex flex-col items-center justify-center py-16 text-center px-4">
+                                        <p className="text-muted-foreground font-medium">No withdrawal requests</p>
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <Table className="w-full">
+                                            <TableHeader>
+                                                <TableRow className="hover:bg-transparent border-border/50 bg-muted/5">
+                                                    <TableHead className="pl-8 h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Date</TableHead>
+                                                    <TableHead className="h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Amount</TableHead>
+                                                    <TableHead className="h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Method</TableHead>
+                                                    <TableHead className="text-right pr-8 h-14 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Status</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {displayWithdrawalRequests.map((req) => (
+                                                    <TableRow key={req.id} className="hover:bg-muted/30 border-border/50 transition-colors">
+                                                        <TableCell className="pl-8 py-5 whitespace-nowrap">
+                                                            <div className="font-bold text-foreground">{format(new Date(req.createdAt), "MMM d, yyyy")}</div>
+                                                            <div className="text-xs text-muted-foreground mt-0.5 font-medium">{format(new Date(req.createdAt), "HH:mm")}</div>
+                                                        </TableCell>
+                                                        <TableCell className="py-5 font-black font-heading">{formatCents(req.amountCents)}</TableCell>
+                                                        <TableCell className="py-5 font-medium capitalize">{req.method}</TableCell>
+                                                        <TableCell className="text-right pr-8 py-5">
+                                                            <div className="flex flex-col items-end gap-1">
+                                                                <Badge variant="outline" className={cn(
+                                                                    "font-black text-[10px] uppercase tracking-wider py-1.5 px-3 border",
+                                                                    req.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+                                                                    req.status === "REJECTED" && "bg-destructive/10 text-destructive border-destructive/20",
+                                                                    req.status === "PROCESSING" && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+                                                                    req.status === "PENDING" && "bg-muted text-muted-foreground border-border/50"
+                                                                )}>
+                                                                    {req.status}
+                                                                </Badge>
+                                                                {req.status === "REJECTED" && req.rejectionReason && (
+                                                                    <span className="text-xs text-muted-foreground text-right max-w-[200px]" title={req.rejectionReason}>
+                                                                        {req.rejectionReason}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -553,24 +689,136 @@ function WalletContent() {
             </Dialog>
 
             {/* Withdraw Funds Modal */}
-            <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+            <Dialog
+                open={withdrawOpen}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setWithdrawStep("form");
+                        setWithdrawOtp("");
+                    }
+                    setWithdrawOpen(open);
+                }}
+            >
                 <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl rounded-[2rem] max-h-[90vh] overflow-y-auto p-0">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-muted-foreground/50 to-muted-foreground" />
-                    
+
                     <div className="p-8">
                         <DialogHeader className="mb-6 space-y-3">
                             <div className="size-16 rounded-[1.5rem] bg-muted/50 text-foreground flex items-center justify-center mb-6 mx-auto ring-1 ring-border/50">
                                 <ArrowUpRight className="size-8" />
                             </div>
                             <DialogTitle className="text-2xl font-black font-heading tracking-tight text-center">
-                                Withdraw Funds
+                                {withdrawStep === "form" && "Withdraw Funds"}
+                                {withdrawStep === "summary" && "Confirm Withdrawal"}
+                                {withdrawStep === "otp" && "Enter verification code"}
                             </DialogTitle>
                             <DialogDescription className="text-center font-medium">
-                                Request a withdrawal to your PayPal or Venmo account. Withdrawals are processed within 1-3 business days.
+                                {withdrawStep === "form" && "Request a withdrawal to your PayPal or Venmo account. Withdrawals are processed within 1-3 business days."}
+                                {withdrawStep === "summary" && "Review your details, then we'll send a 6-digit code to your account email."}
+                                {withdrawStep === "otp" && "Enter the 6-digit code sent to your email to confirm the withdrawal."}
                             </DialogDescription>
                         </DialogHeader>
 
-                        <form onSubmit={handleWithdrawFunds} className="space-y-6">
+                        {withdrawStep === "summary" ? (
+                            <div className="space-y-6">
+                                <div className="rounded-[1rem] bg-muted/30 border border-border/50 p-5 space-y-3">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Amount</span>
+                                        <span className="font-bold">{formatCents(Math.round(parseFloat(withdrawAmount) * 100))}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Method</span>
+                                        <span className="font-bold capitalize">{withdrawMethod}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Payout email</span>
+                                        <span className="font-bold truncate max-w-[12rem]" title={withdrawEmail}>{withdrawEmail}</span>
+                                    </div>
+                                </div>
+                                <div className="flex gap-3 flex-col sm:flex-row">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setWithdrawStep("form")}
+                                        disabled={sendOtpLoading}
+                                        className="flex-1 h-14 rounded-2xl font-bold border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted"
+                                    >
+                                        Back
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={handleSendOtp}
+                                        disabled={sendOtpLoading || !withdrawAmount || !withdrawEmail}
+                                        className="flex-1 h-14 rounded-2xl font-black uppercase tracking-wider text-sm shadow-xl shadow-primary/20 bg-primary text-primary-foreground hover:bg-primary/90"
+                                    >
+                                        {sendOtpLoading ? (
+                                            <>
+                                                <Loader2 className="mr-2 size-5 animate-spin" />
+                                                Sending...
+                                            </>
+                                        ) : (
+                                            "Send verification code"
+                                        )}
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : withdrawStep === "otp" ? (
+                            <div className="space-y-6">
+                                <div className="flex justify-center gap-2 sm:gap-3">
+                                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                                        <input
+                                            key={index}
+                                            id={`withdraw-otp-${index}`}
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={1}
+                                            className="w-11 h-14 sm:w-12 sm:h-14 rounded-2xl border-2 border-border/50 bg-background text-center text-xl font-black font-heading text-foreground focus:border-primary focus:ring-0 transition-all outline-none"
+                                            value={withdrawOtp[index] ?? ""}
+                                            onChange={(e) => {
+                                                const val = e.target.value.replace(/\D/g, "").slice(0, 1);
+                                                const newOtp = withdrawOtp.split("");
+                                                newOtp[index] = val;
+                                                setWithdrawOtp(newOtp.join("").slice(0, 6));
+                                                if (val && index < 5) document.getElementById(`withdraw-otp-${index + 1}`)?.focus();
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Backspace" && !withdrawOtp[index] && index > 0) {
+                                                    document.getElementById(`withdraw-otp-${index - 1}`)?.focus();
+                                                    setWithdrawOtp(withdrawOtp.slice(0, index - 1));
+                                                }
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={handleResendOtp}
+                                        disabled={!canResend || sendOtpLoading}
+                                        className="flex-1 h-12 rounded-xl font-bold border-border/50 text-muted-foreground hover:text-foreground"
+                                    >
+                                        {canResend ? "Resend code" : `Resend in ${String(Math.floor(resendTimer / 60)).padStart(2, "0")}:${String(resendTimer % 60).padStart(2, "0")}`}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={handleWithdrawConfirm}
+                                        disabled={confirmWithdrawalLoading || withdrawOtp.length !== 6}
+                                        className="flex-1 h-14 rounded-2xl font-black uppercase tracking-wider text-sm shadow-xl shadow-primary/20 bg-primary text-primary-foreground hover:bg-primary/90"
+                                    >
+                                        {confirmWithdrawalLoading ? (
+                                            <>
+                                                <Loader2 className="mr-2 size-5 animate-spin" />
+                                                Submitting...
+                                            </>
+                                        ) : (
+                                            "Confirm & submit"
+                                        )}
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : (
+                        <form onSubmit={handleWithdrawReview} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-3">
                                     <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Amount to Withdraw</Label>
@@ -636,31 +884,25 @@ function WalletContent() {
                             </div>
 
                             <div className="flex gap-3 pt-2 flex-col sm:flex-row">
-                                <Button 
-                                    type="button" 
-                                    variant="outline" 
-                                    onClick={() => setWithdrawOpen(false)} 
-                                    disabled={withdrawFundsLoading}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => { setWithdrawStep("form"); setWithdrawOpen(false); }}
+                                    disabled={sendOtpLoading}
                                     className="flex-1 h-14 rounded-2xl font-bold border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted"
                                 >
                                     Cancel
                                 </Button>
-                                <Button 
+                                <Button
                                     type="submit"
-                                    disabled={withdrawFundsLoading || !withdrawAmount || !withdrawEmail} 
+                                    disabled={!withdrawAmount || !withdrawEmail} 
                                     className="flex-1 h-14 rounded-2xl font-black uppercase tracking-wider text-sm shadow-xl shadow-primary/20 bg-primary text-primary-foreground hover:bg-primary/90"
                                 >
-                                    {withdrawFundsLoading ? (
-                                        <>
-                                            <Loader2 className="mr-2 size-5 animate-spin" />
-                                            Processing...
-                                        </>
-                                    ) : (
-                                        "Submit Withdrawal"
-                                    )}
+                                    Submit Withdrawal
                                 </Button>
                             </div>
                         </form>
+                        )}
                     </div>
                 </DialogContent>
             </Dialog>
