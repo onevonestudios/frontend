@@ -457,7 +457,7 @@ function WalletContent() {
 
             {/* Add Funds Modal */}
             <Dialog open={addFundsOpen} onOpenChange={(open) => { if (!open) setClientSecret(null); setAddFundsOpen(open); }}>
-                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-emerald-500/20 shadow-2xl shadow-emerald-500/10 rounded-[2rem] overflow-hidden p-0">
+                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-emerald-500/20 shadow-2xl shadow-emerald-500/10 rounded-[2rem] max-h-[90vh] overflow-y-auto p-0">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-emerald-600" />
                     
                     <div className="p-8">
@@ -554,7 +554,7 @@ function WalletContent() {
 
             {/* Withdraw Funds Modal */}
             <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
-                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl rounded-[2rem] overflow-hidden p-0">
+                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl rounded-[2rem] max-h-[90vh] overflow-y-auto p-0">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-muted-foreground/50 to-muted-foreground" />
                     
                     <div className="p-8">

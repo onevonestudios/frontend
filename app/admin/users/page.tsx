@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet, Search, Filter, Ban, CheckCircle2, UserCog, MoreHorizontal
+    Loader2, AlertCircle, RefreshCw, ShieldCheck, Users, CheckCircle, ArrowUp, ArrowDown, X, Wallet, Search, Filter, Ban, CheckCircle2, UserCog, MoreHorizontal, Award
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -629,6 +629,15 @@ export default function AdminUsersPage() {
                                                                     </Button>
                                                                 </DropdownMenuTrigger>
                                                                 <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => {
+                                                                            setEditingTierFor(u.id);
+                                                                            setSelectedTier((prev) => ({ ...prev, [u.id]: u.skillTier ?? "" }));
+                                                                        }}
+                                                                    >
+                                                                        <Award className="size-4 mr-2" />
+                                                                        Set Tier
+                                                                    </DropdownMenuItem>
                                                                     <DropdownMenuItem onClick={() => openAdjustWallet(u)}>
                                                                         <Wallet className="size-4 mr-2" />
                                                                         Adjust Wallet

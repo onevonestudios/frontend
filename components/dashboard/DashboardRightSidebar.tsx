@@ -1,6 +1,6 @@
 "use client";
 
-import {Bell, BarChart3, Flame, Crown, ShieldCheck, Target, Award, Trophy, Zap, MessageCircle} from"lucide-react";
+import {BarChart3, Flame, Crown, ShieldCheck, Target, Award, Trophy} from"lucide-react";
 import {cn} from"@/lib/utils";
 import {SidebarToggle} from"./SidebarToggle";
 
@@ -89,24 +89,6 @@ export function DashboardRightSidebar({
 "flex-1 overflow-y-auto overflow-x-hidden p-6 flex flex-col gap-8 scrollbar-hide",
  isCollapsed ?"px-3 items-center":""
  )}>
-
- {/* Header / Top Action */}
- <div className={cn(
-"flex items-center justify-between mb-2",
- isCollapsed ?"flex-col gap-4 mt-16":"mt-2"
- )}>
- {!isCollapsed && (
- <h3 className="text-sm font-black font-heading tracking-tight text-foreground">
- Quick View
- </h3>
- )}
- <div className={cn(
-"size-10 rounded-2xl bg-muted/50 border border-border/50 flex items-center justify-center hover:bg-muted transition-all cursor-pointer group",
- isCollapsed ?"":""
- )}>
- <Bell className="size-5 text-muted-foreground group-hover:text-foreground transition-colors group-hover:scale-110"/>
- </div>
- </div>
 
  {/* Main Stats Block */}
  {!isCollapsed ? (
@@ -206,27 +188,6 @@ export function DashboardRightSidebar({
  </div>
  )}
 
- {/* Support / Help Block at bottom */}
- <div className="mt-auto pt-4">
- {!isCollapsed ? (
- <div className="rounded-[1.5rem] bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 p-5 relative overflow-hidden group cursor-pointer hover: hover:border-indigo-500/40 transition-all">
- <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/20 blur-3xl rounded-full pointer-events-none group-hover:bg-indigo-500/30 transition-colors"/>
- <div className="relative z-10 flex items-center gap-4">
- <div className="p-3 rounded-2xl bg-indigo-500 text-white group-hover:scale-110 transition-transform">
- <MessageCircle className="size-5"/>
- </div>
- <div>
- <p className="text-sm font-black text-foreground">Need Help?</p>
- <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">Contact Support</p>
- </div>
- </div>
- </div>
- ) : (
- <div className="size-12 rounded-[1.25rem] bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 hover:text-white hover:bg-indigo-500 hover: hover: transition-all cursor-pointer">
- <Zap className="size-6"/>
- </div>
- )}
- </div>
  </div>
  </aside>
  );
