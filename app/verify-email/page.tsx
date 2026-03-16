@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, ShieldCheck, Mail, ArrowRight, Zap } from "lucide-react";
+import Link from "next/link";
+import { Loader2, Mail, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import Image from "next/image";
+import { Logo } from "@/components/brand";
 
 import { useVerifyEmailMutation, useResendVerificationMutation } from "@/lib/redux/features/auth/authApiSlice";
 import { getErrorMessage } from "@/lib/utils/error";
 
+import { Button } from "@/components/ui/button";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 
 function VerifyEmailContent() {
@@ -22,6 +24,7 @@ function VerifyEmailContent() {
 
     const [verifyEmail, { isLoading: isVerifying }] = useVerifyEmailMutation();
     const [resendVerification] = useResendVerificationMutation();
+    const isSubmittingRef = useRef(false);
 
     // Redirect if no email
     useEffect(() => {
@@ -107,148 +110,166 @@ function VerifyEmailContent() {
     }, [otp, isVerifying]);
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden font-display p-4">
-            {/* Immersive Background */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background pointer-events-none" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
+        <div className="min-h-screen bg-gray-50 flex flex-col relative overflow-hidden font-display selection:bg-primary/20 selection:text-primary">
+            {/* Background Effects */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white/80" />
             
-            <div className="relative z-10 w-full max-w-md animate-in fade-in zoom-in-95 duration-500">
-                {/* Brand Header */}
-                <div className="flex flex-col items-center mb-10">
-                    <div className="size-20 bg-card border-2 border-border/50 rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 mb-6 relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-primary/10 group-hover:bg-primary/20 transition-colors" />
-                        <ShieldCheck className="size-10 text-primary drop-shadow-md relative z-10" />
-                    </div>
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-[0.2em] mb-4">
-                        <Zap className="size-3" />
-                        Security Clearance
-                    </div>
-                    <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-center mb-3">
-                        Verify Identity
-                    </h1>
-                    <p className="text-muted-foreground text-center font-medium max-w-sm">
-                        Enter the 6-digit access code dispatched to your secure channel.
-                    </p>
-                </div>
+            {/* Top accent bar */}
+            <div className="h-1 w-full bg-gradient-to-r from-primary via-primary/80 to-primary/60 shadow-[0_0_20px_rgba(var(--primary),0.2)] z-20" />
 
-                <div className="bg-card/40 backdrop-blur-2xl border border-border/50 p-8 sm:p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+            <div className="flex-1 flex items-center justify-center p-6 relative z-10 animate-in fade-in zoom-in-95 duration-500">
+                <div className="w-full max-w-[420px] space-y-8">
                     
-                    {/* Email Display */}
-                    {emailFromQuery && (
-                        <div className="flex items-center justify-center gap-3 mb-8 px-4 py-3 rounded-2xl bg-background/50 border border-border/50">
-                            <Mail className="size-4 text-muted-foreground" />
-                            <span className="text-sm font-bold tracking-tight text-foreground truncate">
-                                {emailFromQuery}
-                            </span>
+                    {/* Logo */}
+                    <div className="text-center space-y-6">
+                        <Link href="/" className="inline-block">
+                            <Logo size="lg" className="justify-center" />
+                        </Link>
+                        <div className="space-y-2">
+                            <h1 className="text-2xl font-black font-heading tracking-tight text-gray-900">
+                                Verify Identity
+                            </h1>
+                            <p className="text-gray-500 font-medium">
+                                Enter the 6-digit access code dispatched to your secure channel.
+                            </p>
                         </div>
-                    )}
+                    </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-                        {/* Custom OTP Input */}
-                        <div>
-                            <div className="flex justify-between gap-2 sm:gap-3">
-                                {[0, 1, 2, 3, 4, 5].map((index) => (
-                                    <input
-                                        key={index}
-                                        id={`otp-${index}`}
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        maxLength={1}
-                                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 border-border/50 bg-background text-center text-2xl font-black font-heading text-foreground focus:border-primary focus:ring-0 transition-all shadow-sm outline-none"
-                                        value={otp[index] || ""}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            if (!/^[0-9]*$/.test(val)) return;
-                                            
-                                            const newOtp = otp.split('');
-                                            newOtp[index] = val;
-                                            const finalOtp = newOtp.join('');
-                                            setOtp(finalOtp.substring(0, 6));
+                    {/* Card */}
+                    <div className="relative group">
+                        <div className="absolute -inset-0.5 bg-gradient-to-b from-primary/10 to-primary/5 rounded-[2rem] blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200" />
+                        <div className="relative overflow-hidden rounded-[1.75rem] border border-gray-200 bg-white/80 backdrop-blur-xl shadow-2xl shadow-gray-200/50 p-8 sm:p-10">
+                            {/* Inner Glow effects */}
+                            <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                            <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
 
-                                            // Auto-focus next input
-                                            if (val && index < 5) {
-                                                const nextInput = document.getElementById(`otp-${index + 1}`);
-                                                nextInput?.focus();
-                                            }
-                                        }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Backspace') {
-                                                if (!otp[index] && index > 0) {
-                                                    const prevInput = document.getElementById(`otp-${index - 1}`);
-                                                    prevInput?.focus();
-                                                    const newOtp = otp.split('');
-                                                    newOtp[index - 1] = '';
-                                                    setOtp(newOtp.join(''));
-                                                } else {
-                                                    const newOtp = otp.split('');
-                                                    newOtp[index] = '';
-                                                    setOtp(newOtp.join(''));
-                                                }
-                                            }
-                                            // Handle arrow keys
-                                            if (e.key === 'ArrowLeft' && index > 0) {
-                                                document.getElementById(`otp-${index - 1}`)?.focus();
-                                            }
-                                            if (e.key === 'ArrowRight' && index < 5) {
-                                                document.getElementById(`otp-${index + 1}`)?.focus();
-                                            }
-                                        }}
-                                        onPaste={(e) => {
-                                            e.preventDefault();
-                                            const pastedData = e.clipboardData.getData('text').replace(/[^0-9]/g, '').substring(0, 6);
-                                            if (pastedData) {
-                                                setOtp(pastedData);
-                                                const focusIndex = Math.min(pastedData.length, 5);
-                                                document.getElementById(`otp-${focusIndex}`)?.focus();
-                                            }
-                                        }}
-                                    />
-                                ))}
+                            <div className="relative z-10">
+                                {/* Email Display */}
+                                {emailFromQuery && (
+                                    <div className="flex items-center justify-center gap-3 mb-8 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200">
+                                        <Mail className="size-4 text-gray-400" />
+                                        <span className="text-sm font-bold tracking-tight text-gray-900 truncate">
+                                            {emailFromQuery}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <form onSubmit={handleSubmit} className="space-y-8">
+                                    {/* Custom OTP Input */}
+                                    <div className="space-y-3">
+                                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1 block">
+                                            Security Code
+                                        </label>
+                                        <div className="flex justify-between gap-2 sm:gap-3">
+                                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                                <div key={index} className="relative group/input flex-1">
+                                                    <div className="absolute -inset-0.5 bg-gradient-to-b from-primary/20 to-primary/5 rounded-xl blur opacity-0 group-focus-within/input:opacity-100 transition duration-300" />
+                                                    <input
+                                                        id={`otp-${index}`}
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
+                                                        maxLength={1}
+                                                        className="relative w-full h-14 sm:h-16 rounded-xl border border-gray-200 bg-white text-center text-2xl sm:text-3xl font-black font-heading text-gray-900 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm outline-none placeholder:text-gray-300"
+                                                        placeholder="0"
+                                                        value={otp[index] || ""}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        if (!/^[0-9]*$/.test(val)) return;
+                                                        
+                                                        const newOtp = otp.split('');
+                                                        newOtp[index] = val;
+                                                        const finalOtp = newOtp.join('');
+                                                        setOtp(finalOtp.substring(0, 6));
+
+                                                        // Auto-focus next input
+                                                        if (val && index < 5) {
+                                                            const nextInput = document.getElementById(`otp-${index + 1}`);
+                                                            nextInput?.focus();
+                                                        }
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Backspace') {
+                                                            if (!otp[index] && index > 0) {
+                                                                const prevInput = document.getElementById(`otp-${index - 1}`);
+                                                                prevInput?.focus();
+                                                                const newOtp = otp.split('');
+                                                                newOtp[index - 1] = '';
+                                                                setOtp(newOtp.join(''));
+                                                            } else {
+                                                                const newOtp = otp.split('');
+                                                                newOtp[index] = '';
+                                                                setOtp(newOtp.join(''));
+                                                            }
+                                                        }
+                                                        // Handle arrow keys
+                                                        if (e.key === 'ArrowLeft' && index > 0) {
+                                                            document.getElementById(`otp-${index - 1}`)?.focus();
+                                                        }
+                                                        if (e.key === 'ArrowRight' && index < 5) {
+                                                            document.getElementById(`otp-${index + 1}`)?.focus();
+                                                        }
+                                                    }}
+                                                    onPaste={(e) => {
+                                                        e.preventDefault();
+                                                        const pastedData = e.clipboardData.getData('text').replace(/[^0-9]/g, '').substring(0, 6);
+                                                        if (pastedData) {
+                                                            setOtp(pastedData);
+                                                            const focusIndex = Math.min(pastedData.length, 5);
+                                                            document.getElementById(`otp-${focusIndex}`)?.focus();
+                                                        }
+                                                    }}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                    {/* Verify Button */}
+                                    <Button
+                                        type="submit"
+                                        disabled={isVerifying || otp.length !== 6}
+                                        className="w-full h-12 mt-2 text-sm font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                    >
+                                        {isVerifying ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Authenticating...
+                                            </>
+                                        ) : (
+                                            <>
+                                                Confirm Access
+                                                <ArrowRight className="ml-2 h-4 w-4 opacity-50" />
+                                            </>
+                                        )}
+                                    </Button>
+                                </form>
                             </div>
                         </div>
+                    </div>
 
-                        {/* Verify Button */}
-                        <button
-                            type="submit"
-                            disabled={isVerifying || otp.length !== 6}
-                            className="w-full h-16 rounded-2xl bg-primary text-primary-foreground font-black text-sm uppercase tracking-[0.2em] hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-xl shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary disabled:cursor-not-allowed group"
-                        >
-                            {isVerifying ? (
-                                <>
-                                    <Loader2 className="size-5 animate-spin" />
-                                    Authenticating...
-                                </>
+                    {/* Resend Actions */}
+                    <div className="text-center animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+                        <p className="text-center text-sm text-gray-500 font-medium">
+                            Didn't receive the code?{" "}
+                            {canResend ? (
+                                <a
+                                    href="#"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        handleResend();
+                                    }}
+                                    className="text-primary hover:text-primary/80 font-bold hover:underline transition-colors"
+                                >
+                                    Request New Code
+                                </a>
                             ) : (
-                                <>
-                                    Confirm Access
-                                    <ArrowRight className="size-5 group-hover:translate-x-1 transition-transform" />
-                                </>
+                                <span className="text-gray-400 font-bold">
+                                    Wait {formatTime(resendTimer)}
+                                </span>
                             )}
-                        </button>
-                    </form>
-                </div>
-
-                {/* Resend Actions */}
-                <div className="mt-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        Didn't receive the transmission?
-                    </p>
-                    <div className="mt-3">
-                        {canResend ? (
-                            <button
-                                type="button"
-                                onClick={handleResend}
-                                className="inline-flex h-10 px-6 items-center justify-center rounded-xl bg-muted/50 hover:bg-muted text-foreground font-bold text-xs uppercase tracking-widest transition-all border border-border/50 hover:border-border"
-                            >
-                                Request New Code
-                            </button>
-                        ) : (
-                            <div className="inline-flex h-10 px-6 items-center justify-center rounded-xl bg-muted/10 text-muted-foreground font-bold text-xs uppercase tracking-widest border border-border/10 cursor-not-allowed">
-                                Retransmitting in {formatTime(resendTimer)}
-                            </div>
-                        )}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -260,10 +281,10 @@ export default function VerifyEmailPage() {
     return (
         <RouteGuard requireGuest>
             <Suspense fallback={
-                <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="min-h-screen flex items-center justify-center bg-gray-50">
                     <div className="flex flex-col items-center gap-4">
                         <Loader2 className="size-8 text-primary animate-spin" />
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Initializing Security Protocol</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Initializing Security Protocol</p>
                     </div>
                 </div>
             }>
@@ -272,4 +293,3 @@ export default function VerifyEmailPage() {
         </RouteGuard>
     );
 }
-
