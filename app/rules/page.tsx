@@ -25,9 +25,8 @@ import {
     FileText,
     MonitorPlay
 } from "lucide-react";
-import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
-import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +35,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export default function RulesPage() {
-    const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const isNewUser = !user?.profile?.displayName;
-    const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
 
     const penalties = [
@@ -56,17 +52,12 @@ export default function RulesPage() {
     ];
 
     return (
-        <div className="flex h-screen overflow-hidden bg-muted/10">
-            <DashboardSidebar
-                isCollapsed={isLeftCollapsed}
-                setIsCollapsed={setIsLeftCollapsed}
-                isNewUser={isNewUser}
-                activePath="/rules"
-            />
-            <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
-                <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
-                
-                <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+        <div className="min-h-screen bg-muted/10">
+            <Navbar />
+            {/* <main className="overflow-x-hidden">
+                <div className="p-6 lg:p-10 space-y-8 max-w-[1600px] mx-auto w-full"> */}
+                <main className="overflow-x-hidden">
+                <div className="max-w-[1200px] space-y-8 mx-auto px-8 lg:px-12 py-12">
                         {/* Page Header */}
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div>
@@ -335,8 +326,9 @@ export default function RulesPage() {
                                 </div>
                             </aside>
                         </div>
+                    </div>
+                </main>
+                <Footer />
             </div>
-        </main>
-    </div>
-);
+    );
 }

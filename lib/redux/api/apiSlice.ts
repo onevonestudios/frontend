@@ -99,6 +99,12 @@ const baseQueryWithReauth: BaseQueryFn<
 
     // Check if we got a 401 Unauthorized error
     if (result.error && result.error.status === 401) {
+        const hadAccessToken = !!getToken(ACCESS_TOKEN_KEY);
+        // If user had no token, they're just not logged in (e.g. on public pages) - don't redirect
+        if (!hadAccessToken) {
+            return result;
+        }
+
         const errorData = result.error.data as any;
         const isTokenExpired = errorData?.message?.toLowerCase().includes('expired') ||
             errorData?.message?.toLowerCase().includes('invalid') ||

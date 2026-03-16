@@ -16,13 +16,6 @@ const HeroSection = () => {
 
       {/* Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 text-center flex flex-col items-center">
-        {/* Live Badge */}
-        {/* <div className="inline-flex items-center gap-3 px-5 py-2 bg-slate-50 rounded-full border border-slate-100 shadow-sm mb-8">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
-          <span className="text-sm font-bold uppercase tracking-[0.2em] font-heading">
-            Season 4: Global Finals Live
-          </span>
-        </div> */}
 
         {/* Main Heading */}
         <h1 className="text-5xl sm:text-6xl md:text-[8.5rem] font-bold leading-[0.85] tracking-tighter mb-6 uppercase font-heading">
@@ -32,7 +25,7 @@ const HeroSection = () => {
 
         {/* Subheading */}
         <p className="text-lg md:text-2xl text-muted-foreground max-w-3xl font-medium leading-relaxed font-display mb-12">
-          The world's most competitive eSports platform for FC tournaments.
+          Join the next generation of EA Sport FC tournaments and rise through leagues that reward the best.
         </p>
 
         {/* CTA Buttons */}

@@ -28,7 +28,7 @@ export default function Home() {
       </main>
 
       <Footer />
-      <FloatingButton />
+      {/* <FloatingButton /> */}
     </div>
   );
 }

@@ -14,7 +14,7 @@ const MonetizeSection = () => {
             <span className="text-gradient-skills">God-Tier Skills</span>
           </h2>
           <p className="text-xl text-muted-foreground font-display mb-10">
-            Stop playing for free. oneVone Play offers the industry's most competitive revenue model designed to turn your hobby into a profession.
+          Stop playing for free. oneVoneStudios offers a competitive revenue model designed to turn your gaming skills into real earnings.
           </p>
 
           <ul className="flex flex-col gap-8">
@@ -23,9 +23,9 @@ const MonetizeSection = () => {
                 <Percent className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="text-2xl font-bold mb-1 font-heading">Top 8 Payout Model</h4>
+                <h4 className="text-2xl font-bold mb-1 font-heading">Top 7 Payout Model</h4>
                 <p className="text-base text-muted-foreground font-display">
-                  The prize pool is split among the top 8 players in each league with varying percentages. Climb the leaderboard to maximize your earnings.
+                  The prize pool is distributed among the top 7 players in each league. Climb the leaderboard to increase your share and maximize your rewards.
                 </p>
               </div>
             </li>
@@ -36,7 +36,7 @@ const MonetizeSection = () => {
               <div>
                 <h4 className="text-2xl font-bold mb-1 font-heading">Stream & Earn Revenue</h4>
                 <p className="text-base text-muted-foreground font-display">
-                  Turn your matches into a consistent income stream. Use these to grow your social presence and monetize your gameplay across Twitch, Reels, and YouTube..
+                Turn your matches into a consistent income stream. Stream your gameplay, grow your audience, and monetize your content across Twitch, YouTube, and short-form platforms.
                 </p>
               </div>
             </li>
@@ -47,7 +47,7 @@ const MonetizeSection = () => {
               <div>
                 <h4 className="text-2xl font-bold mb-1 font-heading">Instant Withdrawals</h4>
                 <p className="text-base text-muted-foreground font-display">
-                  No waiting periods. Once your league standings are verified, withdraw your earnings instantly via PayPal or Crypto.
+                  No waiting periods. Once your league standings are verified, withdraw your earnings instantly.
                 </p>
               </div>
             </li>
@@ -62,13 +62,13 @@ const MonetizeSection = () => {
 
         {/* Right Content - Dashboard Preview */}
         <div className="relative">
-          <div className="rounded-3xl overflow-hidden border border-slate-100 shadow-2xl bg-white relative p-4">
+          <div className="rounded-3xl overflow-hidden border border-slate-100 shadow-2xl bg-white relative p-4 w-[1000px]">
             <img
               alt="Streamer Dashboard with Earnings"
               className="w-full rounded-2xl"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqCBxjiJEzSzZVwGp160aBRRjm1Im_i7DL6DoALtBBqftjIAIdvA_3BVzJKuumL0ROPReVELYtkPhlTQ7nA0M76wuJqIrn5C0kLCFZ5CKHQ1sEcRNqkoo3qvyZtv3uDfr1Re7B_W3aV1tOwA6TIMtCl8SkTKqSLdk1eTDl3NQrh6K8dYk1Kj4QR-rtEPrAdIHuIG2GyxXLTaYi3GF9YQMFkmukOVrgwJqXeMWUfNf6gMf4QEtJVrZsv8ZwHyxfwinQqaJjTiRou5w"
+              src="/images/wallet.png"
             />
-            <div className="absolute bottom-4 left-4 right-4 md:bottom-10 md:left-10 md:right-10 bg-white/95 backdrop-blur-md border border-slate-100 p-6 md:p-8 rounded-2xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0">
+            {/* <div className="absolute bottom-4 left-4 right-4 md:bottom-10 md:left-10 md:right-10 bg-white/95 backdrop-blur-md border border-slate-100 p-6 md:p-8 rounded-2xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0">
               <div>
                 <p className="text-muted-foreground text-xs uppercase tracking-widest font-heading mb-1">Match Earnings</p>
                 <p className="text-4xl sm:text-5xl font-bold text-primary font-heading">$1,250.00</p>
@@ -80,7 +80,7 @@ const MonetizeSection = () => {
                   <CheckCircle className="w-5 h-5" /> Paid
                 </p>
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>

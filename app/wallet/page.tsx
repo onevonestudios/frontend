@@ -19,8 +19,9 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
-import { useGetWalletQuery, useGetWalletTransactionsQuery, useAddFundsMutation } from "@/lib/redux/features/wallet/walletApiSlice";
+import { useGetWalletQuery, useGetWalletTransactionsQuery, useAddFundsMutation, useWithdrawFundsMutation } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { isDummyDataEnabled, getDummyWallet, getDummyWalletTransactions } from "@/lib/dummy/wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -136,15 +137,28 @@ function WalletContent() {
     const { data: wallet, isLoading: walletLoading } = useGetWalletQuery();
     const { data: transactions, isLoading: txLoading } = useGetWalletTransactionsQuery({ limit: 50, offset: 0 });
     const [addFunds, { isLoading: addFundsLoading }] = useAddFundsMutation();
+    const [withdrawFunds, { isLoading: withdrawFundsLoading }] = useWithdrawFundsMutation();
 
     const [addFundsOpen, setAddFundsOpen] = useState(false);
     const [addFundsAmount, setAddFundsAmount] = useState("10");
     const [clientSecret, setClientSecret] = useState<string | null>(null);
     const [addFundsAmountCents, setAddFundsAmountCents] = useState(0);
+    
+    const [withdrawOpen, setWithdrawOpen] = useState(false);
+    const [withdrawAmount, setWithdrawAmount] = useState("");
+    const [withdrawMethod, setWithdrawMethod] = useState("paypal");
+    const [withdrawEmail, setWithdrawEmail] = useState("");
+
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const hasHandledSuccessRef = useRef(false);
 
     const isNewUser = !user?.profile?.displayName;
+
+    const useDummy = isDummyDataEnabled();
+    const displayWallet = useDummy ? getDummyWallet() : (wallet ?? { balanceCents: 0 });
+    const displayTransactions = useDummy ? getDummyWalletTransactions(50, 0) : (transactions ?? { items: [], total: 0 });
+    const showBalanceLoading = walletLoading && !useDummy;
+    const showTxLoading = txLoading && !useDummy;
 
     useEffect(() => {
         if (hasHandledSuccessRef.current || searchParams.get("success") !== "true") {
@@ -184,6 +198,45 @@ function WalletContent() {
         setClientSecret(null);
         dispatch(apiSlice.util.invalidateTags(["Wallet"]));
         toast.success("Funds added successfully");
+    };
+
+    const handleWithdrawFunds = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const amount = parseFloat(withdrawAmount);
+        
+        if (isNaN(amount) || amount <= 0) {
+            toast.error("Please enter a valid amount");
+            return;
+        }
+
+        const amountCents = Math.round(amount * 100);
+        const currentBalance = displayWallet.balanceCents;
+
+        if (amountCents > currentBalance) {
+            toast.error("Insufficient funds");
+            return;
+        }
+
+        if (!withdrawEmail || !withdrawEmail.includes('@')) {
+            toast.error("Please enter a valid email address");
+            return;
+        }
+
+        try {
+            await withdrawFunds({ 
+                amountCents, 
+                method: withdrawMethod, 
+                email: withdrawEmail 
+            }).unwrap();
+            
+            toast.success("Withdrawal request submitted successfully");
+            setWithdrawOpen(false);
+            setWithdrawAmount("");
+            setWithdrawEmail("");
+        } catch (err: unknown) {
+            const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to submit withdrawal request";
+            toast.error(msg);
+        }
     };
 
     const txTypeLabel: Record<string, string> = {
@@ -239,14 +292,24 @@ function WalletContent() {
                                 </p>
                             </div>
                             
-                            <Button 
-                                onClick={handleOpenAddFunds} 
-                                disabled={!stripePromise}
-                                className="h-14 px-8 rounded-[1rem] bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/20 font-black uppercase tracking-wider text-xs hover:scale-105 transition-all relative z-10"
-                            >
-                                <Plus className="mr-2 size-5" />
-                                Deposit Funds
-                            </Button>
+                            <div className="flex gap-3 relative z-10">
+                                <Button 
+                                    onClick={handleOpenAddFunds} 
+                                    disabled={!stripePromise}
+                                    className="h-14 px-8 rounded-[1rem] bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/20 font-black uppercase tracking-wider text-xs hover:scale-105 transition-all"
+                                >
+                                    <Plus className="mr-2 size-5" />
+                                    Deposit Funds
+                                </Button>
+                                <Button 
+                                    onClick={() => setWithdrawOpen(true)}
+                                    variant="outline"
+                                    className="h-14 px-8 rounded-[1rem] border-border/50 hover:bg-muted font-black uppercase tracking-wider text-xs hover:scale-105 transition-all bg-card/50"
+                                >
+                                    <ArrowUpRight className="mr-2 size-5" />
+                                    Withdraw
+                                </Button>
+                            </div>
                         </div>
 
                         {/* Balance & Overview */}
@@ -260,11 +323,11 @@ function WalletContent() {
                                         <ShieldCheck className="size-5" />
                                         Available Balance
                                     </div>
-                                    {walletLoading ? (
+                                    {showBalanceLoading ? (
                                         <div className="h-16 w-48 bg-white/5 animate-pulse rounded-2xl" />
                                     ) : (
                                         <div className="text-6xl md:text-8xl font-black font-heading tracking-tighter text-white drop-shadow-md">
-                                            {formatCents(wallet?.balanceCents ?? 0)}
+                                            {formatCents(displayWallet.balanceCents)}
                                         </div>
                                     )}
                                 </div>
@@ -323,12 +386,12 @@ function WalletContent() {
                             </div>
                             
                             <div className="p-0">
-                                {txLoading ? (
+                                {showTxLoading ? (
                                     <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                                         <Loader2 className="size-10 animate-spin mb-4 text-primary" />
                                         <p className="font-bold text-sm uppercase tracking-wider">Loading Ledgers...</p>
                                     </div>
-                                ) : !transactions?.items?.length ? (
+                                ) : !displayTransactions.items?.length ? (
                                     <div className="flex flex-col items-center justify-center py-32 text-center px-4">
                                         <div className="size-20 rounded-[2rem] bg-muted/50 flex items-center justify-center mb-6 ring-1 ring-border/50">
                                             <History className="size-10 text-muted-foreground/40" />
@@ -351,7 +414,7 @@ function WalletContent() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {transactions.items.map((tx) => (
+                                                {displayTransactions.items.map((tx) => (
                                                     <TableRow key={tx.id} className="hover:bg-muted/30 border-border/50 transition-colors">
                                                         <TableCell className="pl-8 py-5 whitespace-nowrap">
                                                             <div className="font-bold text-foreground">{format(new Date(tx.createdAt), "MMM d, yyyy")}</div>
@@ -485,6 +548,119 @@ function WalletContent() {
                                 </div>
                             )}
                         </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Withdraw Funds Modal */}
+            <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl rounded-[2rem] overflow-hidden p-0">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-muted-foreground/50 to-muted-foreground" />
+                    
+                    <div className="p-8">
+                        <DialogHeader className="mb-6 space-y-3">
+                            <div className="size-16 rounded-[1.5rem] bg-muted/50 text-foreground flex items-center justify-center mb-6 mx-auto ring-1 ring-border/50">
+                                <ArrowUpRight className="size-8" />
+                            </div>
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-center">
+                                Withdraw Funds
+                            </DialogTitle>
+                            <DialogDescription className="text-center font-medium">
+                                Request a withdrawal to your PayPal or Venmo account. Withdrawals are processed within 1-3 business days.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <form onSubmit={handleWithdrawFunds} className="space-y-6">
+                            <div className="space-y-4">
+                                <div className="space-y-3">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Amount to Withdraw</Label>
+                                    <div className="relative group/input">
+                                        <span className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-xl group-focus-within/input:text-primary transition-colors">$</span>
+                                        <Input
+                                            type="number"
+                                            value={withdrawAmount}
+                                            onChange={(e) => setWithdrawAmount(e.target.value)}
+                                            placeholder="0.00"
+                                            min="1"
+                                            step="0.01"
+                                            max={displayWallet.balanceCents / 100}
+                                            required
+                                            className="pl-10 h-16 text-2xl font-black bg-background border-border/50 rounded-2xl focus-visible:ring-primary/30 focus-visible:border-primary/50 transition-all placeholder:text-muted-foreground/30"
+                                        />
+                                    </div>
+                                    <div className="flex justify-between text-xs text-muted-foreground font-medium ml-1">
+                                        <span>Available: {formatCents(displayWallet.balanceCents)}</span>
+                                        <span>Min: $1.00</span>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Withdrawal Method</Label>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <Button
+                                            type="button"
+                                            variant={withdrawMethod === "paypal" ? "default" : "outline"}
+                                            onClick={() => setWithdrawMethod("paypal")}
+                                            className={cn(
+                                                "h-14 rounded-2xl font-bold border-border/50 text-lg transition-all",
+                                                withdrawMethod === "paypal" ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-muted/50 hover:text-foreground"
+                                            )}
+                                        >
+                                            PayPal
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant={withdrawMethod === "venmo" ? "default" : "outline"}
+                                            onClick={() => setWithdrawMethod("venmo")}
+                                            className={cn(
+                                                "h-14 rounded-2xl font-bold border-border/50 text-lg transition-all",
+                                                withdrawMethod === "venmo" ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-muted/50 hover:text-foreground"
+                                            )}
+                                        >
+                                            Venmo
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Account Email</Label>
+                                    <Input
+                                        type="email"
+                                        value={withdrawEmail}
+                                        onChange={(e) => setWithdrawEmail(e.target.value)}
+                                        placeholder={`Your ${withdrawMethod === 'paypal' ? 'PayPal' : 'Venmo'} email`}
+                                        required
+                                        className="h-14 rounded-2xl bg-background border-border/50 font-medium focus-visible:ring-primary/30 focus-visible:border-primary/50"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3 pt-2 flex-col sm:flex-row">
+                                <Button 
+                                    type="button" 
+                                    variant="outline" 
+                                    onClick={() => setWithdrawOpen(false)} 
+                                    disabled={withdrawFundsLoading}
+                                    className="flex-1 h-14 rounded-2xl font-bold border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button 
+                                    type="submit"
+                                    disabled={withdrawFundsLoading || !withdrawAmount || !withdrawEmail} 
+                                    className="flex-1 h-14 rounded-2xl font-black uppercase tracking-wider text-sm shadow-xl shadow-primary/20 bg-primary text-primary-foreground hover:bg-primary/90"
+                                >
+                                    {withdrawFundsLoading ? (
+                                        <>
+                                            <Loader2 className="mr-2 size-5 animate-spin" />
+                                            Processing...
+                                        </>
+                                    ) : (
+                                        "Submit Withdrawal"
+                                    )}
+                                </Button>
+                            </div>
+                        </form>
                     </div>
                 </DialogContent>
             </Dialog>

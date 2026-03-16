@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Routes that require authentication (protected)
+// /champions-league and /rules are public
 const protectedRoutes = [
   '/dashboard',
   '/getting-started',
@@ -14,14 +15,12 @@ const protectedRoutes = [
   '/my-leagues',
   '/wallet',
   '/store',
-  '/champions-league',
   '/community',
   '/admin',
   '/onboarding',
   '/pitch',
   '/presentation',
   '/champions-league/bracket',
-  '/rules',
 ];
 
 // Public routes under otherwise-protected prefixes (e.g. admin guest pages)
