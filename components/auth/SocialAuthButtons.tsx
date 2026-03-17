@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 // Social provider configuration
@@ -62,16 +63,23 @@ interface SocialAuthButtonsProps {
 /**
  * Social authentication buttons for OAuth providers
  */
+const AUTH_REDIRECT_KEY = "auth_redirect";
+
 export function SocialAuthButtons({
     disabled = false,
     prefix = "Continue"
 }: SocialAuthButtonsProps) {
+    const searchParams = useSearchParams();
+
     const handleSocialAuth = (authPath: string) => {
-        // Get the current origin for the callback URL
+        // Preserve intended redirect (e.g. /dashboard) for auth callback
+        const intendedRedirect = searchParams.get("redirect");
+        if (intendedRedirect) {
+            sessionStorage.setItem(AUTH_REDIRECT_KEY, intendedRedirect);
+        }
+
         const callbackUrl = `${window.location.origin}/auth/callback`;
-        
-        // Redirect to backend OAuth endpoint with callback URL
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
         const oauthUrl = `${apiUrl}/api/v1${authPath}?redirect=${encodeURIComponent(callbackUrl)}`;
         window.location.href = oauthUrl;
     };

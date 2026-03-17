@@ -56,14 +56,17 @@ function SignInContent() {
                 setTokens(result.accessToken, result.refreshToken);
             }
 
-            dispatch(apiSlice.util.invalidateTags(["User", "Leagues"]));
-
             toast.success("Welcome back!", {
                 description: "You have successfully signed in.",
             });
 
             const redirectUrl = searchParams.get("redirect") || "/dashboard";
             router.push(redirectUrl);
+
+            // Defer cache invalidation until after navigation so redirect feels instant
+            queueMicrotask(() => {
+                dispatch(apiSlice.util.invalidateTags(["User", "Leagues"]));
+            });
         } catch (error) {
             const errorMessage = getErrorMessage(error, "Sign in failed. Please check your credentials.");
             toast.error("Sign In Failed", {

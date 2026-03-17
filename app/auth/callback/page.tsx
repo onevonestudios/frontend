@@ -40,10 +40,14 @@ function AuthCallbackContent() {
                 description: "You have successfully signed in.",
             });
 
-            // Redirect to dashboard after a brief delay
-            setTimeout(() => {
-                router.push("/dashboard");
-            }, 1500);
+            // Redirect immediately; respect stored redirect from OAuth flow
+            const redirectUrl = typeof window !== "undefined"
+                ? sessionStorage.getItem("auth_redirect") || "/dashboard"
+                : "/dashboard";
+            if (typeof window !== "undefined") {
+                sessionStorage.removeItem("auth_redirect");
+            }
+            setTimeout(() => router.push(redirectUrl), 100);
         } else {
             setState("error");
             setErrorMessage("No authentication token received");
