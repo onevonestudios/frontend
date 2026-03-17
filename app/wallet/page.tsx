@@ -192,10 +192,13 @@ function WalletContent() {
         return () => clearTimeout(t);
     }, [withdrawStep, resendTimer]);
 
+    const addFundsIdempotencyKeyRef = useRef<string | null>(null);
+
     const handleOpenAddFunds = () => {
         setClientSecret(null);
         setAddFundsAmount("10");
         setAddFundsOpen(true);
+        addFundsIdempotencyKeyRef.current = crypto.randomUUID?.() ?? `add-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     };
 
     const handleRequestAddFunds = async () => {
@@ -205,8 +208,9 @@ function WalletContent() {
             return;
         }
         const amountCents = Math.round(amount * 100);
+        const idempotencyKey = addFundsIdempotencyKeyRef.current ?? crypto.randomUUID?.() ?? `add-${Date.now()}`;
         try {
-            const result = await addFunds({ amountCents }).unwrap();
+            const result = await addFunds({ amountCents, idempotencyKey }).unwrap();
             setClientSecret(result.clientSecret);
             setAddFundsAmountCents(result.amountCents);
         } catch (err: unknown) {

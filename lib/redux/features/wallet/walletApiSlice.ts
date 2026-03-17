@@ -173,11 +173,12 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Wallet'],
         }),
 
-        addFunds: builder.mutation<AddFundsResult, { amountCents: number }>({
-            query: (body) => ({
+        addFunds: builder.mutation<AddFundsResult, { amountCents: number; idempotencyKey?: string }>({
+            query: ({ amountCents, idempotencyKey }) => ({
                 url: '/wallet/add-funds',
                 method: 'POST',
-                body,
+                body: { amountCents },
+                headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
             }),
             transformResponse: transformResponse<AddFundsResult>,
         }),
