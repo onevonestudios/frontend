@@ -1,6 +1,11 @@
 import { createApi, fetchBaseQuery, BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+// Use relative path in browser so Next.js rewrites proxy to backend (avoids CORS).
+// Server-side fetches use full URL when NEXT_PUBLIC_API_URL is set.
+export const API_BASE_URL =
+  typeof window !== 'undefined'
+    ? ''
+    : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001');
 export const ACCESS_TOKEN_KEY = 'accessToken';
 export const REFRESH_TOKEN_KEY = 'refreshToken';
 
@@ -57,7 +62,7 @@ export const clearTokensAndRedirect = (): void => {
 
 // Base query with authentication header
 const baseQuery = fetchBaseQuery({
-    baseUrl: `${API_BASE_URL}/api/v1`,
+    baseUrl: `${API_BASE_URL}/api/v1`.replace(/\/+/g, '/') || '/api/v1',
     prepareHeaders: (headers) => {
         const token = getToken(ACCESS_TOKEN_KEY);
         if (token) {

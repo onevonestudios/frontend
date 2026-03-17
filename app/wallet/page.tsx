@@ -214,7 +214,11 @@ function WalletContent() {
             setClientSecret(result.clientSecret);
             setAddFundsAmountCents(result.amountCents);
         } catch (err: unknown) {
-            const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to create payment";
+            const e = err as { status?: number; data?: { message?: string }; error?: string };
+            const msg =
+                e?.data?.message ||
+                e?.error ||
+                (e?.status === 0 ? "Network error (check backend is running)" : "Failed to create payment");
             toast.error(msg);
         }
     };
