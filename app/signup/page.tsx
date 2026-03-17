@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -27,7 +28,7 @@ import {
 import { SocialAuthButtons } from "@/components/auth";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 
-export default function SignUpPage() {
+function SignUpContent() {
     const router = useRouter();
     const [signup, { isLoading }] = useSignupMutation();
 
@@ -276,5 +277,13 @@ export default function SignUpPage() {
                 </div>
             </div>
         </RouteGuard>
+    );
+}
+
+export default function SignUpPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50">Loading...</div>}>
+            <SignUpContent />
+        </Suspense>
     );
 }
