@@ -17,6 +17,7 @@ import {
     type ChampionsLeagueRound,
     type ChampionsLeagueStatus,
 } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
+import { formatDateTimeLocalInput, formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -67,14 +68,9 @@ function getClStatusDescription(status: ChampionsLeagueStatus | undefined): stri
     }
 }
 
-function formatMatchDate(iso: string | null | undefined): string {
+function formatMatchDate(iso: string | null | undefined, timezone?: string): string {
     if (!iso) return "TBD";
-    try {
-        const d = new Date(iso);
-        return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-    } catch {
-        return "TBD";
-    }
+    return formatInTimezone(iso, timezone, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 const MATCH_STATUS_LABEL: Record<string, string> = {
@@ -92,7 +88,7 @@ function isScheduledDateInPast(scheduledDate: string | null | undefined): boolea
     }
 }
 
-function RescheduleModal({ match }: { match: ChampionsLeagueMatchDto }) {
+function RescheduleModal({ match, timezone }: { match: ChampionsLeagueMatchDto; timezone: string }) {
     const [open, setOpen] = useState(false);
     const [date, setDate] = useState("");
     const [createRequest, { isLoading }] = useCreateChampionsLeagueRescheduleRequestMutation();
@@ -140,7 +136,7 @@ function RescheduleModal({ match }: { match: ChampionsLeagueMatchDto }) {
                             type="datetime-local"
                             value={date}
                             onChange={(e) => setDate(e.target.value)}
-                            min={new Date().toISOString().slice(0, 16)}
+                            min={formatDateTimeLocalInput(new Date())}
                             required
                         />
                     </div>
@@ -159,7 +155,7 @@ function RescheduleModal({ match }: { match: ChampionsLeagueMatchDto }) {
     );
 }
 
-function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; currentUserId?: string; isFinal?: boolean }) {
+function MatchCard({ m, currentUserId, isFinal, timezone }: { m: ChampionsLeagueMatchDto; currentUserId?: string; isFinal?: boolean; timezone: string }) {
     const p1Name = m.player1?.profile?.displayName ?? "TBD";
     const p2Name = m.player2?.profile?.displayName ?? "TBD";
     const p1Initials = p1Name.slice(0, 2).toUpperCase();
@@ -258,7 +254,7 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
             <div className="px-4 py-2 border-t border-border/30 bg-muted/20 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                        {formatMatchDate(m.scheduledDate ?? null)}
+                        {formatMatchDate(m.scheduledDate ?? null, timezone)}
                     </p>
                     <span
                         className={cn(
@@ -275,7 +271,7 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
                     <>
                         {!pendingRequest && (
                             <div className="flex justify-end">
-                                <RescheduleModal match={m} />
+                                <RescheduleModal match={m} timezone={timezone} />
                             </div>
                         )}
                     </>
@@ -288,7 +284,7 @@ function MatchCard({ m, currentUserId, isFinal }: { m: ChampionsLeagueMatchDto; 
                             {isRequester ? "You requested reschedule to:" : "Opponent requested reschedule to:"}
                             <br />
                             <span className="font-bold">
-                                {formatMatchDate(pendingRequest.proposedScheduledDate)}
+                                {formatMatchDate(pendingRequest.proposedScheduledDate, timezone)}
                             </span>
                         </p>
                         {!isRequester && isMyMatch && (
@@ -328,6 +324,7 @@ const ChampionsLeagueBracketContent = () => {
     const urlClId = searchParams.get("championsLeagueId");
 
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
@@ -604,10 +601,10 @@ const ChampionsLeagueBracketContent = () => {
                                                                                 <Trophy className="size-5 text-primary" />
                                                                                 <span className="text-[10px] font-black uppercase tracking-widest text-primary">Grand Final</span>
                                                                             </div>
-                                                                            <MatchCard m={m} currentUserId={user?.id} isFinal={true} />
+                                                                            <MatchCard m={m} currentUserId={user?.id} isFinal={true} timezone={userTimezone} />
                                                                         </div>
                                                                     ) : (
-                                                                        <MatchCard m={m} currentUserId={user?.id} />
+                                                                        <MatchCard m={m} currentUserId={user?.id} timezone={userTimezone} />
                                                                     )}
                                                                 </div>
                                                             ))}

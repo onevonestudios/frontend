@@ -12,6 +12,7 @@ import {
     useGetMyChampionsLeaguesQuery,
     type ChampionsLeagueRound,
 } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
+import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -38,6 +39,7 @@ const ROUND_ICONS: Record<ChampionsLeagueRound, typeof Users> = {
 
 const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
     const activeCl = clListForUser.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS") ?? clListForUser[0];
@@ -76,8 +78,8 @@ const ChampionsLeague = () => {
             const { minDate, maxDate } = byRound[round];
             const dateLabel = minDate
                 ? maxDate && maxDate.getTime() !== minDate.getTime()
-                    ? `${format(minDate, "MMM d, HH:mm")} – ${format(maxDate, "MMM d, HH:mm")}`
-                    : format(minDate, "MMM d, HH:mm")
+                    ? `${formatInTimezone(minDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} – ${formatInTimezone(maxDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                    : formatInTimezone(minDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
                 : "TBD";
             return {
                 round,
@@ -89,7 +91,7 @@ const ChampionsLeague = () => {
                 hasDate: !!minDate,
             };
         });
-    }, [bracketData?.matches]);
+    }, [bracketData?.matches, userTimezone]);
 
     const upcomingForUser = useMemo(() => {
         const out: { leagueName: string; leagueId: string; round: string; opponent: string; scheduledDate: string | null; isLive: boolean }[] = [];
@@ -217,7 +219,7 @@ const ChampionsLeague = () => {
                                                 <p className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest mb-1">{item.leagueName}</p>
                                                 <p className="text-lg font-black font-heading uppercase">{item.round} · vs {item.opponent}</p>
                                                 <p className="text-sm text-muted-foreground mt-1">
-                                                    {item.isLive ? "Live now" : item.scheduledDate ? format(new Date(item.scheduledDate), "EEEE, MMM d · HH:mm") : "TBD"}
+                                                    {item.isLive ? "Live now" : item.scheduledDate ? formatInTimezone(item.scheduledDate, userTimezone, { weekday: "long", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
                                                 </p>
                                             </div>
                                             <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 group-hover:text-amber-500">

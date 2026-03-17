@@ -12,6 +12,7 @@ import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/red
 import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
+import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +65,7 @@ const MyLeaguesPage = () => {
     const [visibleLeaguesCount, setVisibleLeaguesCount] = useState(INITIAL_LEAGUES_TO_SHOW);
     const [isDownloadingCalendar, setIsDownloadingCalendar] = useState(false);
     const [leaveConfirm, setLeaveConfirm] = useState<{ registrationId: string; leagueName: string } | null>(null);
+    const userTimezone = user?.profile?.timezone || getBrowserTimezone();
 
     const handleDownloadCalendar = async () => {
         const token = getToken("accessToken");
@@ -378,7 +380,7 @@ const MyLeaguesPage = () => {
                                                                                         </p>
                                                                                         <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-1 font-bold uppercase tracking-wider">
                                                                                             <Clock className="size-3" />
-                                                                                            {m.scheduledDate ? format(new Date(m.scheduledDate), "MMM d · HH:mm") : "TBD"}
+                                                                                            {m.scheduledDate ? formatInTimezone(m.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
                                                                                         </p>
                                                                                     </div>
                                                                                 </div>
@@ -549,7 +551,7 @@ const MyLeaguesPage = () => {
                                                                     <div>
                                                                         <p className="font-black font-heading text-sm group-hover/live:text-emerald-500 transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
                                                                         <p className="text-[11px] font-bold text-emerald-600/80 dark:text-emerald-400/80 uppercase tracking-wider mt-1 flex items-center gap-1.5">
-                                                                            <Activity className="size-3" /> Started {format(new Date(match.scheduledDate), "HH:mm")}
+                                                                            <Activity className="size-3" /> Started {formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}
                                                                         </p>
                                                                     </div>
                                                                     <div className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover/live:scale-110 transition-transform">
@@ -577,7 +579,7 @@ const MyLeaguesPage = () => {
                                                                         <p className="font-black font-heading text-sm">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
                                                                         <p className="text-[11px] text-muted-foreground mt-1 font-bold uppercase tracking-wider flex items-center gap-1.5">
                                                                             <Clock className="size-3" />
-                                                                            {format(new Date(match.scheduledDate), "MMM d · HH:mm")}
+                                                                            {formatInTimezone(match.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                                                         </p>
                                                                     </div>
                                                                 </div>

@@ -1,32 +1,57 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload, ChevronRight, Lock, CheckCircle, ArrowRight, Loader2 } from "lucide-react";
+import { Upload, ChevronRight, Lock, CheckCircle, ArrowRight, Loader2, Check, ChevronsUpDown } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useUpdateProfileMutation } from "@/lib/redux/features/users/usersApiSlice";
+import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { toast } from "sonner";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const OnboardingProfile = () => {
     const router = useRouter();
     const { data: user } = useGetMeQuery();
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [displayName, setDisplayName] = useState("");
+    const [timezone, setTimezone] = useState(getBrowserTimezone());
+    const [timezoneOpen, setTimezoneOpen] = useState(false);
+    const timezoneOptions = useMemo(() => getSupportedTimezones(), []);
 
     useEffect(() => {
         if (user?.profile?.displayName) {
             setDisplayName(user.profile.displayName);
         }
-    }, [user?.profile?.displayName]);
+        if (user?.profile?.timezone) {
+            setTimezone(user.profile.timezone);
+        }
+    }, [user?.profile?.displayName, user?.profile?.timezone]);
 
     const handleContinue = async () => {
         const trimmed = displayName.trim();
-        if (trimmed) {
+        if (trimmed || timezone) {
             try {
-                await updateProfile({ displayName: trimmed }).unwrap();
+                await updateProfile({
+                    ...(trimmed ? { displayName: trimmed } : {}),
+                    ...(timezone ? { timezone } : {}),
+                }).unwrap();
             } catch {
-                toast.error("Failed to save display name. You can update it later in Profile.");
+                toast.error("Failed to save your profile details. You can update them later in Profile.");
             }
         }
         router.push("/onboarding/streaming");
@@ -148,16 +173,54 @@ const OnboardingProfile = () => {
                                     />
                                 </div>
 
-                                {/* Region Selector */}
+                                {/* Timezone Selector */}
                                 <div className="space-y-2">
-                                    <label className="block text-sm font-medium">Region</label>
-                                    <div className="flex items-center justify-between px-4 py-3 bg-white border border-gray-200 rounded-lg cursor-pointer hover:border-primary transition-colors">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-lg">🇺🇸</span>
-                                            <span>North America (East)</span>
-                                        </div>
-                                        <ChevronRight className="size-5 text-gray-400 rotate-90" />
-                                    </div>
+                                    <label className="block text-sm font-medium" htmlFor="timezone">
+                                        Timezone
+                                    </label>
+                                    <Popover open={timezoneOpen} onOpenChange={setTimezoneOpen}>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                aria-expanded={timezoneOpen}
+                                                className="w-full px-4 py-6 bg-white border border-gray-200 hover:bg-white hover:border-primary focus:border-primary focus:ring-1 focus:ring-primary rounded-lg shadow-sm transition-colors justify-between font-normal"
+                                            >
+                                                {timezone
+                                                    ? timezoneOptions.find((tz) => tz === timezone)?.replace(/_/g, ' ')
+                                                    : "Select timezone..."}
+                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[300px] p-0" align="start">
+                                            <Command>
+                                                <CommandInput placeholder="Search timezone..." />
+                                                <CommandList>
+                                                    <CommandEmpty>No timezone found.</CommandEmpty>
+                                                    <CommandGroup>
+                                                        {timezoneOptions.map((tz) => (
+                                                            <CommandItem
+                                                                key={tz}
+                                                                value={tz.replace(/_/g, ' ')}
+                                                                onSelect={() => {
+                                                                    setTimezone(tz);
+                                                                    setTimezoneOpen(false);
+                                                                }}
+                                                            >
+                                                                <Check
+                                                                    className={cn(
+                                                                        "mr-2 h-4 w-4",
+                                                                        timezone === tz ? "opacity-100" : "opacity-0"
+                                                                    )}
+                                                                />
+                                                                {tz.replace(/_/g, ' ')}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
                                 </div>
                             </div>
                         </div>

@@ -75,6 +75,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { formatDateTimeLocalInput } from "@/lib/utils/date-time";
 
 const STATUS_LABELS: Record<ChampionsLeagueStatus, string> = {
     DRAFT: "Draft",
@@ -357,7 +358,7 @@ export default function AdminChampionsLeaguePage() {
         if (selectedMatch) {
             setResultMatchScheduledDate(
                 selectedMatch.scheduledDate
-                    ? new Date(selectedMatch.scheduledDate).toISOString().slice(0, 16)
+                    ? formatDateTimeLocalInput(selectedMatch.scheduledDate)
                     : ""
             );
         }
@@ -1087,7 +1088,7 @@ export default function AdminChampionsLeaguePage() {
                                                 setResultP2Penalty("");
                                                 setResultMatchScheduledDate(
                                                     m.scheduledDate
-                                                        ? new Date(m.scheduledDate).toISOString().slice(0, 16)
+                                                        ? formatDateTimeLocalInput(m.scheduledDate)
                                                         : ""
                                                 );
                                             }}

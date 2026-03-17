@@ -1,0 +1,58 @@
+"use client";
+
+import { getTimeZones } from "@vvo/tzdb";
+
+export function getBrowserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+export function getSupportedTimezones(): string[] {
+  try {
+    const browserTimezone = getBrowserTimezone();
+    const timezones = getTimeZones({ includeUtc: true }).map((timezone) => timezone.name);
+
+    return [
+      browserTimezone,
+      ...timezones.filter((timezone) => timezone !== browserTimezone),
+    ];
+  } catch {
+    // Fall back below if the timezone database is unavailable for any reason.
+  }
+
+  return Array.from(new Set([getBrowserTimezone(), "UTC"]));
+}
+
+export function formatInTimezone(
+  iso: string | Date | null | undefined,
+  timezone: string | null | undefined,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  if (!iso) {
+    return "TBD";
+  }
+
+  try {
+    const date = iso instanceof Date ? iso : new Date(iso);
+    return new Intl.DateTimeFormat(undefined, {
+      ...options,
+      timeZone: timezone || getBrowserTimezone(),
+    }).format(date);
+  } catch {
+    return "TBD";
+  }
+}
+
+export function formatDateTimeLocalInput(value: string | Date | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+
+  const date = value instanceof Date ? value : new Date(value);
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+
+  return localDate.toISOString().slice(0, 16);
+}

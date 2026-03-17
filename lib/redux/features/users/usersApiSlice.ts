@@ -22,6 +22,7 @@ export interface UserProfile {
     avatarUrl: string | null;
     bio: string | null;
     preferredGameVersion: string | null;
+    timezone: string | null;
 }
 
 export interface OAuthAccount {
@@ -90,6 +91,7 @@ export interface UpdateProfileRequest {
     bio?: string;
     avatarUrl?: string;
     preferredGameVersion?: string | null;
+    timezone?: string;
 }
 
 export interface LinkPlatformRequest {

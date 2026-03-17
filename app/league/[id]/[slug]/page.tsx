@@ -35,6 +35,7 @@ import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing, buildLeagueSlug, getLeaguePath, type RegistrationPayment } from "@/types/league";
 import type { LeagueStatus } from "@/types/league";
+import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -201,6 +202,7 @@ const LeagueDetails = () => {
     const currentSlug = params.slug as string | undefined;
 
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId, {
         skip: !leagueId,
         pollingInterval: leagueId ? 30_000 : 0,
@@ -1436,7 +1438,7 @@ const LeagueDetails = () => {
                                                 >
                                                     <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">
                                                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                            {format(matchDate, "MMM d · HH:mm")}
+                                                            {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                                         </span>
                                                         <div className="flex items-center gap-2">
                                                             {match.status === "IN_PROGRESS" ? (

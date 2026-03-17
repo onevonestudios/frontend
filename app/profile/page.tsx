@@ -11,7 +11,7 @@ import {
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
     Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
-    BookOpen,
+    BookOpen, Check, ChevronsUpDown,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -31,6 +31,7 @@ import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
+import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
@@ -42,6 +43,19 @@ import {
     DialogFooter,
     DialogDescription,
 } from "@/components/ui/dialog";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -105,6 +119,7 @@ interface ProfileFormState {
     displayName: string;
     bio: string;
     preferredGameVersion: string;
+    timezone: string;
     phone: string;
     dob: string;
     gender: Gender | "";
@@ -144,6 +159,7 @@ const ProfileContent = () => {
         displayName: "",
         bio: "",
         preferredGameVersion: "",
+        timezone: getBrowserTimezone(),
         phone: "",
         dob: "",
         gender: "",
@@ -160,11 +176,13 @@ const ProfileContent = () => {
         platformId: "",
         gameVersion: "",
     });
+    const [timezoneOpen, setTimezoneOpen] = useState(false);
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
         return myMatchHistory.slice(0, 5).map((h) => (h.result === "win" ? "W" : h.result === "loss" ? "L" : "D"));
     }, [myMatchHistory]);
+    const timezoneOptions = useMemo(() => getSupportedTimezones(), []);
     const personalStats = useMemo(() => {
         if (!combinedStats) return null;
         return { matchesPlayed: combinedStats.matchesPlayed, winRate: combinedStats.winRate };
@@ -205,6 +223,7 @@ const ProfileContent = () => {
                 displayName: user.profile?.displayName || "",
                 bio: user.profile?.bio || "",
                 preferredGameVersion: user.profile?.preferredGameVersion || "",
+                timezone: user.profile?.timezone || getBrowserTimezone(),
                 phone: user.phone || "",
                 dob: user.dob ? new Date(user.dob).toISOString().split('T')[0] : "",
                 gender: user.gender || "",
@@ -234,6 +253,7 @@ const ProfileContent = () => {
             if (formState.displayName) updateData.displayName = formState.displayName;
             if (formState.bio) updateData.bio = formState.bio;
             updateData.preferredGameVersion = formState.preferredGameVersion || null;
+            if (formState.timezone) updateData.timezone = formState.timezone;
             if (formState.phone) updateData.phone = formState.phone;
             if (formState.dob) updateData.dob = new Date(formState.dob).toISOString();
             if (formState.gender) updateData.gender = formState.gender;
@@ -508,6 +528,52 @@ const ProfileContent = () => {
                                                         <option key={gv.id} value={gv.code}>{gv.name}</option>
                                                     ))}
                                                 </select>
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Timezone</label>
+                                                <Popover open={timezoneOpen} onOpenChange={setTimezoneOpen}>
+                                                    <PopoverTrigger asChild>
+                                                        <Button
+                                                            variant="outline"
+                                                            role="combobox"
+                                                            aria-expanded={timezoneOpen}
+                                                            className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold hover:bg-background hover:border-primary focus:border-primary focus:ring-0 transition-all justify-between"
+                                                        >
+                                                            {formState.timezone
+                                                                ? timezoneOptions.find((tz) => tz === formState.timezone)?.replace(/_/g, ' ')
+                                                                : "Select timezone..."}
+                                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                        </Button>
+                                                    </PopoverTrigger>
+                                                    <PopoverContent className="w-[300px] p-0" align="start">
+                                                        <Command>
+                                                            <CommandInput placeholder="Search timezone..." />
+                                                            <CommandList>
+                                                                <CommandEmpty>No timezone found.</CommandEmpty>
+                                                                <CommandGroup>
+                                                                    {timezoneOptions.map((timezone) => (
+                                                                        <CommandItem
+                                                                            key={timezone}
+                                                                            value={timezone.replace(/_/g, ' ')}
+                                                                            onSelect={() => {
+                                                                                setFormState(prev => ({ ...prev, timezone }));
+                                                                                setTimezoneOpen(false);
+                                                                            }}
+                                                                        >
+                                                                            <Check
+                                                                                className={cn(
+                                                                                    "mr-2 h-4 w-4",
+                                                                                    formState.timezone === timezone ? "opacity-100" : "opacity-0"
+                                                                                )}
+                                                                            />
+                                                                            {timezone.replace(/_/g, ' ')}
+                                                                        </CommandItem>
+                                                                    ))}
+                                                                </CommandGroup>
+                                                            </CommandList>
+                                                        </Command>
+                                                    </PopoverContent>
+                                                </Popover>
                                             </div>
                                         </div>
                                     </div>
