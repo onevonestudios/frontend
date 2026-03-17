@@ -242,6 +242,7 @@ export default function AdminSeasonsPage() {
         quarter: 1,
         startDate: "",
         endDate: "",
+        maxPlayersPerLeague: 20,
     });
     const [tierPricingDollars, setTierPricingDollars] = useState<Partial<Record<SkillTier, { entryFee: number; grandPrize: number }>>>({});
 
@@ -267,7 +268,7 @@ export default function AdminSeasonsPage() {
         try {
             await createSeason({ ...form, ...(Object.keys(tierEntryFees).length > 0 ? { tierEntryFees } : {}) }).unwrap();
             setShowCreateForm(false);
-            setForm({ name: "", year: new Date().getFullYear(), quarter: 1, startDate: "", endDate: "" });
+            setForm({ name: "", year: new Date().getFullYear(), quarter: 1, startDate: "", endDate: "", maxPlayersPerLeague: 20 });
             setTierPricingDollars({});
             toast.success("Season created successfully");
         } catch {
@@ -712,7 +713,7 @@ export default function AdminSeasonsPage() {
                                         onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     >
-                                        {[1, 2, 3, 4].map((q) => (
+                                        {Array.from({ length: 12 }, (_, i) => i + 1).map((q) => (
                                             <option key={q} value={q}>Q{q}</option>
                                         ))}
                                     </select>
@@ -737,6 +738,16 @@ export default function AdminSeasonsPage() {
                                         required
                                     />
                                 </div>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Max Players per League</label>
+                                <Input
+                                    type="number"
+                                    min={10}
+                                    max={30}
+                                    value={form.maxPlayersPerLeague ?? 20}
+                                    onChange={(e) => setForm((f) => ({ ...f, maxPlayersPerLeague: parseInt(e.target.value, 10) || 20 }))}
+                                />
                             </div>
                         </div>
 

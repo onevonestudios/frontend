@@ -48,6 +48,7 @@ export interface CreateSeasonBody {
     quarter: number;
     startDate: string;
     endDate: string;
+    maxPlayersPerLeague?: number;
     tierEntryFees?: Partial<Record<SkillTier, TierFeeInput>>;
 }
 
