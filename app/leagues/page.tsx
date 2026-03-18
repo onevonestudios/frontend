@@ -128,7 +128,7 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
                         </span>
                     )}
                 </div>
-                <p className={cn("text-[10px] font-bold uppercase tracking-[0.3em] mb-1", tierConfig.labelColor)}>
+                <p className={cn("text-[8px] font-bold uppercase tracking-[0.3em] mb-1", tierConfig.labelColor)}>
                     {league.name}
                 </p>
                 <h3 className={cn("text-3xl font-black leading-none font-heading", tierConfig.titleColor)}>

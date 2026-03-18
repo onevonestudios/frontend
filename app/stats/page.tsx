@@ -14,6 +14,14 @@ import {
     useGetHeadToHeadQuery,
     useGetMyCareerTotalsQuery,
 } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import {
+    isDummyDataEnabled,
+    DUMMY_MY_STATISTICS,
+    DUMMY_COMBINED_STATISTICS,
+    DUMMY_CAREER_TOTALS,
+    DUMMY_MATCH_HISTORY,
+    getDummyHeadToHead,
+} from "@/lib/dummy/stats";
 import { cn } from "@/lib/utils";
 import { getLeaguePath } from "@/types/league";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -98,8 +106,8 @@ export default function StatsPage() {
                 sub: "Played / Won",
                 detail: `${leaguesWon} Titles`,
                 icon: Award,
-                color: "text-blue-500",
-                bg: "bg-blue-500/10",
+                color: "text-primary",
+                bg: "bg-primary/10",
             },
             {
                 label: "Goals Scored",
@@ -107,8 +115,8 @@ export default function StatsPage() {
                 sub: "Total Goals",
                 detail: `${goalsPerGame} / game`,
                 icon: Target,
-                color: "text-rose-500",
-                bg: "bg-rose-500/10",
+                color: "text-primary",
+                bg: "bg-primary/10",
             },
         ];
     }, [combinedStats, careerTotals]);
@@ -131,13 +139,13 @@ export default function StatsPage() {
                     />
 
                     <div className="p-6 md:p-10 lg:p-12 flex flex-1 justify-center relative">
-                        <div className="absolute inset-0 bg-gradient-to-br from-rose-500/5 via-background to-background pointer-events-none" />
-                        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-rose-500/5 blur-[120px] rounded-full pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background pointer-events-none" />
+                        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
 
                         <div className="flex flex-col max-w-[1400px] flex-1 relative z-10">
                             <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                                 <div className="space-y-4">
-                                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs font-black uppercase tracking-widest w-fit">
+                                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-widest w-fit">
                                         <BarChart3 className="size-4" />
                                         Performance
                                     </div>
@@ -278,11 +286,11 @@ export default function StatsPage() {
                                 </div>
 
                                 <div className="lg:col-span-5 bg-card/60 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden shadow-xl flex flex-col relative group">
-                                    <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-rose-500/10 transition-colors duration-700" />
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors duration-700" />
                                     
                                     <div className="bg-gradient-to-r from-muted/50 to-transparent px-8 py-6 border-b border-border/50 relative z-10">
                                         <h3 className="text-2xl font-black flex items-center gap-3 font-heading tracking-tight">
-                                            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                                            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
                                                 <TrendingUp className="w-5 h-5" />
                                             </div>
                                             Head-to-Head
@@ -295,7 +303,7 @@ export default function StatsPage() {
                                                 <select
                                                     value={selectedOpponentId}
                                                     onChange={(e) => setSelectedOpponentId(e.target.value)}
-                                                    className="w-full h-14 rounded-2xl border-2 border-border/50 bg-background pl-4 pr-10 text-base font-bold focus:border-rose-500 focus:ring-0 transition-colors appearance-none cursor-pointer"
+                                                    className="w-full h-14 rounded-2xl border-2 border-border/50 bg-background pl-4 pr-10 text-base font-bold focus:border-primary focus:ring-0 transition-colors appearance-none cursor-pointer"
                                                 >
                                                     <option value="">Choose a rival...</option>
                                                     {Array.from(new Map(myMatchHistory.map((m) => {
@@ -306,7 +314,7 @@ export default function StatsPage() {
                                                         <option key={id} value={id}>{name ?? id}</option>
                                                     ))}
                                                 </select>
-                                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground group-focus-within/select:text-rose-500 transition-colors">
+                                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground group-focus-within/select:text-primary transition-colors">
                                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-down size-5"><path d="m6 9 6 6 6-6"/></svg>
                                                 </div>
                                             </div>

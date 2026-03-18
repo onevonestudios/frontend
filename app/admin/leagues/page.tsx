@@ -820,149 +820,181 @@ function AdminLeaguesContent() {
             </div>
 
             <Dialog open={pendingDraftLeagueIds !== null} onOpenChange={(open) => !open && setPendingDraftLeagueIds(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Reset league(s) to Draft?</DialogTitle>
-                        <DialogDescription>
-                            Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed so it can start afresh. Registration dates will be cleared. This cannot be undone.
-                            {pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 && (
-                                <span className="block mt-2 font-medium text-foreground">
-                                    {pendingDraftLeagueIds.length} leagues selected.
-                                </span>
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setPendingDraftLeagueIds(null)}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            onClick={handleConfirmDraftReset}
-                            disabled={isBulkUpdating}
-                        >
-                            {isBulkUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-                            Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 to-rose-600" />
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-red-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                                <AlertCircle className="size-10 text-red-500 drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Reset league(s) to Draft?
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed so it can start afresh. Registration dates will be cleared. <span className="font-bold text-red-500 ml-1">This cannot be undone.</span>
+                                {pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 && (
+                                    <span className="block mt-2 font-bold text-gray-900">
+                                        {pendingDraftLeagueIds.length} leagues selected.
+                                    </span>
+                                )}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                            <Button variant="destructive" onClick={handleConfirmDraftReset} disabled={isBulkUpdating} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
+                                {isBulkUpdating ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Yes, reset league{pendingDraftLeagueIds && pendingDraftLeagueIds.length > 1 ? "s" : ""}
+                            </Button>
+                            <Button variant="ghost" onClick={() => setPendingDraftLeagueIds(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={recalcLeague !== null} onOpenChange={(open) => !open && setRecalcLeague(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Recalculate league statistics?</DialogTitle>
-                        <DialogDescription>
-                            Recompute standings and player statistics for <span className="font-bold text-foreground">"{recalcLeague?.name}"</span> from match results. Use this after correcting match data or resolving disputes.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setRecalcLeague(null)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleConfirmRecalcLeague} disabled={isRecalculatingLeague}>
-                            {isRecalculatingLeague ? <Loader2 className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
-                            Recalculate
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                <RefreshCw className="size-10 text-primary drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Recalculate statistics?
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                Recompute standings and player statistics for <span className="font-bold text-gray-900">"{recalcLeague?.name}"</span> from match results. Use this after correcting match data or resolving disputes.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                            <Button onClick={handleConfirmRecalcLeague} disabled={isRecalculatingLeague} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest bg-primary hover:bg-primary/90 text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                {isRecalculatingLeague ? <Loader2 className="size-4 animate-spin mr-2" /> : <RefreshCw className="size-4 mr-2" />} Recalculate
+                            </Button>
+                            <Button variant="ghost" onClick={() => setRecalcLeague(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Change league status?</DialogTitle>
-                        <DialogDescription>
-                            {pendingStatusChange && (
-                                <>
-                                    Change status to <span className="font-bold text-foreground">{LEAGUE_STATUS_LABELS[pendingStatusChange.newStatus]}</span>
-                                    {pendingStatusChange.leagueIds.length === 1
-                                        ? " for this league?"
-                                        : ` for ${pendingStatusChange.leagueIds.length} leagues?`}
-                                </>
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setPendingStatusChange(null)}>
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleConfirmStatusChange}
-                            disabled={isBulkUpdating}
-                        >
-                            {isBulkUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle className="mr-2 size-4" />}
-                            Confirm
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                <Settings2 className="size-10 text-primary drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Change league status?
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                {pendingStatusChange && (
+                                    <>
+                                        Change status to <span className="font-bold text-gray-900">{LEAGUE_STATUS_LABELS[pendingStatusChange.newStatus]}</span>
+                                        {pendingStatusChange.leagueIds.length === 1
+                                            ? " for this league?"
+                                            : ` for ${pendingStatusChange.leagueIds.length} leagues?`}
+                                    </>
+                                )}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                            <Button onClick={handleConfirmStatusChange} disabled={isBulkUpdating} className="w-full h-14 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                {isBulkUpdating ? <Loader2 className="size-4 animate-spin mr-2" /> : <CheckCircle className="size-4 mr-2" />} Confirm
+                            </Button>
+                            <Button variant="ghost" onClick={() => setPendingStatusChange(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={showBulkEditDates} onOpenChange={setShowBulkEditDates}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Set dates for {selectedLeagueIds.size} league(s)</DialogTitle>
-                        <DialogDescription>
-                            Set the same season and registration dates for all selected leagues. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-wider">Reg. Opens</Label>
-                                <Input
-                                    type="date"
-                                    value={bulkRegStart}
-                                    onChange={(e) => setBulkRegStart(e.target.value)}
-                                    className="h-10 rounded-lg"
-                                />
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                    
+                    <div className="p-8 sm:p-10 relative z-10">
+                        <DialogHeader className="mb-6 space-y-3">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                                    <Calendar className="size-5 text-primary" />
+                                </div>
+                                Set dates for {selectedLeagueIds.size} league(s)
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                Set the same season and registration dates for all selected leagues. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
+                            </DialogDescription>
+                        </DialogHeader>
+                        
+                        <div className="space-y-6 py-2">
+                            <div className="grid grid-cols-2 gap-5">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. Opens</Label>
+                                    <Input
+                                        type="date"
+                                        value={bulkRegStart}
+                                        onChange={(e) => setBulkRegStart(e.target.value)}
+                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. Closes</Label>
+                                    <Input
+                                        type="date"
+                                        value={bulkRegEnd}
+                                        onChange={(e) => setBulkRegEnd(e.target.value)}
+                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    />
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-wider">Reg. Closes</Label>
-                                <Input
-                                    type="date"
-                                    value={bulkRegEnd}
-                                    onChange={(e) => setBulkRegEnd(e.target.value)}
-                                    className="h-10 rounded-lg"
-                                />
+                            <div className="grid grid-cols-2 gap-5">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season Start</Label>
+                                    <Input
+                                        type="date"
+                                        value={bulkSeasonStart}
+                                        onChange={(e) => setBulkSeasonStart(e.target.value)}
+                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season End</Label>
+                                    <Input
+                                        type="date"
+                                        value={bulkSeasonEnd}
+                                        onChange={(e) => setBulkSeasonEnd(e.target.value)}
+                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    />
+                                </div>
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-wider">Season Start</Label>
-                                <Input
-                                    type="date"
-                                    value={bulkSeasonStart}
-                                    onChange={(e) => setBulkSeasonStart(e.target.value)}
-                                    className="h-10 rounded-lg"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-wider">Season End</Label>
-                                <Input
-                                    type="date"
-                                    value={bulkSeasonEnd}
-                                    onChange={(e) => setBulkSeasonEnd(e.target.value)}
-                                    className="h-10 rounded-lg"
-                                />
-                            </div>
-                        </div>
+                        <DialogFooter className="pt-6 mt-2 flex flex-row justify-end space-x-3 border-t border-gray-100">
+                            <Button variant="ghost" onClick={() => setShowBulkEditDates(false)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleBulkEditDatesSubmit}
+                                disabled={
+                                    isBulkEditUpdating ||
+                                    (!bulkEditStatus && !bulkSeasonStart && !bulkSeasonEnd && !bulkRegStart && !bulkRegEnd)
+                                }
+                                className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-primary hover:bg-primary/90 text-white"
+                            >
+                                {isBulkEditUpdating ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Apply to selected
+                            </Button>
+                        </DialogFooter>
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowBulkEditDates(false)}>
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleBulkEditDatesSubmit}
-                            disabled={
-                                isBulkEditUpdating ||
-                                (!bulkEditStatus && !bulkSeasonStart && !bulkSeasonEnd && !bulkRegStart && !bulkRegEnd)
-                            }
-                        >
-                            {isBulkEditUpdating ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-                            Apply to selected
-                        </Button>
-                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </RouteGuard >

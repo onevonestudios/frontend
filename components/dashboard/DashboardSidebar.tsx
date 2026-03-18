@@ -19,7 +19,7 @@ export const navItems = [
  {icon: Trophy, label:"CL Bracket", href:"/champions-league/bracket"},
  {icon: Wallet, label:"Wallet", href:"/wallet"},
  {icon: TrendingUp, label:"My Stats", href:"/stats"},
- {icon: Calendar, label:"CL Overview", href:"/champions-league"},
+//  {icon: Calendar, label:"CL Overview", href:"/champions-league"},
  {icon: Users, label:"Community", href:"/community"},
  {icon: Settings, label:"Profile", href:"/profile"},
  {icon: ShoppingBag, label:"Store", href:"/store"},
@@ -170,12 +170,13 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  </div>
  ))
  ) : (
- <div className="w-full space-y-8">
+ <Accordion type="multiple" defaultValue={visibleGroups.map(g => g.title)} className="w-full space-y-2">
  {visibleGroups.map((group) => (
- <div key={group.title} className="space-y-2">
- <h4 className="px-3 text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-3">
+ <AccordionItem key={group.title} value={group.title} className="border-b-0">
+ <AccordionTrigger className="px-3 py-2 text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:no-underline hover:text-foreground [&>svg]:size-3.5 [&>svg]:text-muted-foreground mb-1">
  {group.title}
- </h4>
+ </AccordionTrigger>
+ <AccordionContent className="pb-0 pt-0">
  <div className="space-y-1">
  {group.visibleItems.map((item) => {
  const isActive = activePath === item.href || (item.href ==="/admin/dashboard"&& activePath ==="/dashboard");
@@ -197,9 +198,10 @@ export function DashboardSidebar({isCollapsed, setIsCollapsed, isNewUser, active
  );
 })}
  </div>
- </div>
+ </AccordionContent>
+ </AccordionItem>
  ))}
- </div>
+ </Accordion>
  )}
  </div>
  ) : (
