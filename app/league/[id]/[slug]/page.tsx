@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -179,17 +179,24 @@ function LeaguePaymentForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-                Amount: ${(amountCents / 100).toFixed(2)}
-            </p>
-            <PaymentElement />
-            <DialogFooter>
-                <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-                <Button type="submit" disabled={!stripe || isSubmitting}>
-                    {isSubmitting ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : "Pay"}
-                </Button>
-            </DialogFooter>
+        <form onSubmit={handleSubmit} className="space-y-6 pt-2">
+            <div className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Entry Fee</span>
+                <span className="text-xl font-black font-heading text-gray-900">${(amountCents / 100).toFixed(2)}</span>
+            </div>
+            
+            <div className="p-1">
+                <PaymentElement />
+            </div>
+            
+                                    <DialogFooter className="pt-6 mt-4 border-t border-gray-100 flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 w-full">
+                                        <Button type="submit" disabled={!stripe || isSubmitting} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest bg-primary hover:bg-primary/90 text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                            {isSubmitting ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : "Pay Securely"}
+                                        </Button>
+                                        <Button type="button" variant="ghost" onClick={onCancel} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
         </form>
     );
 }
@@ -1646,251 +1653,369 @@ const LeagueDetails = () => {
 
                         {/* Confirmation Dialogs */}
                         <Dialog open={showDraftConfirm} onOpenChange={setShowDraftConfirm}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Reset league to Draft?</DialogTitle>
-                                    <DialogDescription>
-                                        Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed. This cannot be undone.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setShowDraftConfirm(false)}>Cancel</Button>
-                                    <Button variant="destructive" onClick={handleConfirmDraftReset} disabled={isUpdatingLeague}>
-                                        {isUpdatingLeague ? <Loader2 className="size-4 animate-spin" /> : null} Yes, Reset
-                                    </Button>
-                                </DialogFooter>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 to-rose-600" />
+                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                    <div className="relative size-20 mb-6">
+                                        <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-red-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                                            <AlertCircle className="size-10 text-red-500 drop-shadow-md" />
+                                        </div>
+                                    </div>
+                                    <DialogHeader className="mb-6 w-full text-center">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                            Reset league to Draft?
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                            Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed. 
+                                            <span className="font-bold text-red-500 ml-1">This cannot be undone.</span>
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                        <Button variant="destructive" onClick={handleConfirmDraftReset} disabled={isUpdatingLeague} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
+                                            {isUpdatingLeague ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Yes, Reset
+                                        </Button>
+                                        <Button variant="ghost" onClick={() => setShowDraftConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={showApproveAllConfirm} onOpenChange={setShowApproveAllConfirm}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Approve all pending registrations?</DialogTitle>
-                                    <DialogDescription>
-                                        This will approve all {pendingRegistrations.length} pending registration(s).
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setShowApproveAllConfirm(false)}>Cancel</Button>
-                                    <Button onClick={handleApproveAll} disabled={isApprovingAll} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                                        {isApprovingAll ? <Loader2 className="size-4 animate-spin" /> : null} Approve All
-                                    </Button>
-                                </DialogFooter>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                    <div className="relative size-20 mb-6">
+                                        <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                                            <CheckCircle className="size-10 text-emerald-500 drop-shadow-md" />
+                                        </div>
+                                    </div>
+                                    <DialogHeader className="mb-6 w-full text-center">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                            Approve all pending registrations?
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                            This will approve all <span className="font-bold text-gray-900">{pendingRegistrations.length}</span> pending registration(s).
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                        <Button onClick={handleApproveAll} disabled={isApprovingAll} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
+                                            {isApprovingAll ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Approve All
+                                        </Button>
+                                        <Button variant="ghost" onClick={() => setShowApproveAllConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={!!confirmPaymentRegistrationId} onOpenChange={(open) => !open && setConfirmPaymentRegistrationId(null)}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Confirm payment received?</DialogTitle>
-                                    <DialogDescription>
-                                        This verifies the payment in Stripe. Only use if the roster status is stuck on "Pending".
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setConfirmPaymentRegistrationId(null)}>Cancel</Button>
-                                    <Button onClick={handleConfirmPayment} disabled={isConfirmingPayment}>
-                                        {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : null} Confirm Payment
-                                    </Button>
-                                </DialogFooter>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                    <div className="relative size-20 mb-6">
+                                        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                            <CreditCard className="size-10 text-primary drop-shadow-md" />
+                                        </div>
+                                    </div>
+                                    <DialogHeader className="mb-6 w-full text-center">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                            Confirm payment received?
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                            This verifies the payment in Stripe. Only use if the roster status is stuck on "Pending".
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                        <Button onClick={handleConfirmPayment} disabled={isConfirmingPayment} className="w-full h-14 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                            {isConfirmingPayment ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
+                                        </Button>
+                                        <Button variant="ghost" onClick={() => setConfirmPaymentRegistrationId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={showWalletConfirm} onOpenChange={setShowWalletConfirm}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Pay with Wallet?</DialogTitle>
-                                    <DialogDescription>
-                                        {pricing?.entryFee != null ? `${pricing.entryFee} will be deducted from your wallet.` : "The entry fee will be deducted from your wallet."}
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setShowWalletConfirm(false)}>Cancel</Button>
-                                    <Button onClick={async () => { setShowWalletConfirm(false); await handleRegister(true); }} disabled={!canJoin || isRegistering}>
-                                        {isRegistering ? <Loader2 className="size-4 animate-spin" /> : null} Confirm
-                                    </Button>
-                                </DialogFooter>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                    <div className="relative size-20 mb-6">
+                                        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                            <Wallet className="size-10 text-primary drop-shadow-md" />
+                                        </div>
+                                    </div>
+                                    <DialogHeader className="mb-6 w-full text-center">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                            Pay with Wallet?
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                            {pricing?.entryFee != null ? <><span className="font-bold text-gray-900">{pricing.entryFee}</span> will be deducted from your wallet.</> : "The entry fee will be deducted from your wallet."}
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                        <Button onClick={async () => { setShowWalletConfirm(false); await handleRegister(true); }} disabled={!canJoin || isRegistering} className="w-full h-14 rounded-xl bg-primary text-white font-bold text-sm uppercase tracking-widest hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                            {isRegistering ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
+                                        </Button>
+                                        <Button variant="ghost" onClick={() => setShowWalletConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={!!submitModalMatch} onOpenChange={(open) => !open && closeSubmitModal()}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Submit match result</DialogTitle>
-                                    <DialogDescription>
-                                        Enter the final score. Your opponent will be asked to confirm.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                {submitModalMatch && (
-                                    <div className="grid gap-4 py-4">
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="score-p1">{getPlayerDisplayName(submitModalMatch.player1)}</Label>
-                                                <Input
-                                                    id="score-p1"
-                                                    type="number"
-                                                    min={0}
-                                                    value={submitScoreP1}
-                                                    onChange={(e) => setSubmitScoreP1(parseInt(e.target.value, 10) || 0)}
-                                                />
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                                <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                                
+                                <div className="p-8 sm:p-10 relative z-10">
+                                    <DialogHeader className="mb-6 space-y-3">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                            <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                                                <Trophy className="size-5 text-primary" />
+                                            </div>
+                                            Submit Match Result
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                            Enter the final score. Your opponent will be asked to confirm.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    
+                                    {submitModalMatch && (
+                                        <div className="space-y-6 py-2">
+                                            <div className="grid grid-cols-2 gap-5">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="score-p1" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player1)}>{getPlayerDisplayName(submitModalMatch.player1)}</Label>
+                                                    <Input
+                                                        id="score-p1"
+                                                        type="number"
+                                                        min={0}
+                                                        value={submitScoreP1}
+                                                        onChange={(e) => setSubmitScoreP1(parseInt(e.target.value, 10) || 0)}
+                                                        className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="score-p2" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player2)}>{getPlayerDisplayName(submitModalMatch.player2)}</Label>
+                                                    <Input
+                                                        id="score-p2"
+                                                        type="number"
+                                                        min={0}
+                                                        value={submitScoreP2}
+                                                        onChange={(e) => setSubmitScoreP2(parseInt(e.target.value, 10) || 0)}
+                                                        className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                    />
+                                                </div>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label htmlFor="score-p2">{getPlayerDisplayName(submitModalMatch.player2)}</Label>
+                                                <Label htmlFor="screenshot" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Screenshot (optional)</Label>
                                                 <Input
-                                                    id="score-p2"
-                                                    type="number"
-                                                    min={0}
-                                                    value={submitScoreP2}
-                                                    onChange={(e) => setSubmitScoreP2(parseInt(e.target.value, 10) || 0)}
+                                                    id="screenshot"
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) => setSubmitScreenshot(e.target.files?.[0] ?? null)}
+                                                    className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all text-sm font-medium"
                                                 />
                                             </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="screenshot">Screenshot (optional)</Label>
-                                            <Input
-                                                id="screenshot"
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setSubmitScreenshot(e.target.files?.[0] ?? null)}
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={closeSubmitModal}>
-                                        Cancel
-                                    </Button>
-                                    <Button onClick={handleSubmitResult} disabled={isSubmittingResult}>
-                                        {isSubmittingResult ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                                        Submit
-                                    </Button>
-                                </DialogFooter>
+                                    )}
+                                    <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
+                                        <Button variant="ghost" onClick={closeSubmitModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
+                                            Cancel
+                                        </Button>
+                                        <Button onClick={handleSubmitResult} disabled={isSubmittingResult} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-primary hover:bg-primary/90 text-white">
+                                            {isSubmittingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Send className="size-4 mr-2" />}
+                                            Submit
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={!!rescheduleModalMatch} onOpenChange={(open) => !open && closeRescheduleModal()}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Request reschedule</DialogTitle>
-                                    <DialogDescription>
-                                        Propose a new date and time. Your opponent must approve for the match to be rescheduled.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                {rescheduleModalMatch && (
-                                    <div className="grid gap-4 py-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="reschedule-datetime">Proposed date & time</Label>
-                                            <Input
-                                                id="reschedule-datetime"
-                                                type="datetime-local"
-                                                value={rescheduleProposedDateTime}
-                                                onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
-                                                min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
-                                            />
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+                                
+                                <div className="p-8 sm:p-10 relative z-10">
+                                    <DialogHeader className="mb-6 space-y-3">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                                <CalendarClock className="size-5 text-amber-500" />
+                                            </div>
+                                            Request Reschedule
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                            Propose a new date and time. Your opponent must approve for the match to be rescheduled.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    
+                                    {rescheduleModalMatch && (
+                                        <div className="space-y-6 py-2">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="reschedule-datetime" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Proposed date & time</Label>
+                                                <Input
+                                                    id="reschedule-datetime"
+                                                    type="datetime-local"
+                                                    value={rescheduleProposedDateTime}
+                                                    onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
+                                                    min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                                                    className="h-14 rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all font-semibold text-base px-4"
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={closeRescheduleModal}>
-                                        Cancel
-                                    </Button>
-                                    <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime}>
-                                        {isCreatingReschedule ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-4" />}
-                                        Send request
-                                    </Button>
-                                </DialogFooter>
+                                    )}
+                                    <DialogFooter className="pt-6 mt-2 flex flex-row justify-end space-x-3 border-t border-gray-100">
+                                        <Button variant="ghost" onClick={closeRescheduleModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
+                                            Cancel
+                                        </Button>
+                                        <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white">
+                                            {isCreatingReschedule ? <Loader2 className="size-4 animate-spin mr-2" /> : <CalendarClock className="size-4 mr-2" />}
+                                            Send request
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={confirmResultId !== null} onOpenChange={(open) => !open && setConfirmResultId(null)}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Confirm result?</DialogTitle>
-                                    <DialogDescription>
-                                        Confirming will lock the result and update standings. This action cannot be undone.
-                                        If the reported score is wrong, close this and use &quot;Dispute result&quot; instead so an admin can review.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setConfirmResultId(null)}>
-                                        Cancel
-                                    </Button>
-                                    <Button onClick={handleConfirmResultConfirm} disabled={isConfirmingResult}>
-                                        {isConfirmingResult ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                                        Confirm result
-                                    </Button>
-                                </DialogFooter>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                    <div className="relative size-20 mb-6">
+                                        <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                                            <Check className="size-10 text-emerald-500 drop-shadow-md" />
+                                        </div>
+                                    </div>
+                                    <DialogHeader className="mb-6 w-full text-center">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                            Confirm result?
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                            Confirming will lock the result and update standings. This action cannot be undone.
+                                            <br/><br/>
+                                            If the reported score is wrong, close this and use <span className="font-bold text-gray-900">"Dispute result"</span> instead so an admin can review.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                        <Button onClick={handleConfirmResultConfirm} disabled={isConfirmingResult} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
+                                            {isConfirmingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Check className="size-4 mr-2" />} Confirm result
+                                        </Button>
+                                        <Button variant="ghost" onClick={() => setConfirmResultId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={disputeResult !== null} onOpenChange={(open) => !open && (setDisputeResult(null), setDisputeReason(""), setDisputeEvidence(null))}>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Dispute result</DialogTitle>
-                                    <DialogDescription>
-                                        The reported score was {disputeResult?.reportedScore}. Explain why you are disputing (min 10 characters). An admin will review your dispute.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                {disputeResult && (
-                                    <div className="grid gap-4 py-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="dispute-reason">Reason (required)</Label>
-                                            <textarea
-                                                id="dispute-reason"
-                                                className="flex min-h-[100px] w-full rounded-xl border border-border bg-card px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                                                placeholder="Describe why the reported score is incorrect..."
-                                                value={disputeReason}
-                                                onChange={(e) => setDisputeReason(e.target.value)}
-                                                maxLength={1000}
-                                            />
-                                            <p className="text-xs text-muted-foreground">{disputeReason.length}/1000 (min 10)</p>
+                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+                                
+                                <div className="p-8 sm:p-10 relative z-10">
+                                    <DialogHeader className="mb-6 space-y-3">
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                                <AlertCircle className="size-5 text-amber-500" />
+                                            </div>
+                                            Dispute Result
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                            The reported score was <span className="font-bold text-gray-900">{disputeResult?.reportedScore}</span>. Explain why you are disputing. An admin will review your dispute.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    
+                                    {disputeResult && (
+                                        <div className="space-y-6 py-2">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="dispute-reason" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reason (required)</Label>
+                                                <textarea
+                                                    id="dispute-reason"
+                                                    className="flex min-h-[120px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all resize-none shadow-sm outline-none"
+                                                    placeholder="Describe why the reported score is incorrect..."
+                                                    value={disputeReason}
+                                                    onChange={(e) => setDisputeReason(e.target.value)}
+                                                    maxLength={1000}
+                                                />
+                                                <div className="flex justify-end">
+                                                    <p className={`text-xs font-bold ${disputeReason.length < 10 ? "text-red-500" : "text-gray-400"}`}>
+                                                        {disputeReason.length}/1000 {disputeReason.length < 10 ? "(min 10)" : ""}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="dispute-evidence" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Evidence (optional)</Label>
+                                                <Input
+                                                    id="dispute-evidence"
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) => setDisputeEvidence(e.target.files?.[0] ?? null)}
+                                                    className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all text-sm font-medium"
+                                                />
+                                            </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="dispute-evidence">Evidence (optional)</Label>
-                                            <Input
-                                                id="dispute-evidence"
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setDisputeEvidence(e.target.files?.[0] ?? null)}
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => { setDisputeResult(null); setDisputeReason(""); setDisputeEvidence(null); }}>
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        onClick={handleDisputeSubmit}
-                                        disabled={isFilingDispute || !disputeReason.trim() || disputeReason.trim().length < 10}
-                                        className="border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
-                                    >
-                                        {isFilingDispute ? <Loader2 className="size-4 animate-spin" /> : null}
-                                        Submit dispute
-                                    </Button>
-                                </DialogFooter>
+                                    )}
+                                    <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
+                                        <Button variant="ghost" onClick={() => { setDisputeResult(null); setDisputeReason(""); setDisputeEvidence(null); }} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                            Cancel
+                                        </Button>
+                                        <Button
+                                            onClick={handleDisputeSubmit}
+                                            disabled={isFilingDispute || !disputeReason.trim() || disputeReason.trim().length < 10}
+                                            className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white"
+                                        >
+                                            {isFilingDispute ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                            Submit dispute
+                                        </Button>
+                                    </DialogFooter>
+                                </div>
                             </DialogContent>
                         </Dialog>
 
                         <Dialog open={!!stripeClientSecret} onOpenChange={(open) => { if (!open) setStripeClientSecret(null); }}>
-                            <DialogContent className="max-h-[90vh] flex flex-col overflow-hidden">
-                                <DialogHeader className="shrink-0">
-                                    <DialogTitle>Pay entry fee</DialogTitle>
-                                    <DialogDescription>Complete payment to register for this league.</DialogDescription>
-                                </DialogHeader>
-                                {stripeClientSecret && stripePromise && (
-                                    <div className="min-h-0 overflow-y-auto flex-1 pr-1">
-                                        <Elements stripe={stripePromise} options={{ clientSecret: stripeClientSecret.clientSecret }}>
-                                            <LeaguePaymentForm
-                                                leagueId={leagueId}
-                                                amountCents={stripeClientSecret.amountCents}
-                                                returnPath={league ? getLeaguePath(leagueId, league) : undefined}
-                                                onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
-                                                onCancel={() => setStripeClientSecret(null)}
-                                            />
-                                        </Elements>
+                            <DialogContent className="max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none flex flex-col max-h-[90vh]">
+                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-primary/80" />
+                                <div className="p-8 sm:p-10 relative z-10 flex flex-col h-full min-h-0">
+                                    <DialogHeader className="mb-6 shrink-0 text-center flex flex-col items-center">
+                                        <div className="relative size-16 mb-4">
+                                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                                <CreditCard className="size-8 text-primary drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full">
+                                            Pay entry fee
+                                        </DialogTitle>
+                                        <DialogDescription className="text-gray-500 font-medium text-base mt-2">
+                                            Complete payment to register for this league.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    {stripeClientSecret && stripePromise && (
+                                        <div className="flex-1 overflow-y-auto px-1 pb-4 flex flex-col space-y-4 pt-2">
+                                            <Elements stripe={stripePromise} options={{ clientSecret: stripeClientSecret.clientSecret }}>
+                                                <LeaguePaymentForm
+                                                    leagueId={leagueId}
+                                                    amountCents={stripeClientSecret.amountCents}
+                                                    returnPath={league ? getLeaguePath(leagueId, league) : undefined}
+                                                    onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
+                                                    onCancel={() => setStripeClientSecret(null)}
+                                                />
+                                            </Elements>
+                                        </div>
+                                    )}
+                                    <div className="shrink-0 pt-4 mt-auto border-t border-gray-100 flex justify-end">
+                                        <Button variant="ghost" onClick={() => setStripeClientSecret(null)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                            Close
+                                        </Button>
                                     </div>
-                                )}
+                                </div>
                             </DialogContent>
                         </Dialog>
                     </div>

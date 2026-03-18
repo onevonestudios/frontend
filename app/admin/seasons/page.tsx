@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List, BarChart3, Pencil, CalendarDays, CheckCircle2, Clock
+    CalendarRange, Plus, Loader2, AlertCircle, ShieldCheck, ChevronRight, Info, Trash2, DollarSign, Save, MoreVertical, List, BarChart3, Pencil, CalendarDays, CheckCircle2, Clock, Layers, TrendingUp, History
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -37,7 +37,6 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
-    CardDescription,
 } from "@/components/ui/card";
 import {
     Tooltip,
@@ -78,22 +77,22 @@ function SeasonTiersPricing({
     isUpdatingTier: boolean;
 }) {
     if (tiers.length === 0) {
-        return <p className="text-sm text-muted-foreground p-4">No tiers. Tiers are created with the season.</p>;
+        return <p className="text-sm text-muted-foreground p-6 text-center italic">No tiers configured. Tiers are created with the season.</p>;
     }
     return (
-        <div className="p-4 bg-muted/30 rounded-b-xl border-t border-border/50 animate-in slide-in-from-top-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
-                <DollarSign className="size-3" />
+        <div className="p-6 bg-gradient-to-b from-gray-50/80 to-white/50 rounded-b-2xl border-t border-border/40 shadow-inner animate-in slide-in-from-top-2">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-primary mb-4 flex items-center gap-2">
+                <DollarSign className="size-4" />
                 Tier Pricing Configuration
             </h4>
-            <div className="rounded-xl border border-border/50 bg-background overflow-hidden">
+            <div className="rounded-xl border border-border/50 bg-white shadow-sm overflow-hidden">
                 <table className="w-full text-sm">
                     <thead>
-                        <tr className="bg-muted/50 border-b border-border/50">
-                            <th className="text-left p-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Tier</th>
-                            <th className="text-left p-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Entry Fee</th>
-                            <th className="text-left p-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Grand Prize</th>
-                            <th className="text-right p-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider w-32">Actions</th>
+                        <tr className="bg-gray-50/80 border-b border-border/50">
+                            <th className="text-left px-5 py-3 font-bold text-xs text-muted-foreground uppercase tracking-wider">Tier</th>
+                            <th className="text-left px-5 py-3 font-bold text-xs text-muted-foreground uppercase tracking-wider">Entry Fee</th>
+                            <th className="text-left px-5 py-3 font-bold text-xs text-muted-foreground uppercase tracking-wider">Grand Prize</th>
+                            <th className="text-right px-5 py-3 font-bold text-xs text-muted-foreground uppercase tracking-wider w-36">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -101,67 +100,67 @@ function SeasonTiersPricing({
                             const isEditing = editingTierId === tier.id;
                             const grandPrizeCents = tier.grandPrizeCents ?? 0;
                             return (
-                                <tr key={tier.id} className="border-b border-border/30 last:border-0">
-                                    <td className="p-3 font-medium">
-                                        <Badge variant="outline" className="font-mono text-xs">
+                                <tr key={tier.id} className="border-b border-border/30 last:border-0 hover:bg-gray-50/50 transition-colors">
+                                    <td className="px-5 py-3.5 font-medium">
+                                        <Badge variant="outline" className="font-bold text-xs bg-white shadow-sm border-gray-200 uppercase tracking-widest px-3 py-1">
                                             {tier.tier}
                                         </Badge>
                                     </td>
                                     {isEditing ? (
                                         <>
-                                            <td className="p-3">
-                                                <div className="relative max-w-[100px]">
-                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                            <td className="px-5 py-3.5">
+                                                <div className="relative max-w-[120px]">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">$</span>
                                                     <Input
                                                         type="number"
                                                         min={0}
                                                         step={1}
                                                         value={tierEditDraft.entryFeeCents / 100}
                                                         onChange={(e) => setTierEditDraft({ ...tierEditDraft, entryFeeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
-                                                        className="h-8 pl-5 text-xs"
+                                                        className="h-9 pl-6 text-sm font-semibold rounded-lg focus-visible:ring-primary/30"
                                                     />
                                                 </div>
                                             </td>
-                                            <td className="p-3">
-                                                <div className="relative max-w-[100px]">
-                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                            <td className="px-5 py-3.5">
+                                                <div className="relative max-w-[120px]">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">$</span>
                                                     <Input
                                                         type="number"
                                                         min={0}
                                                         step={1}
                                                         value={tierEditDraft.grandPrizeCents / 100}
                                                         onChange={(e) => setTierEditDraft({ ...tierEditDraft, grandPrizeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
-                                                        className="h-8 pl-5 text-xs"
+                                                        className="h-9 pl-6 text-sm font-semibold rounded-lg focus-visible:ring-primary/30"
                                                     />
                                                 </div>
                                             </td>
-                                            <td className="p-3 text-right">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <Button
-                                                        size="sm"
-                                                        onClick={() => onSave(seasonId, tier)}
-                                                        disabled={isUpdatingTier}
-                                                        className="h-7 px-2 text-xs"
-                                                    >
-                                                        {isUpdatingTier ? <Loader2 className="size-3 animate-spin" /> : <Save className="size-3 mr-1" />}
-                                                        Save
-                                                    </Button>
+                                            <td className="px-5 py-3.5 text-right">
+                                                <div className="flex items-center justify-end gap-2">
                                                     <Button
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => setEditingTierId(null)}
-                                                        className="h-7 px-2 text-xs"
+                                                        className="h-8 px-3 text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-gray-900 rounded-lg"
                                                     >
                                                         Cancel
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        onClick={() => onSave(seasonId, tier)}
+                                                        disabled={isUpdatingTier}
+                                                        className="h-8 px-4 text-xs font-bold uppercase tracking-wider rounded-lg shadow-md shadow-primary/20"
+                                                    >
+                                                        {isUpdatingTier ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : <Save className="size-3.5 mr-1.5" />}
+                                                        Save
                                                     </Button>
                                                 </div>
                                             </td>
                                         </>
                                     ) : (
                                         <>
-                                            <td className="p-3 font-mono text-muted-foreground">{formatCentsToDisplay(tier.entryFeeCents, true)}</td>
-                                            <td className="p-3 font-mono text-muted-foreground">{formatCentsToDisplay(grandPrizeCents, false)}</td>
-                                            <td className="p-3 text-right">
+                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCentsToDisplay(tier.entryFeeCents, true)}</td>
+                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCentsToDisplay(grandPrizeCents, false)}</td>
+                                            <td className="px-5 py-3.5 text-right">
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
@@ -169,9 +168,9 @@ function SeasonTiersPricing({
                                                         setEditingTierId(tier.id);
                                                         setTierEditDraft({ entryFeeCents: tier.entryFeeCents, grandPrizeCents });
                                                     }}
-                                                    className="h-7 px-2 text-xs hover:bg-muted"
+                                                    className="h-8 px-3 text-xs font-bold uppercase tracking-wider text-primary hover:text-primary hover:bg-primary/10 rounded-lg"
                                                 >
-                                                    <Pencil className="size-3 mr-1" />
+                                                    <Pencil className="size-3.5 mr-1.5" />
                                                     Edit
                                                 </Button>
                                             </td>
@@ -208,17 +207,19 @@ function formatDate(d: string) {
 export default function AdminSeasonsPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: seasons = [], isLoading: isSeasonsLoading, error: seasonsError, refetch } = useGetSeasonsQuery();
+    const { data: seasons = [], isLoading: isSeasonsLoading, refetch } = useGetSeasonsQuery();
     const [expandedSeasonId, setExpandedSeasonId] = useState<string | null>(null);
     const { data: expandedTiers } = useGetSeasonTiersQuery(expandedSeasonId ?? "", { skip: !expandedSeasonId });
+    
     const [createSeason, { isLoading: isCreating }] = useCreateSeasonMutation();
     const [updateSeason, { isLoading: isUpdatingSeason }] = useUpdateSeasonMutation();
     const [updateSeasonTier, { isLoading: isUpdatingTier }] = useUpdateSeasonTierMutation();
     const [deleteSeason, { isLoading: isDeleting }] = useDeleteSeasonMutation();
+    const [recalculateSeasonStatistics, { isLoading: isRecalculatingSeason }] = useRecalculateSeasonStatisticsMutation();
+    
     const [deletingSeasonId, setDeletingSeasonId] = useState<string | null>(null);
     const [seasonToDelete, setSeasonToDelete] = useState<{ id: string; name: string } | null>(null);
     const [recalcSeasonId, setRecalcSeasonId] = useState<string | null>(null);
-    const [recalculateSeasonStatistics, { isLoading: isRecalculatingSeason }] = useRecalculateSeasonStatisticsMutation();
     const [seasonToEdit, setSeasonToEdit] = useState<SeasonDto | null>(null);
     const [editForm, setEditForm] = useState<{ name: string; startDate: string; endDate: string; status: SeasonPeriodStatus }>({
         name: "",
@@ -249,6 +250,7 @@ export default function AdminSeasonsPage() {
 
     const activeSeasonsCount = seasons.filter(s => s.status === "ACTIVE").length;
     const draftSeasonsCount = seasons.filter(s => s.status === "DRAFT").length;
+    const endedSeasonsCount = seasons.filter(s => s.status === "ENDED").length;
 
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -385,7 +387,7 @@ export default function AdminSeasonsPage() {
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_SEASONS"]}>
-            <div className="flex h-screen overflow-hidden bg-muted/10">
+            <div className="flex h-screen overflow-hidden bg-gray-50/50">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -393,80 +395,109 @@ export default function AdminSeasonsPage() {
                     activePath="/admin/seasons"
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0">
+                    {/* Decorative Background */}
+                    <div className="absolute top-0 left-0 right-0 h-[40vh] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none -z-10" />
+
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
                     
-                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                    <div className="p-6 lg:p-10 flex-1 space-y-10 max-w-[1600px] mx-auto w-full relative z-10">
                         {/* Page Header */}
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div>
-                                <h1 className="text-3xl font-black tracking-tight font-heading flex items-center gap-3 text-foreground">
-                                    <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                                        <CalendarRange className="size-6" />
+                                <h1 className="text-4xl font-black tracking-tight font-heading flex items-center gap-4 text-gray-900">
+                                    <div className="p-3 rounded-2xl bg-white shadow-xl shadow-primary/10 border border-primary/10 text-primary">
+                                        <CalendarRange className="size-7" />
                                     </div>
                                     Seasons
                                 </h1>
-                                <p className="text-muted-foreground mt-2 text-sm font-medium max-w-2xl">
-                                    Manage competitive seasons. Creating a season auto-generates leagues for all divisions.
+                                <p className="text-gray-500 mt-3 text-base font-medium max-w-2xl leading-relaxed">
+                                    Manage competitive seasons across the platform. Creating a season automatically generates leagues for all divisions.
                                 </p>
                             </div>
                             <Button
                                 onClick={() => setShowCreateForm(true)}
-                                className="shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5 font-bold h-12 px-6 rounded-xl"
+                                className="shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all hover:scale-[1.02] active:scale-[0.98] font-bold h-14 px-8 rounded-xl uppercase tracking-widest"
                             >
-                                <Plus className="mr-2 h-4 w-4" />
+                                <Plus className="mr-2 h-5 w-5" />
                                 Create Season
                             </Button>
                         </div>
 
                         {/* Stats Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Seasons</CardTitle>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <Card className="relative overflow-hidden border-border/50 bg-white/80 backdrop-blur-xl shadow-lg shadow-gray-200/50 hover:shadow-xl transition-all rounded-[2rem]">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-3xl rounded-full -mr-10 -mt-10 pointer-events-none" />
+                                <CardHeader className="pb-2 relative z-10">
+                                    <CardTitle className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                        <Layers className="size-4 text-primary" /> Total Seasons
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-black font-heading">{seasons.length}</div>
+                                <CardContent className="relative z-10">
+                                    <div className="text-5xl font-black font-heading tracking-tight text-gray-900">{seasons.length}</div>
                                 </CardContent>
                             </Card>
-                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Active</CardTitle>
+                            
+                            <Card className="relative overflow-hidden border-border/50 bg-white/80 backdrop-blur-xl shadow-lg shadow-emerald-500/10 hover:shadow-xl transition-all rounded-[2rem]">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 blur-3xl rounded-full -mr-10 -mt-10 pointer-events-none" />
+                                <CardHeader className="pb-2 relative z-10">
+                                    <CardTitle className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                        <TrendingUp className="size-4 text-emerald-500" /> Active
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-black font-heading text-emerald-500">{activeSeasonsCount}</div>
+                                <CardContent className="relative z-10">
+                                    <div className="text-5xl font-black font-heading tracking-tight text-emerald-500 drop-shadow-sm">{activeSeasonsCount}</div>
                                 </CardContent>
                             </Card>
-                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Draft / Upcoming</CardTitle>
+                            
+                            <Card className="relative overflow-hidden border-border/50 bg-white/80 backdrop-blur-xl shadow-lg shadow-amber-500/10 hover:shadow-xl transition-all rounded-[2rem]">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-3xl rounded-full -mr-10 -mt-10 pointer-events-none" />
+                                <CardHeader className="pb-2 relative z-10">
+                                    <CardTitle className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                        <Clock className="size-4 text-amber-500" /> Draft / Upcoming
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-black font-heading text-amber-500">{draftSeasonsCount}</div>
+                                <CardContent className="relative z-10">
+                                    <div className="flex items-end gap-3">
+                                        <div className="text-5xl font-black font-heading tracking-tight text-amber-500 drop-shadow-sm">{draftSeasonsCount}</div>
+                                        <div className="text-sm font-bold text-gray-400 mb-2">/ {endedSeasonsCount} Ended</div>
+                                    </div>
                                 </CardContent>
                             </Card>
                         </div>
 
                         {/* Main Content */}
-                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col">
-                            <div className="p-4 border-b border-border/50 bg-muted/20 flex items-center gap-2 text-xs text-muted-foreground font-medium">
-                                <Info className="h-3.5 w-3.5" />
-                                <span>Season status is derived from leagues. Manage individual leagues to open/close registration.</span>
+                        <div className="rounded-[2rem] border border-gray-200 bg-white/80 backdrop-blur-xl shadow-2xl shadow-gray-200/50 overflow-hidden flex flex-col">
+                            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600">
+                                    <Info className="h-4 w-4" />
+                                </div>
+                                <span className="text-sm text-gray-600 font-medium">Season status is derived from its leagues. Manage individual leagues to open or close registration.</span>
                             </div>
 
                             {isSeasonsLoading ? (
-                                <div className="flex items-center justify-center py-20">
-                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                <div className="flex flex-col items-center justify-center py-32">
+                                    <div className="relative size-16 mb-4">
+                                        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                        <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-lg">
+                                            <Loader2 className="size-8 animate-spin text-primary" />
+                                        </div>
+                                    </div>
+                                    <p className="text-muted-foreground font-medium uppercase tracking-widest text-sm">Loading Seasons...</p>
                                 </div>
                             ) : seasons.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-center">
-                                    <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                        <CalendarRange className="size-8 text-muted-foreground/50" />
+                                <div className="flex flex-col items-center justify-center py-24 text-center px-4">
+                                    <div className="relative size-24 mb-6">
+                                        <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full" />
+                                        <div className="relative size-full bg-white border border-gray-200 rounded-[2rem] flex items-center justify-center shadow-xl shadow-gray-200/50 rotate-3 transition-transform hover:rotate-0">
+                                            <CalendarRange className="size-10 text-primary/50" />
+                                        </div>
                                     </div>
-                                    <h3 className="text-xl font-bold mb-2">No seasons yet</h3>
-                                    <p className="text-muted-foreground mb-6 max-w-md">
+                                    <h3 className="text-2xl font-black font-heading tracking-tight mb-3">No seasons yet</h3>
+                                    <p className="text-gray-500 font-medium mb-8 max-w-md leading-relaxed">
                                         Create a season to generate all division leagues (DRAFT). Then open registration per league when ready.
                                     </p>
-                                    <Button onClick={() => setShowCreateForm(true)}>
+                                    <Button onClick={() => setShowCreateForm(true)} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
                                         Create First Season
                                     </Button>
                                 </div>
@@ -474,13 +505,13 @@ export default function AdminSeasonsPage() {
                                 <div className="relative overflow-x-auto">
                                     <table className="w-full">
                                         <thead>
-                                            <tr className="border-b border-border/50 bg-muted/10">
-                                                <th className="text-left p-4 font-bold text-sm">Season Name</th>
-                                                <th className="text-left p-4 font-bold text-sm">Period</th>
-                                                <th className="text-left p-4 font-bold text-sm">Dates</th>
-                                                <th className="text-left p-4 font-bold text-sm text-center">Leagues</th>
-                                                <th className="text-left p-4 font-bold text-sm">Status</th>
-                                                <th className="text-right p-4 font-bold text-sm w-[180px]">Actions</th>
+                                            <tr className="border-b border-gray-100 bg-white">
+                                                <th className="text-left px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500">Season Name</th>
+                                                <th className="text-left px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500">Period</th>
+                                                <th className="text-left px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500">Dates</th>
+                                                <th className="text-center px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500">Leagues</th>
+                                                <th className="text-left px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500">Status</th>
+                                                <th className="text-right px-6 py-5 font-bold text-xs uppercase tracking-widest text-gray-500 w-[200px]">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -490,104 +521,117 @@ export default function AdminSeasonsPage() {
                                                 return (
                                                     <Fragment key={season.id}>
                                                         <tr className={cn(
-                                                            "border-b border-border/30 transition-colors group",
-                                                            isExpanded ? "bg-muted/30" : "hover:bg-muted/20"
+                                                            "border-b border-gray-100 transition-all group",
+                                                            isExpanded ? "bg-primary/5" : "hover:bg-gray-50/50"
                                                         )}>
-                                                            <td className="p-4 font-medium text-sm">
-                                                                <div className="flex items-center gap-2">
+                                                            <td className="px-6 py-5 font-bold text-base text-gray-900">
+                                                                <div className="flex items-center gap-3">
                                                                     {season.name}
-                                                                    {season.status === "ACTIVE" && <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />}
+                                                                    {season.status === "ACTIVE" && (
+                                                                        <span className="relative flex size-2.5">
+                                                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                                            <span className="relative inline-flex rounded-full size-2.5 bg-emerald-500"></span>
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                             </td>
-                                                            <td className="p-4 text-sm text-muted-foreground">
-                                                                <div className="flex items-center gap-1.5">
+                                                            <td className="px-6 py-5">
+                                                                <Badge variant="outline" className="font-bold tracking-widest bg-white border-gray-200 text-gray-600 gap-1.5 py-1.5 px-3">
                                                                     <CalendarDays className="size-3.5" />
                                                                     {season.year} Q{season.quarter}
-                                                                </div>
-                                                            </td>
-                                                            <td className="p-4 text-sm text-muted-foreground">
-                                                                <div className="flex flex-col text-xs">
-                                                                    <span>{formatDate(season.startDate)}</span>
-                                                                    <span className="opacity-50">to</span>
-                                                                    <span>{formatDate(season.endDate)}</span>
-                                                                </div>
-                                                            </td>
-                                                            <td className="p-4 text-sm text-center">
-                                                                <Badge variant="secondary" className="font-mono">
-                                                                    {leagueCount}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="p-4">
+                                                            <td className="px-6 py-5">
+                                                                <div className="flex items-center gap-2 text-sm font-semibold text-gray-600">
+                                                                    <span className="bg-gray-100 px-2 py-1 rounded-md">{formatDate(season.startDate)}</span>
+                                                                    <ArrowRightIcon className="size-3 text-gray-400" />
+                                                                    <span className="bg-gray-100 px-2 py-1 rounded-md">{formatDate(season.endDate)}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-6 py-5 text-center">
+                                                                <div className="inline-flex items-center justify-center min-w-[2.5rem] h-8 rounded-lg bg-blue-500/10 text-blue-600 font-bold text-sm">
+                                                                    {leagueCount}
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-6 py-5">
                                                                 <div className="flex flex-col gap-1">
-                                                                    <select
-                                                                        value={
-                                                                            pendingStatusChange?.seasonId === season.id
-                                                                                ? pendingStatusChange.newStatus
-                                                                                : season.status
-                                                                        }
-                                                                        onChange={(e) => {
-                                                                            const newStatus = e.target.value as SeasonPeriodStatus;
-                                                                            if (newStatus === season.status) return;
-                                                                            setPendingStatusChange({
-                                                                                seasonId: season.id,
-                                                                                seasonName: season.name,
-                                                                                currentStatus: season.status,
-                                                                                newStatus,
-                                                                            });
-                                                                        }}
-                                                                        disabled={isUpdatingSeason}
-                                                                        className={cn(
-                                                                            "h-8 rounded-lg border border-border/50 bg-background px-2 text-xs font-medium focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer",
-                                                                            season.status === "ACTIVE" && "text-emerald-600 border-emerald-500/20 bg-emerald-500/5",
-                                                                            season.status === "DRAFT" && "text-amber-600 border-amber-500/20 bg-amber-500/5",
-                                                                            season.status === "ENDED" && "text-muted-foreground bg-muted/50"
-                                                                        )}
-                                                                    >
-                                                                        {(Object.keys(STATUS_LABELS) as SeasonPeriodStatus[]).map((s) => (
-                                                                            <option key={s} value={s}>
-                                                                                {STATUS_LABELS[s]}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
+                                                                    <div className="relative group/select">
+                                                                        <select
+                                                                            value={
+                                                                                pendingStatusChange?.seasonId === season.id
+                                                                                    ? pendingStatusChange.newStatus
+                                                                                    : season.status
+                                                                            }
+                                                                            onChange={(e) => {
+                                                                                const newStatus = e.target.value as SeasonPeriodStatus;
+                                                                                if (newStatus === season.status) return;
+                                                                                setPendingStatusChange({
+                                                                                    seasonId: season.id,
+                                                                                    seasonName: season.name,
+                                                                                    currentStatus: season.status,
+                                                                                    newStatus,
+                                                                                });
+                                                                            }}
+                                                                            disabled={isUpdatingSeason}
+                                                                            className={cn(
+                                                                                "h-9 pl-3 pr-8 rounded-xl border border-gray-200 bg-white text-xs font-bold uppercase tracking-widest focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer transition-all appearance-none shadow-sm group-hover/select:border-primary/30",
+                                                                                season.status === "ACTIVE" && "text-emerald-600 border-emerald-500/30 bg-emerald-500/5 shadow-[0_0_15px_rgba(16,185,129,0.05)]",
+                                                                                season.status === "DRAFT" && "text-amber-600 border-amber-500/30 bg-amber-500/5 shadow-[0_0_15px_rgba(245,158,11,0.05)]",
+                                                                                season.status === "ENDED" && "text-gray-500 bg-gray-50 border-gray-200"
+                                                                            )}
+                                                                        >
+                                                                            {(Object.keys(STATUS_LABELS) as SeasonPeriodStatus[]).map((s) => (
+                                                                                <option key={s} value={s}>
+                                                                                    {STATUS_LABELS[s]}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                        <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 size-3 text-gray-400 pointer-events-none" />
+                                                                    </div>
                                                                     {season.effectiveStatus !== undefined && season.effectiveStatus !== season.status && (
-                                                                        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1 mt-1 ml-1">
                                                                             <Info className="size-3" />
                                                                             Effective: {STATUS_LABELS[season.effectiveStatus]}
                                                                         </span>
                                                                     )}
                                                                 </div>
                                                             </td>
-                                                            <td className="p-4 text-right">
-                                                                <div className="flex items-center justify-end gap-1">
+                                                            <td className="px-6 py-5 text-right">
+                                                                <div className="flex items-center justify-end gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
                                                                     <TooltipProvider delayDuration={0}>
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
                                                                                 <Button 
-                                                                                    variant="ghost" 
+                                                                                    variant="outline" 
                                                                                     size="icon" 
-                                                                                    className="h-8 w-8"
+                                                                                    className="size-9 rounded-lg border-gray-200 hover:border-primary/30 hover:bg-primary/5 hover:text-primary transition-colors"
                                                                                     onClick={() => openEditSeason(season)}
                                                                                 >
                                                                                     <Pencil className="size-4" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent>Edit Details</TooltipContent>
+                                                                            <TooltipContent className="font-bold text-xs">Edit Details</TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
-
+                                                                    
                                                                     <TooltipProvider delayDuration={0}>
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
                                                                                 <Button 
-                                                                                    variant="ghost" 
+                                                                                    variant="outline" 
                                                                                     size="icon" 
-                                                                                    className={cn("h-8 w-8", isExpanded && "bg-primary/10 text-primary")}
+                                                                                    className={cn(
+                                                                                        "size-9 rounded-lg border-gray-200 transition-colors",
+                                                                                        isExpanded 
+                                                                                            ? "bg-primary text-white border-primary hover:bg-primary/90 hover:text-white" 
+                                                                                            : "hover:border-emerald-500/30 hover:bg-emerald-500/5 hover:text-emerald-600"
+                                                                                    )}
                                                                                     onClick={() => setExpandedSeasonId((id) => (id === season.id ? null : season.id))}
                                                                                 >
                                                                                     <DollarSign className="size-4" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent>Manage Tier Pricing</TooltipContent>
+                                                                            <TooltipContent className="font-bold text-xs">Manage Tier Pricing</TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
 
@@ -595,12 +639,16 @@ export default function AdminSeasonsPage() {
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
                                                                                 <Link href={`/admin/leagues?seasonId=${season.id}`}>
-                                                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                                    <Button 
+                                                                                        variant="outline" 
+                                                                                        size="icon" 
+                                                                                        className="size-9 rounded-lg border-gray-200 hover:border-blue-500/30 hover:bg-blue-500/5 hover:text-blue-600 transition-colors"
+                                                                                    >
                                                                                         <List className="size-4" />
                                                                                     </Button>
                                                                                 </Link>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent>View Leagues</TooltipContent>
+                                                                            <TooltipContent className="font-bold text-xs">View Leagues</TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
 
@@ -608,9 +656,9 @@ export default function AdminSeasonsPage() {
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
                                                                                 <Button 
-                                                                                    variant="ghost" 
+                                                                                    variant="outline" 
                                                                                     size="icon" 
-                                                                                    className="h-8 w-8"
+                                                                                    className="size-9 rounded-lg border-gray-200 hover:border-purple-500/30 hover:bg-purple-500/5 hover:text-purple-600 transition-colors"
                                                                                     onClick={() => setRecalcSeasonId(season.id)}
                                                                                     disabled={isRecalculatingSeason}
                                                                                 >
@@ -621,7 +669,7 @@ export default function AdminSeasonsPage() {
                                                                                     )}
                                                                                 </Button>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent>Recalculate Stats</TooltipContent>
+                                                                            <TooltipContent className="font-bold text-xs">Recalculate Stats</TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
 
@@ -629,15 +677,15 @@ export default function AdminSeasonsPage() {
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
                                                                                 <Button 
-                                                                                    variant="ghost" 
+                                                                                    variant="outline" 
                                                                                     size="icon" 
-                                                                                    className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
+                                                                                    className="size-9 rounded-lg border-gray-200 hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive transition-colors ml-2"
                                                                                     onClick={() => setSeasonToDelete({ id: season.id, name: season.name })}
                                                                                 >
                                                                                     <Trash2 className="size-4" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent>Delete Season</TooltipContent>
+                                                                            <TooltipContent className="font-bold text-xs bg-destructive text-white">Delete Season</TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
                                                                 </div>
@@ -645,7 +693,7 @@ export default function AdminSeasonsPage() {
                                                         </tr>
                                                         {isExpanded && (
                                                             <tr>
-                                                                <td colSpan={6} className="p-0">
+                                                                <td colSpan={6} className="p-0 border-b border-gray-100 bg-gray-50/50">
                                                                     <SeasonTiersPricing
                                                                         seasonId={season.id}
                                                                         tiers={expandedTiers ?? season.tiers ?? []}
@@ -666,271 +714,367 @@ export default function AdminSeasonsPage() {
                                     </table>
                                 </div>
                             )}
-                        </Card>
+                        </div>
                     </div>
                 </main>
             </div>
 
             {/* Create Season Modal */}
             <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
-                <DialogContent className="sm:max-w-lg bg-background/95 backdrop-blur-xl border-border/50">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Plus className="size-5 text-primary" />
-                            Create New Season
-                        </DialogTitle>
-                        <DialogDescription>
-                            Set up a new competitive season. This will automatically generate leagues for all divisions.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleCreate} className="space-y-4 py-4">
-                        <div className="grid gap-4">
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Name</label>
-                                <Input
-                                    value={form.name}
-                                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                                    placeholder="e.g. 2026 Q1"
-                                    required
-                                />
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Year</label>
-                                    <Input
-                                        type="number"
-                                        min={2020}
-                                        max={2100}
-                                        value={form.year}
-                                        onChange={(e) => setForm((f) => ({ ...f, year: parseInt(e.target.value, 10) || f.year }))}
-                                    />
+                <DialogContent className="sm:max-w-xl bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/5 blur-[60px] rounded-full pointer-events-none" />
+                    
+                    <div className="p-8 sm:p-10 relative z-10">
+                        <DialogHeader className="mb-6 space-y-3">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                                    <Plus className="size-5 text-primary" />
                                 </div>
+                                Create New Season
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                Set up a new competitive season. This will automatically generate leagues for all divisions.
+                            </DialogDescription>
+                        </DialogHeader>
+                        
+                        <form onSubmit={handleCreate} className="space-y-6">
+                            <div className="space-y-5">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quarter</label>
-                                    <select
-                                        value={form.quarter}
-                                        onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                                    >
-                                        {[1, 2, 3, 4].map((q) => (
-                                            <option key={q} value={q}>Q{q}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Start Date</label>
+                                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Name</label>
                                     <Input
-                                        type="datetime-local"
-                                        value={form.startDate ? form.startDate.slice(0, 16) : ""}
-                                        onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
+                                        value={form.name}
+                                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                                        placeholder="e.g. 2026 Q1 Championship"
                                         required
+                                        className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">End Date</label>
-                                    <Input
-                                        type="datetime-local"
-                                        value={form.endDate ? form.endDate.slice(0, 16) : ""}
-                                        onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
-                                        required
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="border-t border-border/50 pt-4 mt-4">
-                            <div className="flex items-center gap-2 mb-3">
-                                <DollarSign className="size-4 text-primary" />
-                                <span className="text-sm font-bold">Tier Pricing (Optional)</span>
-                            </div>
-                            <div className="space-y-3 bg-muted/30 p-3 rounded-xl border border-border/50">
-                                {SKILL_TIERS.map((tier) => (
-                                    <div key={tier} className="grid grid-cols-3 gap-3 items-center">
-                                        <Badge variant="outline" className="justify-center text-[10px]">{tier}</Badge>
-                                        <div className="relative">
-                                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                step={0.01}
-                                                placeholder="Entry"
-                                                value={tierPricingDollars[tier]?.entryFee ?? ""}
-                                                onChange={(e) => setTierPricingDollars((prev) => ({
-                                                    ...prev,
-                                                    [tier]: { ...(prev[tier] ?? {}), entryFee: parseFloat(e.target.value) || 0 },
-                                                }))}
-                                                className="h-8 pl-5 text-xs"
-                                            />
-                                        </div>
-                                        <div className="relative">
-                                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                step={0.01}
-                                                placeholder="Prize"
-                                                value={tierPricingDollars[tier]?.grandPrize ?? ""}
-                                                onChange={(e) => setTierPricingDollars((prev) => ({
-                                                    ...prev,
-                                                    [tier]: { ...(prev[tier] ?? {}), grandPrize: parseFloat(e.target.value) || 0 },
-                                                }))}
-                                                className="h-8 pl-5 text-xs"
-                                            />
+                                <div className="grid grid-cols-2 gap-5">
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Year</label>
+                                        <Input
+                                            type="number"
+                                            min={2020}
+                                            max={2100}
+                                            value={form.year}
+                                            onChange={(e) => setForm((f) => ({ ...f, year: parseInt(e.target.value, 10) || f.year }))}
+                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Quarter</label>
+                                        <div className="relative group/select">
+                                            <select
+                                                value={form.quarter}
+                                                onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
+                                                className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm"
+                                            >
+                                                {[1, 2, 3, 4].map((q) => (
+                                                    <option key={q} value={q}>Q{q}</option>
+                                                ))}
+                                            </select>
+                                            <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none group-hover/select:text-primary transition-colors" />
                                         </div>
                                     </div>
-                                ))}
+                                </div>
+                                <div className="grid grid-cols-2 gap-5">
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Start Date</label>
+                                        <Input
+                                            type="datetime-local"
+                                            value={form.startDate ? form.startDate.slice(0, 16) : ""}
+                                            onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
+                                            required
+                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">End Date</label>
+                                        <Input
+                                            type="datetime-local"
+                                            value={form.endDate ? form.endDate.slice(0, 16) : ""}
+                                            onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
+                                            required
+                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                        />
+                                    </div>
+                                </div>
                             </div>
-                        </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="ghost" onClick={() => setShowCreateForm(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={isCreating} className="shadow-lg shadow-primary/20">
-                                {isCreating ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                                Create Season
-                            </Button>
-                        </DialogFooter>
-                    </form>
+                            <div className="border-t border-gray-200 pt-6">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <DollarSign className="size-5 text-emerald-500" />
+                                    <span className="text-sm font-bold uppercase tracking-widest text-gray-900">Tier Pricing (Optional)</span>
+                                </div>
+                                <div className="space-y-3 bg-gray-50/80 p-5 rounded-2xl border border-gray-200 shadow-inner">
+                                    {SKILL_TIERS.map((tier) => (
+                                        <div key={tier} className="grid grid-cols-3 gap-4 items-center">
+                                            <Badge variant="outline" className="justify-center text-[10px] font-bold py-1.5 px-2 bg-white shadow-sm">{tier}</Badge>
+                                            <div className="relative group/input">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-emerald-500 transition-colors">$</span>
+                                                <Input
+                                                    type="number"
+                                                    min={0}
+                                                    step={0.01}
+                                                    placeholder="Entry"
+                                                    value={tierPricingDollars[tier]?.entryFee ?? ""}
+                                                    onChange={(e) => setTierPricingDollars((prev) => ({
+                                                        ...prev,
+                                                        [tier]: { ...(prev[tier] ?? {}), entryFee: parseFloat(e.target.value) || 0 },
+                                                    }))}
+                                                    className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-emerald-500 focus:ring-emerald-500/20 transition-all"
+                                                />
+                                            </div>
+                                            <div className="relative group/input">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-primary transition-colors">$</span>
+                                                <Input
+                                                    type="number"
+                                                    min={0}
+                                                    step={0.01}
+                                                    placeholder="Prize"
+                                                    value={tierPricingDollars[tier]?.grandPrize ?? ""}
+                                                    onChange={(e) => setTierPricingDollars((prev) => ({
+                                                        ...prev,
+                                                        [tier]: { ...(prev[tier] ?? {}), grandPrize: parseFloat(e.target.value) || 0 },
+                                                    }))}
+                                                    className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <DialogFooter className="pt-4 border-t border-gray-100">
+                                <Button type="button" variant="ghost" onClick={() => setShowCreateForm(false)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900">
+                                    Cancel
+                                </Button>
+                                <Button type="submit" disabled={isCreating} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                                    {isCreating ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                    Create Season
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             {/* Edit Season Modal */}
             <Dialog open={seasonToEdit !== null} onOpenChange={(open) => !open && setSeasonToEdit(null)}>
-                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
-                    <DialogHeader>
-                        <DialogTitle>Edit Season</DialogTitle>
-                        <DialogDescription>
-                            Update season details. Year and quarter cannot be changed after creation.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {seasonToEdit && (
-                        <form onSubmit={handleSaveEditSeason} className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Name</label>
-                                <Input
-                                    value={editForm.name}
-                                    onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-                                    required
-                                />
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="p-8 sm:p-10 relative z-10">
+                        <DialogHeader className="mb-6 space-y-3">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                                    <Pencil className="size-5 text-primary" />
+                                </div>
+                                Edit Season
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium">
+                                Update season details. Year and quarter cannot be changed after creation.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {seasonToEdit && (
+                            <form onSubmit={handleSaveEditSeason} className="space-y-5">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Start Date</label>
+                                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Name</label>
                                     <Input
-                                        type="datetime-local"
-                                        value={editForm.startDate}
-                                        onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value }))}
+                                        value={editForm.name}
+                                        onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                                         required
+                                        className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">End Date</label>
-                                    <Input
-                                        type="datetime-local"
-                                        value={editForm.endDate}
-                                        onChange={(e) => setEditForm((f) => ({ ...f, endDate: e.target.value }))}
-                                        required
-                                    />
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Start Date</label>
+                                        <Input
+                                            type="datetime-local"
+                                            value={editForm.startDate}
+                                            onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value }))}
+                                            required
+                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">End Date</label>
+                                        <Input
+                                            type="datetime-local"
+                                            value={editForm.endDate}
+                                            onChange={(e) => setEditForm((f) => ({ ...f, endDate: e.target.value }))}
+                                            required
+                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</label>
-                                <select
-                                    value={editForm.status}
-                                    onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as SeasonPeriodStatus }))}
-                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                                >
-                                    {(Object.keys(STATUS_LABELS) as SeasonPeriodStatus[]).map((s) => (
-                                        <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <DialogFooter>
-                                <Button type="button" variant="ghost" onClick={() => setSeasonToEdit(null)}>
-                                    Cancel
-                                </Button>
-                                <Button type="submit" disabled={isUpdatingSeason}>
-                                    {isUpdatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                                    Save Changes
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    )}
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Status</label>
+                                    <div className="relative group/select">
+                                        <select
+                                            value={editForm.status}
+                                            onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as SeasonPeriodStatus }))}
+                                            className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm"
+                                        >
+                                            {(Object.keys(STATUS_LABELS) as SeasonPeriodStatus[]).map((s) => (
+                                                <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                                            ))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none group-hover/select:text-primary transition-colors" />
+                                    </div>
+                                </div>
+                                <DialogFooter className="pt-4 border-t border-gray-100 mt-6">
+                                    <Button type="button" variant="ghost" onClick={() => setSeasonToEdit(null)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900">
+                                        Cancel
+                                    </Button>
+                                    <Button type="submit" disabled={isUpdatingSeason} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
+                                        {isUpdatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                        Save Changes
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
 
             {/* Status Change Confirmation */}
             <Dialog open={pendingStatusChange !== null} onOpenChange={(open) => !open && setPendingStatusChange(null)}>
-                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
-                    <DialogHeader>
-                        <DialogTitle>Change Season Status?</DialogTitle>
-                        <DialogDescription>
-                            Are you sure you want to change the status of <span className="font-bold text-foreground">{pendingStatusChange?.seasonName}</span> from{" "}
-                            <Badge variant="outline">{pendingStatusChange && STATUS_LABELS[pendingStatusChange.currentStatus]}</Badge> to{" "}
-                            <Badge variant="default">{pendingStatusChange && STATUS_LABELS[pendingStatusChange.newStatus]}</Badge>?
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setPendingStatusChange(null)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleConfirmStatusChange} disabled={isUpdatingSeason}>
-                            {isUpdatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                            Confirm Change
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-amber-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+                                <AlertCircle className="size-10 text-amber-500 drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Change Season Status?
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                Are you sure you want to change the status of <span className="font-bold text-gray-900">{pendingStatusChange?.seasonName}</span> from{" "}
+                                <Badge variant="outline" className="mx-1 font-bold">{pendingStatusChange && STATUS_LABELS[pendingStatusChange.currentStatus]}</Badge> to{" "}
+                                <Badge variant="default" className="mx-1 font-bold bg-primary text-white">{pendingStatusChange && STATUS_LABELS[pendingStatusChange.newStatus]}</Badge>?
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-2 border-none">
+                            <Button onClick={handleConfirmStatusChange} disabled={isUpdatingSeason} className="w-full h-14 rounded-xl bg-primary text-white font-bold text-sm uppercase tracking-widest hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                {isUpdatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Confirm Change
+                            </Button>
+                            <Button variant="ghost" onClick={() => setPendingStatusChange(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             {/* Recalculate Confirmation */}
             <Dialog open={recalcSeasonId !== null} onOpenChange={(open) => !open && setRecalcSeasonId(null)}>
-                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
-                    <DialogHeader>
-                        <DialogTitle>Recalculate Statistics</DialogTitle>
-                        <DialogDescription>
-                            This will recompute standings and player statistics for this season based on all match results. This is useful after resolving disputes or correcting data.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setRecalcSeasonId(null)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleConfirmRecalcSeason} disabled={isRecalculatingSeason}>
-                            {isRecalculatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                            Recalculate
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-blue-500/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-blue-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.2)]">
+                                <BarChart3 className="size-10 text-blue-500 drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Recalculate Statistics
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                This will recompute standings and player statistics for this season based on all match results. This is useful after resolving disputes or correcting data.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-2 border-none">
+                            <Button onClick={handleConfirmRecalcSeason} disabled={isRecalculatingSeason} className="w-full h-14 rounded-xl bg-blue-600 text-white font-bold text-sm uppercase tracking-widest hover:bg-blue-700 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-blue-500/20 m-0">
+                                {isRecalculatingSeason ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Recalculate Now
+                            </Button>
+                            <Button variant="ghost" onClick={() => setRecalcSeasonId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             {/* Delete Confirmation */}
             <Dialog open={seasonToDelete !== null} onOpenChange={(open) => !open && setSeasonToDelete(null)}>
-                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
-                    <DialogHeader>
-                        <DialogTitle className="text-destructive flex items-center gap-2">
-                            <AlertCircle className="size-5" />
-                            Delete Season
-                        </DialogTitle>
-                        <DialogDescription>
-                            Are you sure you want to delete <span className="font-bold text-foreground">{seasonToDelete?.name}</span>?
-                            <br /><br />
-                            <span className="font-bold text-destructive">Warning:</span> This will permanently delete all leagues, fixtures, standings, and match data associated with this season. This action cannot be undone.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setSeasonToDelete(null)}>
-                            Cancel
-                        </Button>
-                        <Button variant="destructive" onClick={handleConfirmDelete} disabled={deletingSeasonId !== null}>
-                            {deletingSeasonId ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                            Delete Season
-                        </Button>
-                    </DialogFooter>
+                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 to-rose-600" />
+                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                        <div className="relative size-20 mb-6">
+                            <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full animate-pulse" />
+                            <div className="relative size-full bg-white border border-red-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                                <Trash2 className="size-10 text-red-500 drop-shadow-md" />
+                            </div>
+                        </div>
+                        <DialogHeader className="mb-6 w-full text-center">
+                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                Delete Season
+                            </DialogTitle>
+                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                Are you sure you want to delete <span className="font-bold text-gray-900">{seasonToDelete?.name}</span>?
+                                <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 font-semibold text-sm">
+                                    This will permanently delete all leagues, fixtures, standings, and match data. This action cannot be undone.
+                                </div>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-2 border-none">
+                            <Button variant="destructive" onClick={handleConfirmDelete} disabled={deletingSeasonId !== null} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
+                                {deletingSeasonId ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                Yes, Delete Season
+                            </Button>
+                            <Button variant="ghost" onClick={() => setSeasonToDelete(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3">
+                                Cancel
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         </RouteGuard>
     );
+}
+
+function ArrowRightIcon(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg
+            {...props}
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+        </svg>
+    )
+}
+
+function ChevronDownIcon(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg
+            {...props}
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="m6 9 6 6 6-6" />
+        </svg>
+    )
 }
