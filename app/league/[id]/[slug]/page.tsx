@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet, MoreVertical
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +59,12 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { SkillTier } from "@/types";
 import { loadStripe } from "@stripe/stripe-js";
@@ -79,9 +85,13 @@ type MatchResultUiState = {
     status?: string;
     screenshotUrl?: string | null;
     submittedBy?: string | null;
+    submittedAt?: string | null;
     confirmedBy?: string | null;
     confirmedAt?: string | null;
     ocrDetectedScore?: string | null;
+    ocrDetectedPlayer1?: string | null;
+    ocrDetectedPlayer2?: string | null;
+    ocrFailureReason?: string | null;
     player1Score?: number;
     player2Score?: number;
 };
@@ -117,6 +127,31 @@ function isOcrAutoConfirmed(result?: MatchResultUiState | null): boolean {
 
 function isAdminOverridden(result?: MatchResultUiState | null): boolean {
     return result?.status === "ADMIN_OVERRIDE";
+}
+
+function hasOcrDetails(result?: MatchResultUiState | null): boolean {
+    return Boolean(
+        result?.ocrDetectedScore ||
+        result?.ocrDetectedPlayer1 ||
+        result?.ocrDetectedPlayer2 ||
+        result?.ocrFailureReason
+    );
+}
+
+function getResultActorName(match: any, userId?: string | null): string {
+    if (!userId) {
+        return "—";
+    }
+
+    if (userId === match?.player1?.id) {
+        return match?.player1?.profile?.displayName ?? match?.player1?.firstName ?? "Player 1";
+    }
+
+    if (userId === match?.player2?.id) {
+        return match?.player2?.profile?.displayName ?? match?.player2?.firstName ?? "Player 2";
+    }
+
+    return userId;
 }
 
 function canDisputeOcrAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
@@ -265,6 +300,7 @@ const LeagueDetails = () => {
     const [submitScoreP1, setSubmitScoreP1] = useState(0);
     const [submitScoreP2, setSubmitScoreP2] = useState(0);
     const [submitScreenshot, setSubmitScreenshot] = useState<File | null>(null);
+    const [ocrDetailsMatch, setOcrDetailsMatch] = useState<any>(null);
 
     const [rescheduleModalMatch, setRescheduleModalMatch] = useState<any>(null);
     const [rescheduleProposedDateTime, setRescheduleProposedDateTime] = useState("");
@@ -494,6 +530,10 @@ const LeagueDetails = () => {
         setSubmitScoreP1(0);
         setSubmitScoreP2(0);
         setSubmitScreenshot(null);
+    };
+
+    const openOcrDetailsModal = (match: any) => {
+        setOcrDetailsMatch(match);
     };
 
     const RESCHEDULE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -1434,6 +1474,7 @@ const LeagueDetails = () => {
                                             const resultScreenshotUrl = getResultScreenshotUrl(match.result);
                                             const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
                                             const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
+                                            const showAdminOcrDetails = isAdmin && hasOcrDetails(match.result);
 
                                             return (
                                                 <div
@@ -1467,13 +1508,35 @@ const LeagueDetails = () => {
                                                                     <TooltipContent>View Screenshot</TooltipContent>
                                                                 </Tooltip>
                                                             )}
+                                                            {showAdminOcrDetails && (
+                                                                <DropdownMenu>
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <DropdownMenuTrigger asChild>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                                                                >
+                                                                                    <MoreVertical className="size-3.5" />
+                                                                                </button>
+                                                                            </DropdownMenuTrigger>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>OCR details</TooltipContent>
+                                                                    </Tooltip>
+                                                                    <DropdownMenuContent align="end">
+                                                                        <DropdownMenuItem onClick={() => openOcrDetailsModal(match)}>
+                                                                            View OCR details
+                                                                        </DropdownMenuItem>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            )}
                                                         </div>
                                                     </div>
 
                                                     <div className="flex flex-1 flex-col justify-center p-5">
                                                         <div className="flex items-center justify-between gap-4">
                                                             <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-white/10 text-muted-foreground")}>
+                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
                                                                     {p1Name.substring(0, 2).toUpperCase()}
                                                                 </div>
                                                                 <p className="text-xs font-bold text-center w-full truncate" title={p1Name}>{p1Name}</p>
@@ -1487,7 +1550,18 @@ const LeagueDetails = () => {
                                                                             <span className="text-muted-foreground/30">-</span>
                                                                             <span className={match.result.player2Score > match.result.player1Score ? "text-primary" : "text-muted-foreground"}>{match.result.player2Score}</span>
                                                                         </div>
-                                                                        {ocrAutoConfirmed && <Badge variant="outline" className="text-[8px] py-0 h-4 border-emerald-500/30 text-emerald-500">AUTO</Badge>}
+                                                                        {ocrAutoConfirmed && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => showAdminOcrDetails && openOcrDetailsModal(match)}
+                                                                                className={cn(showAdminOcrDetails ? "cursor-pointer" : "cursor-default")}
+                                                                                disabled={!showAdminOcrDetails}
+                                                                            >
+                                                                                <Badge variant="outline" className="text-[8px] py-0 h-4 border-emerald-500/30 text-emerald-500">
+                                                                                    AUTO
+                                                                                </Badge>
+                                                                            </button>
+                                                                        )}
                                                                     </div>
                                                                 ) : match.result?.status === "PENDING" ? (
                                                                     <div className="flex flex-col items-center gap-1">
@@ -1504,7 +1578,7 @@ const LeagueDetails = () => {
                                                             </div>
 
                                                             <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-white/10 text-muted-foreground")}>
+                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
                                                                     {p2Name.substring(0, 2).toUpperCase()}
                                                                 </div>
                                                                 <p className="text-xs font-bold text-center w-full truncate" title={p2Name}>{p2Name}</p>
@@ -1514,7 +1588,7 @@ const LeagueDetails = () => {
 
                                                     {/* Actions */}
                                                     {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
-                                                        <div className="border-t border-white/5 bg-white/5 p-3">
+                                                        <div className="border-t border-border/10 bg-muted/30 p-3">
                                                             {isMyFixture && match.status === "SCHEDULED" && (() => {
                                                                 const msUntilKickOff = matchDate.getTime() - Date.now();
                                                                 const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
@@ -1536,7 +1610,7 @@ const LeagueDetails = () => {
                                                                 }
                                                                 if (canRequestReschedule) {
                                                                     return (
-                                                                        <Button variant="ghost" size="sm" onClick={() => openRescheduleModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider hover:bg-white/10">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openRescheduleModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider hover:bg-muted">
                                                                             <CalendarClock className="mr-2 size-3" /> Reschedule
                                                                         </Button>
                                                                     );
@@ -1556,7 +1630,7 @@ const LeagueDetails = () => {
                                                                             </Button>
                                                                         </>
                                                                     ) : (
-                                                                        <Button size="sm" onClick={() => openSubmitModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20">
+                                                                        <Button size="sm" onClick={() => openSubmitModal(match)} variant="default" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider">
                                                                             {match.result?.status === "PENDING" ? "Update Result" : "Submit Result"}
                                                                         </Button>
                                                                     )}
@@ -1585,7 +1659,7 @@ const LeagueDetails = () => {
                                                 <Settings2 className="size-6" />
                                             </div>
                                             <div>
-                                                <h2 className="text-xl font-bold font-heading uppercase tracking-wide text-white">League Administration</h2>
+                                                <h2 className="text-xl font-bold font-heading uppercase tracking-wide text-grey">League Administration</h2>
                                                 <p className="text-sm text-muted-foreground">Manage status, dates, and fixtures</p>
                                             </div>
                                         </div>
@@ -1978,6 +2052,135 @@ const LeagueDetails = () => {
                                         </Button>
                                     </DialogFooter>
                                 </div>
+                            </DialogContent>
+                        </Dialog>
+
+                        <Dialog open={ocrDetailsMatch !== null} onOpenChange={(open) => !open && setOcrDetailsMatch(null)}>
+                            <DialogContent className="sm:max-w-lg">
+                                <DialogHeader>
+                                    <DialogTitle>OCR Match Result Details</DialogTitle>
+                                    <DialogDescription>
+                                        Review the OCR metadata captured for this match result.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                {ocrDetailsMatch && (
+                                    <div className="grid gap-4 py-2">
+                                        <div className="rounded-xl border border-border/50 bg-muted/30 p-4">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div>
+                                                    <p className="text-sm font-bold">
+                                                        {getPlayerDisplayName(ocrDetailsMatch.player1)} vs {getPlayerDisplayName(ocrDetailsMatch.player2)}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Result status: {ocrDetailsMatch.result?.status ?? "—"}
+                                                    </p>
+                                                </div>
+                                                {getResultScreenshotUrl(ocrDetailsMatch.result) && (
+                                                    <a
+                                                        href={getResultScreenshotUrl(ocrDetailsMatch.result) ?? "#"}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold hover:bg-muted transition-colors"
+                                                    >
+                                                        <ImageIcon className="size-3.5" />
+                                                        Open screenshot
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Reported Score</p>
+                                                <p className="mt-2 text-lg font-black">
+                                                    {typeof ocrDetailsMatch.result?.player1Score === "number" && typeof ocrDetailsMatch.result?.player2Score === "number"
+                                                        ? `${ocrDetailsMatch.result.player1Score} - ${ocrDetailsMatch.result.player2Score}`
+                                                        : "—"}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Score</p>
+                                                <p className="mt-2 text-lg font-black">
+                                                    {ocrDetailsMatch.result?.ocrDetectedScore ?? "—"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Submitted By</p>
+                                                <p className="mt-2 text-sm font-semibold">
+                                                    {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.submittedBy)}
+                                                </p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {ocrDetailsMatch.result?.submittedAt
+                                                        ? formatInTimezone(new Date(ocrDetailsMatch.result.submittedAt), userTimezone, {
+                                                            month: "short",
+                                                            day: "numeric",
+                                                            year: "numeric",
+                                                            hour: "2-digit",
+                                                            minute: "2-digit",
+                                                        })
+                                                        : "—"}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirmed By</p>
+                                                <p className="mt-2 text-sm font-semibold">
+                                                    {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.confirmedBy)}
+                                                </p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {ocrDetailsMatch.result?.confirmedAt
+                                                        ? formatInTimezone(new Date(ocrDetailsMatch.result.confirmedAt), userTimezone, {
+                                                            month: "short",
+                                                            day: "numeric",
+                                                            year: "numeric",
+                                                            hour: "2-digit",
+                                                            minute: "2-digit",
+                                                        })
+                                                        : "—"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 1</p>
+                                                <p className="mt-2 break-all font-mono text-sm">
+                                                    {ocrDetailsMatch.result?.ocrDetectedPlayer1 ?? "—"}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 2</p>
+                                                <p className="mt-2 break-all font-mono text-sm">
+                                                    {ocrDetailsMatch.result?.ocrDetectedPlayer2 ?? "—"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className={cn(
+                                            "rounded-xl border p-4",
+                                            ocrDetailsMatch.result?.ocrFailureReason
+                                                ? "border-destructive/30 bg-destructive/10"
+                                                : "border-emerald-500/30 bg-emerald-500/10"
+                                        )}>
+                                            <p className={cn(
+                                                "text-[11px] font-bold uppercase tracking-wider",
+                                                ocrDetailsMatch.result?.ocrFailureReason ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
+                                            )}>
+                                                {ocrDetailsMatch.result?.ocrFailureReason ? "OCR Failure Reason" : "OCR Outcome"}
+                                            </p>
+                                            <p className="mt-2 text-sm text-foreground">
+                                                {ocrDetailsMatch.result?.ocrFailureReason ?? "OCR metadata is available and no failure was recorded."}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                                <DialogFooter>
+                                    <Button variant="outline" onClick={() => setOcrDetailsMatch(null)}>
+                                        Close
+                                    </Button>
+                                </DialogFooter>
                             </DialogContent>
                         </Dialog>
 

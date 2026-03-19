@@ -197,6 +197,8 @@ export interface DisputeDto {
     matchResult: {
         id: string;
         status: string;
+        submittedBy?: string | null;
+        submittedAt?: string | null;
         confirmedBy?: string | null;
         confirmedAt?: string | null;
         screenshotUrl: string | null;
@@ -208,6 +210,10 @@ export interface DisputeDto {
         };
         player1Score: number;
         player2Score: number;
+        ocrDetectedScore?: string | null;
+        ocrDetectedPlayer1?: string | null;
+        ocrDetectedPlayer2?: string | null;
+        ocrFailureReason?: string | null;
     };
     filer: { id: string; profile: { displayName: string | null } | null };
     resolver?: { id: string; profile: { displayName: string | null } | null };

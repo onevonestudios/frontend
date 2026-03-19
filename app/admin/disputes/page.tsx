@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { getBrowserTimezone, formatInTimezone } from "@/lib/utils/date-time";
 import { getLeaguePath } from "@/types/league";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -42,6 +43,16 @@ function getDisplayName(p: { profile: { displayName: string | null } | null } | 
     return p.profile?.displayName ?? "Unknown";
 }
 
+function getResultActorName(
+    match: DisputeDto["matchResult"]["match"] | undefined,
+    userId?: string | null,
+): string {
+    if (!userId) return "—";
+    if (userId === match?.player1?.id) return getDisplayName(match.player1);
+    if (userId === match?.player2?.id) return getDisplayName(match.player2);
+    return userId;
+}
+
 function uploadFullUrl(path: string | null | undefined): string | null {
     if (!path) return null;
     if (path.startsWith("http")) return path;
@@ -56,12 +67,14 @@ export default function AdminDisputesPage() {
     const [resolveDispute, { isLoading: isResolving }] = useResolveDisputeMutation();
     const [recalculateMatchStatistics, { isLoading: isRecalculatingMatch }] = useRecalculateMatchStatisticsMutation();
     const [resolveModal, setResolveModal] = useState<{ dispute: DisputeDto; action: "RESOLVED" | "DISMISSED" } | null>(null);
+    const [ocrDetailsDispute, setOcrDetailsDispute] = useState<DisputeDto | null>(null);
     const [recalcMatchId, setRecalcMatchId] = useState<string | null>(null);
     const [resolutionNotes, setResolutionNotes] = useState("");
     const [overridePlayer1Score, setOverridePlayer1Score] = useState(0);
     const [overridePlayer2Score, setOverridePlayer2Score] = useState(0);
     const [overrideEvidence, setOverrideEvidence] = useState<File | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+    const userTimezone = user?.profile?.timezone || getBrowserTimezone();
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
@@ -271,9 +284,22 @@ export default function AdminDisputesPage() {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
-                                                            <p className="text-sm text-muted-foreground line-clamp-2 max-w-[250px]" title={d.reason}>
-                                                                {d.reason}
-                                                            </p>
+                                                            <div className="flex flex-col gap-2 items-start">
+                                                                <p className="text-sm text-muted-foreground line-clamp-2 max-w-[250px]" title={d.reason}>
+                                                                    {d.reason}
+                                                                </p>
+                                                                {(d.matchResult?.ocrFailureReason || d.matchResult?.ocrDetectedScore || d.matchResult?.ocrDetectedPlayer1 || d.matchResult?.ocrDetectedPlayer2) && (
+                                                                    <Button
+                                                                        variant="secondary"
+                                                                        size="sm"
+                                                                        className="h-7 text-xs font-medium"
+                                                                        onClick={() => setOcrDetailsDispute(d)}
+                                                                    >
+                                                                        <BarChart3 className="size-3 mr-1.5" />
+                                                                        View OCR Details
+                                                                    </Button>
+                                                                )}
+                                                            </div>
                                                         </TableCell>
                                                         <TableCell>
                                                             <div className="flex flex-wrap gap-2">
@@ -306,9 +332,9 @@ export default function AdminDisputesPage() {
                                                         </TableCell>
                                                         <TableCell>
                                                             <div className="text-xs text-muted-foreground">
-                                                                {format(new Date(d.createdAt), "MMM d, yyyy")}
+                                                                {formatInTimezone(new Date(d.createdAt), userTimezone, { month: 'short', day: 'numeric', year: 'numeric' })}
                                                                 <br />
-                                                                {format(new Date(d.createdAt), "HH:mm")}
+                                                                {formatInTimezone(new Date(d.createdAt), userTimezone, { hour: '2-digit', minute: '2-digit', hour12: false })}
                                                             </div>
                                                         </TableCell>
                                                         <TableCell className="text-right">
@@ -383,6 +409,99 @@ export default function AdminDisputesPage() {
                         >
                             {isRecalculatingMatch ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                             Confirm Recalculation
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={ocrDetailsDispute !== null}
+                onOpenChange={(open) => !open && setOcrDetailsDispute(null)}
+            >
+                <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-border/50">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <BarChart3 className="size-5 text-sky-500" />
+                            OCR Details
+                        </DialogTitle>
+                        <DialogDescription>
+                            Automated scan results and submission details for this match.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {ocrDetailsDispute?.matchResult && (
+                        <div className="space-y-4 py-2">
+                            <div className={cn(
+                                "rounded-xl border p-4 space-y-4",
+                                ocrDetailsDispute.matchResult.ocrFailureReason
+                                    ? "border-destructive/20 bg-destructive/5"
+                                    : "border-emerald-500/20 bg-emerald-500/5"
+                            )}>
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="space-y-1">
+                                        <div className={cn(
+                                            "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider",
+                                            ocrDetailsDispute.matchResult.ocrFailureReason
+                                                ? "bg-destructive/10 text-destructive"
+                                                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                        )}>
+                                            {ocrDetailsDispute.matchResult.ocrFailureReason ? <AlertCircle className="size-3" /> : <Check className="size-3" />}
+                                            {ocrDetailsDispute.matchResult.ocrFailureReason ? "OCR Failed" : "OCR Succeeded"}
+                                        </div>
+                                        {ocrDetailsDispute.matchResult.ocrFailureReason && (
+                                            <p className="text-sm text-muted-foreground leading-relaxed mt-2">
+                                                {ocrDetailsDispute.matchResult.ocrFailureReason}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {ocrDetailsDispute.matchResult.ocrDetectedScore && (
+                                        <div className="rounded-lg border border-border/50 bg-background/80 px-3 py-2 text-right shadow-sm">
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">OCR Score</p>
+                                            <p className="text-lg font-black">{ocrDetailsDispute.matchResult.ocrDetectedScore}</p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="rounded-lg border border-border/50 bg-background/70 p-3 shadow-sm">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 1</p>
+                                        <p className="mt-1 break-all font-mono text-sm text-foreground">
+                                            {ocrDetailsDispute.matchResult.ocrDetectedPlayer1 ?? "—"}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg border border-border/50 bg-background/70 p-3 shadow-sm">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 2</p>
+                                        <p className="mt-1 break-all font-mono text-sm text-foreground">
+                                            {ocrDetailsDispute.matchResult.ocrDetectedPlayer2 ?? "—"}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="rounded-lg border border-border/50 bg-background/70 p-3 shadow-sm">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Submitted</p>
+                                        <p className="mt-1 text-sm font-semibold text-foreground">
+                                            {getResultActorName(ocrDetailsDispute.matchResult?.match, ocrDetailsDispute.matchResult?.submittedBy)}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {ocrDetailsDispute.matchResult?.submittedAt ? formatInTimezone(new Date(ocrDetailsDispute.matchResult.submittedAt), userTimezone, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : "—"}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg border border-border/50 bg-background/70 p-3 shadow-sm">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Confirmed</p>
+                                        <p className="mt-1 text-sm font-semibold text-foreground">
+                                            {getResultActorName(ocrDetailsDispute.matchResult?.match, ocrDetailsDispute.matchResult?.confirmedBy)}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {ocrDetailsDispute.matchResult?.confirmedAt ? formatInTimezone(new Date(ocrDetailsDispute.matchResult.confirmedAt), userTimezone, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : "—"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setOcrDetailsDispute(null)}>
+                            Close
                         </Button>
                     </DialogFooter>
                 </DialogContent>
