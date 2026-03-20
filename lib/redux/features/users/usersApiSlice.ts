@@ -52,6 +52,9 @@ export interface GetMeResponse {
     gamingPlatformLinks: GamingPlatformLink[];
     oauthAccounts: OAuthAccount[];
     skillTier: string | null;
+    rankPoints?: number;
+    rankPointsCompetitive?: number;
+    rankPointsAdjustment?: number;
     /** True when user has no password (e.g. OAuth-only); prompt to set password so they can sign in after unlinking. */
     requiresPasswordSetup?: boolean;
     /** True when account deletion was requested; user can cancel within 7 days. */
@@ -115,6 +118,9 @@ export interface AdminUserListItem {
     role: string;
     profile: UserProfile | null;
     skillTier: string | null;
+    rankPoints?: number;
+    rankPointsCompetitive?: number;
+    rankPointsAdjustment?: number;
     disabledAt: string | null;
     /** When set, user requested account deletion; will be anonymized after 7 days. */
     deleteRequestedAt: string | null;
@@ -227,11 +233,11 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             providesTags: ['User'],
         }),
 
-        setUserSkillTier: builder.mutation<GetMeResponse, { userId: string; skillTier: string; gameVersion?: string }>({
-            query: ({ userId, skillTier, gameVersion }) => ({
+        setUserSkillTier: builder.mutation<GetMeResponse, { userId: string; skillTier?: string; rankPoints?: number; gameVersion?: string }>({
+            query: ({ userId, skillTier, rankPoints, gameVersion }) => ({
                 url: `/users/${userId}/skill-tier`,
                 method: 'PUT',
-                body: gameVersion ? { skillTier, gameVersion } : { skillTier },
+                body: gameVersion ? { skillTier, rankPoints, gameVersion } : { skillTier, rankPoints },
             }),
             transformResponse: transformResponse<GetMeResponse>,
             invalidatesTags: ['User'],

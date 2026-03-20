@@ -227,6 +227,42 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<GenerateFixturesResponse>,
             invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
+
+        /**
+         * Bulk regenerate fixtures for multiple leagues (Admin only).
+         */
+        bulkRegenerateFixtures: builder.mutation<
+            {
+                successCount: number;
+                failCount: number;
+                results: Array<{
+                    leagueId: string;
+                    success: boolean;
+                    matchCount?: number;
+                    playerCount?: number;
+                    error?: string;
+                }>;
+            },
+            { leagueIds: string[] }
+        >({
+            query: (body) => ({
+                url: '/leagues/bulk-regenerate-fixtures',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<{
+                successCount: number;
+                failCount: number;
+                results: Array<{
+                    leagueId: string;
+                    success: boolean;
+                    matchCount?: number;
+                    playerCount?: number;
+                    error?: string;
+                }>;
+            }>,
+            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+        }),
     }),
 });
 
@@ -274,4 +310,5 @@ export const {
     useUpdateLeaguesBulkMutation,
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
+    useBulkRegenerateFixturesMutation,
 } = leaguesApiSlice;

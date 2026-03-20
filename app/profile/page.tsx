@@ -28,6 +28,7 @@ import {
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
+import { useGetMyVerificationsQuery } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
@@ -138,6 +139,7 @@ const ProfileContent = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { data: user, isLoading: isUserLoading, refetch: refetchUser } = useGetMeQuery();
+    const { data: myVerifications = [] } = useGetMyVerificationsQuery(undefined, { skip: !user });
     const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
@@ -149,6 +151,11 @@ const ProfileContent = () => {
     const dispatch = useDispatch();
 
     const isNewUser = !user?.profile?.displayName;
+
+    const hasUsedSkillVerificationRequest = useMemo(
+        () => myVerifications.some((v) => v.source === "USER_SUBMISSION"),
+        [myVerifications],
+    );
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
@@ -422,6 +429,11 @@ const ProfileContent = () => {
                                                         </div>
                                                     )}
                                                 </div>
+                                                {!isNewUser && (
+                                                    <p className="text-xs font-bold text-muted-foreground tabular-nums">
+                                                        {(user?.rankPoints ?? 0).toLocaleString()} rank pts
+                                                    </p>
+                                                )}
                                             </div>
 
                                             {/* Inputs */}
@@ -705,7 +717,9 @@ const ProfileContent = () => {
                                 <div className="flex flex-col lg:flex-row gap-8">
                                     <div className="lg:w-1/3 space-y-2">
                                         <h2 className="text-lg font-bold font-heading text-foreground">Security & Verification</h2>
-                                        <p className="text-sm text-muted-foreground font-medium">Manage your account status and skill tier verifications.</p>
+                                        <p className="text-sm text-muted-foreground font-medium">
+                                            Manage your account status{hasUsedSkillVerificationRequest ? "" : " and one-time skill verification"}.
+                                        </p>
                                     </div>
                                     <div className="lg:w-2/3 flex flex-col gap-6">
                                         {/* Email Verification */}
@@ -723,38 +737,21 @@ const ProfileContent = () => {
                                             </div>
                                         </div>
 
-                                        {/* Skill Tier */}
-                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
-                                            <div className="flex items-center justify-between mb-6">
-                                                <div className="flex items-center gap-2">
+                                        {/* One-time skill verification — hidden after user has submitted their lifetime request */}
+                                        {!hasUsedSkillVerificationRequest && (
+                                            <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                                <div className="flex items-center gap-2 mb-4">
                                                     <BarChart3 className="size-5 text-primary" />
-                                                    <p className="font-bold text-base">Official Skill Rating</p>
+                                                    <p className="font-bold text-base">Skill verification</p>
                                                 </div>
+                                                <p className="text-sm font-medium text-muted-foreground mb-5">
+                                                    Submit a one-time screenshot for admin review. Your competitive rank and points still grow from league play; see your rank in the sidebar.
+                                                </p>
+                                                <Link href="/profile/verify" className="inline-flex h-12 px-6 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold transition-colors shadow-sm">
+                                                    Get Verified
+                                                </Link>
                                             </div>
-                                            {user?.skillTier ? (
-                                                <div className="flex items-center justify-between bg-background/50 p-4 rounded-xl border border-border/50">
-                                                    <div className="flex items-center gap-4">
-                                                        <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-heading font-black text-xl shadow-sm">
-                                                            {user.skillTier.charAt(0)}
-                                                        </div>
-                                                        <div>
-                                                            <p className="font-black text-lg">Tier {user.skillTier}</p>
-                                                            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">Verified rating</p>
-                                                        </div>
-                                                    </div>
-                                                    <Link href="/profile/verify" className="text-xs font-bold text-primary hover:underline px-3 py-1.5 bg-primary/5 rounded-lg">
-                                                        Request Review
-                                                    </Link>
-                                                </div>
-                                            ) : (
-                                                <div>
-                                                    <p className="text-sm font-medium text-muted-foreground mb-5">Get verified to join tiered leagues and match with opponents of similar skill.</p>
-                                                    <Link href="/profile/verify" className="inline-flex h-12 px-6 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold transition-colors shadow-sm">
-                                                        Get Verified
-                                                    </Link>
-                                                </div>
-                                            )}
-                                        </div>
+                                        )}
                                     </div>
                                 </div>
 

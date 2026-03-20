@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { format } from "date-fns"
-import { Calendar as CalendarIcon, ChevronDown } from "lucide-react"
+import { Calendar as CalendarIcon, ChevronDown, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -18,10 +18,23 @@ interface DatePickerProps {
     placeholder?: string
     disabled?: boolean
     className?: string
+    showTime?: boolean
 }
 
-export function DatePicker({ date, setDate, placeholder = "Pick a date", disabled, className }: DatePickerProps) {
+export function DatePicker({ date, setDate, placeholder = "Pick a date", disabled, className, showTime = false }: DatePickerProps) {
     const [isOpen, setIsOpen] = React.useState(false)
+
+    // Handle time changes
+    const handleTimeChange = (type: 'hours' | 'minutes', value: string) => {
+        if (!date) return;
+        const newDate = new Date(date);
+        if (type === 'hours') {
+            newDate.setHours(parseInt(value, 10));
+        } else {
+            newDate.setMinutes(parseInt(value, 10));
+        }
+        setDate(newDate);
+    };
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -29,7 +42,7 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                 <Button
                     variant={"outline"}
                     className={cn(
-                        "w-full justify-between text-left font-medium h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50/50 hover:border-primary/30 transition-all shadow-sm focus:ring-2 focus:ring-primary/20",
+                        "w-full justify-between text-left font-medium h-12 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50/50 hover:border-primary/30 transition-all shadow-sm focus:ring-2 focus:ring-primary/20",
                         !date && "text-muted-foreground",
                         disabled && "opacity-50 cursor-not-allowed",
                         isOpen && "border-primary ring-2 ring-primary/20",
@@ -37,17 +50,17 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                     )}
                     disabled={disabled}
                 >
-                    <div className="flex items-center">
-                        <div className={cn("p-1.5 rounded-md mr-3 flex items-center justify-center transition-colors", 
+                    <div className="flex items-center min-w-0 overflow-hidden">
+                        <div className={cn("p-1.5 rounded-md mr-2 flex-shrink-0 flex items-center justify-center transition-colors", 
                             date ? "bg-primary/10 text-primary" : "bg-gray-100 text-gray-400"
                         )}>
                             <CalendarIcon className="size-4" />
                         </div>
-                        <span className={cn(date ? "text-gray-900 font-semibold" : "text-gray-500 font-normal")}>
-                            {date ? format(date, "PPP") : placeholder}
+                        <span className={cn("truncate", date ? "text-gray-900 font-semibold" : "text-gray-500 font-normal")}>
+                            {date ? format(date, showTime ? "MMM d, yyyy h:mm a" : "PPP") : placeholder}
                         </span>
                     </div>
-                    <ChevronDown className={cn("size-4 text-gray-400 transition-transform duration-200", isOpen && "rotate-180")} />
+                    <ChevronDown className={cn("size-4 text-gray-400 transition-transform duration-200 flex-shrink-0 ml-2", isOpen && "rotate-180")} />
                 </Button>
             </PopoverTrigger>
             <PopoverContent 
@@ -63,8 +76,24 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                         mode="single"
                         selected={date}
                         onSelect={(d) => {
-                            setDate(d)
-                            setIsOpen(false)
+                            if (!d) {
+                                setDate(undefined);
+                                return;
+                            }
+                            
+                            // Preserve existing time if we have a date already, otherwise default to 12:00
+                            if (date) {
+                                d.setHours(date.getHours());
+                                d.setMinutes(date.getMinutes());
+                            } else if (showTime) {
+                                d.setHours(12);
+                                d.setMinutes(0);
+                            }
+                            
+                            setDate(d);
+                            if (!showTime) {
+                                setIsOpen(false);
+                            }
                         }}
                         initialFocus
                         captionLayout="dropdown-buttons"
@@ -75,6 +104,47 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                             caption_label: "hidden",
                         }}
                     />
+                    
+                    {showTime && (
+                        <div className="border-t border-gray-100 p-3 mt-1 flex items-center justify-center gap-2 relative z-10 bg-white/50 rounded-b-xl">
+                            <Clock className="size-4 text-gray-400 mr-1" />
+                            <div className={cn("flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm transition-all", date ? "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary" : "opacity-50")}>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={23}
+                                    disabled={!date}
+                                    className="w-10 text-center text-sm font-semibold text-gray-900 disabled:text-gray-400 bg-transparent outline-none p-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                                    value={date ? date.getHours().toString().padStart(2, '0') : '12'}
+                                    onChange={(e) => handleTimeChange('hours', e.target.value)}
+                                    onBlur={(e) => {
+                                        let val = parseInt(e.target.value, 10);
+                                        if (isNaN(val)) val = 0;
+                                        if (val < 0) val = 0;
+                                        if (val > 23) val = 23;
+                                        handleTimeChange('hours', val.toString());
+                                    }}
+                                />
+                                <span className="text-gray-400 font-bold">:</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={59}
+                                    disabled={!date}
+                                    className="w-10 text-center text-sm font-semibold text-gray-900 disabled:text-gray-400 bg-transparent outline-none p-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                                    value={date ? date.getMinutes().toString().padStart(2, '0') : '00'}
+                                    onChange={(e) => handleTimeChange('minutes', e.target.value)}
+                                    onBlur={(e) => {
+                                        let val = parseInt(e.target.value, 10);
+                                        if (isNaN(val)) val = 0;
+                                        if (val < 0) val = 0;
+                                        if (val > 59) val = 59;
+                                        handleTimeChange('minutes', val.toString());
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    )}
                 </div>
             </PopoverContent>
         </Popover>

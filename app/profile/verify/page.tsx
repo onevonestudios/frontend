@@ -37,9 +37,9 @@ export default function ProfileVerifyPage() {
 
     const isNewUser = !user?.profile?.displayName;
     const currentTier = user?.skillTier ?? null;
-    const pendingForVersion = verifications?.find(
-        (v) => v.status === "PENDING" && v.gameVersion === gameVersion
-    );
+    const currentRankPoints = user?.rankPoints ?? 0;
+    const hasLifetimeVerificationRequest = verifications?.some((v) => v.source === "USER_SUBMISSION") ?? false;
+    const pendingRequest = verifications?.find((v) => v.source === "USER_SUBMISSION" && v.status === "PENDING");
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -55,7 +55,7 @@ export default function ProfileVerifyPage() {
                 fileInputRef.current.value = "";
             }
             toast.success("Submitted for review", {
-                description: "An admin will review your submission and assign your skill tier.",
+                description: "An admin will review your one-time verification request and update your rank if needed.",
             });
         } catch (err: any) {
             const msg = err?.data?.message || err?.message || "Failed to submit";
@@ -102,7 +102,7 @@ export default function ProfileVerifyPage() {
                                 Request skill verification
                             </h1>
                             <p className="text-muted-foreground">
-                                Upload a screenshot of your in-game skill rating. An admin will review and assign your tier (Elite, Advanced, Intermediate, or Beginner).
+                                Upload a screenshot of your in-game skill rating. This is a one-time lifetime verification request that an admin can review.
                             </p>
                         </div>
 
@@ -113,7 +113,7 @@ export default function ProfileVerifyPage() {
                                 </p>
                                 <p className="text-xl font-bold">{currentTier}</p>
                                 <p className="text-sm text-muted-foreground mt-1">
-                                    Submit again to request a different tier after review.
+                                    Total rank points: <span className="font-semibold text-foreground">{currentRankPoints}</span>
                                 </p>
                             </div>
                         )}
@@ -126,19 +126,21 @@ export default function ProfileVerifyPage() {
                                         Submitted for review
                                     </p>
                                     <p className="text-sm text-emerald-700/80 dark:text-emerald-300/80">
-                                        You can submit for the other game version below, or return to profile.
+                                        Your lifetime verification request is now pending admin review.
                                     </p>
                                 </div>
                             </div>
                         )}
 
-                        {pendingForVersion && !submitSuccess && (
+                        {hasLifetimeVerificationRequest && !submitSuccess && (
                             <div className="mb-8 p-6 rounded-2xl border border-amber-500/30 bg-amber-500/10">
                                 <p className="font-bold text-amber-800 dark:text-amber-200">
-                                    You already have a pending verification for {gameVersion}
+                                    {pendingRequest ? "Your verification request is pending review" : "You have already used your verification request"}
                                 </p>
                                 <p className="text-sm text-amber-700/80 dark:text-amber-300/80 mt-1">
-                                    Wait for admin review, or select the other game version to submit.
+                                    {pendingRequest
+                                        ? "Wait for an admin to review your request."
+                                        : "Your rank will now progress through competitive points and any future admin adjustments."}
                                 </p>
                             </div>
                         )}
@@ -182,10 +184,10 @@ export default function ProfileVerifyPage() {
 
                                 <button
                                     type="submit"
-                                    disabled={!file || !gameVersion || isSubmitting || !!pendingForVersion}
+                                    disabled={!file || !gameVersion || isSubmitting || hasLifetimeVerificationRequest}
                                     className={cn(
                                         "w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed",
-                                        file && !isSubmitting && !pendingForVersion
+                                        file && !isSubmitting && !hasLifetimeVerificationRequest
                                             ? "bg-primary text-primary-foreground hover:bg-primary/90"
                                             : "bg-muted text-muted-foreground cursor-not-allowed"
                                     )}

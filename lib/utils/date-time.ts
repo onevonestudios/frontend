@@ -56,3 +56,20 @@ export function formatDateTimeLocalInput(value: string | Date | null | undefined
 
   return localDate.toISOString().slice(0, 16);
 }
+
+/**
+ * Converts `<input type="datetime-local">` value (local wall time, no timezone suffix) to a UTC ISO string for APIs.
+ */
+export function dateTimeLocalValueToUtcIso(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const ms = Date.parse(trimmed);
+  if (Number.isNaN(ms)) {
+    return null;
+  }
+
+  return new Date(ms).toISOString();
+}

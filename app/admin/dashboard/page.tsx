@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
     Trophy, BarChart3, ShieldCheck, Layers, Scale, ArrowUpDown, DollarSign, PieChart,
-    CalendarDays, Users, ChevronRight, BellRing, CheckCircle2, AlertCircle, Activity, RotateCcw
+    CalendarDays, Users, ChevronRight, BellRing, CheckCircle2, AlertCircle, Activity, RotateCcw, Award
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery, useGetAllUsersQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -58,7 +58,7 @@ const AdminDashboard = () => {
     const { data: leaguesMeta } = useGetLeaguesQuery({ limit: 1 });
     const { data: leaguesInProgressMeta } = useGetLeaguesQuery({ status: "IN_PROGRESS", limit: 1 });
     const { data: leaguesRegistrationOpenMeta } = useGetLeaguesQuery({ status: "REGISTRATION_OPEN", limit: 1 });
-    const { data: usersMeta } = useGetAllUsersQuery({ limit: 1 });
+    const { data: usersMeta } = useGetAllUsersQuery({ limit: 1, role: "USER" });
     const { data: leaguesPage } = useGetLeaguesQuery({ limit: 100 });
     const { data: championsLeagues = [] } = useGetChampionsLeaguesQuery();
     const { data: disputes = [] } = useGetDisputesQuery(undefined);
@@ -216,6 +216,10 @@ const AdminDashboard = () => {
                                             <QuickLink
                                                 href="/admin/skill-verification" icon={CheckCircle2} title="Skill Verify" desc="Approve rank requests"
                                                 iconBg="bg-teal-500/10" iconColor="text-teal-500" hoverBg="hover:bg-teal-500/5 hover:border-teal-500/30"
+                                            />
+                                            <QuickLink
+                                                href="/admin/rank-thresholds" icon={Award} title="Rank Thresholds" desc="Manage point bands"
+                                                iconBg="bg-fuchsia-500/10" iconColor="text-fuchsia-500" hoverBg="hover:bg-fuchsia-500/5 hover:border-fuchsia-500/30"
                                             />
                                             <QuickLink
                                                 href="/admin/reporting" icon={PieChart} title="Reporting" desc="Export platform data"

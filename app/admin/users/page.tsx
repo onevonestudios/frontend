@@ -79,6 +79,7 @@ export default function AdminUsersPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [editingTierFor, setEditingTierFor] = useState<string | null>(null);
     const [selectedTier, setSelectedTier] = useState<Record<string, string>>({});
+    const [selectedRankPoints, setSelectedRankPoints] = useState<Record<string, string>>({});
     const [filterStatus, setFilterStatus] = useState("active");
     const [filterSkillTier, setFilterSkillTier] = useState("");
     const [filterSearch, setFilterSearch] = useState("");
@@ -264,17 +265,27 @@ export default function AdminUsersPage() {
 
     const handleSetTier = async (userId: string) => {
         const tier = selectedTier[userId];
-        if (!tier) {
-            toast.error("Select a tier");
+        const rankPointsValue = selectedRankPoints[userId];
+        const parsedRankPoints = rankPointsValue?.trim() ? Number(rankPointsValue) : undefined;
+        if (!tier && parsedRankPoints == null) {
+            toast.error("Select a tier or enter total rank points");
+            return;
+        }
+        if (parsedRankPoints != null && (!Number.isInteger(parsedRankPoints) || parsedRankPoints < 0)) {
+            toast.error("Rank points must be a non-negative whole number");
             return;
         }
         try {
-            await setUserSkillTier({ userId, skillTier: tier }).unwrap();
-            toast.success("Skill tier updated");
+            await setUserSkillTier({
+                userId,
+                skillTier: parsedRankPoints == null ? tier : undefined,
+                rankPoints: parsedRankPoints,
+            }).unwrap();
+            toast.success("User rank updated");
             setEditingTierFor(null);
             refetch();
         } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to set tier");
+            toast.error(err?.data?.message || "Failed to update rank");
         }
     };
 
@@ -513,6 +524,7 @@ export default function AdminUsersPage() {
                                                 <TableHead className="font-bold text-sm">User</TableHead>
                                                 <TableHead className="font-bold text-sm">Status</TableHead>
                                                 <TableHead className="font-bold text-sm">Skill Tier</TableHead>
+                                                <TableHead className="font-bold text-sm">Rank Points</TableHead>
                                                 <TableHead className="font-bold text-sm">Next Season</TableHead>
                                                 <TableHead className="font-bold text-sm text-right">Actions</TableHead>
                                             </TableRow>
@@ -565,6 +577,15 @@ export default function AdminUsersPage() {
                                                                         ))}
                                                                     </SelectContent>
                                                                 </Select>
+                                                                <Input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    step="1"
+                                                                    value={selectedRankPoints[u.id] ?? ""}
+                                                                    onChange={(e) => setSelectedRankPoints((prev) => ({ ...prev, [u.id]: e.target.value }))}
+                                                                    placeholder="Points"
+                                                                    className="h-8 w-[110px] text-xs"
+                                                                />
                                                                 <Button
                                                                     size="icon"
                                                                     className="h-8 w-8"
@@ -592,6 +613,7 @@ export default function AdminUsersPage() {
                                                                         onClick={() => {
                                                                             setEditingTierFor(u.id);
                                                                             setSelectedTier((prev) => ({ ...prev, [u.id]: u.skillTier ?? "" }));
+                                                                            setSelectedRankPoints((prev) => ({ ...prev, [u.id]: String(u.rankPoints ?? 0) }));
                                                                         }}
                                                                         className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
                                                                     >
@@ -600,6 +622,11 @@ export default function AdminUsersPage() {
                                                                 )}
                                                             </div>
                                                         )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <span className="font-semibold text-foreground">
+                                                            {u.rankPoints ?? 0}
+                                                        </span>
                                                     </TableCell>
                                                     <TableCell>
                                                         <div className="flex items-center gap-2">
@@ -633,10 +660,11 @@ export default function AdminUsersPage() {
                                                                         onClick={() => {
                                                                             setEditingTierFor(u.id);
                                                                             setSelectedTier((prev) => ({ ...prev, [u.id]: u.skillTier ?? "" }));
+                                                                            setSelectedRankPoints((prev) => ({ ...prev, [u.id]: String(u.rankPoints ?? 0) }));
                                                                         }}
                                                                     >
                                                                         <Award className="size-4 mr-2" />
-                                                                        Set Tier
+                                                                        Set Rank
                                                                     </DropdownMenuItem>
                                                                     <DropdownMenuItem onClick={() => openAdjustWallet(u)}>
                                                                         <Wallet className="size-4 mr-2" />

@@ -5,6 +5,7 @@ export interface SkillVerificationItem {
     userId: string;
     gameVersion: string;
     screenshotUrl: string;
+    source: string;
     status: string;
     skillTier: string | null;
     adminNotes: string | null;
@@ -26,6 +27,7 @@ export interface PendingVerificationItem extends SkillVerificationItem {
 export interface ReviewVerificationRequest {
     status: 'APPROVED' | 'REJECTED';
     skillTier?: 'ELITE' | 'ADVANCED' | 'INTERMEDIATE' | 'BEGINNER';
+    rankPoints?: number;
     adminNotes?: string;
 }
 
@@ -61,6 +63,12 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
             providesTags: ['SkillVerification'],
         }),
 
+        getProcessedTodayCount: builder.query<{ count: number }, void>({
+            query: () => '/skill-verification/processed-today-count',
+            transformResponse: transformResponse<{ count: number }>,
+            providesTags: ['SkillVerification'],
+        }),
+
         reviewVerification: builder.mutation<SkillVerificationItem, { id: string; body: ReviewVerificationRequest }>({
             query: ({ id, body }) => ({
                 url: `/skill-verification/${id}/review`,
@@ -77,5 +85,6 @@ export const {
     useGetMyVerificationsQuery,
     useSubmitVerificationMutation,
     useGetPendingVerificationsQuery,
+    useGetProcessedTodayCountQuery,
     useReviewVerificationMutation,
 } = skillVerificationApiSlice;

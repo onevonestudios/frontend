@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
-import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation, useUpdateLeaguesBulkMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetLeaguesQuery, useUpdateLeagueMutation, useUpdateLeaguesStatusBulkMutation, useUpdateLeaguesBulkMutation, useBulkRegenerateFixturesMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { useRecalculateLeagueStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -41,6 +42,7 @@ import type { LeagueStatus } from "@/types/league";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, LEAGUE_STATUS_LABELS, getLeaguePath } from "@/types/league";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { dateTimeLocalValueToUtcIso } from "@/lib/utils/date-time";
 
 const TIER_FILTERS: Array<{ icon: typeof Layers; label: string; value: SkillTier | null }> = [
     { icon: Layers, label: "All Leagues", value: null },
@@ -136,7 +138,7 @@ function AdminLeagueRow({
                         onChange={(e) => onStatusChange(e.target.value as LeagueStatus)}
                         disabled={league.status === "CANCELLED" || league.status === "COMPLETED"}
                         className={cn(
-                            "h-8 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] font-bold uppercase tracking-wider min-w-[8rem] focus:ring-1 focus:ring-primary/50 outline-none transition-all appearance-none cursor-pointer",
+                            "h-8 rounded-lg border border-white/10 bg-black/40 pl-2 pr-8 py-1 text-[10px] font-bold uppercase tracking-wider min-w-[8rem] focus:ring-1 focus:ring-primary/50 outline-none transition-all appearance-none cursor-pointer",
                             (league.status === "CANCELLED" || league.status === "COMPLETED") && "opacity-60 cursor-not-allowed",
                             league.status === "IN_PROGRESS" && "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
                             league.status === "REGISTRATION_OPEN" && "text-blue-400 border-blue-500/30 bg-blue-500/10",
@@ -149,7 +151,14 @@ function AdminLeagueRow({
                             </option>
                         ))}
                     </select>
-                    <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+                    <ChevronDown className={cn(
+                        "absolute right-1 top-1/2 -translate-y-1/2 size-3 pointer-events-none",
+                        league.status === "IN_PROGRESS" && "text-emerald-300",
+                        league.status === "REGISTRATION_OPEN" && "text-blue-300",
+                        league.status === "REGISTRATION_CLOSED" && "text-white/70",
+                        (!league.status || league.status === "DRAFT") && "text-white/60",
+                        (league.status === "CANCELLED" || league.status === "COMPLETED") && "text-white/40"
+                    )} />
                 </div>
             </td>
             <td className="p-4 align-middle text-sm">
@@ -230,10 +239,10 @@ function AdminLeaguesContent() {
     const [pendingStatusChange, setPendingStatusChange] = useState<{ leagueIds: string[]; newStatus: LeagueStatus } | null>(null);
     const [showBulkEditDates, setShowBulkEditDates] = useState(false);
     const [bulkEditStatus, setBulkEditStatus] = useState<LeagueStatus | "">("");
-    const [bulkSeasonStart, setBulkSeasonStart] = useState("");
-    const [bulkSeasonEnd, setBulkSeasonEnd] = useState("");
-    const [bulkRegStart, setBulkRegStart] = useState("");
-    const [bulkRegEnd, setBulkRegEnd] = useState("");
+    const [bulkSeasonStart, setBulkSeasonStart] = useState<Date | undefined>(undefined);
+    const [bulkSeasonEnd, setBulkSeasonEnd] = useState<Date | undefined>(undefined);
+    const [bulkRegStart, setBulkRegStart] = useState<Date | undefined>(undefined);
+    const [bulkRegEnd, setBulkRegEnd] = useState<Date | undefined>(undefined);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [recalcLeague, setRecalcLeague] = useState<{ id: string; name: string } | null>(null);
@@ -255,6 +264,7 @@ function AdminLeaguesContent() {
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
     const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
     const [recalculateLeagueStatistics, { isLoading: isRecalculatingLeague }] = useRecalculateLeagueStatisticsMutation();
+    const [bulkRegenerateFixtures, { isLoading: isBulkRegenerating }] = useBulkRegenerateFixturesMutation();
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -394,10 +404,10 @@ function AdminLeaguesContent() {
 
     const openBulkEditDates = useCallback(() => {
         setBulkEditStatus(bulkStatus);
-        setBulkSeasonStart("");
-        setBulkSeasonEnd("");
-        setBulkRegStart("");
-        setBulkRegEnd("");
+        setBulkSeasonStart(undefined);
+        setBulkSeasonEnd(undefined);
+        setBulkRegStart(undefined);
+        setBulkRegEnd(undefined);
         setShowBulkEditDates(true);
     }, [bulkStatus]);
 
@@ -413,10 +423,26 @@ function AdminLeaguesContent() {
             registrationEndDate?: string | null;
         } = { leagueIds };
         if (bulkEditStatus) body.status = bulkEditStatus;
-        if (bulkSeasonStart.trim()) body.seasonStartDate = `${bulkSeasonStart}T12:00:00.000Z`;
-        if (bulkSeasonEnd.trim()) body.seasonEndDate = `${bulkSeasonEnd}T12:00:00.000Z`;
-        if (bulkRegStart.trim()) body.registrationStartDate = `${bulkRegStart}T12:00:00.000Z`;
-        if (bulkRegEnd.trim()) body.registrationEndDate = `${bulkRegEnd}T12:00:00.000Z`;
+        if (bulkSeasonStart) {
+            const iso = new Date(bulkSeasonStart);
+            iso.setUTCHours(12, 0, 0, 0);
+            body.seasonStartDate = iso.toISOString();
+        }
+        if (bulkSeasonEnd) {
+            const iso = new Date(bulkSeasonEnd);
+            iso.setUTCHours(12, 0, 0, 0);
+            body.seasonEndDate = iso.toISOString();
+        }
+        if (bulkRegStart) {
+            const iso = new Date(bulkRegStart);
+            iso.setUTCHours(12, 0, 0, 0);
+            body.registrationStartDate = iso.toISOString();
+        }
+        if (bulkRegEnd) {
+            const iso = new Date(bulkRegEnd);
+            iso.setUTCHours(12, 0, 0, 0);
+            body.registrationEndDate = iso.toISOString();
+        }
         const hasAny = body.status !== undefined || body.seasonStartDate !== undefined || body.seasonEndDate !== undefined || body.registrationStartDate !== undefined || body.registrationEndDate !== undefined;
         if (!hasAny) return;
         try {
@@ -429,10 +455,71 @@ function AdminLeaguesContent() {
             } else {
                 toast.info("No leagues could be updated (e.g. completed/cancelled are skipped)");
             }
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to update leagues");
+        } catch (err: unknown) {
+            const message =
+                err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                    ? (err as { data: { message: string } }).data.message
+                    : "Failed to update leagues";
+            toast.error(message);
         }
     }, [selectedLeagueIds, bulkEditStatus, bulkSeasonStart, bulkSeasonEnd, bulkRegStart, bulkRegEnd, updateLeaguesBulk, refetch]);
+
+    const handleBulkRegenerateFixtures = useCallback(async () => {
+        const leagueIds = Array.from(selectedLeagueIds);
+        if (leagueIds.length === 0) return;
+
+        // Filter leagues by status - only DRAFT, REGISTRATION_OPEN, or REGISTRATION_CLOSED can be regenerated
+        const validStatuses: LeagueStatus[] = ["DRAFT", "REGISTRATION_OPEN", "REGISTRATION_CLOSED"];
+        const invalidStatuses: LeagueStatus[] = ["IN_PROGRESS", "COMPLETED", "CANCELLED"];
+
+        const allLeagues = leaguesResponse?.data || [];
+        const selectedLeagues = allLeagues.filter((league) => leagueIds.includes(league.id));
+        
+        const validLeagues = selectedLeagues.filter((league) => 
+            validStatuses.includes(league.status as LeagueStatus)
+        );
+        const invalidLeagues = selectedLeagues.filter((league) => 
+            invalidStatuses.includes(league.status as LeagueStatus)
+        );
+
+        if (validLeagues.length === 0) {
+            toast.error("No eligible leagues selected. Only DRAFT, REGISTRATION_OPEN, or REGISTRATION_CLOSED leagues can have fixtures regenerated.");
+            return;
+        }
+
+        if (invalidLeagues.length > 0) {
+            toast.warning(
+                `${invalidLeagues.length} league(s) skipped (status: ${invalidLeagues.map(l => l.status).join(", ")})`
+            );
+        }
+
+        try {
+            const validLeagueIds = validLeagues.map((league) => league.id);
+            const result = await bulkRegenerateFixtures({ leagueIds: validLeagueIds }).unwrap();
+
+            setSelectedLeagueIds(new Set());
+
+            if (result.successCount > 0) {
+                toast.success(`${result.successCount} league(s) fixtures regenerated`);
+                refetch();
+            }
+            if (result.failCount > 0) {
+                const failedLeagues = result.results
+                    .filter((r) => !r.success)
+                    .map((r) => {
+                        const league = allLeagues.find((l) => l.id === r.leagueId);
+                        return league ? `${league.name}: ${r.error || "Unknown error"}` : r.error || "Unknown error";
+                    });
+                toast.error(`${result.failCount} league(s) failed: ${failedLeagues.slice(0, 3).join(", ")}${failedLeagues.length > 3 ? "..." : ""}`);
+            }
+        } catch (err: unknown) {
+            const message =
+                err && typeof err === "object" && "data" in err && typeof (err as { data?: { message?: string } }).data?.message === "string"
+                    ? (err as { data: { message: string } }).data.message
+                    : "Failed to regenerate fixtures";
+            toast.error(message);
+        }
+    }, [selectedLeagueIds, leaguesResponse?.data, bulkRegenerateFixtures, refetch]);
 
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
@@ -693,13 +780,28 @@ function AdminLeaguesContent() {
                                         <Button
                                             type="button"
                                             onClick={openBulkEditDates}
-                                            disabled={isBulkUpdating || isBulkEditUpdating}
+                                            disabled={isBulkUpdating || isBulkEditUpdating || isBulkRegenerating}
                                             size="sm"
                                             variant="secondary"
                                             className="h-9 rounded-lg text-xs font-bold uppercase tracking-wider"
                                         >
                                             <Calendar className="mr-2 size-3.5" />
                                             Set dates
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            onClick={handleBulkRegenerateFixtures}
+                                            disabled={isBulkUpdating || isBulkEditUpdating || isBulkRegenerating}
+                                            size="sm"
+                                            variant="secondary"
+                                            className="h-9 rounded-lg text-xs font-bold uppercase tracking-wider"
+                                        >
+                                            {isBulkRegenerating ? (
+                                                <Loader2 className="mr-2 size-3.5 animate-spin" />
+                                            ) : (
+                                                <RefreshCw className="mr-2 size-3.5" />
+                                            )}
+                                            Regenerate fixtures
                                         </Button>
                                         <div className="flex items-center gap-2">
                                             <select
@@ -920,7 +1022,7 @@ function AdminLeaguesContent() {
             </Dialog>
 
             <Dialog open={showBulkEditDates} onOpenChange={setShowBulkEditDates}>
-                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                <DialogContent className="sm:max-w-2xl bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
                     
                     <div className="p-8 sm:p-10 relative z-10">
@@ -932,48 +1034,46 @@ function AdminLeaguesContent() {
                                 Set dates for {selectedLeagueIds.size} league(s)
                             </DialogTitle>
                             <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                Set the same season and registration dates for all selected leagues. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
+                                Set the same season and registration date-times for all selected leagues. Times use your browser&apos;s local timezone and are stored as UTC. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
                             </DialogDescription>
                         </DialogHeader>
                         
                         <div className="space-y-6 py-2">
-                            <div className="grid grid-cols-2 gap-5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. Opens</Label>
-                                    <Input
-                                        type="date"
-                                        value={bulkRegStart}
-                                        onChange={(e) => setBulkRegStart(e.target.value)}
-                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. opens</Label>
+                                    <DatePicker
+                                        date={bulkRegStart}
+                                        setDate={setBulkRegStart}
+                                        placeholder="Select date & time"
+                                        showTime
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. Closes</Label>
-                                    <Input
-                                        type="date"
-                                        value={bulkRegEnd}
-                                        onChange={(e) => setBulkRegEnd(e.target.value)}
-                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
-                                    />
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-5">
-                                <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season Start</Label>
-                                    <Input
-                                        type="date"
-                                        value={bulkSeasonStart}
-                                        onChange={(e) => setBulkSeasonStart(e.target.value)}
-                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. closes</Label>
+                                    <DatePicker
+                                        date={bulkRegEnd}
+                                        setDate={setBulkRegEnd}
+                                        placeholder="Select date & time"
+                                        showTime
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season End</Label>
-                                    <Input
-                                        type="date"
-                                        value={bulkSeasonEnd}
-                                        onChange={(e) => setBulkSeasonEnd(e.target.value)}
-                                        className="h-14 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-medium px-4 bg-white"
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season start</Label>
+                                    <DatePicker
+                                        date={bulkSeasonStart}
+                                        setDate={setBulkSeasonStart}
+                                        placeholder="Select date & time"
+                                        showTime
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season end</Label>
+                                    <DatePicker
+                                        date={bulkSeasonEnd}
+                                        setDate={setBulkSeasonEnd}
+                                        placeholder="Select date & time"
+                                        showTime
                                     />
                                 </div>
                             </div>

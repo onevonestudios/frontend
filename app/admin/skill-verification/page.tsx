@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle, ShieldCheck, BadgeCheck, ExternalLink, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
@@ -8,6 +8,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import {
     useGetPendingVerificationsQuery,
+    useGetProcessedTodayCountQuery,
     useReviewVerificationMutation,
     type PendingVerificationItem,
     type ReviewVerificationRequest,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     Table,
@@ -45,8 +47,32 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import {
+    useGetRankThresholdsQuery,
+    type RankThreshold,
+} from "@/lib/redux/features/ranking/rankingApiSlice";
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
+
+function formatRankRangeForTier(
+    tier: ReviewVerificationRequest["skillTier"] | undefined,
+    thresholds: RankThreshold[] | undefined,
+): string | null {
+    if (!tier || !thresholds?.length) {
+        return null;
+    }
+
+    const row = thresholds.find((t) => t.tier === tier);
+    if (!row) {
+        return null;
+    }
+
+    if (row.maxPoints == null) {
+        return `${row.minPoints}+`;
+    }
+
+    return `${row.minPoints} – ${row.maxPoints}`;
+}
 
 function getDisplayName(v: PendingVerificationItem): string {
     return v.user?.profile?.displayName ?? v.user?.email ?? v.userId ?? "—";
@@ -66,14 +92,32 @@ export default function AdminSkillVerificationPage() {
         skip: user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN",
         refetchOnFocus: true,
     });
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const {
+        data: processedToday,
+        isLoading: isProcessedTodayLoading,
+        isFetching: isProcessedTodayFetching,
+        refetch: refetchProcessedToday,
+    } = useGetProcessedTodayCountQuery(undefined, {
+        skip: !isAdmin,
+        refetchOnFocus: true,
+    });
     const [reviewVerification, { isLoading: isReviewing }] = useReviewVerificationMutation();
     const [reviewModal, setReviewModal] = useState<PendingVerificationItem | null>(null);
     const [reviewAction, setReviewAction] = useState<"APPROVED" | "REJECTED">("APPROVED");
     const [selectedTier, setSelectedTier] = useState<ReviewVerificationRequest["skillTier"]>("INTERMEDIATE");
+    const [rankPoints, setRankPoints] = useState("");
     const [adminNotes, setAdminNotes] = useState("");
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
-    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const { data: rankThresholds } = useGetRankThresholdsQuery(undefined, {
+        skip: !isAdmin,
+    });
+
+    const selectedTierRankRange = useMemo(
+        () => formatRankRangeForTier(selectedTier, rankThresholds),
+        [selectedTier, rankThresholds],
+    );
 
     useEffect(() => {
         if (!isUserLoading && user && !isAdmin) {
@@ -91,6 +135,7 @@ export default function AdminSkillVerificationPage() {
         setReviewModal(verification);
         setReviewAction(action);
         setSelectedTier("INTERMEDIATE");
+        setRankPoints("");
         setAdminNotes("");
     };
 
@@ -106,6 +151,14 @@ export default function AdminSkillVerificationPage() {
         };
         if (reviewAction === "APPROVED") {
             body.skillTier = selectedTier;
+            if (rankPoints.trim() !== "") {
+                const parsedPoints = Number(rankPoints);
+                if (!Number.isInteger(parsedPoints) || parsedPoints < 0) {
+                    toast.error("Rank points must be a non-negative whole number.");
+                    return;
+                }
+                body.rankPoints = parsedPoints;
+            }
         }
         try {
             await reviewVerification({ id: reviewModal.id, body }).unwrap();
@@ -147,17 +200,20 @@ export default function AdminSkillVerificationPage() {
                                 </p>
                             </div>
                             <Button
-                                onClick={() => refetch()}
+                                onClick={() => {
+                                    void refetch();
+                                    void refetchProcessedToday();
+                                }}
                                 variant="outline"
                                 className="h-12 px-4 rounded-xl gap-2"
                             >
-                                <RefreshCw className={cn("size-4", isFetching ? "animate-spin" : "")} />
+                                <RefreshCw className={cn("size-4", isFetching || isProcessedTodayFetching ? "animate-spin" : "")} />
                                 Refresh
                             </Button>
                         </div>
 
                         {/* Stats Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Pending Requests</CardTitle>
@@ -166,12 +222,23 @@ export default function AdminSkillVerificationPage() {
                                     <div className="text-3xl font-black font-heading text-primary">{pending.length}</div>
                                 </CardContent>
                             </Card>
-                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm opacity-60">
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Processed Today</CardTitle>
+                                    <p className="text-[11px] font-medium text-muted-foreground normal-case tracking-normal pt-1">
+                                        Approvals &amp; rejections you completed today
+                                    </p>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-3xl font-black font-heading text-muted-foreground">—</div>
+                                    {isProcessedTodayLoading ? (
+                                        <div className="flex items-center gap-2 text-muted-foreground">
+                                            <Loader2 className="size-6 animate-spin" />
+                                        </div>
+                                    ) : (
+                                        <div className="text-3xl font-black font-heading text-foreground">
+                                            {processedToday?.count ?? 0}
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>
@@ -310,24 +377,64 @@ export default function AdminSkillVerificationPage() {
                     
                     <div className="space-y-4 py-2">
                         {reviewAction === "APPROVED" && (
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase text-muted-foreground">Assign Skill Tier</Label>
-                                <Select
-                                    value={selectedTier}
-                                    onValueChange={(val) => setSelectedTier(val as ReviewVerificationRequest["skillTier"])}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {SKILL_TIERS.map((t) => (
-                                            <SelectItem key={t} value={t}>
-                                                {t.charAt(0) + t.slice(1).toLowerCase()}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                            <>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">Assign Skill Tier</Label>
+                                    <Select
+                                        value={selectedTier}
+                                        onValueChange={(val) => setSelectedTier(val as ReviewVerificationRequest["skillTier"])}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {SKILL_TIERS.map((t) => (
+                                                <SelectItem key={t} value={t}>
+                                                    {t.charAt(0) + t.slice(1).toLowerCase()}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {selectedTier && (
+                                        <div className="rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                                            {selectedTierRankRange ? (
+                                                <p>
+                                                    <span className="font-bold text-foreground uppercase tracking-wide">
+                                                        Rank point range ({selectedTier.toLowerCase()})
+                                                    </span>
+                                                    {": "}
+                                                    <span className="font-mono font-semibold text-foreground">
+                                                        {selectedTierRankRange}
+                                                    </span>
+                                                    <span className="block mt-1 font-normal">
+                                                        Optional points must fall in this band, or leave blank to use the minimum (
+                                                        {rankThresholds?.find((t) => t.tier === selectedTier)?.minPoints ?? "—"}).
+                                                    </span>
+                                                </p>
+                                            ) : (
+                                                <p>
+                                                    Thresholds unavailable. Configure bands under{" "}
+                                                    <Link href="/admin/rank-thresholds" className="text-primary font-semibold underline-offset-2 hover:underline">
+                                                        Rank Thresholds
+                                                    </Link>
+                                                    .
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">Initial Rank Points (Optional)</Label>
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        value={rankPoints}
+                                        onChange={(e) => setRankPoints(e.target.value)}
+                                        placeholder="Leave blank to use the tier minimum"
+                                    />
+                                </div>
+                            </>
                         )}
                         <div className="space-y-2">
                             <Label className="text-xs font-bold uppercase text-muted-foreground">Admin Notes (Optional)</Label>

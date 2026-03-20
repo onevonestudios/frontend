@@ -1490,12 +1490,16 @@ const LeagueDetails = () => {
                                                         </span>
                                                         <div className="flex items-center gap-2">
                                                             {match.status === "IN_PROGRESS" ? (
-                                                                <Badge variant="default" className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 border-none text-[9px] px-1.5 animate-pulse">
+                                                                <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
                                                                     LIVE
+                                                                </Badge>
+                                                            ) : match.status === "COMPLETED" ? (
+                                                                <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
+                                                                    FINISHED
                                                                 </Badge>
                                                             ) : (
                                                                 <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted border-none text-[9px] px-1.5">
-                                                                    {match.status === "COMPLETED" ? "FINISHED" : match.status}
+                                                                    {match.status}
                                                                 </Badge>
                                                             )}
                                                             {resultScreenshotUrl && (
