@@ -147,6 +147,36 @@ const Dashboard = () => {
  const {data: combinedStats} = useGetMyCombinedStatisticsQuery(undefined, {skip: !!isNewUser});
  const {data: myEligibility} = useGetMyEligibilityQuery(undefined);
  const {data: pendingActions = {toSubmit: [], pendingApproval: [], toConfirm: []}} = useGetMyPendingMatchActionsQuery(undefined, {skip: !user, refetchOnMountOrArgChange: true});
+
+ // Find the league with the most pending submissions to prioritize navigation
+ const leagueToSubmitTo = useMemo(() => {
+   if (!pendingActions.toSubmit || pendingActions.toSubmit.length === 0) return null;
+   
+   // Group matches by leagueId and count
+   const leagueCounts = new Map<string, { count: number; firstMatch: typeof pendingActions.toSubmit[0] }>();
+   
+   for (const match of pendingActions.toSubmit) {
+     const existing = leagueCounts.get(match.leagueId);
+     if (existing) {
+       existing.count++;
+     } else {
+       leagueCounts.set(match.leagueId, { count: 1, firstMatch: match });
+     }
+   }
+   
+   // Find league with most pending submissions, or first one if tied
+   let maxCount = 0;
+   let bestLeague: typeof pendingActions.toSubmit[0] | null = null;
+   
+   for (const [leagueId, data] of leagueCounts.entries()) {
+     if (data.count > maxCount) {
+       maxCount = data.count;
+       bestLeague = data.firstMatch;
+     }
+   }
+   
+   return bestLeague || pendingActions.toSubmit[0];
+ }, [pendingActions.toSubmit]);
  const {data: dashboardAnnouncements = []} = useGetAnnouncementsForDashboardQuery(undefined, {skip: !user});
  const {data: notifications = []} = useGetNotificationsQuery({limit: 10}, {skip: !user});
 
@@ -260,13 +290,15 @@ const displayStandings = useMemo(
  ?"bg-emerald-950 border-emerald-500/30"
  : pendingActions.toSubmit.length > 0
  ?"bg-amber-950 border-amber-500/30"
+ : pendingActions.toConfirm.length > 0
+ ?"bg-blue-950 border-blue-500/30"
  :"bg-slate-950 border-slate-800"
  )}>
  {/* Dynamic Backgrounds */}
  <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 pointer-events-none"/>
  <div className={cn(
 "absolute -top-24 -right-24 w-96 h-96 blur-[100px] rounded-full pointer-events-none transition-colors duration-700",
- nextMatch?.isLive ?"bg-emerald-500/20": pendingActions.toSubmit.length > 0 ?"bg-amber-500/20":"bg-primary/20"
+ nextMatch?.isLive ?"bg-emerald-500/20": pendingActions.toSubmit.length > 0 ?"bg-amber-500/20": pendingActions.toConfirm.length > 0 ?"bg-blue-500/20":"bg-primary/20"
  )} />
 
  <div className="relative z-10 flex items-start justify-between">
@@ -275,6 +307,8 @@ const displayStandings = useMemo(
  <Badge className="bg-emerald-500 text-white border-none animate-pulse px-3 py-1 text-xs uppercase tracking-widest">Live Match</Badge>
  ) : pendingActions.toSubmit.length > 0 ? (
  <Badge className="bg-amber-500 text-white border-none px-3 py-1 text-xs uppercase tracking-widest">Action Required</Badge>
+ ) : pendingActions.toConfirm.length > 0 ? (
+ <Badge className="bg-blue-500 text-white border-none px-3 py-1 text-xs uppercase tracking-widest">Confirm Results</Badge>
  ) : nextMatch ? (
  <Badge variant="outline"className="text-white border-white/20 px-3 py-1 text-xs uppercase tracking-widest">Upcoming</Badge>
  ) : (
@@ -284,13 +318,15 @@ const displayStandings = useMemo(
  <div className="space-y-2">
  <h2 className="text-4xl sm:text-5xl font-black font-heading text-white tracking-tight leading-none">
  {nextMatch?.isLive ?"Match in Progress"
- : pendingActions.toSubmit.length > 0 ?"Pending Results"
+ : pendingActions.toSubmit.length > 0 ?"Submit Results"
+ : pendingActions.toConfirm.length > 0 ?"Confirm Results"
  : nextMatch ?"Next Match"
  :"Ready to Compete"}
  </h2>
  <p className="text-white/60 font-medium max-w-lg text-lg">
  {nextMatch?.isLive ?"Focus up! Play your sets and report the score immediately after."
  : pendingActions.toSubmit.length > 0 ? `You have ${pendingActions.toSubmit.length} match result(s) waiting to be reported.`
+ : pendingActions.toConfirm.length > 0 ? `You have ${pendingActions.toConfirm.length} match result(s) waiting for your confirmation.`
  : nextMatch ? `Scheduled against ${nextMatch.match.opponent?.profile?.displayName} in ${nextMatch.leagueName}.`
  :"No active matches scheduled. Join a league to start your journey."}
  </p>
@@ -307,6 +343,10 @@ const displayStandings = useMemo(
  <div className="size-20 rounded-full bg-amber-500/20 flex items-center justify-center">
  <AlertCircle className="size-10 text-amber-400"/>
  </div>
+ ) : pendingActions.toConfirm.length > 0 ? (
+ <div className="size-20 rounded-full bg-blue-500/20 flex items-center justify-center">
+ <CheckCircle className="size-10 text-blue-400"/>
+ </div>
  ) : (
  <div className="size-20 rounded-full bg-white/10 flex items-center justify-center">
  <Gamepad2 className="size-10 text-white/80"/>
@@ -317,7 +357,7 @@ const displayStandings = useMemo(
 
  {/* Action Area */}
  <div className="relative z-10 pt-8">
- {nextMatch ? (
+ {nextMatch?.isLive ? (
  <div className="flex flex-wrap items-center gap-4">
  <Button className={cn("h-14 px-8 rounded-2xl font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all", nextMatch.isLive ?"bg-emerald-500 hover:bg-emerald-400 text-white":"bg-white text-black hover:bg-white/90")} asChild>
  <Link href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`}>
@@ -331,12 +371,32 @@ const displayStandings = useMemo(
  </div>
  )}
  </div>
- ) : pendingActions.toSubmit.length > 0 ? (
+ ) : pendingActions.toSubmit.length > 0 && leagueToSubmitTo ? (
  <Button className="h-14 px-8 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all"asChild>
- <Link href={`/league/${pendingActions.toSubmit[0].leagueId}`}>
- Resolve Actions <ArrowRight className="ml-2 size-4"/>
+ <Link href={`/league/${leagueToSubmitTo.leagueId}?matchId=${leagueToSubmitTo.matchId}&action=submit`}>
+ Submit Results <ArrowRight className="ml-2 size-4"/>
  </Link>
  </Button>
+ ) : pendingActions.toConfirm.length > 0 ? (
+ <Button className="h-14 px-8 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all"asChild>
+ <Link href={`/league/${pendingActions.toConfirm[0].leagueId}`}>
+ Confirm Results <ArrowRight className="ml-2 size-4"/>
+ </Link>
+ </Button>
+ ) : nextMatch ? (
+ <div className="flex flex-wrap items-center gap-4">
+ <Button className={cn("h-14 px-8 rounded-2xl font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all", "bg-white text-black hover:bg-white/90")} asChild>
+ <Link href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`}>
+ View Match Details
+ </Link>
+ </Button>
+ {countdown && (
+ <div className="flex gap-2 text-white/80 font-mono text-sm bg-white/5 px-4 py-2 rounded-xl border border-white/10">
+ <Clock className="size-4"/>
+ <span>{countdown.days}d {countdown.hrs}h {countdown.min}m</span>
+ </div>
+ )}
+ </div>
  ) : (
  <Button className="h-14 px-8 rounded-2xl bg-white text-black hover:bg-white/90 font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all"asChild>
  <Link href="/leagues">
