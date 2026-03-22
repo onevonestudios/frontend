@@ -1,5 +1,87 @@
 import { apiSlice, transformResponse } from '../../api/apiSlice';
-import type { League, GetLeaguesParams, PaginatedLeaguesResponse, MyLeagueWithUpcoming } from '@/types';
+import type {
+    Division,
+    GameVersion,
+    GetLeaguesParams,
+    League,
+    LeagueStatus,
+    MyLeagueWithUpcoming,
+    PaginatedLeaguesResponse,
+    Platform,
+    SkillTier,
+} from '@/types';
+
+export interface SeasonScoresLeagueSummary {
+    id: string;
+    name: string;
+    tiers: SkillTier[];
+    gameVersion: GameVersion;
+    platform?: Platform | null;
+    tierType?: string | null;
+    status: LeagueStatus;
+    division: Division;
+    season?: {
+        id: string;
+        name: string;
+        startDate: string;
+        endDate: string;
+    } | null;
+    seasonTier?: {
+        season?: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+}
+
+export interface SeasonScoresMatch {
+    id: string;
+    scheduledDate: string;
+    status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED';
+    player1Id: string;
+    player2Id: string;
+    player1: {
+        id: string;
+        email?: string;
+        profile?: { displayName?: string | null; avatarUrl?: string | null } | null;
+    };
+    player2: {
+        id: string;
+        email?: string;
+        profile?: { displayName?: string | null; avatarUrl?: string | null } | null;
+    };
+    result: {
+        id: string;
+        status: 'PENDING' | 'CONFIRMED' | 'DISPUTED' | 'ADMIN_OVERRIDE';
+        player1Score: number;
+        player2Score: number;
+        submittedBy?: string | null;
+    } | null;
+}
+
+export interface SeasonScoresGroup {
+    league: SeasonScoresLeagueSummary;
+    matches: SeasonScoresMatch[];
+    counts: {
+        scheduled: number;
+        live: number;
+        completed: number;
+    };
+}
+
+export interface ActiveSeasonScoresResponse {
+    season: {
+        id: string;
+        name: string;
+        year: number;
+        quarter: number;
+        startDate: string;
+        endDate: string;
+    };
+    selectedDate: string;
+    availableDates: string[];
+    groups: SeasonScoresGroup[];
+}
 
 export const leaguesApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
@@ -62,6 +144,19 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             query: (id) => `/leagues/${id}`,
             transformResponse: transformResponse<League>,
             providesTags: (_result, _error, id) => [{ type: 'Leagues' as const, id }],
+        }),
+
+        getActiveSeasonScores: builder.query<ActiveSeasonScoresResponse, { date?: string } | void>({
+            query: (params) => {
+                const searchParams = new URLSearchParams();
+                if (params?.date) {
+                    searchParams.append('date', params.date);
+                }
+                const queryString = searchParams.toString();
+                return `/leagues/scores/season${queryString ? `?${queryString}` : ''}`;
+            },
+            transformResponse: transformResponse<ActiveSeasonScoresResponse>,
+            providesTags: ['Leagues', 'Matches'],
         }),
 
         /**
@@ -297,6 +392,7 @@ export const {
     useGetLeaguesQuery,
     useGetLeagueByIdQuery,
     useGetMyLeaguesQuery,
+    useGetActiveSeasonScoresQuery,
     useGetRegistrationsDueRefundQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,

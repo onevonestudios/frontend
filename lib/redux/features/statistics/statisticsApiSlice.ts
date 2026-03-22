@@ -94,6 +94,19 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 const params = seasonId ? `?seasonId=${seasonId}` : '';
                 return `/statistics/leagues/${leagueId}/standings${params}`;
             },
+            transformResponse: (
+                response:
+                    | LeagueStandingsResponse
+                    | { status?: boolean; data?: LeagueStandingsResponse | null },
+            ) => {
+                if (response && typeof response === "object" && "standings" in response) {
+                    return response as LeagueStandingsResponse;
+                }
+
+                return transformResponse<LeagueStandingsResponse>(
+                    response as { status: boolean; data: LeagueStandingsResponse | null },
+                );
+            },
             providesTags: (_result, _error, { leagueId }) => [{ type: 'Stats', id: `standings-${leagueId}` }],
         }),
 
@@ -125,6 +138,20 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 return (response as { data: HeadToHeadResponse }).data;
             },
             providesTags: (_result, _error, opponentId) => [{ type: 'Stats', id: `h2h-${opponentId}` }],
+        }),
+
+        getPublicHeadToHead: builder.query<HeadToHeadResponse, { player1Id: string; player2Id: string }>({
+            query: ({ player1Id, player2Id }) =>
+                `/statistics/head-to-head/public/${player1Id}/${player2Id}`,
+            transformResponse: (response: { status?: boolean; data?: HeadToHeadResponse } | HeadToHeadResponse) => {
+                if (response && typeof response === 'object' && 'totalMatches' in response) {
+                    return response as HeadToHeadResponse;
+                }
+                return (response as { data: HeadToHeadResponse }).data;
+            },
+            providesTags: (_result, _error, { player1Id, player2Id }) => [
+                { type: 'Stats', id: `public-h2h-${player1Id}-${player2Id}` },
+            ],
         }),
 
         getMyCombinedStatistics: builder.query<CombinedStatisticsResponse, void>({
@@ -202,6 +229,7 @@ export const {
     useGetMyStatisticsQuery,
     useGetMyCombinedStatisticsQuery,
     useGetHeadToHeadQuery,
+    useGetPublicHeadToHeadQuery,
     useGetMyCareerTotalsQuery,
     useRecalculateSeasonStatisticsMutation,
     useRecalculateLeagueStatisticsMutation,

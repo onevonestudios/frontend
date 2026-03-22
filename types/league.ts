@@ -156,6 +156,17 @@ export function getLeaguePath(
     return `/league/${id}/${slug}`;
 }
 
+/**
+ * Full path for the public scores league hub: /scores/league/[id]/[slug]
+ */
+export function getLeagueHubPath(
+    id: string,
+    league: Parameters<typeof buildLeagueSlug>[0]
+): string {
+    const slug = buildLeagueSlug(league);
+    return `/scores/league/${id}/${slug}`;
+}
+
 /** Fallback pricing when league has no seasonTier (legacy leagues). */
 export const TIER_PRICING_FALLBACK: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
     ELITE: { entryFee: "$120", grandPrize: "$2,500" },
