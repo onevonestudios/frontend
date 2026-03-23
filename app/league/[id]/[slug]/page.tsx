@@ -78,6 +78,7 @@ import {
 } from "@/lib/dummy/league-details";
 import { FollowActionButton } from "@/components/social/FollowActionButton";
 import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -1440,12 +1441,27 @@ const LeagueDetails = () => {
                                                                     </div>
                                                                 </TableCell>
                                                                 <TableCell className="py-3">
-                                                                    <div className="flex items-center gap-2">
+                                                                    <div className="flex min-w-0 items-center gap-2">
                                                                         <Link
                                                                             href={`/players/${row.player.id}`}
-                                                                            className={cn("font-bold text-sm hover:text-primary transition-colors", isCurrentUser ? "text-primary" : "text-foreground")}
+                                                                            className={cn(
+                                                                                "flex min-w-0 flex-1 items-center gap-3 font-bold text-sm hover:text-primary transition-colors",
+                                                                                isCurrentUser ? "text-primary" : "text-foreground",
+                                                                            )}
                                                                         >
-                                                                            {row.player.displayName}
+                                                                            <ProfileAvatar
+                                                                                avatarUrl={row.player.avatarUrl}
+                                                                                label={row.player.displayName}
+                                                                                className="size-8 shrink-0 rounded-full ring-2 ring-background"
+                                                                                fallbackClassName={cn(
+                                                                                    "size-8 rounded-full text-[10px]",
+                                                                                    isCurrentUser
+                                                                                        ? "bg-primary/20 text-primary"
+                                                                                        : "bg-muted text-muted-foreground",
+                                                                                )}
+                                                                                alt=""
+                                                                            />
+                                                                            <span className="truncate">{row.player.displayName}</span>
                                                                         </Link>
                                                                         <PlayerProfileQuickActions
                                                                             playerId={row.player.id}

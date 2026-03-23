@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import type { ScoresTheme } from "@/components/scores/theme";
 import type { LeagueStandingsEntry } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { cn } from "@/lib/utils";
 
 interface StandingsTableProps {
@@ -78,9 +79,22 @@ export function StandingsTable({
                                     <TableCell className="py-3">
                                         <Link
                                             href={`/players/${row.player.id}`}
-                                            className={cn("font-bold text-sm hover:text-primary transition-colors", isCurrentUser ? "text-primary" : (isLight ? "text-slate-900" : "text-white"))}
+                                            className={cn(
+                                                "flex min-w-0 items-center gap-3 font-bold text-sm hover:text-primary transition-colors",
+                                                isCurrentUser ? "text-primary" : (isLight ? "text-slate-900" : "text-white"),
+                                            )}
                                         >
-                                            {row.player.displayName}
+                                            <ProfileAvatar
+                                                avatarUrl={row.player.avatarUrl}
+                                                label={row.player.displayName}
+                                                className="size-8 shrink-0 rounded-full ring-2 ring-background"
+                                                fallbackClassName={cn(
+                                                    "size-8 rounded-full text-[10px]",
+                                                    isLight ? "bg-slate-200 text-slate-700" : "bg-white/15 text-white/90",
+                                                )}
+                                                alt=""
+                                            />
+                                            <span className="truncate">{row.player.displayName}</span>
                                         </Link>
                                     </TableCell>
                                     <TableCell className={cn("py-3 text-center font-medium text-sm", isLight ? "text-slate-500" : "text-white/50")}>{row.matchesPlayed}</TableCell>

@@ -101,6 +101,13 @@ export interface CompleteSetupRequest {
     password?: string;
 }
 
+export interface AvatarPreset {
+    id: string;
+    url: string;
+    label: string;
+    category: string;
+}
+
 export interface UpdateProfileRequest {
     firstName?: string;
     lastName?: string;
@@ -109,7 +116,9 @@ export interface UpdateProfileRequest {
     gender?: Gender;
     displayName?: string;
     bio?: string;
-    avatarUrl?: string;
+    /** Allowlisted URLs only; use `null` to clear (initials fallback). */
+    avatarUrl?: string | null;
+    platformAvatarId?: string;
     preferredGameVersion?: string | null;
     timezone?: string;
 }
@@ -175,6 +184,28 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             providesTags: (_result, _error, userId) => [{ type: 'User', id: `public-${userId}` }],
         }),
 
+        getAvatarPresets: builder.query<AvatarPreset[], void>({
+            query: () => '/users/presets/avatars',
+            transformResponse: transformResponse<AvatarPreset[]>,
+        }),
+
+        uploadAvatar: builder.mutation<GetMeResponse, File>({
+            query: (file) => {
+                const body = new FormData();
+                body.append('file', file);
+                return {
+                    url: '/users/me/avatar',
+                    method: 'POST',
+                    body,
+                };
+            },
+            transformResponse: transformResponse<GetMeResponse>,
+            invalidatesTags: (result) =>
+                result?.id
+                    ? ['User', { type: 'User' as const, id: `public-${result.id}` }]
+                    : ['User'],
+        }),
+
         updateProfile: builder.mutation<GetMeResponse, UpdateProfileRequest>({
             query: (body) => ({
                 url: '/users/me/profile',
@@ -182,7 +213,10 @@ export const usersApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<GetMeResponse>,
-            invalidatesTags: ['User'],
+            invalidatesTags: (result) =>
+                result?.id
+                    ? ['User', { type: 'User' as const, id: `public-${result.id}` }]
+                    : ['User'],
         }),
 
         linkPlatform: builder.mutation<GamingPlatformLink, LinkPlatformRequest>({
@@ -341,6 +375,8 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 export const {
     useGetMeQuery,
     useGetPublicUserProfileQuery,
+    useGetAvatarPresetsQuery,
+    useUploadAvatarMutation,
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,

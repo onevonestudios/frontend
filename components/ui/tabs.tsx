@@ -43,6 +43,9 @@ const TabsContent = React.forwardRef<
     ref={ref}
     className={cn(
       "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      // Radix sets [hidden] when inactive, but Tailwind `display:flex` on this node overrides it.
+      // Force-hide inactive panels so only the active tab is visible.
+      "data-[state=inactive]:hidden",
       className,
     )}
     {...props}

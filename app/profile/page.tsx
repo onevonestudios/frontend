@@ -30,7 +30,7 @@ import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions
 import { useGetMyVerificationsQuery } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
-import { cn, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -58,6 +58,8 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { AvatarEditorDialog } from "@/components/profile/AvatarEditorDialog";
 
 
 const recentForm = ["W", "W", "L", "W", "W"];
@@ -177,6 +179,7 @@ const ProfileContent = () => {
     const [unlinkOAuthConfirm, setUnlinkOAuthConfirm] = useState<{ provider: string } | null>(null);
     const [oauthLinkError, setOauthLinkError] = useState<string | null>(null);
     const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
+    const [showAvatarEditor, setShowAvatarEditor] = useState(false);
     const [linkFormState, setLinkFormState] = useState<LinkPlatformFormState>({
         platform: "",
         platformId: "",
@@ -415,12 +418,19 @@ const ProfileContent = () => {
                                         <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start shadow-sm">
                                             {/* Avatar */}
                                             <div className="flex flex-col items-center gap-4 shrink-0">
-                                                <div className="relative group/avatar cursor-pointer">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAvatarEditor(true)}
+                                                    className="relative group/avatar cursor-pointer rounded-full border-0 bg-transparent p-0 text-left"
+                                                >
                                                     <div className="size-32 rounded-full border-4 border-background bg-muted/50 shadow-xl overflow-hidden relative ring-2 ring-border/50 group-hover/avatar:ring-primary/50 transition-all">
-                                                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 text-3xl font-black text-primary/70">
-                                                            {getInitials(user?.profile?.displayName || user?.email || "Player")}
-                                                        </div>
-                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center transition-all backdrop-blur-sm gap-1">
+                                                        <ProfileAvatar
+                                                            avatarUrl={user?.profile?.avatarUrl}
+                                                            label={user?.profile?.displayName || user?.email || "Player"}
+                                                            className="size-full rounded-full"
+                                                            fallbackClassName="size-full bg-gradient-to-br from-primary/10 to-primary/5 text-3xl text-primary/70"
+                                                        />
+                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center transition-all backdrop-blur-sm gap-1 pointer-events-none">
                                                             <User className="size-5 text-white" />
                                                             <span className="text-white text-[10px] font-bold uppercase tracking-widest">Update</span>
                                                         </div>
@@ -430,7 +440,7 @@ const ProfileContent = () => {
                                                             Tier {user.skillTier}
                                                         </div>
                                                     )}
-                                                </div>
+                                                </button>
                                                 {!isNewUser && (
                                                     <p className="text-xs font-bold text-muted-foreground tabular-nums">
                                                         {(user?.rankPoints ?? 0).toLocaleString()} rank pts
@@ -922,6 +932,8 @@ const ProfileContent = () => {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
+
+                <AvatarEditorDialog open={showAvatarEditor} onOpenChange={setShowAvatarEditor} />
 
                 {/* Delete account confirmation */}
                 <Dialog open={showDeleteAccountDialog} onOpenChange={setShowDeleteAccountDialog}>

@@ -18,7 +18,8 @@ import {
 } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { useGetMeQuery, useGetPublicUserProfileQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { cn, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { getLeaguePath, PLATFORM_LABELS, SKILL_TIER_CONFIG } from "@/types/league";
 
 export default function PublicPlayerPage() {
@@ -139,11 +140,18 @@ export default function PublicPlayerPage() {
                         
                         <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
                             <div className="flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
-                                <div className={cn(
-                                    "size-24 md:size-32 rounded-[2rem] flex items-center justify-center text-4xl md:text-5xl font-black shadow-xl ring-4 ring-background",
-                                    tierConfig.bgColor, tierConfig.labelColor
-                                )}>
-                                    {getInitials(displayName)}
+                                <div className="size-24 md:size-32 shrink-0 rounded-full overflow-hidden shadow-xl ring-4 ring-background">
+                                    <ProfileAvatar
+                                        avatarUrl={publicProfile.profile?.avatarUrl}
+                                        label={displayName}
+                                        className="size-full rounded-full"
+                                        fallbackClassName={cn(
+                                            "size-full rounded-full text-4xl md:text-5xl",
+                                            tierConfig.bgColor,
+                                            tierConfig.labelColor,
+                                        )}
+                                        alt={displayName}
+                                    />
                                 </div>
                                 <div className="space-y-4 pt-2">
                                     <div className="flex flex-col md:flex-row items-center gap-3">

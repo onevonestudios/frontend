@@ -30,7 +30,8 @@ import {useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery, useGetLeague
 import {useGetMyEligibilityQuery} from"@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import {useGetWalletQuery} from"@/lib/redux/features/wallet/walletApiSlice";
 import {useGetMyFollowingQuery} from"@/lib/redux/features/follows/followsApiSlice";
-import {cn, getInitials} from"@/lib/utils";
+import { cn } from "@/lib/utils";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import {
  isDummyDataEnabled,
  DUMMY_NEXT_MATCH,
@@ -550,15 +551,19 @@ displayStandings.map((row) => {
  {row.position}
  </span>
  </div>
-<div className="flex-1 flex items-center gap-3 px-3 min-w-0">
-<div className={cn(
-"size-7 rounded-full flex items-center justify-center text-[10px] font-black ring-2 ring-background",
- isYou ?"bg-primary text-primary-foreground":"bg-muted text-muted-foreground"
- )}>
-{getInitials(row.player.displayName)}
- </div>
- <span className={cn("text-sm font-bold truncate", isYou ?"text-primary":"text-foreground")}>
- {isYou ? (user?.profile?.displayName ??"You") : row.player.displayName}
+<div className="flex min-w-0 flex-1 items-center gap-3 px-3">
+ <ProfileAvatar
+ avatarUrl={isYou ? (user?.profile?.avatarUrl ?? null) : (row.player as { avatarUrl?: string | null }).avatarUrl ?? null}
+ label={isYou ? (user?.profile?.displayName ?? "You") : row.player.displayName}
+ className="size-7 shrink-0 rounded-full ring-2 ring-background"
+ fallbackClassName={cn(
+ "size-7 rounded-full text-[10px]",
+ isYou ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+ )}
+ alt=""
+ />
+ <span className={cn("truncate text-sm font-bold", isYou ? "text-primary" : "text-foreground")}>
+ {isYou ? (user?.profile?.displayName ?? "You") : row.player.displayName}
  </span>
  </div>
  <div className="w-10 text-right pr-1">
