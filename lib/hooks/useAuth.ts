@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
@@ -10,7 +10,6 @@ const REFRESH_TOKEN_KEY = "refreshToken";
  * Hook for managing authentication state and tokens
  */
 export function useAuth() {
-    const router = useRouter();
     const pathname = usePathname();
 
     /**
@@ -63,6 +62,8 @@ export function useAuth() {
 
     /**
      * Clear authentication tokens and redirect to signin.
+     * Uses a full page load so navigation always completes (avoids blank screens when
+     * RouteGuard returns null while client-side router.push stalls, e.g. after Stripe / heavy state).
      * Admins on /admin/* routes go to /admin/signin; others go to /signin.
      */
     const logout = useCallback((redirectTo?: string) => {
@@ -72,9 +73,20 @@ export function useAuth() {
         sessionStorage.removeItem("password-setup-skipped");
         document.cookie = "accessToken=; path=/; max-age=0";
         document.cookie = "refreshToken=; path=/; max-age=0";
-        const target = redirectTo ?? (pathname?.startsWith("/admin") ? "/admin/signin" : "/signin");
-        router.push(target);
-    }, [router, pathname]);
+
+        if (redirectTo) {
+            window.location.href = redirectTo;
+            return;
+        }
+
+        const base = pathname?.startsWith("/admin") ? "/admin/signin" : "/signin";
+        const path = pathname ?? "";
+        const signInUrl =
+            path && path !== base
+                ? `${base}?redirect=${encodeURIComponent(path + window.location.search)}`
+                : base;
+        window.location.href = signInUrl;
+    }, [pathname]);
 
     return {
         getAccessToken,

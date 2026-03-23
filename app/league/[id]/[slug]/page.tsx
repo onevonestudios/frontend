@@ -471,9 +471,18 @@ const LeagueDetails = () => {
     };
 
     const handleWithdrawRegistration = async () => {
-        if (!userRegistration?.id) return;
+        const rawRegs = league?.registrations ?? [];
+        const regs = isDummyDataEnabled() ? getDummyLeagueRegistrationsWithUser(user?.id) : rawRegs;
+        const active = regs.find(
+            (reg: { userId: string; status: string }) =>
+                reg.userId === user?.id && (reg.status === "PENDING" || reg.status === "APPROVED"),
+        );
+        if (!active?.id) {
+            return;
+        }
+
         try {
-            await withdrawRegistration(userRegistration.id).unwrap();
+            await withdrawRegistration(active.id).unwrap();
             toast.success("You have left the league");
             refetch();
         } catch (err: any) {
@@ -852,10 +861,15 @@ const LeagueDetails = () => {
     const isFull = league.spotsAvailable <= 0;
     const rawRegistrations = league.registrations ?? [];
     const allRegistrations = isDummyDataEnabled() ? getDummyLeagueRegistrationsWithUser(user?.id) : rawRegistrations;
-    const userRegistration = allRegistrations.find((reg: any) => reg.userId === user?.id);
-    const paymentSucceeded = (userRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
-    const isUserRegistered = userRegistration && (entryFeeCents === 0 || paymentSucceeded);
-    const hasPendingPayment = userRegistration && entryFeeCents > 0 && !paymentSucceeded;
+    // Only PENDING/APPROVED count as "in the league"; WITHDRAWN still has a row but should show Join again
+    const activeUserRegistration = allRegistrations.find(
+        (reg: { userId: string; status: string }) =>
+            reg.userId === user?.id && (reg.status === "PENDING" || reg.status === "APPROVED"),
+    );
+    const paymentSucceeded =
+        (activeUserRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
+    const isUserRegistered = !!activeUserRegistration && (entryFeeCents === 0 || paymentSucceeded);
+    const hasPendingPayment = !!activeUserRegistration && entryFeeCents > 0 && !paymentSucceeded;
     const canJoinOrCompletePayment = (canJoin && !atMaxLeagues) || hasPendingPayment;
     const hasRegistrationPeriod =
         league.registrationStartDate != null || league.registrationEndDate != null;
