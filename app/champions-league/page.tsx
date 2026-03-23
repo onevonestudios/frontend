@@ -6,6 +6,7 @@ import { Play, Trophy, Users, Grid3X3, GitBranch, CalendarClock } from "lucide-r
 import { format } from "date-fns";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import {
     useGetChampionsLeaguesQuery,
     useGetChampionsLeagueByIdQuery,
@@ -16,6 +17,7 @@ import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
 
 const ROUND_ORDER: ChampionsLeagueRound[] = ["ROUND_OF_16", "QUARTER_FINAL", "SEMI_FINAL", "FINAL"];
 const ROUND_LABELS: Record<ChampionsLeagueRound, string> = {
@@ -39,6 +41,7 @@ const ROUND_ICONS: Record<ChampionsLeagueRound, typeof Users> = {
 
 const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: following } = useGetMyFollowingQuery(undefined, { skip: !user });
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
@@ -94,7 +97,7 @@ const ChampionsLeague = () => {
     }, [bracketData?.matches, userTimezone]);
 
     const upcomingForUser = useMemo(() => {
-        const out: { leagueName: string; leagueId: string; round: string; opponent: string; scheduledDate: string | null; isLive: boolean }[] = [];
+        const out: { leagueName: string; leagueId: string; round: string; opponent: string; opponentId: string | null; scheduledDate: string | null; isLive: boolean }[] = [];
         for (const entry of myChampionsLeagues) {
             const next = entry.nextMatch;
             if (!next) continue;
@@ -104,6 +107,7 @@ const ChampionsLeague = () => {
                     leagueId: entry.championsLeague.id,
                     round: ROUND_LABELS[next.round],
                     opponent: next.opponent?.profile?.displayName ?? "TBD",
+                    opponentId: next.opponent?.id ?? null,
                     scheduledDate: next.scheduledDate,
                     isLive: next.status === "IN_PLAY",
                 });
@@ -210,22 +214,32 @@ const ChampionsLeague = () => {
                                 </h2>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {upcomingForUser.slice(0, 2).map((item, idx) => (
-                                        <Link
+                                        <div
                                             key={idx}
-                                            href={`/champions-league/bracket?championsLeagueId=${item.leagueId}`}
                                             className="group flex items-center justify-between gap-4 p-6 rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all shadow-lg"
                                         >
-                                            <div>
+                                            <div className="min-w-0 flex-1">
                                                 <p className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest mb-1">{item.leagueName}</p>
                                                 <p className="text-lg font-black font-heading uppercase">{item.round} · vs {item.opponent}</p>
                                                 <p className="text-sm text-muted-foreground mt-1">
                                                     {item.isLive ? "Live now" : item.scheduledDate ? formatInTimezone(item.scheduledDate, userTimezone, { weekday: "long", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
                                                 </p>
                                             </div>
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 group-hover:text-amber-500">
-                                                View bracket →
-                                            </span>
-                                        </Link>
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <PlayerProfileQuickActions
+                                                    playerId={item.opponentId}
+                                                    playerName={item.opponent}
+                                                    isFollowing={item.opponentId ? (following?.followedPlayerIds.includes(item.opponentId) ?? false) : false}
+                                                    showFollow={item.opponentId !== user?.id}
+                                                />
+                                                <Link
+                                                    href={`/champions-league/bracket?championsLeagueId=${item.leagueId}`}
+                                                    className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 group-hover:text-amber-500"
+                                                >
+                                                    View bracket →
+                                                </Link>
+                                            </div>
+                                        </div>
                                     ))}
                                 </div>
                             </section>

@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Share2, Trophy, Loader2, Crown, ChevronDown, Eye, EyeOff, CalendarClock, Check, X } from "lucide-react";
-import Image from "next/image";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
@@ -18,7 +17,7 @@ import {
     type ChampionsLeagueStatus,
 } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { formatDateTimeLocalInput, formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
@@ -530,16 +529,9 @@ const ChampionsLeagueBracketContent = () => {
                                                     </div>
                                                 </div>
 
-                                                {champion.profile?.avatarUrl && (
-                                                    <div className="relative size-24 rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl">
-                                                        <Image 
-                                                            src={champion.profile.avatarUrl} 
-                                                            alt={champion.profile.displayName ?? "Champion"}
-                                                            fill
-                                                            className="object-cover"
-                                                        />
-                                                    </div>
-                                                )}
+                                                <div className="relative size-24 rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl bg-amber-500/10 flex items-center justify-center text-3xl font-black text-amber-700 dark:text-amber-300">
+                                                    {getInitials(champion.profile?.displayName ?? "Champion")}
+                                                </div>
                                             </div>
                                         </div>
                                     )}

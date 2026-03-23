@@ -28,6 +28,7 @@ const nextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "cdn.discordapp.com" },
       { protocol: "https", hostname: "static-cdn.jtvnw.net" },
+      { protocol: "https", hostname: "api.dicebear.com" },
     ],
   },
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
     Table,
     TableBody,
@@ -75,9 +76,12 @@ export function StandingsTable({
                                         </div>
                                     </TableCell>
                                     <TableCell className="py-3">
-                                        <span className={cn("font-bold text-sm", isCurrentUser ? "text-primary" : (isLight ? "text-slate-900" : "text-white"))}>
+                                        <Link
+                                            href={`/players/${row.player.id}`}
+                                            className={cn("font-bold text-sm hover:text-primary transition-colors", isCurrentUser ? "text-primary" : (isLight ? "text-slate-900" : "text-white"))}
+                                        >
                                             {row.player.displayName}
-                                        </span>
+                                        </Link>
                                     </TableCell>
                                     <TableCell className={cn("py-3 text-center font-medium text-sm", isLight ? "text-slate-500" : "text-white/50")}>{row.matchesPlayed}</TableCell>
                                     <TableCell className="py-3 text-center font-medium text-sm text-emerald-500/80">{row.wins}</TableCell>

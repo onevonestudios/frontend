@@ -11,10 +11,12 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
 import {
     Select,
     SelectContent,
@@ -47,6 +49,7 @@ const INITIAL_LEAGUES_TO_SHOW = 3;
 
 const MyLeaguesPage = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: following } = useGetMyFollowingQuery(undefined, { skip: !user });
     const { data: myLeagues, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000, 
     });
@@ -539,25 +542,41 @@ const MyLeaguesPage = () => {
                                                         </div>
                                                         <div className="space-y-3">
                                                             {liveMatches.map((match) => (
-                                                                <Link
+                                                                <div
                                                                     key={match.id}
-                                                                    href={getLeaguePath(league.id, {
-                                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                                        division: league.division,
-                                                                        gameVersion: league.gameVersion,
-                                                                    })}
-                                                                    className="flex items-center justify-between p-4 rounded-[1.25rem] border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5 hover:from-emerald-500/20 hover:to-emerald-500/10 transition-all group/live"
+                                                                    className="flex items-center justify-between gap-4 p-4 rounded-[1.25rem] border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5 hover:from-emerald-500/20 hover:to-emerald-500/10 transition-all group/live"
                                                                 >
-                                                                    <div>
+                                                                    <div className="min-w-0 flex-1">
                                                                         <p className="font-black font-heading text-sm group-hover/live:text-emerald-500 transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
                                                                         <p className="text-[11px] font-bold text-emerald-600/80 dark:text-emerald-400/80 uppercase tracking-wider mt-1 flex items-center gap-1.5">
                                                                             <Activity className="size-3" /> Started {formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}
                                                                         </p>
                                                                     </div>
-                                                                    <div className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover/live:scale-110 transition-transform">
-                                                                        <ChevronRight className="size-4" />
+                                                                    <div className="flex items-center gap-2 shrink-0">
+                                                                        <PlayerProfileQuickActions
+                                                                            playerId={match.opponent?.id}
+                                                                            playerName={match.opponent?.profile?.displayName}
+                                                                            isFollowing={following?.followedPlayerIds.includes(match.opponent?.id ?? "") ?? false}
+                                                                            showFollow={match.opponent?.id !== user?.id}
+                                                                        />
+                                                                        <Button
+                                                                            asChild
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 hover:bg-emerald-500/25 hover:text-emerald-600 dark:text-emerald-400"
+                                                                        >
+                                                                            <Link
+                                                                                href={getLeaguePath(league.id, {
+                                                                                    seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                                    division: league.division,
+                                                                                    gameVersion: league.gameVersion,
+                                                                                })}
+                                                                            >
+                                                                                <ChevronRight className="size-4" />
+                                                                            </Link>
+                                                                        </Button>
                                                                     </div>
-                                                                </Link>
+                                                                </div>
                                                             ))}
                                                         </div>
                                                     </div>
@@ -575,13 +594,20 @@ const MyLeaguesPage = () => {
                                                                     <div className="size-12 rounded-xl bg-muted flex items-center justify-center shrink-0 border border-border/50">
                                                                         <User className="size-5 text-muted-foreground" />
                                                                     </div>
-                                                                    <div>
+                                                                    <div className="min-w-0 flex-1">
                                                                         <p className="font-black font-heading text-sm">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
                                                                         <p className="text-[11px] text-muted-foreground mt-1 font-bold uppercase tracking-wider flex items-center gap-1.5">
                                                                             <Clock className="size-3" />
                                                                             {formatInTimezone(match.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                                                         </p>
                                                                     </div>
+                                                                    <PlayerProfileQuickActions
+                                                                        playerId={match.opponent?.id}
+                                                                        playerName={match.opponent?.profile?.displayName}
+                                                                        isFollowing={following?.followedPlayerIds.includes(match.opponent?.id ?? "") ?? false}
+                                                                        showFollow={match.opponent?.id !== user?.id}
+                                                                        className="shrink-0"
+                                                                    />
                                                                 </div>
                                                             ))}
                                                         </div>

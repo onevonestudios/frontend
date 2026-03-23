@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
@@ -31,7 +30,7 @@ import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions
 import { useGetMyVerificationsQuery } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -404,6 +403,13 @@ const ProfileContent = () => {
                                     <div className="lg:w-1/3 space-y-2">
                                         <h2 className="text-lg font-bold font-heading text-foreground">Public Profile</h2>
                                         <p className="text-sm text-muted-foreground font-medium">This information will be displayed publicly to other players.</p>
+                                        {user?.id ? (
+                                            <Button asChild variant="outline" className="mt-3 rounded-xl font-bold">
+                                                <Link href={`/players/${user.id}`}>
+                                                    View Public Profile
+                                                </Link>
+                                            </Button>
+                                        ) : null}
                                     </div>
                                     <div className="lg:w-2/3 space-y-6">
                                         <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start shadow-sm">
@@ -411,13 +417,9 @@ const ProfileContent = () => {
                                             <div className="flex flex-col items-center gap-4 shrink-0">
                                                 <div className="relative group/avatar cursor-pointer">
                                                     <div className="size-32 rounded-full border-4 border-background bg-muted/50 shadow-xl overflow-hidden relative ring-2 ring-border/50 group-hover/avatar:ring-primary/50 transition-all">
-                                                        {user?.profile?.avatarUrl ? (
-                                                            <Image src={user.profile.avatarUrl} alt="Profile" width={128} height={128} className="w-full h-full object-cover" />
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                                                                <User className="size-12 text-primary/40" />
-                                                            </div>
-                                                        )}
+                                                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 text-3xl font-black text-primary/70">
+                                                            {getInitials(user?.profile?.displayName || user?.email || "Player")}
+                                                        </div>
                                                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center transition-all backdrop-blur-sm gap-1">
                                                             <User className="size-5 text-white" />
                                                             <span className="text-white text-[10px] font-bold uppercase tracking-widest">Update</span>
