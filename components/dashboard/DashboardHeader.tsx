@@ -26,8 +26,6 @@ import {
 import { cn } from "@/lib/utils";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { formatDistanceToNow } from "date-fns";
-import { openSupportChat } from "@/components/support/SupportChatWidget";
-
 import {
     Sheet,
     SheetContent,
@@ -328,16 +326,13 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                     <DropdownMenuSeparator className="bg-border/50 my-1" />
                                     <div className="px-2 py-1.5 flex flex-col gap-1">
                                         <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1">Help</span>
-                                        <DropdownMenuItem
-                                            className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors"
-                                            onClick={() => openSupportChat()}
-                                        >
-                                            <div className="flex items-center gap-3">
+                                        <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors">
+                                            <Link href="/support" className="flex items-center gap-3">
                                                 <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
                                                     <LifeBuoy className="size-4" />
                                                 </div>
                                                 <span className="font-bold text-sm">Support</span>
-                                            </div>
+                                            </Link>
                                         </DropdownMenuItem>
                                     </div>
                                 </>
