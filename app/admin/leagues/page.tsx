@@ -423,25 +423,21 @@ function AdminLeaguesContent() {
             registrationEndDate?: string | null;
         } = { leagueIds };
         if (bulkEditStatus) body.status = bulkEditStatus;
+        // Preserve time from DatePicker (local wall clock → UTC ISO). Do not force noon UTC.
         if (bulkSeasonStart) {
-            const iso = new Date(bulkSeasonStart);
-            iso.setUTCHours(12, 0, 0, 0);
-            body.seasonStartDate = iso.toISOString();
+            body.seasonStartDate = bulkSeasonStart.toISOString();
         }
+
         if (bulkSeasonEnd) {
-            const iso = new Date(bulkSeasonEnd);
-            iso.setUTCHours(12, 0, 0, 0);
-            body.seasonEndDate = iso.toISOString();
+            body.seasonEndDate = bulkSeasonEnd.toISOString();
         }
+
         if (bulkRegStart) {
-            const iso = new Date(bulkRegStart);
-            iso.setUTCHours(12, 0, 0, 0);
-            body.registrationStartDate = iso.toISOString();
+            body.registrationStartDate = bulkRegStart.toISOString();
         }
+
         if (bulkRegEnd) {
-            const iso = new Date(bulkRegEnd);
-            iso.setUTCHours(12, 0, 0, 0);
-            body.registrationEndDate = iso.toISOString();
+            body.registrationEndDate = bulkRegEnd.toISOString();
         }
         const hasAny = body.status !== undefined || body.seasonStartDate !== undefined || body.seasonEndDate !== undefined || body.registrationStartDate !== undefined || body.registrationEndDate !== undefined;
         if (!hasAny) return;
