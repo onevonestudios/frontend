@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     Search, Layers, Trophy, Award, Gamepad2, Star, Loader2, AlertCircle,
-    ChevronDown, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar, BarChart3,
-    Filter, X, CheckCircle, Monitor, CalendarDays, MoreHorizontal, ArrowUpDown
+    ChevronDown, RefreshCw, ShieldCheck, Settings2, CheckSquare, Square, Calendar, BarChart3,
+    Filter, X, CheckCircle, Monitor, MoreHorizontal, ArrowUpDown
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -61,7 +61,8 @@ const LEAGUE_STATUS_OPTIONS: LeagueStatus[] = [
     "CANCELLED",
 ];
 
-const ITEMS_PER_PAGE = 30;
+/** Single request: no pagination UI on admin league management */
+const ADMIN_LEAGUES_FETCH_LIMIT = 10_000;
 
 function AdminLeagueRow({
     league,
@@ -113,12 +114,6 @@ function AdminLeagueRow({
             </td>
             <td className="p-4 align-middle text-sm text-muted-foreground font-medium">
                 {league.division?.name ?? "—"}
-            </td>
-            <td className="p-4 align-middle text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5">
-                    <CalendarDays className="size-3.5 opacity-70" />
-                    {league.seasonTier?.season?.name ?? "—"}
-                </div>
             </td>
             <td className="p-4 align-middle">
                 <Badge variant="outline" className={cn("text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider border-none", tierConfig.labelColor, tierConfig.bgColor)}>
@@ -173,8 +168,8 @@ function AdminLeagueRow({
                     )}
                 </div>
             </td>
-            <td className="p-4 align-middle">
-                <div className="flex items-center gap-2">
+            <td className="p-4 align-middle text-right w-[1%] whitespace-nowrap">
+                <div className="inline-flex items-center justify-end gap-2">
                     <Link
                         href={getLeaguePath(league.id, league)}
                         className="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
@@ -182,7 +177,7 @@ function AdminLeagueRow({
                     >
                         <Settings2 className="size-4" />
                     </Link>
-                    
+
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="size-8 rounded-lg hover:bg-white/10">
@@ -244,7 +239,6 @@ function AdminLeaguesContent() {
     const [bulkRegStart, setBulkRegStart] = useState<Date | undefined>(undefined);
     const [bulkRegEnd, setBulkRegEnd] = useState<Date | undefined>(undefined);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
-    const [currentPage, setCurrentPage] = useState(1);
     const [recalcLeague, setRecalcLeague] = useState<{ id: string; name: string } | null>(null);
     const userChoseAllSeasonsRef = useRef(false);
 
@@ -254,12 +248,12 @@ function AdminLeaguesContent() {
         ...(selectedTier && { tier: selectedTier }),
         ...(selectedStatus && { status: selectedStatus }),
         ...(selectedSeasonId && { seasonId: selectedSeasonId }),
-        page: currentPage,
-        limit: ITEMS_PER_PAGE,
+        page: 1,
+        limit: ADMIN_LEAGUES_FETCH_LIMIT,
         replaceCache: true,
-    }), [selectedTier, selectedStatus, selectedSeasonId, currentPage]);
+    }), [selectedTier, selectedStatus, selectedSeasonId]);
 
-    const { data: leaguesResponse, isLoading: isLeaguesLoading, isFetching, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
+    const { data: leaguesResponse, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
     const [updateLeague] = useUpdateLeagueMutation();
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
     const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
@@ -287,7 +281,6 @@ function AdminLeaguesContent() {
         (v: string) => {
             if (v === "") userChoseAllSeasonsRef.current = true;
             setSelectedSeasonId(v);
-            setCurrentPage(1);
             const params = new URLSearchParams(searchParams?.toString() ?? "");
             if (v) params.set("seasonId", v);
             else params.delete("seasonId");
@@ -519,12 +512,10 @@ function AdminLeaguesContent() {
 
     const handleTierChange = (tier: SkillTier | null) => {
         setSelectedTier(tier);
-        setCurrentPage(1);
     };
 
     const handleStatusFilterChange = (status: LeagueStatus | "") => {
         setSelectedStatus(status);
-        setCurrentPage(1);
     };
 
     const filteredLeagues = useMemo(() => {
@@ -553,10 +544,6 @@ function AdminLeaguesContent() {
 
     const meta = leaguesResponse?.meta;
     const totalLeagues = meta?.total ?? 0;
-    const totalPages = meta?.totalPages ?? 1;
-    const currentPageFromMeta = meta?.page ?? 1;
-    const startItem = totalLeagues === 0 ? 0 : (currentPageFromMeta - 1) * ITEMS_PER_PAGE + 1;
-    const endItem = Math.min(currentPageFromMeta * ITEMS_PER_PAGE, totalLeagues);
     const isNewUser = !user?.profile?.displayName;
 
     if (!isUserLoading && user && !isAdmin) {
@@ -835,7 +822,7 @@ function AdminLeaguesContent() {
 
                                 <div className="rounded-[2rem] border border-white/10 bg-card/40 backdrop-blur-xl overflow-hidden shadow-xl">
                                     <div className="overflow-x-auto">
-                                        <table className="w-full min-w-[1000px]">
+                                        <table className="w-full min-w-[880px]">
                                             <thead>
                                                 <tr className="border-b border-white/10 bg-white/5">
                                                     <th className="text-left p-4 w-12">
@@ -854,12 +841,11 @@ function AdminLeaguesContent() {
                                                     </th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">League Name</th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Division</th>
-                                                    <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Season</th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Tier</th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Platform</th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Status</th>
                                                     <th className="text-left p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Players</th>
-                                                    <th className="text-right p-4 font-black uppercase tracking-widest text-[10px] text-muted-foreground">Actions</th>
+                                                    <th className="text-right p-4 w-[1%] whitespace-nowrap font-black uppercase tracking-widest text-[10px] text-muted-foreground">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -879,37 +865,15 @@ function AdminLeaguesContent() {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 px-2">
+                                <div className="pt-4 px-2">
                                     <p className="text-xs font-medium text-muted-foreground">
-                                        Showing <span className="text-foreground font-bold">{startItem}–{endItem}</span> of <span className="text-foreground font-bold">{totalLeagues}</span> leagues
+                                        <span className="text-foreground font-bold">{filteredLeagues.length}</span>
+                                        {" "}
+                                        league{filteredLeagues.length !== 1 ? "s" : ""}
+                                        {(searchQuery || (selectedPlatform && selectedPlatform !== "all")) && (
+                                            <span className="text-muted-foreground/80"> (filtered)</span>
+                                        )}
                                     </p>
-                                    <div className="flex items-center gap-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                            disabled={currentPageFromMeta <= 1 || isFetching}
-                                            className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
-                                        >
-                                            <ChevronLeft className="mr-1 size-3.5" />
-                                            Previous
-                                        </Button>
-                                        <div className="flex items-center gap-1 px-2">
-                                            <span className="text-xs font-bold text-foreground">{currentPageFromMeta}</span>
-                                            <span className="text-xs text-muted-foreground">/</span>
-                                            <span className="text-xs font-medium text-muted-foreground">{totalPages || 1}</span>
-                                        </div>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setCurrentPage((p) => p + 1)}
-                                            disabled={currentPageFromMeta >= totalPages || isFetching}
-                                            className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
-                                        >
-                                            Next
-                                            <ChevronRight className="ml-1 size-3.5" />
-                                        </Button>
-                                    </div>
                                 </div>
                             </>
                         )}
