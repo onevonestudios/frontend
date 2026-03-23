@@ -42,6 +42,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
     Table,
     TableBody,
@@ -352,10 +353,10 @@ const LeagueDetails = () => {
 
     // Admin edit form state (initialized from league)
     const [editStatus, setEditStatus] = useState<string>("");
-    const [editSeasonStart, setEditSeasonStart] = useState("");
-    const [editSeasonEnd, setEditSeasonEnd] = useState("");
-    const [editRegStart, setEditRegStart] = useState("");
-    const [editRegEnd, setEditRegEnd] = useState("");
+    const [editSeasonStart, setEditSeasonStart] = useState<Date | undefined>(undefined);
+    const [editSeasonEnd, setEditSeasonEnd] = useState<Date | undefined>(undefined);
+    const [editRegStart, setEditRegStart] = useState<Date | undefined>(undefined);
+    const [editRegEnd, setEditRegEnd] = useState<Date | undefined>(undefined);
     const [showDraftConfirm, setShowDraftConfirm] = useState(false);
     const [showApproveAllConfirm, setShowApproveAllConfirm] = useState(false);
     const [showWalletConfirm, setShowWalletConfirm] = useState(false);
@@ -372,10 +373,10 @@ const LeagueDetails = () => {
     useEffect(() => {
         if (!league) return;
         setEditStatus(league.status);
-        setEditSeasonStart(league.seasonStartDate ? format(new Date(league.seasonStartDate), "yyyy-MM-dd") : "");
-        setEditSeasonEnd(league.seasonEndDate ? format(new Date(league.seasonEndDate), "yyyy-MM-dd") : "");
-        setEditRegStart(league.registrationStartDate ? format(new Date(league.registrationStartDate), "yyyy-MM-dd") : "");
-        setEditRegEnd(league.registrationEndDate ? format(new Date(league.registrationEndDate), "yyyy-MM-dd") : "");
+        setEditSeasonStart(league.seasonStartDate ? new Date(league.seasonStartDate) : undefined);
+        setEditSeasonEnd(league.seasonEndDate ? new Date(league.seasonEndDate) : undefined);
+        setEditRegStart(league.registrationStartDate ? new Date(league.registrationStartDate) : undefined);
+        setEditRegEnd(league.registrationEndDate ? new Date(league.registrationEndDate) : undefined);
     }, [league]);
 
     useEffect(() => {
@@ -534,10 +535,16 @@ const LeagueDetails = () => {
         if (!leagueId) return;
         const body: Record<string, string | null> = {};
         if (editStatus) body.status = editStatus;
-        if (editSeasonStart) body.seasonStartDate = `${editSeasonStart}T12:00:00.000Z`;
-        if (editSeasonEnd) body.seasonEndDate = `${editSeasonEnd}T12:00:00.000Z`;
-        body.registrationStartDate = editRegStart ? `${editRegStart}T12:00:00.000Z` : null;
-        body.registrationEndDate = editRegEnd ? `${editRegEnd}T12:00:00.000Z` : null;
+        if (editSeasonStart) {
+            body.seasonStartDate = editSeasonStart.toISOString();
+        }
+
+        if (editSeasonEnd) {
+            body.seasonEndDate = editSeasonEnd.toISOString();
+        }
+
+        body.registrationStartDate = editRegStart ? editRegStart.toISOString() : null;
+        body.registrationEndDate = editRegEnd ? editRegEnd.toISOString() : null;
         if (editStatus === "DRAFT") {
             setShowDraftConfirm(true);
             return;
@@ -1160,14 +1167,24 @@ const LeagueDetails = () => {
                                         <div className="space-y-4">
                                             <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                 <span className="text-sm font-medium">Opens</span>
-                                                <span className="font-mono font-bold text-sm">
-                                                    {league.registrationStartDate ? format(new Date(league.registrationStartDate), "PPP") : "TBA"}
+                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
+                                                    {league.registrationStartDate
+                                                        ? formatInTimezone(league.registrationStartDate, userTimezone, {
+                                                              dateStyle: "medium",
+                                                              timeStyle: "short",
+                                                          })
+                                                        : "TBA"}
                                                 </span>
                                             </div>
                                             <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                 <span className="text-sm font-medium">Closes</span>
-                                                <span className="font-mono font-bold text-sm">
-                                                    {league.registrationEndDate ? format(new Date(league.registrationEndDate), "PPP") : "When season starts"}
+                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
+                                                    {league.registrationEndDate
+                                                        ? formatInTimezone(league.registrationEndDate, userTimezone, {
+                                                              dateStyle: "medium",
+                                                              timeStyle: "short",
+                                                          })
+                                                        : "When season starts"}
                                                 </span>
                                             </div>
                                             <div className="pt-2">
@@ -1185,14 +1202,24 @@ const LeagueDetails = () => {
                                         <div className="space-y-4">
                                             <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                 <span className="text-sm font-medium">Season Starts</span>
-                                                <span className="font-mono font-bold text-sm">
-                                                    {league.seasonStartDate ? format(new Date(league.seasonStartDate), "PPP") : "TBA"}
+                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
+                                                    {league.seasonStartDate
+                                                        ? formatInTimezone(league.seasonStartDate, userTimezone, {
+                                                              dateStyle: "medium",
+                                                              timeStyle: "short",
+                                                          })
+                                                        : "TBA"}
                                                 </span>
                                             </div>
                                             <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                 <span className="text-sm font-medium">Season Ends</span>
-                                                <span className="font-mono font-bold text-sm">
-                                                    {league.seasonEndDate ? format(new Date(league.seasonEndDate), "PPP") : "TBA"}
+                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
+                                                    {league.seasonEndDate
+                                                        ? formatInTimezone(league.seasonEndDate, userTimezone, {
+                                                              dateStyle: "medium",
+                                                              timeStyle: "short",
+                                                          })
+                                                        : "TBA"}
                                                 </span>
                                             </div>
                                             <div className="pt-2">
@@ -1789,26 +1816,46 @@ const LeagueDetails = () => {
                                                         ))}
                                                     </select>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season Start</Label>
-                                                        <Input type="date" value={editSeasonStart} onChange={(e) => setEditSeasonStart(e.target.value)} className="h-11 rounded-xl border-white/10 bg-black/40" />
+                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season start</Label>
+                                                        <DatePicker
+                                                            date={editSeasonStart}
+                                                            setDate={setEditSeasonStart}
+                                                            placeholder="Select date & time"
+                                                            showTime
+                                                        />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season End</Label>
-                                                        <Input type="date" value={editSeasonEnd} onChange={(e) => setEditSeasonEnd(e.target.value)} className="h-11 rounded-xl border-white/10 bg-black/40" />
+                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season end</Label>
+                                                        <DatePicker
+                                                            date={editSeasonEnd}
+                                                            setDate={setEditSeasonEnd}
+                                                            placeholder="Select date & time"
+                                                            showTime
+                                                        />
                                                     </div>
                                                 </div>
                                             </div>
                                             <div className="space-y-4">
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Registration Opens</Label>
-                                                        <Input type="date" value={editRegStart} onChange={(e) => setEditRegStart(e.target.value)} className="h-11 rounded-xl border-white/10 bg-black/40" />
+                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reg. opens</Label>
+                                                        <DatePicker
+                                                            date={editRegStart}
+                                                            setDate={setEditRegStart}
+                                                            placeholder="Select date & time"
+                                                            showTime
+                                                        />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Registration Closes</Label>
-                                                        <Input type="date" value={editRegEnd} onChange={(e) => setEditRegEnd(e.target.value)} className="h-11 rounded-xl border-white/10 bg-black/40" />
+                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reg. closes</Label>
+                                                        <DatePicker
+                                                            date={editRegEnd}
+                                                            setDate={setEditRegEnd}
+                                                            placeholder="Select date & time"
+                                                            showTime
+                                                        />
                                                     </div>
                                                 </div>
                                                 <div className="pt-6 flex flex-wrap gap-3">
