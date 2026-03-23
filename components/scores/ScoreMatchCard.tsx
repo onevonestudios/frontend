@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Clock3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 interface ScoreMatchCardProps {
     match: SeasonScoresMatch;
@@ -81,8 +81,7 @@ export function ScoreMatchCard({
                 <div className="min-w-0 text-left">
                     <div className="mb-2 flex items-center gap-2">
                         <Avatar className="size-9 border border-white/10">
-                            <AvatarImage src={match.player1.profile?.avatarUrl ?? undefined} alt={player1Name} />
-                            <AvatarFallback>{player1Name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>{getInitials(player1Name)}</AvatarFallback>
                         </Avatar>
                         <p className={cn("truncate text-sm font-semibold", isLight ? "text-slate-900" : "text-white")}>{player1Name}</p>
                     </div>
@@ -108,8 +107,7 @@ export function ScoreMatchCard({
                     <div className="mb-2 flex items-center justify-end gap-2">
                         <p className={cn("truncate text-sm font-semibold", isLight ? "text-slate-900" : "text-white")}>{player2Name}</p>
                         <Avatar className="size-9 border border-white/10">
-                            <AvatarImage src={match.player2.profile?.avatarUrl ?? undefined} alt={player2Name} />
-                            <AvatarFallback>{player2Name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>{getInitials(player2Name)}</AvatarFallback>
                         </Avatar>
                     </div>
                 </div>

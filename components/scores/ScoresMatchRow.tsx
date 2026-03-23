@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Swords } from "lucide-react";
+import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -12,6 +14,7 @@ interface ScoresMatchRowProps {
     match: SeasonScoresMatch;
     timezone: string;
     theme?: ScoresTheme;
+    playerBadgesById?: Record<string, Array<{ code: string; title: string; icon: string; unlockedAt: string }>>;
     onOpenH2H: (args: {
         player1Id: string;
         player2Id: string;
@@ -28,6 +31,7 @@ export function ScoresMatchRow({
     match,
     timezone,
     theme = "dark",
+    playerBadgesById = {},
     onOpenH2H,
 }: ScoresMatchRowProps) {
     const player1Name = getPlayerName(match.player1);
@@ -81,7 +85,18 @@ export function ScoresMatchRow({
 
             <div className="min-w-0">
                 <div className="grid grid-cols-[minmax(0,1fr)_84px_minmax(0,1fr)] items-center gap-3">
-                    <span className={cn("truncate text-right font-medium", isLight ? "text-slate-700" : "text-white/85")}>{player1Name}</span>
+                    <span className="min-w-0">
+                        <Link
+                            href={`/players/${match.player1Id}`}
+                            className={cn(
+                                "flex items-center justify-end gap-2",
+                                isLight ? "text-slate-700" : "text-white/85",
+                            )}
+                        >
+                            <span className="truncate text-right font-medium">{player1Name}</span>
+                            <AchievementBadgeIcons badges={playerBadgesById[match.player1Id] ?? []} />
+                        </Link>
+                    </span>
                     <div className={cn("w-[84px] justify-self-center text-center text-base font-black", isLight ? "text-slate-900" : "text-white")}>
                         {match.status === "COMPLETED" && match.result ? (
                             <>
@@ -93,7 +108,18 @@ export function ScoresMatchRow({
                             <span className={isLight ? "text-slate-400" : "text-white/40"}>- : -</span>
                         )}
                     </div>
-                    <span className={cn("truncate text-left font-medium", isLight ? "text-slate-700" : "text-white/85")}>{player2Name}</span>
+                    <span className="min-w-0">
+                        <Link
+                            href={`/players/${match.player2Id}`}
+                            className={cn(
+                                "flex items-center gap-2",
+                                isLight ? "text-slate-700" : "text-white/85",
+                            )}
+                        >
+                            <span className="truncate text-left font-medium">{player2Name}</span>
+                            <AchievementBadgeIcons badges={playerBadgesById[match.player2Id] ?? []} />
+                        </Link>
+                    </span>
                 </div>
             </div>
 

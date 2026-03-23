@@ -1,7 +1,6 @@
 "use client";
 
 import Link from"next/link";
-import Image from"next/image";
 import {useDispatch} from"react-redux";
 import {usePathname} from "next/navigation";
 import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu} from"lucide-react";
@@ -24,7 +23,7 @@ import {
  useMarkNotificationReadMutation,
  useMarkAllNotificationsReadMutation,
 } from"@/lib/redux/features/notifications/notificationsApiSlice";
-import {cn} from"@/lib/utils";
+import {cn, getInitials} from"@/lib/utils";
 import {formatDistanceToNow} from"date-fns";
 import {openSupportChat} from"@/components/support/SupportChatWidget";
 
@@ -58,6 +57,7 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
  const {data: unreadCount = 0} = useGetUnreadCountQuery(undefined, {skip: !user, pollingInterval: 60_000});
  const [markRead] = useMarkNotificationReadMutation();
  const [markAllRead] = useMarkAllNotificationsReadMutation();
+ const userInitials = getInitials(user?.profile?.displayName || user?.email || "Player");
 
  const handleLogout = () => {
  dispatch(apiSlice.util.resetApiState());
@@ -70,8 +70,13 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
  return <Megaphone className="size-4 text-blue-500"/>;
  case"MATCH_RESULT_CONFIRMED":
  return <CheckCircle className="size-4 text-emerald-500"/>;
+ case"ACHIEVEMENT_UNLOCKED":
+ return <Trophy className="size-4 text-amber-500"/>;
  case"MATCH_RESULT_SUBMITTED":
  return <Send className="size-4 text-amber-500"/>;
+ case"FOLLOWED_PLAYER_MATCH":
+ case"FOLLOWED_PLAYER_RESULT":
+ return <UserIcon className="size-4 text-primary"/>;
  case"DISPUTE_FILED":
  case"DISPUTE_RESOLVED":
  return <AlertTriangle className="size-4 text-red-500"/>;
@@ -268,19 +273,9 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
  <DropdownMenu>
  <DropdownMenuTrigger className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50">
  <div className="relative">
- {user?.profile?.avatarUrl ? (
- <Image
- src={user.profile.avatarUrl}
- alt={user.profile.displayName ||"Avatar"}
- width={36}
- height={36}
- className="size-9 rounded-full md:rounded-lg border border-border object-cover group-hover:border-primary/50 transition-colors"
- />
- ) : (
- <div className="size-9 rounded-full md:rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
- <User className="size-4"/>
- </div>
- )}
+<div className="size-9 rounded-full md:rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-xs font-black text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+{userInitials}
+</div>
  <div className={cn(
 "absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card",
  isNewUser ?"bg-amber-500":"bg-emerald-500"
@@ -299,19 +294,9 @@ export function DashboardHeader({user: userProp, isUserLoading: isUserLoadingPro
 
  <DropdownMenuContent align="end"className="w-72 bg-card/95 backdrop-blur-xl border-border/50 rounded-[1.5rem] p-2 mt-2">
  <div className="bg-muted/30 rounded-xl p-4 mb-2 flex items-center gap-4 border border-border/50">
- {user?.profile?.avatarUrl ? (
- <Image
- src={user.profile.avatarUrl}
- alt={user.profile.displayName ||"Avatar"}
- width={48}
- height={48}
- className="size-12 rounded-xl border border-border object-cover"
- />
- ) : (
- <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 text-primary">
- <User className="size-6"/>
- </div>
- )}
+<div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 text-sm font-black text-primary">
+{userInitials}
+</div>
  <div className="flex flex-col overflow-hidden">
  <span className="font-black font-heading text-base truncate">{user?.profile?.displayName ||"Player"}</span>
  <span className="text-xs text-muted-foreground truncate">{user?.email}</span>

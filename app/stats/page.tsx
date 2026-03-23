@@ -14,6 +14,7 @@ import {
     useGetHeadToHeadQuery,
     useGetMyCareerTotalsQuery,
 } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetMyAchievementsQuery } from "@/lib/redux/features/achievements/achievementsApiSlice";
 import {
     isDummyDataEnabled,
     DUMMY_MY_STATISTICS,
@@ -27,12 +28,14 @@ import { getLeaguePath } from "@/types/league";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
+import { AchievementGrid } from "@/components/achievements/AchievementGrid";
 
 export default function StatsPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: myStats = [] } = useGetMyStatisticsQuery(undefined, { pollingInterval: 30_000 });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { pollingInterval: 30_000 });
     const { data: careerTotals } = useGetMyCareerTotalsQuery(undefined, { pollingInterval: 30_000 });
+    const { data: achievements = [] } = useGetMyAchievementsQuery();
     const { data: myMatchHistory = [] } = useGetMyMatchHistoryQuery({ limit: 50 });
     const [selectedOpponentId, setSelectedOpponentId] = useState<string>("");
     const { data: headToHead } = useGetHeadToHeadQuery(selectedOpponentId, { skip: !selectedOpponentId });
@@ -187,6 +190,23 @@ export default function StatsPage() {
                                         </div>
                                     ))}
                                 </div>
+                            </div>
+
+                            <div className="mb-12">
+                                <div className="mb-6 flex items-center justify-between gap-4">
+                                    <div>
+                                        <h2 className="text-2xl font-black font-heading tracking-tight text-foreground">
+                                            Achievements
+                                        </h2>
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            Unlock milestones as you play, win, and progress.
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl border border-border/50 bg-card/50 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                                        {achievements.length} unlocked
+                                    </div>
+                                </div>
+                                <AchievementGrid achievements={achievements} />
                             </div>
 
                             {/* By league & Head-to-head */}

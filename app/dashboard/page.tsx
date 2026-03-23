@@ -29,7 +29,8 @@ import {useGetMyPendingMatchActionsQuery} from"@/lib/redux/features/matches/matc
 import {useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery, useGetLeagueStandingsQuery} from"@/lib/redux/features/statistics/statisticsApiSlice";
 import {useGetMyEligibilityQuery} from"@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import {useGetWalletQuery} from"@/lib/redux/features/wallet/walletApiSlice";
-import {cn} from"@/lib/utils";
+import {useGetMyFollowingQuery} from"@/lib/redux/features/follows/followsApiSlice";
+import {cn, getInitials} from"@/lib/utils";
 import {
  isDummyDataEnabled,
  DUMMY_NEXT_MATCH,
@@ -49,6 +50,7 @@ import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription} fro
 import {Button} from"@/components/ui/button";
 import {Badge} from"@/components/ui/badge";
 import {Progress} from"@/components/ui/progress";
+import {PlayerProfileQuickActions} from"@/components/social/PlayerProfileQuickActions";
 import {
  Table,
  TableBody,
@@ -65,6 +67,7 @@ const Dashboard = () => {
  const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
  const [showOnboardingModal, setShowOnboardingModal] = useState(false);
  const {data: user, isLoading: isUserLoading} = useGetMeQuery();
+ const {data: following} = useGetMyFollowingQuery(undefined, {skip: !user});
  const {data: wallet} = useGetWalletQuery(undefined, {skip: !user});
  const {data: myLeagues, isLoading: isLeaguesLoading} = useGetMyLeaguesQuery(undefined, {pollingInterval: 30_000});
  const {data: myChampionsLeagues} = useGetMyChampionsLeaguesQuery(undefined, {pollingInterval: 30_000, skip: !user});
@@ -219,8 +222,10 @@ const Dashboard = () => {
  return {leagueId:"", leagueName:"No league", seasonId: undefined, leagueForPath: null};
 }, [nextMatch, myLeagues]);
 
+ // Omit seasonId: my leagues returns league.season (top-level Season id). Standings API expects LeagueSeason id;
+ // passing Season id returns no playerStatistics. Backend resolves latest league season when seasonId is omitted.
  const {data: standingsData} = useGetLeagueStandingsQuery(
- {leagueId: primaryLeague.leagueId, seasonId: primaryLeague.seasonId},
+ {leagueId: primaryLeague.leagueId},
  {skip: primaryLeague.leagueId ==="dummy-league-id"|| !primaryLeague.leagueId}
  );
 
@@ -330,6 +335,15 @@ const displayStandings = useMemo(
  : nextMatch ? `Scheduled against ${nextMatch.match.opponent?.profile?.displayName} in ${nextMatch.leagueName}.`
  :"No active matches scheduled. Join a league to start your journey."}
  </p>
+ {nextMatch?.match?.opponent?.id ? (
+ <PlayerProfileQuickActions
+ playerId={nextMatch.match.opponent.id}
+ playerName={nextMatch.match.opponent.profile?.displayName}
+ isFollowing={following?.followedPlayerIds.includes(nextMatch.match.opponent.id) ?? false}
+ showFollow={nextMatch.match.opponent.id !== user?.id}
+ className="pt-1"
+ />
+ ) : null}
  </div>
  </div>
 
@@ -490,7 +504,11 @@ const displayStandings = useMemo(
  </div>
  </div>
  <Link
- href={primaryLeague.leagueId && primaryLeague.leagueId !=="dummy-league-id"? getLeaguePath(primaryLeague.leagueId, {seasonTier: primaryLeague.seasonId ? {season: {id: primaryLeague.seasonId}} : undefined} as any) :"/leagues"}
+ href={
+ primaryLeague.leagueId && primaryLeague.leagueId !=="dummy-league-id"
+ ? `${getLeaguePath(primaryLeague.leagueId, {seasonTier: primaryLeague.seasonId ? {season: {id: primaryLeague.seasonId}} : undefined} as any)}?tab=standings`
+ :"/leagues"
+ }
  className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border/50"
  >
  Full <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5"/>
@@ -532,17 +550,13 @@ displayStandings.map((row) => {
  {row.position}
  </span>
  </div>
- <div className="flex-1 flex items-center gap-3 px-3 min-w-0">
- {row.player.avatarUrl ? (
- <img src={row.player.avatarUrl} alt=""className="size-7 rounded-full object-cover ring-2 ring-background"/>
- ) : (
- <div className={cn(
+<div className="flex-1 flex items-center gap-3 px-3 min-w-0">
+<div className={cn(
 "size-7 rounded-full flex items-center justify-center text-[10px] font-black ring-2 ring-background",
  isYou ?"bg-primary text-primary-foreground":"bg-muted text-muted-foreground"
  )}>
- {row.player.displayName.charAt(0).toUpperCase()}
+{getInitials(row.player.displayName)}
  </div>
- )}
  <span className={cn("text-sm font-bold truncate", isYou ?"text-primary":"text-foreground")}>
  {isYou ? (user?.profile?.displayName ??"You") : row.player.displayName}
  </span>

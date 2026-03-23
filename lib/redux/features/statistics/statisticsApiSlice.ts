@@ -118,6 +118,11 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Stats'],
         }),
 
+        getPlayerMatchHistory: builder.query<MatchHistoryEntry[], { userId: string; limit?: number }>({
+            query: ({ userId, limit = 20 }) => `/statistics/players/${userId}/history?limit=${limit}`,
+            providesTags: (_result, _error, { userId }) => [{ type: 'Stats', id: `history-${userId}` }],
+        }),
+
         getMyStatistics: builder.query<PlayerStatisticsEntry[], { leagueId?: string; seasonId?: string } | void>({
             query: (params) => {
                 const sp = new URLSearchParams();
@@ -127,6 +132,17 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 return `/statistics/players/me${q ? `?${q}` : ''}`;
             },
             providesTags: ['Stats'],
+        }),
+
+        getPlayerStatistics: builder.query<PlayerStatisticsEntry[], { userId: string; leagueId?: string; seasonId?: string }>({
+            query: ({ userId, leagueId, seasonId }) => {
+                const sp = new URLSearchParams();
+                if (leagueId) sp.append('leagueId', leagueId);
+                if (seasonId) sp.append('seasonId', seasonId);
+                const q = sp.toString();
+                return `/statistics/players/${userId}${q ? `?${q}` : ''}`;
+            },
+            providesTags: (_result, _error, { userId }) => [{ type: 'Stats', id: `player-${userId}` }],
         }),
 
         getHeadToHead: builder.query<HeadToHeadResponse, string>({
@@ -163,6 +179,17 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                 return (response as { data: CombinedStatisticsResponse }).data!;
             },
             providesTags: ['Stats'],
+        }),
+
+        getPlayerCombinedStatistics: builder.query<CombinedStatisticsResponse, string>({
+            query: (userId) => `/statistics/players/${userId}/combined`,
+            transformResponse: (response: CombinedStatisticsResponse | { status?: boolean; data?: CombinedStatisticsResponse }) => {
+                if (response && typeof response === 'object' && 'matchesPlayed' in response) {
+                    return response as CombinedStatisticsResponse;
+                }
+                return (response as { data: CombinedStatisticsResponse }).data!;
+            },
+            providesTags: (_result, _error, userId) => [{ type: 'Stats', id: `player-combined-${userId}` }],
         }),
 
         getMyCareerTotals: builder.query<CareerTotalsResponse, void>({
@@ -226,8 +253,11 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
 export const {
     useGetLeagueStandingsQuery,
     useGetMyMatchHistoryQuery,
+    useGetPlayerMatchHistoryQuery,
     useGetMyStatisticsQuery,
+    useGetPlayerStatisticsQuery,
     useGetMyCombinedStatisticsQuery,
+    useGetPlayerCombinedStatisticsQuery,
     useGetHeadToHeadQuery,
     useGetPublicHeadToHeadQuery,
     useGetMyCareerTotalsQuery,

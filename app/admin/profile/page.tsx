@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Fingerprint, CheckCircle2, User, Save, Loader2, ShieldCheck } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -16,6 +15,7 @@ import {
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { toast } from "sonner";
+import { getInitials } from "@/lib/utils";
 
 interface AdminProfileFormState {
     firstName: string;
@@ -131,13 +131,9 @@ export default function AdminProfilePage() {
                                     <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col items-center text-center gap-6 shadow-sm sticky top-8">
                                         <div className="relative">
                                             <div className="size-32 rounded-2xl border-4 border-primary/20 p-2 bg-muted/30 overflow-hidden">
-                                                {user?.profile?.avatarUrl ? (
-                                                    <Image src={user.profile.avatarUrl} alt="Profile" width={128} height={128} className="w-full h-full object-cover rounded-xl" />
-                                                ) : (
-                                                    <div className="w-full h-full rounded-xl bg-gradient-to-br from-amber-500/20 to-primary/20 flex items-center justify-center">
-                                                        <User className="size-12 text-primary/40" />
-                                                    </div>
-                                                )}
+                                                <div className="w-full h-full rounded-xl bg-gradient-to-br from-amber-500/20 to-primary/20 flex items-center justify-center text-3xl font-black text-primary/70">
+                                                    {getInitials(user?.profile?.displayName || user?.email || "Admin")}
+                                                </div>
                                             </div>
                                             <div className="absolute -bottom-1 -right-1 bg-amber-500 text-amber-950 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border-2 border-card shadow-md">
                                                 {user?.role === "SUPER_ADMIN" ? "Super Admin" : "Admin"}

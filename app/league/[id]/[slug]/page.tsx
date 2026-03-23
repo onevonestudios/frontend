@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
@@ -31,6 +31,7 @@ import {
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing, buildLeagueSlug, getLeaguePath, type RegistrationPayment } from "@/types/league";
@@ -75,6 +76,8 @@ import {
     getDummyLeagueStandings,
     getDummyLeagueRegistrationsWithUser,
 } from "@/lib/dummy/league-details";
+import { FollowActionButton } from "@/components/social/FollowActionButton";
+import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -152,6 +155,20 @@ function getResultActorName(match: any, userId?: string | null): string {
     }
 
     return userId;
+}
+
+function resolveLeagueMainTabFromSearchParam(tab: string | null, isAdminUser: boolean): string {
+    const publicTabs = ["overview", "matches", "standings", "participants"];
+
+    if (tab && publicTabs.includes(tab)) {
+        return tab;
+    }
+
+    if (tab === "admin" && isAdminUser) {
+        return "admin";
+    }
+
+    return "overview";
 }
 
 function canDisputeOcrAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
@@ -240,10 +257,13 @@ function LeaguePaymentForm({
 const LeagueDetails = () => {
     const params = useParams();
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
     const leagueId = params.id as string;
     const currentSlug = params.slug as string | undefined;
 
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
+    const { data: following } = useGetMyFollowingQuery();
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const { data: league, isLoading, error, refetch } = useGetLeagueByIdQuery(leagueId, {
         skip: !leagueId,
@@ -278,6 +298,30 @@ const LeagueDetails = () => {
     const [disputeEvidence, setDisputeEvidence] = useState<File | null>(null);
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const tabFromUrl = searchParams.get("tab");
+    const [mainTab, setMainTab] = useState(() =>
+        resolveLeagueMainTabFromSearchParam(tabFromUrl, false),
+    );
+
+    useEffect(() => {
+        setMainTab(resolveLeagueMainTabFromSearchParam(tabFromUrl, isAdmin));
+    }, [tabFromUrl, isAdmin, leagueId]);
+
+    const handleMainTabChange = (next: string) => {
+        setMainTab(next);
+        const nextParams = new URLSearchParams(searchParams.toString());
+
+        if (next === "overview") {
+            nextParams.delete("tab");
+        } else {
+            nextParams.set("tab", next);
+        }
+
+        const qs = nextParams.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    };
+
+    const isFollowingLeague = following?.followedLeagueIds.includes(leagueId) ?? false;
     const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
     const leaguesListHref = isAdmin ? "/admin/leagues" : "/leagues";
     const myLeaguesList = Array.isArray(myLeagues) ? myLeagues : [];
@@ -926,6 +970,14 @@ const LeagueDetails = () => {
                                     </div>
 
                                     <div className="flex flex-col gap-4 shrink-0 min-w-[200px]">
+                                        {!isAdmin && (
+                                            <FollowActionButton
+                                                entityType="league"
+                                                entityId={leagueId}
+                                                isFollowing={isFollowingLeague}
+                                                className="h-12 border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                                            />
+                                        )}
                                         <Button 
                                             onClick={handleShare}
                                             variant="outline" 
@@ -1000,7 +1052,7 @@ const LeagueDetails = () => {
                             </div>
 
                         {/* Main Content Tabs */}
-                        <Tabs defaultValue="overview" className="w-full">
+                        <Tabs value={mainTab} onValueChange={handleMainTabChange} className="w-full">
                             <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
                                 <TabsList className="bg-muted/20 border border-white/5 p-1 h-12 rounded-xl backdrop-blur-md">
                                     <TabsTrigger value="overview" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
@@ -1230,9 +1282,18 @@ const LeagueDetails = () => {
                                                                 {(player?.profile?.username || player?.profile?.displayName || player?.email || "?").charAt(0).toUpperCase()}
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="truncate text-sm font-bold text-foreground">
-                                                                    {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
-                                                                </p>
+                                                                    {player?.id ? (
+                                                                        <Link
+                                                                            href={`/players/${player.id}`}
+                                                                            className="truncate text-sm font-bold text-foreground hover:text-primary transition-colors inline-block"
+                                                                        >
+                                                                            {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
+                                                                        </Link>
+                                                                    ) : (
+                                                                        <p className="truncate text-sm font-bold text-foreground">
+                                                                            {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
+                                                                        </p>
+                                                                    )}
                                                                 <div className="flex items-center gap-2 mt-1">
                                                                     <Badge variant="secondary" className={cn("text-[9px] px-1.5 py-0 border-none", 
                                                                         registration.status === "APPROVED" && "bg-emerald-500/20 text-emerald-400",
@@ -1253,6 +1314,12 @@ const LeagueDetails = () => {
 
                                                         {/* Admin Actions */}
                                                         <div className="flex items-center gap-1">
+                                                            <PlayerProfileQuickActions
+                                                                playerId={player?.id}
+                                                                playerName={player?.profile?.username || player?.profile?.displayName || player?.email}
+                                                                isFollowing={following?.followedPlayerIds.includes(player?.id ?? "") ?? false}
+                                                                showFollow={player?.id !== user?.id}
+                                                            />
                                                             {isAdmin && entryFeeCents > 0 && (
                                                                 <div className="flex flex-col items-end mr-2">
                                                                     {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" ? (
@@ -1373,9 +1440,20 @@ const LeagueDetails = () => {
                                                                     </div>
                                                                 </TableCell>
                                                                 <TableCell className="py-3">
-                                                                    <span className={cn("font-bold text-sm", isCurrentUser ? "text-primary" : "text-foreground")}>
-                                                                        {row.player.displayName}
-                                                                    </span>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <Link
+                                                                            href={`/players/${row.player.id}`}
+                                                                            className={cn("font-bold text-sm hover:text-primary transition-colors", isCurrentUser ? "text-primary" : "text-foreground")}
+                                                                        >
+                                                                            {row.player.displayName}
+                                                                        </Link>
+                                                                        <PlayerProfileQuickActions
+                                                                            playerId={row.player.id}
+                                                                            playerName={row.player.displayName}
+                                                                            isFollowing={following?.followedPlayerIds.includes(row.player.id) ?? false}
+                                                                            showFollow={!isCurrentUser}
+                                                                        />
+                                                                    </div>
                                                                 </TableCell>
                                                                 <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.matchesPlayed}</TableCell>
                                                                 <TableCell className="text-center font-medium text-sm py-3 text-emerald-500/80">{row.wins}</TableCell>
@@ -1543,7 +1621,13 @@ const LeagueDetails = () => {
                                                                 <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
                                                                     {p1Name.substring(0, 2).toUpperCase()}
                                                                 </div>
-                                                                <p className="text-xs font-bold text-center w-full truncate" title={p1Name}>{p1Name}</p>
+                                                                <Link
+                                                                    href={`/players/${match.player1Id}`}
+                                                                    className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
+                                                                    title={p1Name}
+                                                                >
+                                                                    {p1Name}
+                                                                </Link>
                                                             </div>
 
                                                             <div className="flex flex-col items-center">
@@ -1585,7 +1669,13 @@ const LeagueDetails = () => {
                                                                 <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
                                                                     {p2Name.substring(0, 2).toUpperCase()}
                                                                 </div>
-                                                                <p className="text-xs font-bold text-center w-full truncate" title={p2Name}>{p2Name}</p>
+                                                                <Link
+                                                                    href={`/players/${match.player2Id}`}
+                                                                    className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
+                                                                    title={p2Name}
+                                                                >
+                                                                    {p2Name}
+                                                                </Link>
                                                             </div>
                                                         </div>
                                                     </div>

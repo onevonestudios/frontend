@@ -65,6 +65,23 @@ export interface GetMeResponse {
     permissions?: Permission[];
 }
 
+export interface PublicUserProfileResponse {
+    id: string;
+    profile: UserProfile | null;
+    skillTier: string | null;
+    rankPoints: number;
+    rankPointsCompetitive?: number;
+    gamingPlatformLinks: Array<{
+        platform: Platform;
+        gameVersion: string;
+        verified: boolean;
+    }>;
+    followersCount: number;
+    followingPlayersCount: number;
+    followingLeaguesCount: number;
+    achievementsCount: number;
+}
+
 // Request types
 export interface InviteAdminRequest {
     email: string;
@@ -150,6 +167,12 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             query: () => '/users/me',
             transformResponse: transformResponse<GetMeResponse>,
             providesTags: ['User'],
+        }),
+
+        getPublicUserProfile: builder.query<PublicUserProfileResponse, string>({
+            query: (userId) => `/users/${userId}/public`,
+            transformResponse: transformResponse<PublicUserProfileResponse>,
+            providesTags: (_result, _error, userId) => [{ type: 'User', id: `public-${userId}` }],
         }),
 
         updateProfile: builder.mutation<GetMeResponse, UpdateProfileRequest>({
@@ -317,6 +340,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 
 export const {
     useGetMeQuery,
+    useGetPublicUserProfileQuery,
     useUpdateProfileMutation,
     useLinkPlatformMutation,
     useUnlinkPlatformMutation,
