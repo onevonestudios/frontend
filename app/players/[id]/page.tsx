@@ -311,7 +311,7 @@ export default function PublicPlayerPage() {
                                                         </p>
                                                         {league?.id && (
                                                             <Link
-                                                                href={getLeaguePath(league.id, league)}
+                                                                href={getLeaguePath(league.id, {})}
                                                                 className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-opacity"
                                                             >
                                                                 View league

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ListOrdered } from "lucide-react";
@@ -35,6 +35,25 @@ function todayIsoDate() {
 const SCORE_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"];
 
 export default function ScoresPage() {
+    return (
+        <Suspense
+            fallback={
+                <>
+                    <Navbar />
+                    <main className="min-h-screen bg-[#07111f] pb-24 text-white">
+                        <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm font-medium text-white/60">
+                            Loading scores…
+                        </div>
+                    </main>
+                </>
+            }
+        >
+            <ScoresPageContent />
+        </Suspense>
+    );
+}
+
+function ScoresPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [timezone, setTimezone] = useState("UTC");

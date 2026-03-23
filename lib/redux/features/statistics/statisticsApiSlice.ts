@@ -103,9 +103,16 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
                     return response as LeagueStandingsResponse;
                 }
 
-                return transformResponse<LeagueStandingsResponse>(
-                    response as { status: boolean; data: LeagueStandingsResponse | null },
-                );
+                const wrapped = response as {
+                    status?: boolean;
+                    message?: string;
+                    data?: LeagueStandingsResponse | null;
+                };
+                return transformResponse<LeagueStandingsResponse>({
+                    status: Boolean(wrapped.status),
+                    message: wrapped.message ?? '',
+                    data: wrapped.data ?? null,
+                });
             },
             providesTags: (_result, _error, { leagueId }) => [{ type: 'Stats', id: `standings-${leagueId}` }],
         }),

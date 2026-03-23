@@ -3,7 +3,7 @@
 import Link from"next/link";
 import {useDispatch} from"react-redux";
 import {usePathname} from "next/navigation";
-import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu} from"lucide-react";
+import {User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy} from"lucide-react";
 import { Logo } from "@/components/brand";
 import {useAuth} from"@/lib/hooks/useAuth";
 import {apiSlice} from"@/lib/redux/api/apiSlice";
