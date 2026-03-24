@@ -134,6 +134,10 @@ function isAdminOverridden(result?: MatchResultUiState | null): boolean {
     return result?.status === "ADMIN_OVERRIDE";
 }
 
+function isFinalScoreOnFixtures(result?: MatchResultUiState | null): boolean {
+    return result?.status === "CONFIRMED" || result?.status === "ADMIN_OVERRIDE";
+}
+
 function hasOcrDetails(result?: MatchResultUiState | null): boolean {
     return Boolean(
         result?.ocrDetectedScore ||
@@ -1668,7 +1672,7 @@ const LeagueDetails = () => {
                                                                 </div>
 
                                                                 <div className="flex flex-col items-center">
-                                                                    {match.result?.status === "CONFIRMED" ? (
+                                                                    {isFinalScoreOnFixtures(match.result) ? (
                                                                         <div className="flex flex-col items-center gap-1">
                                                                             <div className="flex items-center gap-2 text-xl font-black font-heading">
                                                                                 <span className={match.result.player1Score > match.result.player2Score ? "text-primary" : "text-muted-foreground"}>{match.result.player1Score}</span>
@@ -1687,6 +1691,11 @@ const LeagueDetails = () => {
                                                                                     </Badge>
                                                                                 </button>
                                                                             )}
+                                                                            {isAdminOverridden(match.result) && (
+                                                                                <Badge variant="outline" className="text-[8px] py-0 h-4 border-primary/40 text-primary">
+                                                                                    OFFICIAL
+                                                                                </Badge>
+                                                                            )}
                                                                         </div>
                                                                     ) : match.result?.status === "PENDING" ? (
                                                                         <div className="flex flex-col items-center gap-1">
@@ -1696,6 +1705,15 @@ const LeagueDetails = () => {
                                                                                 <span>{match.result.player2Score}</span>
                                                                             </div>
                                                                             <Badge variant="outline" className="text-[8px] py-0 h-4 border-amber-500/30 text-amber-500">PENDING</Badge>
+                                                                        </div>
+                                                                    ) : match.result?.status === "DISPUTED" ? (
+                                                                        <div className="flex flex-col items-center gap-1">
+                                                                            <div className="flex items-center gap-2 text-base font-bold text-muted-foreground opacity-70">
+                                                                                <span>{match.result.player1Score}</span>
+                                                                                <span>-</span>
+                                                                                <span>{match.result.player2Score}</span>
+                                                                            </div>
+                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-rose-500/30 text-rose-500">DISPUTED</Badge>
                                                                         </div>
                                                                     ) : (
                                                                         <div className="size-8 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black text-muted-foreground/50">VS</div>
@@ -1749,7 +1767,9 @@ const LeagueDetails = () => {
                                                                     return null;
                                                                 })()}
 
-                                                                {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
+                                                                {canSubmitOrConfirm &&
+                                                                    !isFinalScoreOnFixtures(match.result) &&
+                                                                    match.result?.status !== "DISPUTED" && (
                                                                     <div className="flex gap-2">
                                                                         {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
                                                                             <>

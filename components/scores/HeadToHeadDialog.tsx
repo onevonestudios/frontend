@@ -332,6 +332,9 @@ export function HeadToHeadDialog({
                     "w-[98vw] max-w-full sm:max-w-[1200px] md:max-w-[1400px] h-[94vh] p-0 gap-0 overflow-hidden border-0 shadow-2xl bg-transparent",
                 )}
             >
+                <DialogTitle className="sr-only">
+                    Head to head: {name1} versus {name2}
+                </DialogTitle>
                 <div className={cn("w-full h-full rounded-2xl overflow-hidden flex flex-col", isLight ? "bg-white" : "bg-[#06080c]")}>
                     
                     {/* Hero Header */}

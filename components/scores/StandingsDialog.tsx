@@ -47,9 +47,6 @@ export function StandingsDialog({
                     <DialogTitle className="text-2xl font-black tracking-tight">
                         {league?.name ?? "League"} standings
                     </DialogTitle>
-                    <DialogDescription className={isLight ? "text-slate-500" : "text-white/60"}>
-                        Current table only, without leaving the scores page.
-                    </DialogDescription>
                 </DialogHeader>
 
                 {league ? (

@@ -59,13 +59,18 @@ export function ScoresMatchRow({
 
     return (
         <div className={cn(
-            "group grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[60px_52px_minmax(0,1fr)_40px] items-center gap-2 sm:gap-2 border-b px-3 sm:px-4 py-3 sm:py-4 text-sm last:border-b-0 transition-colors",
+            "group grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[minmax(5rem,max-content)_3.25rem_minmax(0,1fr)_2.5rem] items-center gap-2 sm:gap-3 border-b px-3 sm:px-4 py-3 sm:py-4 text-sm last:border-b-0 transition-colors",
             isLight ? "border-slate-100 hover:bg-slate-50/50" : "border-white/5 hover:bg-white/[0.02]",
         )}>
             {/* Time & Status Wrapper (Stacked on mobile, split on desktop) */}
-            <div className="flex items-center sm:contents gap-1.5 items-start shrink-0 min-w-[44px]">
+            <div className="flex shrink-0 items-center gap-2 min-w-[3.25rem] sm:min-w-0 sm:contents">
                 {/* Time */}
-                <div className={cn("text-[11px] sm:text-xs font-bold tracking-wider", isLight ? "text-slate-500" : "text-white/60")}>
+                <div
+                    className={cn(
+                        "shrink-0 whitespace-nowrap tabular-nums text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-wider",
+                        isLight ? "text-slate-500" : "text-white/60",
+                    )}
+                >
                     {formatInTimezone(match.scheduledDate, timezone, {
                         hour: "2-digit",
                         minute: "2-digit",

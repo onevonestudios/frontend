@@ -56,8 +56,8 @@ export function ScoreMatchCard({
         <>
             <div className="mb-4 flex items-center justify-between gap-3">
                 <div className={cn("flex items-center gap-2 text-xs font-medium", isLight ? "text-slate-500" : "text-white/65")}>
-                    <Clock3 className="size-3.5" />
-                    <span>
+                    <Clock3 className="size-3.5 shrink-0" />
+                    <span className="whitespace-nowrap tabular-nums">
                         {formatInTimezone(match.scheduledDate, timezone, {
                             hour: "2-digit",
                             minute: "2-digit",

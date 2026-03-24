@@ -388,13 +388,13 @@ const Dashboard = () => {
                       </div>
                     ) : pendingActions.toSubmit.length > 0 && leagueToSubmitTo ? (
                       <Button className="h-14 px-8 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all" asChild>
-                        <Link href={`/league/${leagueToSubmitTo.leagueId}?matchId=${leagueToSubmitTo.matchId}&action=submit`}>
+                        <Link href={`/league/${leagueToSubmitTo.leagueId}?tab=matches`}>
                           Submit Results <ArrowRight className="ml-2 size-4" />
                         </Link>
                       </Button>
                     ) : pendingActions.toConfirm.length > 0 ? (
                       <Button className="h-14 px-8 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all" asChild>
-                        <Link href={`/league/${pendingActions.toConfirm[0].leagueId}`}>
+                        <Link href={`/league/${pendingActions.toConfirm[0].leagueId}?tab=matches`}>
                           Confirm Results <ArrowRight className="ml-2 size-4" />
                         </Link>
                       </Button>

@@ -28,6 +28,7 @@ import {
   ArrowUpRight,
   Award,
   Gamepad2,
+  BarChart3,
 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export const navItems = [
   { icon: TrendingUp, label: "My Stats", href: "/stats" },
   //  {icon: Calendar, label:"CL Overview", href:"/champions-league"},
   { icon: Users, label: "Community", href: "/community" },
+  { icon: BarChart3, label: "Scores", href: "/dashboard/scores" },
   { icon: Settings, label: "Profile", href: "/profile" },
   { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
