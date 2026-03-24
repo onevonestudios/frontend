@@ -73,3 +73,16 @@ export function getErrorMessage(
 
     return fallbackMessage;
 }
+
+/** Backend: UnauthorizedException('Please verify your email before logging in') */
+export function isEmailVerificationRequiredError(message: string | null | undefined): boolean {
+    if (!message) {
+        return false;
+    }
+
+    const normalized = message.toLowerCase();
+    return (
+        normalized.includes("verify your email") &&
+        (normalized.includes("logging in") || normalized.includes("log in"))
+    );
+}

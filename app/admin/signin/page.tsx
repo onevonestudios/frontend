@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { useLoginMutation } from "@/lib/redux/features/auth/authApiSlice";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { signinSchema, type SigninFormValues } from "@/lib/validations/auth";
-import { getErrorMessage } from "@/lib/utils/error";
+import { getErrorMessage, isEmailVerificationRequiredError } from "@/lib/utils/error";
 import { useAuth } from "@/lib/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,15 @@ function AdminSignInContent() {
             router.push(redirectUrl);
         } catch (error) {
             const errorMessage = getErrorMessage(error, "Sign in failed. Please check your credentials.");
+
+            if (isEmailVerificationRequiredError(errorMessage)) {
+                toast.info("Verify your email", {
+                    description: "Enter the code we sent you, then sign in again.",
+                });
+                router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+                return;
+            }
+
             toast.error("Admin Sign In Failed", {
                 description: errorMessage,
             });
