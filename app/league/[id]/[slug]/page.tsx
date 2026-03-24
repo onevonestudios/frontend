@@ -597,7 +597,7 @@ const LeagueDetails = () => {
         setOcrDetailsMatch(match);
     };
 
-    const RESCHEDULE_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const RESCHEDULE_WINDOW_MS = 6 * 60 * 60 * 1000;
     const openRescheduleModal = (match: any) => {
         setRescheduleModalMatch(match);
         const d = match.scheduledDate ? new Date(match.scheduledDate) : new Date();
