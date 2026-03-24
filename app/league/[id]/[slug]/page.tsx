@@ -239,19 +239,19 @@ function LeaguePaymentForm({
                 <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Entry Fee</span>
                 <span className="text-xl font-black font-heading text-gray-900">${(amountCents / 100).toFixed(2)}</span>
             </div>
-            
+
             <div className="p-1">
                 <PaymentElement />
             </div>
-            
-                                    <DialogFooter className="pt-6 mt-4 border-t border-gray-100 flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 w-full">
-                                        <Button type="submit" disabled={!stripe || isSubmitting} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest bg-primary hover:bg-primary/90 text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
-                                            {isSubmitting ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : "Pay Securely"}
-                                        </Button>
-                                        <Button type="button" variant="ghost" onClick={onCancel} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
+
+            <DialogFooter className="pt-6 mt-4 border-t border-gray-100 flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 w-full">
+                <Button type="submit" disabled={!stripe || isSubmitting} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest bg-primary hover:bg-primary/90 text-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                    {isSubmitting ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : "Pay Securely"}
+                </Button>
+                <Button type="button" variant="ghost" onClick={onCancel} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                    Cancel
+                </Button>
+            </DialogFooter>
         </form>
     );
 }
@@ -937,8 +937,8 @@ const LeagueDetails = () => {
                                             <Badge variant="outline" className={cn(
                                                 "px-3 py-1 text-xs font-black uppercase tracking-widest border",
                                                 league.status === "IN_PROGRESS" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 animate-pulse" :
-                                                league.status === "REGISTRATION_OPEN" ? "bg-primary/10 text-primary border-primary/30" :
-                                                "bg-white/5 text-muted-foreground border-white/10"
+                                                    league.status === "REGISTRATION_OPEN" ? "bg-primary/10 text-primary border-primary/30" :
+                                                        "bg-white/5 text-muted-foreground border-white/10"
                                             )}>
                                                 {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
                                             </Badge>
@@ -948,7 +948,7 @@ const LeagueDetails = () => {
                                                 </Badge>
                                             )}
                                         </div>
-                                        
+
                                         <div>
                                             <h1 className="text-4xl md:text-4xl font-black font-heading text-white tracking-tight leading-none mb-4">
                                                 {league.name}
@@ -1000,14 +1000,14 @@ const LeagueDetails = () => {
                                                 className="h-12 border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
                                             />
                                         )}
-                                        <Button 
+                                        <Button
                                             onClick={handleShare}
-                                            variant="outline" 
+                                            variant="outline"
                                             className="h-12 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white font-bold uppercase tracking-wide"
                                         >
                                             <Share2 className="mr-2 size-4" /> Share League
                                         </Button>
-                                        
+
                                         {/* Dynamic Action Button based on status */}
                                         {!isAdmin && (
                                             league.status === "CANCELLED" ? (
@@ -1016,10 +1016,10 @@ const LeagueDetails = () => {
                                                 </Button>
                                             ) : isUserRegistered ? (
                                                 isRegistrationOpen ? (
-                                                    <Button 
+                                                    <Button
                                                         onClick={handleWithdrawRegistration}
                                                         disabled={isWithdrawing}
-                                                        variant="destructive" 
+                                                        variant="destructive"
                                                         className="h-14 rounded-xl font-black uppercase tracking-wide shadow-lg shadow-red-900/20 hover:scale-[1.02] transition-all"
                                                     >
                                                         {isWithdrawing ? <Loader2 className="mr-2 size-4 animate-spin" /> : <XCircle className="mr-2 size-4" />}
@@ -1073,257 +1073,237 @@ const LeagueDetails = () => {
                                 </div>
                             </div>
 
-                        {/* Main Content Tabs */}
-                        <Tabs value={mainTab} onValueChange={handleMainTabChange} className="w-full">
-                            <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
-                                <TabsList className="bg-muted/20 border border-white/5 p-1 h-12 rounded-xl backdrop-blur-md">
-                                    <TabsTrigger value="overview" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
-                                        Overview
-                                    </TabsTrigger>
-                                    <TabsTrigger value="matches" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
-                                        Matches
-                                    </TabsTrigger>
-                                    <TabsTrigger value="standings" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
-                                        Standings
-                                    </TabsTrigger>
-                                    <TabsTrigger value="participants" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
-                                        Roster
-                                    </TabsTrigger>
-                                    {isAdmin && (
-                                        <TabsTrigger value="admin" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all">
-                                            Admin
+                            {/* Main Content Tabs */}
+                            <Tabs value={mainTab} onValueChange={handleMainTabChange} className="w-full">
+                                <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
+                                    <TabsList className="bg-muted/20 border border-white/5 p-1 h-12 rounded-xl backdrop-blur-md">
+                                        <TabsTrigger value="overview" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                                            Overview
                                         </TabsTrigger>
-                                    )}
-                                </TabsList>
-                            </div>
-
-                            <TabsContent value="overview" className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                {/* Stats Row */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-primary/20 transition-colors group">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                                                <Users className="size-5" />
-                                            </div>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Participants</p>
-                                        </div>
-                                        <div className="flex items-end justify-between">
-                                            <h3 className="text-3xl font-black font-heading tabular-nums">{league.currentPlayerCount}<span className="text-lg text-muted-foreground/50 mx-1">/</span>{league.maxPlayers}</h3>
-                                            <Badge variant="outline" className={cn("mb-1", isFull ? "border-red-500/30 text-red-500" : "border-emerald-500/30 text-emerald-500")}>
-                                                {isFull ? "Full" : "Open"}
-                                            </Badge>
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-blue-500/20 transition-colors group">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                                                <Calendar className="size-5" />
-                                            </div>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Season</p>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-xl font-black font-heading tracking-tight mb-1">
-                                                {daysRemaining > 0 ? `${daysRemaining} Days Left` : "Season Ended"}
-                                            </h3>
-                                            <div className="w-full bg-muted/30 h-1.5 rounded-full overflow-hidden">
-                                                <div className="bg-blue-500 h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-emerald-500/20 transition-colors group">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                                                <Trophy className="size-5" />
-                                            </div>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Prize Pool</p>
-                                        </div>
-                                        <h3 className="text-3xl font-black font-heading text-emerald-500">{pricing?.grandPrize}</h3>
-                                    </div>
-
-                                    <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-purple-500/20 transition-colors group">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 group-hover:bg-purple-500 group-hover:text-white transition-colors">
-                                                <CreditCard className="size-5" />
-                                            </div>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Entry Fee</p>
-                                        </div>
-                                        <h3 className="text-3xl font-black font-heading">{pricing?.entryFee}</h3>
-                                    </div>
-                                </div>
-
-                                {/* Announcements */}
-                                {leagueAnnouncements.length > 0 && (
-                                    <div className="rounded-[1.5rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6 md:p-8">
-                                        <div className="flex items-center gap-3 mb-6">
-                                            <div className="p-2 rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-                                                <Megaphone className="size-5" />
-                                            </div>
-                                            <h3 className="text-xl font-bold font-heading uppercase tracking-wide">League Announcements</h3>
-                                        </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {leagueAnnouncements.map((a) => (
-                                                <div key={a.id} className="transform hover:-translate-y-1 transition-transform">
-                                                    <AnnouncementCard announcement={a} showLeagueBadge={false} />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Dates & Info */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
-                                        <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
-                                            <CalendarClock className="size-4" /> Registration Period
-                                        </h3>
-                                        <div className="space-y-4">
-                                            <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                <span className="text-sm font-medium">Opens</span>
-                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
-                                                    {league.registrationStartDate
-                                                        ? formatInTimezone(league.registrationStartDate, userTimezone, {
-                                                              dateStyle: "medium",
-                                                              timeStyle: "short",
-                                                          })
-                                                        : "TBA"}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                <span className="text-sm font-medium">Closes</span>
-                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
-                                                    {league.registrationEndDate
-                                                        ? formatInTimezone(league.registrationEndDate, userTimezone, {
-                                                              dateStyle: "medium",
-                                                              timeStyle: "short",
-                                                          })
-                                                        : "When season starts"}
-                                                </span>
-                                            </div>
-                                            <div className="pt-2">
-                                                <Badge variant={league.status === "REGISTRATION_OPEN" ? "default" : "secondary"}>
-                                                    {league.status === "REGISTRATION_OPEN" ? "Registration Open" : "Registration Closed"}
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
-                                        <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
-                                            <Calendar className="size-4" /> Season Schedule
-                                        </h3>
-                                        <div className="space-y-4">
-                                            <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                <span className="text-sm font-medium">Season Starts</span>
-                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
-                                                    {league.seasonStartDate
-                                                        ? formatInTimezone(league.seasonStartDate, userTimezone, {
-                                                              dateStyle: "medium",
-                                                              timeStyle: "short",
-                                                          })
-                                                        : "TBA"}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                <span className="text-sm font-medium">Season Ends</span>
-                                                <span className="font-mono font-bold text-sm text-right max-w-[min(100%,18rem)]">
-                                                    {league.seasonEndDate
-                                                        ? formatInTimezone(league.seasonEndDate, userTimezone, {
-                                                              dateStyle: "medium",
-                                                              timeStyle: "short",
-                                                          })
-                                                        : "TBA"}
-                                                </span>
-                                            </div>
-                                            <div className="pt-2">
-                                                <Badge variant={league.status === "IN_PROGRESS" ? "default" : "secondary"} className={league.status === "IN_PROGRESS" ? "bg-emerald-500 hover:bg-emerald-600" : ""}>
-                                                    {league.status === "IN_PROGRESS" ? "Season Active" : "Season Not Active"}
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value="participants" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                                    <div className="flex items-center gap-3">
-                                        <h2 className="text-xl font-bold font-heading uppercase tracking-wide">Player Roster</h2>
-                                        <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">
-                                            {approvedRegistrations.length}/{league.maxPlayers} Filled
-                                        </Badge>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        {isAdmin && pendingRegistrations.length > 0 && (
-                                            <Button
-                                                size="sm"
-                                                onClick={() => setShowApproveAllConfirm(true)}
-                                                disabled={isApprovingAll || isApproving || isRejecting}
-                                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase tracking-wide text-xs"
-                                            >
-                                                {isApprovingAll ? <Loader2 className="mr-2 size-3 animate-spin" /> : <CheckCircle className="mr-2 size-3" />}
-                                                Approve All ({pendingRegistrations.length})
-                                            </Button>
+                                        <TabsTrigger value="matches" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                                            Matches
+                                        </TabsTrigger>
+                                        <TabsTrigger value="standings" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                                            Standings
+                                        </TabsTrigger>
+                                        <TabsTrigger value="participants" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                                            Roster
+                                        </TabsTrigger>
+                                        {isAdmin && (
+                                            <TabsTrigger value="admin" className="h-10 rounded-lg px-6 text-xs font-bold uppercase tracking-wider data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all">
+                                                Admin
+                                            </TabsTrigger>
                                         )}
-                                        {isAdmin && allRegistrations.length > 0 && (
-                                            <div className="flex rounded-lg border border-white/10 p-1 bg-black/20">
-                                                {(["all", "active", "withdrawn"] as const).map((filter) => (
-                                                    <button
-                                                        key={filter}
-                                                        type="button"
-                                                        onClick={() => setRegistrationListFilter(filter)}
-                                                        className={cn(
-                                                            "px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md transition-colors",
-                                                            registrationListFilter === filter
-                                                                ? "bg-white/10 text-white shadow-sm"
-                                                                : "text-muted-foreground hover:text-white hover:bg-white/5"
-                                                        )}
-                                                    >
-                                                        {filter}
-                                                    </button>
+                                    </TabsList>
+                                </div>
+
+                                <TabsContent value="overview" className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    {/* Stats Row */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-primary/20 transition-colors group">
+                                            <div className="flex items-center gap-4 mb-4">
+                                                <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                                    <Users className="size-5" />
+                                                </div>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Participants</p>
+                                            </div>
+                                            <div className="flex items-end justify-between">
+                                                <h3 className="text-3xl font-black font-heading tabular-nums">{league.currentPlayerCount}<span className="text-lg text-muted-foreground/50 mx-1">/</span>{league.maxPlayers}</h3>
+                                                <Badge variant="outline" className={cn("mb-1", isFull ? "border-red-500/30 text-red-500" : "border-emerald-500/30 text-emerald-500")}>
+                                                    {isFull ? "Full" : "Open"}
+                                                </Badge>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-blue-500/20 transition-colors group">
+                                            <div className="flex items-center gap-4 mb-4">
+                                                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                                                    <Calendar className="size-5" />
+                                                </div>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Season</p>
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-black font-heading tracking-tight mb-1">
+                                                    {daysRemaining > 0 ? `${daysRemaining} Days Left` : "Season Ended"}
+                                                </h3>
+                                                <div className="w-full bg-muted/30 h-1.5 rounded-full overflow-hidden">
+                                                    <div className="bg-blue-500 h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-emerald-500/20 transition-colors group">
+                                            <div className="flex items-center gap-4 mb-4">
+                                                <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                                    <Trophy className="size-5" />
+                                                </div>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Prize Pool</p>
+                                            </div>
+                                            <h3 className="text-3xl font-black font-heading text-emerald-500">{pricing?.grandPrize}</h3>
+                                        </div>
+
+                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-purple-500/20 transition-colors group">
+                                            <div className="flex items-center gap-4 mb-4">
+                                                <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                                    <CreditCard className="size-5" />
+                                                </div>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Entry Fee</p>
+                                            </div>
+                                            <h3 className="text-3xl font-black font-heading">{pricing?.entryFee}</h3>
+                                        </div>
+                                    </div>
+
+                                    {/* Announcements */}
+                                    {leagueAnnouncements.length > 0 && (
+                                        <div className="rounded-[1.5rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6 md:p-8">
+                                            <div className="flex items-center gap-3 mb-6">
+                                                <div className="p-2 rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+                                                    <Megaphone className="size-5" />
+                                                </div>
+                                                <h3 className="text-xl font-bold font-heading uppercase tracking-wide">League Announcements</h3>
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {leagueAnnouncements.map((a) => (
+                                                    <div key={a.id} className="transform hover:-translate-y-1 transition-transform">
+                                                        <AnnouncementCard announcement={a} showLeagueBadge={false} />
+                                                    </div>
                                                 ))}
                                             </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {allRegistrations.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                            <Users className="size-8 text-muted-foreground" />
                                         </div>
-                                        <h3 className="text-lg font-bold text-foreground mb-1">No Registrations Yet</h3>
-                                        <p className="text-sm text-muted-foreground">Be the first to join the roster!</p>
-                                    </div>
-                                ) : filteredByStatusRegistrations.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
-                                        <p className="text-muted-foreground text-sm">No registrations match this filter.</p>
-                                        {isAdmin && registrationListFilter !== "all" && (
-                                            <Button variant="link" onClick={() => setRegistrationListFilter("all")} className="mt-2 text-primary">
-                                                View all registrations
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                        {displayedRegistrations.map((registration: any) => {
-                                            const player = registration.user;
-                                            const skillVerification = player?.skillVerifications?.[0];
-                                            const isPending = registration.status === "PENDING";
-                                            const isRejected = registration.status === "REJECTED";
+                                    )}
 
-                                            return (
-                                                <div
-                                                    key={registration.id}
-                                                    className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card/40 p-4 transition-all hover:border-primary/30 hover:bg-card/60"
+                                    {/* Dates & Info */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
+                                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
+                                                <CalendarClock className="size-4" /> Registration Period
+                                            </h3>
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                                                    <span className="text-sm font-medium">Opens</span>
+                                                    <span className="font-mono font-bold text-sm">
+                                                        {league.registrationStartDate ? format(new Date(league.registrationStartDate), "PPP") : "TBA"}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                                                    <span className="text-sm font-medium">Closes</span>
+                                                    <span className="font-mono font-bold text-sm">
+                                                        {league.registrationEndDate ? format(new Date(league.registrationEndDate), "PPP") : "When season starts"}
+                                                    </span>
+                                                </div>
+                                                <div className="pt-2">
+                                                    <Badge variant={league.status === "REGISTRATION_OPEN" ? "default" : "secondary"}>
+                                                        {league.status === "REGISTRATION_OPEN" ? "Registration Open" : "Registration Closed"}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
+                                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
+                                                <Calendar className="size-4" /> Season Schedule
+                                            </h3>
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                                                    <span className="text-sm font-medium">Season Starts</span>
+                                                    <span className="font-mono font-bold text-sm">
+                                                        {league.seasonStartDate ? format(new Date(league.seasonStartDate), "PPP") : "TBA"}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                                                    <span className="text-sm font-medium">Season Ends</span>
+                                                    <span className="font-mono font-bold text-sm">
+                                                        {league.seasonEndDate ? format(new Date(league.seasonEndDate), "PPP") : "TBA"}
+                                                    </span>
+                                                </div>
+                                                <div className="pt-2">
+                                                    <Badge variant={league.status === "IN_PROGRESS" ? "default" : "secondary"} className={league.status === "IN_PROGRESS" ? "bg-emerald-500 hover:bg-emerald-600" : ""}>
+                                                        {league.status === "IN_PROGRESS" ? "Season Active" : "Season Not Active"}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </TabsContent>
+
+                                <TabsContent value="participants" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                                        <div className="flex items-center gap-3">
+                                            <h2 className="text-xl font-bold font-heading uppercase tracking-wide">Player Roster</h2>
+                                            <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">
+                                                {approvedRegistrations.length}/{league.maxPlayers} Filled
+                                            </Badge>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            {isAdmin && pendingRegistrations.length > 0 && (
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() => setShowApproveAllConfirm(true)}
+                                                    disabled={isApprovingAll || isApproving || isRejecting}
+                                                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase tracking-wide text-xs"
                                                 >
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <div className="flex items-center gap-3 min-w-0">
-                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted font-black text-sm text-foreground shadow-inner ring-1 ring-border/10">
-                                                                {(player?.profile?.username || player?.profile?.displayName || player?.email || "?").charAt(0).toUpperCase()}
-                                                            </div>
-                                                            <div className="min-w-0">
+                                                    {isApprovingAll ? <Loader2 className="mr-2 size-3 animate-spin" /> : <CheckCircle className="mr-2 size-3" />}
+                                                    Approve All ({pendingRegistrations.length})
+                                                </Button>
+                                            )}
+                                            {isAdmin && allRegistrations.length > 0 && (
+                                                <div className="flex rounded-lg border border-white/10 p-1 bg-black/20">
+                                                    {(["all", "active", "withdrawn"] as const).map((filter) => (
+                                                        <button
+                                                            key={filter}
+                                                            type="button"
+                                                            onClick={() => setRegistrationListFilter(filter)}
+                                                            className={cn(
+                                                                "px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md transition-colors",
+                                                                registrationListFilter === filter
+                                                                    ? "bg-white/10 text-white shadow-sm"
+                                                                    : "text-muted-foreground hover:text-white hover:bg-white/5"
+                                                            )}
+                                                        >
+                                                            {filter}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {allRegistrations.length === 0 ? (
+                                        <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                            <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                                <Users className="size-8 text-muted-foreground" />
+                                            </div>
+                                            <h3 className="text-lg font-bold text-foreground mb-1">No Registrations Yet</h3>
+                                            <p className="text-sm text-muted-foreground">Be the first to join the roster!</p>
+                                        </div>
+                                    ) : filteredByStatusRegistrations.length === 0 ? (
+                                        <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
+                                            <p className="text-muted-foreground text-sm">No registrations match this filter.</p>
+                                            {isAdmin && registrationListFilter !== "all" && (
+                                                <Button variant="link" onClick={() => setRegistrationListFilter("all")} className="mt-2 text-primary">
+                                                    View all registrations
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                            {displayedRegistrations.map((registration: any) => {
+                                                const player = registration.user;
+                                                const skillVerification = player?.skillVerifications?.[0];
+                                                const isPending = registration.status === "PENDING";
+                                                const isRejected = registration.status === "REJECTED";
+
+                                                return (
+                                                    <div
+                                                        key={registration.id}
+                                                        className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card/40 p-4 transition-all hover:border-primary/30 hover:bg-card/60"
+                                                    >
+                                                        <div className="flex items-center justify-between gap-3">
+                                                            <div className="flex items-center gap-3 min-w-0">
+                                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted font-black text-sm text-foreground shadow-inner ring-1 ring-border/10">
+                                                                    {(player?.profile?.username || player?.profile?.displayName || player?.email || "?").charAt(0).toUpperCase()}
+                                                                </div>
+                                                                <div className="min-w-0">
                                                                     {player?.id ? (
                                                                         <Link
                                                                             href={`/players/${player.id}`}
@@ -1336,1069 +1316,1065 @@ const LeagueDetails = () => {
                                                                             {player?.profile?.username || player?.profile?.displayName || player?.email || "Unknown"}
                                                                         </p>
                                                                     )}
-                                                                <div className="flex items-center gap-2 mt-1">
-                                                                    <Badge variant="secondary" className={cn("text-[9px] px-1.5 py-0 border-none", 
-                                                                        registration.status === "APPROVED" && "bg-emerald-500/20 text-emerald-400",
-                                                                        registration.status === "PENDING" && "bg-amber-500/20 text-amber-400",
-                                                                        registration.status === "WITHDRAWN" && "bg-muted text-muted-foreground",
-                                                                        (isRejected || registration.status === "DRAFT") && "bg-red-500/20 text-red-400"
-                                                                    )}>
-                                                                        {registration.status}
-                                                                    </Badge>
-                                                                    {skillVerification && (
-                                                                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider truncate">
-                                                                            {skillVerification.skillTier}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Admin Actions */}
-                                                        <div className="flex items-center gap-1">
-                                                            <PlayerProfileQuickActions
-                                                                playerId={player?.id}
-                                                                playerName={player?.profile?.username || player?.profile?.displayName || player?.email}
-                                                                isFollowing={following?.followedPlayerIds.includes(player?.id ?? "") ?? false}
-                                                                showFollow={player?.id !== user?.id}
-                                                            />
-                                                            {isAdmin && entryFeeCents > 0 && (
-                                                                <div className="flex flex-col items-end mr-2">
-                                                                    {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" ? (
-                                                                        <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-500 px-1.5 py-0">Paid</Badge>
-                                                                    ) : (registration as { payment?: RegistrationPayment | null }).payment?.status === "REFUNDED" ? (
-                                                                        <Badge variant="outline" className="text-[9px] border-border/50 text-muted-foreground px-1.5 py-0">Refunded</Badge>
-                                                                    ) : (
-                                                                        <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-500 px-1.5 py-0">Unpaid</Badge>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                            
-                                                            {isAdmin && (
-                                                                <>
-                                                                    {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
-                                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setConfirmPaymentRegistrationId(registration.id)} disabled={isConfirmingPayment} title="Confirm Payment">
-                                                                            {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
-                                                                        </Button>
-                                                                    )}
-                                                                    
-                                                                    {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" && (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED")) && (
-                                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-400 hover:bg-red-500/10 hover:text-red-400" onClick={() => handleRefundWithdrawn(registration.id)} disabled={isRefunding} title="Refund">
-                                                                            {isRefunding ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                                                                        </Button>
-                                                                    )}
-
-                                                                    {(isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
-                                                                        <>
-                                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-400" onClick={() => handleApproveRegistration(registration.id)} disabled={isApproving || isRejecting} title="Approve">
-                                                                                {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
-                                                                            </Button>
-                                                                            {isPending && (
-                                                                                <Button size="icon" variant="ghost" className="h-8 w-8 text-red-400 hover:bg-red-500/10 hover:text-red-400" onClick={() => handleRejectRegistration(registration.id)} disabled={isApproving || isRejecting} title="Reject">
-                                                                                    {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
-                                                                                </Button>
-                                                                            )}
-                                                                        </>
-                                                                    )}
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                                {filteredByStatusRegistrations.length > 10 && (
-                                    <div className="mt-6 text-center">
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setShowAllParticipants(!showAllParticipants)}
-                                            className="border-white/10 bg-white/5 text-xs font-bold uppercase tracking-widest hover:bg-white/10"
-                                        >
-                                            {showAllParticipants ? "Show Less" : `View All (${filteredByStatusRegistrations.length})`}
-                                        </Button>
-                                    </div>
-                                )}
-                            </TabsContent>
-
-                            <TabsContent value="standings" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                        <ListOrdered className="size-6" />
-                                    </div>
-                                    <h2 className="text-xl font-bold font-heading uppercase tracking-wide">League Standings</h2>
-                                </div>
-
-                                {standings.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                            <Trophy className="size-8 text-muted-foreground" />
-                                        </div>
-                                        <h3 className="text-lg font-bold text-foreground mb-1">No Standings Yet</h3>
-                                        <p className="text-sm text-muted-foreground">Standings will update as matches are played.</p>
-                                    </div>
-                                ) : (
-                                    <div className="rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl overflow-hidden shadow-sm">
-                                        <div className="overflow-x-auto">
-                                            <Table>
-                                                <TableHeader className="bg-muted/50">
-                                                    <TableRow className="border-border/10 hover:bg-transparent">
-                                                        <TableHead className="w-12 font-black uppercase tracking-widest text-[10px] text-muted-foreground text-center">Pos</TableHead>
-                                                        <TableHead className="font-black uppercase tracking-widest text-[10px] text-muted-foreground">Player</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">P</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">W</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">D</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">L</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GF</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GA</TableHead>
-                                                        <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GD</TableHead>
-                                                        <TableHead className="text-right font-black uppercase tracking-widest text-[10px] text-muted-foreground pr-6">Pts</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {standings.map((row) => {
-                                                        const isCurrentUser = row.player.id === user?.id;
-                                                        return (
-                                                            <TableRow
-                                                                key={row.player.id}
-                                                                className={cn(
-                                                                    "border-border/10 transition-colors hover:bg-muted/30",
-                                                                    row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5",
-                                                                    row.isRelegationZone && !isCurrentUser && "bg-red-500/5",
-                                                                    isCurrentUser && "bg-primary/10"
-                                                                )}
-                                                            >
-                                                                <TableCell className="text-center px-2 py-3">
-                                                                    <div className={cn(
-                                                                        "mx-auto size-6 rounded flex items-center justify-center text-[10px] font-black",
-                                                                        row.position === 1 ? "bg-amber-500/20 text-amber-500" :
-                                                                        row.position === 2 ? "bg-slate-400/20 text-slate-400" :
-                                                                        row.position === 3 ? "bg-orange-700/20 text-orange-600" :
-                                                                        isCurrentUser ? "bg-primary text-primary-foreground" :
-                                                                        "text-muted-foreground"
-                                                                    )}>
-                                                                        {row.position}
-                                                                    </div>
-                                                                </TableCell>
-                                                                <TableCell className="py-3">
-                                                                    <div className="flex min-w-0 items-center gap-2">
-                                                                        <Link
-                                                                            href={`/players/${row.player.id}`}
-                                                                            className={cn(
-                                                                                "flex min-w-0 flex-1 items-center gap-3 font-bold text-sm hover:text-primary transition-colors",
-                                                                                isCurrentUser ? "text-primary" : "text-foreground",
-                                                                            )}
-                                                                        >
-                                                                            <ProfileAvatar
-                                                                                avatarUrl={row.player.avatarUrl}
-                                                                                label={row.player.displayName}
-                                                                                className="size-8 shrink-0 rounded-full ring-2 ring-background"
-                                                                                fallbackClassName={cn(
-                                                                                    "size-8 rounded-full text-[10px]",
-                                                                                    isCurrentUser
-                                                                                        ? "bg-primary/20 text-primary"
-                                                                                        : "bg-muted text-muted-foreground",
-                                                                                )}
-                                                                                alt=""
-                                                                            />
-                                                                            <span className="truncate">{row.player.displayName}</span>
-                                                                        </Link>
-                                                                        <PlayerProfileQuickActions
-                                                                            playerId={row.player.id}
-                                                                            playerName={row.player.displayName}
-                                                                            isFollowing={following?.followedPlayerIds.includes(row.player.id) ?? false}
-                                                                            showFollow={!isCurrentUser}
-                                                                        />
-                                                                    </div>
-                                                                </TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.matchesPlayed}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-emerald-500/80">{row.wins}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.draws}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-red-500/80">{row.losses}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsFor}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsAgainst}</TableCell>
-                                                                <TableCell className="text-center font-medium text-sm py-3 text-foreground">{row.goalDifference >= 0 ? `+${row.goalDifference}` : row.goalDifference}</TableCell>
-                                                                <TableCell className="text-right py-3 pr-6">
-                                                                    <span className={cn("font-black text-lg tabular-nums", isCurrentUser ? "text-primary" : "text-foreground")}>
-                                                                        {row.points}
-                                                                    </span>
-                                                                </TableCell>
-                                                            </TableRow>
-                                                        );
-                                                    })}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    </div>
-                                )}
-                            </TabsContent>
-
-                            <TabsContent value="matches" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                            <Calendar className="size-6" />
-                                        </div>
-                                        <h2 className="text-xl font-bold font-heading uppercase tracking-wide">Fixtures</h2>
-                                    </div>
-                                    {matches.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            {canRegenerateFixtures && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={handleRegenerateFixtures}
-                                                    disabled={isRegeneratingFixtures}
-                                                    className="border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
-                                                >
-                                                    {isRegeneratingFixtures ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <RefreshCw className="mr-2 size-3.5" />}
-                                                    Regenerate
-                                                </Button>
-                                            )}
-                                            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-1.5">
-                                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sort</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setFixtureSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
-                                                    className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-white transition-colors"
-                                                >
-                                                    {fixtureSortOrder === "asc" ? "Earliest" : "Latest"} <ArrowUpDown className="size-3" />
-                                                </button>
-                                            </div>
-                                            {user?.id && !isAdmin && (
-                                                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-white/10 bg-black/20 px-3 py-1.5 hover:bg-white/5 transition-colors">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={showMyFixturesOnly}
-                                                        onChange={(e) => setShowMyFixturesOnly(e.target.checked)}
-                                                        className="rounded border-white/20 bg-transparent text-primary focus:ring-0 size-3.5"
-                                                    />
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-muted-foreground">
-                                                        <User className="size-3" /> My Matches
-                                                    </span>
-                                                </label>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {matches.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
-                                        <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                            <Calendar className="size-8 text-muted-foreground" />
-                                        </div>
-                                        <h3 className="text-lg font-bold text-foreground mb-1">No Fixtures Yet</h3>
-                                        <p className="text-sm text-muted-foreground">The schedule hasn&apos;t been generated yet.</p>
-                                    </div>
-                                ) : sortedAndFilteredMatches.length === 0 ? (
-                                    <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
-                                        <p className="text-muted-foreground text-sm">No fixtures found matching your filters.</p>
-                                        <Button variant="link" onClick={() => setShowMyFixturesOnly(false)} className="mt-2 text-primary">
-                                            View all matches
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                        {sortedAndFilteredMatches.map((match: any) => {
-                                            const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
-                                            const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
-                                            const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
-                                            const p1Name = getPlayerDisplayName(match.player1);
-                                            const p2Name = getPlayerDisplayName(match.player2);
-                                            const resultScreenshotUrl = getResultScreenshotUrl(match.result);
-                                            const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
-                                            const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
-                                            const showAdminOcrDetails = isAdmin && hasOcrDetails(match.result);
-
-                                            return (
-                                                <div
-                                                    key={match.id}
-                                                    className={cn(
-                                                        "group relative flex flex-col rounded-2xl border bg-card/40 backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/60 hover:-translate-y-1 overflow-hidden",
-                                                        isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50"
-                                                    )}
-                                                >
-                                                    <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                            {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                        </span>
-                                                        <div className="flex items-center gap-2">
-                                                            {match.status === "IN_PROGRESS" ? (
-                                                                <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
-                                                                    LIVE
-                                                                </Badge>
-                                                            ) : match.status === "COMPLETED" ? (
-                                                                <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
-                                                                    FINISHED
-                                                                </Badge>
-                                                            ) : (
-                                                                <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted border-none text-[9px] px-1.5">
-                                                                    {match.status}
-                                                                </Badge>
-                                                            )}
-                                                            {resultScreenshotUrl && (
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <a href={resultScreenshotUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-white transition-colors">
-                                                                            <ImageIcon className="size-3.5" />
-                                                                        </a>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>View Screenshot</TooltipContent>
-                                                                </Tooltip>
-                                                            )}
-                                                            {showAdminOcrDetails && (
-                                                                <DropdownMenu>
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            <DropdownMenuTrigger asChild>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                                                                >
-                                                                                    <MoreVertical className="size-3.5" />
-                                                                                </button>
-                                                                            </DropdownMenuTrigger>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>OCR details</TooltipContent>
-                                                                    </Tooltip>
-                                                                    <DropdownMenuContent align="end">
-                                                                        <DropdownMenuItem onClick={() => openOcrDetailsModal(match)}>
-                                                                            View OCR details
-                                                                        </DropdownMenuItem>
-                                                                    </DropdownMenuContent>
-                                                                </DropdownMenu>
-                                                            )}
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex flex-1 flex-col justify-center p-5">
-                                                        <div className="flex items-center justify-between gap-4">
-                                                            <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
-                                                                    {p1Name.substring(0, 2).toUpperCase()}
-                                                                </div>
-                                                                <Link
-                                                                    href={`/players/${match.player1Id}`}
-                                                                    className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
-                                                                    title={p1Name}
-                                                                >
-                                                                    {p1Name}
-                                                                </Link>
-                                                            </div>
-
-                                                            <div className="flex flex-col items-center">
-                                                                {match.result?.status === "CONFIRMED" ? (
-                                                                    <div className="flex flex-col items-center gap-1">
-                                                                        <div className="flex items-center gap-2 text-xl font-black font-heading">
-                                                                            <span className={match.result.player1Score > match.result.player2Score ? "text-primary" : "text-muted-foreground"}>{match.result.player1Score}</span>
-                                                                            <span className="text-muted-foreground/30">-</span>
-                                                                            <span className={match.result.player2Score > match.result.player1Score ? "text-primary" : "text-muted-foreground"}>{match.result.player2Score}</span>
-                                                                        </div>
-                                                                        {ocrAutoConfirmed && (
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => showAdminOcrDetails && openOcrDetailsModal(match)}
-                                                                                className={cn(showAdminOcrDetails ? "cursor-pointer" : "cursor-default")}
-                                                                                disabled={!showAdminOcrDetails}
-                                                                            >
-                                                                                <Badge variant="outline" className="text-[8px] py-0 h-4 border-emerald-500/30 text-emerald-500">
-                                                                                    AUTO
-                                                                                </Badge>
-                                                                            </button>
+                                                                    <div className="flex items-center gap-2 mt-1">
+                                                                        <Badge variant="secondary" className={cn("text-[9px] px-1.5 py-0 border-none",
+                                                                            registration.status === "APPROVED" && "bg-emerald-500/20 text-emerald-400",
+                                                                            registration.status === "PENDING" && "bg-amber-500/20 text-amber-400",
+                                                                            registration.status === "WITHDRAWN" && "bg-muted text-muted-foreground",
+                                                                            (isRejected || registration.status === "DRAFT") && "bg-red-500/20 text-red-400"
+                                                                        )}>
+                                                                            {registration.status}
+                                                                        </Badge>
+                                                                        {skillVerification && (
+                                                                            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider truncate">
+                                                                                {skillVerification.skillTier}
+                                                                            </span>
                                                                         )}
                                                                     </div>
-                                                                ) : match.result?.status === "PENDING" ? (
-                                                                    <div className="flex flex-col items-center gap-1">
-                                                                        <div className="flex items-center gap-2 text-base font-bold text-muted-foreground opacity-70">
-                                                                            <span>{match.result.player1Score}</span>
-                                                                            <span>-</span>
-                                                                            <span>{match.result.player2Score}</span>
-                                                                        </div>
-                                                                        <Badge variant="outline" className="text-[8px] py-0 h-4 border-amber-500/30 text-amber-500">PENDING</Badge>
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Admin Actions */}
+                                                            <div className="flex items-center gap-1">
+                                                                <PlayerProfileQuickActions
+                                                                    playerId={player?.id}
+                                                                    playerName={player?.profile?.username || player?.profile?.displayName || player?.email}
+                                                                    isFollowing={following?.followedPlayerIds.includes(player?.id ?? "") ?? false}
+                                                                    showFollow={player?.id !== user?.id}
+                                                                />
+                                                                {isAdmin && entryFeeCents > 0 && (
+                                                                    <div className="flex flex-col items-end mr-2">
+                                                                        {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" ? (
+                                                                            <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-500 px-1.5 py-0">Paid</Badge>
+                                                                        ) : (registration as { payment?: RegistrationPayment | null }).payment?.status === "REFUNDED" ? (
+                                                                            <Badge variant="outline" className="text-[9px] border-border/50 text-muted-foreground px-1.5 py-0">Refunded</Badge>
+                                                                        ) : (
+                                                                            <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-500 px-1.5 py-0">Unpaid</Badge>
+                                                                        )}
                                                                     </div>
-                                                                ) : (
-                                                                    <div className="size-8 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black text-muted-foreground/50">VS</div>
+                                                                )}
+
+                                                                {isAdmin && (
+                                                                    <>
+                                                                        {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
+                                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setConfirmPaymentRegistrationId(registration.id)} disabled={isConfirmingPayment} title="Confirm Payment">
+                                                                                {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+                                                                            </Button>
+                                                                        )}
+
+                                                                        {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" && (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED")) && (
+                                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-red-400 hover:bg-red-500/10 hover:text-red-400" onClick={() => handleRefundWithdrawn(registration.id)} disabled={isRefunding} title="Refund">
+                                                                                {isRefunding ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                                                                            </Button>
+                                                                        )}
+
+                                                                        {(isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
+                                                                            <>
+                                                                                <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-400" onClick={() => handleApproveRegistration(registration.id)} disabled={isApproving || isRejecting} title="Approve">
+                                                                                    {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
+                                                                                </Button>
+                                                                                {isPending && (
+                                                                                    <Button size="icon" variant="ghost" className="h-8 w-8 text-red-400 hover:bg-red-500/10 hover:text-red-400" onClick={() => handleRejectRegistration(registration.id)} disabled={isApproving || isRejecting} title="Reject">
+                                                                                        {isRejecting ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
+                                                                                    </Button>
+                                                                                )}
+                                                                            </>
+                                                                        )}
+                                                                    </>
                                                                 )}
                                                             </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    {filteredByStatusRegistrations.length > 10 && (
+                                        <div className="mt-6 text-center">
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => setShowAllParticipants(!showAllParticipants)}
+                                                className="border-white/10 bg-white/5 text-xs font-bold uppercase tracking-widest hover:bg-white/10"
+                                            >
+                                                {showAllParticipants ? "Show Less" : `View All (${filteredByStatusRegistrations.length})`}
+                                            </Button>
+                                        </div>
+                                    )}
+                                </TabsContent>
 
-                                                            <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
-                                                                    {p2Name.substring(0, 2).toUpperCase()}
-                                                                </div>
-                                                                <Link
-                                                                    href={`/players/${match.player2Id}`}
-                                                                    className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
-                                                                    title={p2Name}
+                                <TabsContent value="standings" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                            <ListOrdered className="size-6" />
+                                        </div>
+                                        <h2 className="text-xl font-bold font-heading uppercase tracking-wide">League Standings</h2>
+                                    </div>
+
+                                    {standings.length === 0 ? (
+                                        <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                            <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                                <Trophy className="size-8 text-muted-foreground" />
+                                            </div>
+                                            <h3 className="text-lg font-bold text-foreground mb-1">No Standings Yet</h3>
+                                            <p className="text-sm text-muted-foreground">Standings will update as matches are played.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl overflow-hidden shadow-sm">
+                                            <div className="overflow-x-auto">
+                                                <Table>
+                                                    <TableHeader className="bg-muted/50">
+                                                        <TableRow className="border-border/10 hover:bg-transparent">
+                                                            <TableHead className="w-12 font-black uppercase tracking-widest text-[10px] text-muted-foreground text-center">Pos</TableHead>
+                                                            <TableHead className="font-black uppercase tracking-widest text-[10px] text-muted-foreground">Player</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">P</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">W</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">D</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">L</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GF</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GA</TableHead>
+                                                            <TableHead className="text-center font-black uppercase tracking-widest text-[10px] text-muted-foreground">GD</TableHead>
+                                                            <TableHead className="text-right font-black uppercase tracking-widest text-[10px] text-muted-foreground pr-6">Pts</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {standings.map((row) => {
+                                                            const isCurrentUser = row.player.id === user?.id;
+                                                            return (
+                                                                <TableRow
+                                                                    key={row.player.id}
+                                                                    className={cn(
+                                                                        "border-border/10 transition-colors hover:bg-muted/30",
+                                                                        row.isPromotionZone && !isCurrentUser && "bg-emerald-500/5",
+                                                                        row.isRelegationZone && !isCurrentUser && "bg-red-500/5",
+                                                                        isCurrentUser && "bg-primary/10"
+                                                                    )}
                                                                 >
-                                                                    {p2Name}
-                                                                </Link>
+                                                                    <TableCell className="text-center px-2 py-3">
+                                                                        <div className={cn(
+                                                                            "mx-auto size-6 rounded flex items-center justify-center text-[10px] font-black",
+                                                                            row.position === 1 ? "bg-amber-500/20 text-amber-500" :
+                                                                                row.position === 2 ? "bg-slate-400/20 text-slate-400" :
+                                                                                    row.position === 3 ? "bg-orange-700/20 text-orange-600" :
+                                                                                        isCurrentUser ? "bg-primary text-primary-foreground" :
+                                                                                            "text-muted-foreground"
+                                                                        )}>
+                                                                            {row.position}
+                                                                        </div>
+                                                                    </TableCell>
+                                                                    <TableCell className="py-3">
+                                                                        <div className="flex min-w-0 items-center gap-2">
+                                                                            <Link
+                                                                                href={`/players/${row.player.id}`}
+                                                                                className={cn(
+                                                                                    "flex min-w-0 flex-1 items-center gap-3 font-bold text-sm hover:text-primary transition-colors",
+                                                                                    isCurrentUser ? "text-primary" : "text-foreground",
+                                                                                )}
+                                                                            >
+                                                                                <ProfileAvatar
+                                                                                    avatarUrl={row.player.avatarUrl}
+                                                                                    label={row.player.displayName}
+                                                                                    className="size-8 shrink-0 rounded-full ring-2 ring-background"
+                                                                                    fallbackClassName={cn(
+                                                                                        "size-8 rounded-full text-[10px]",
+                                                                                        isCurrentUser
+                                                                                            ? "bg-primary/20 text-primary"
+                                                                                            : "bg-muted text-muted-foreground",
+                                                                                    )}
+                                                                                    alt=""
+                                                                                />
+                                                                                <span className="truncate">{row.player.displayName}</span>
+                                                                            </Link>
+                                                                            <PlayerProfileQuickActions
+                                                                                playerId={row.player.id}
+                                                                                playerName={row.player.displayName}
+                                                                                isFollowing={following?.followedPlayerIds.includes(row.player.id) ?? false}
+                                                                                showFollow={!isCurrentUser}
+                                                                            />
+                                                                        </div>
+                                                                    </TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.matchesPlayed}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-emerald-500/80">{row.wins}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.draws}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-red-500/80">{row.losses}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsFor}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-muted-foreground">{row.goalsAgainst}</TableCell>
+                                                                    <TableCell className="text-center font-medium text-sm py-3 text-foreground">{row.goalDifference >= 0 ? `+${row.goalDifference}` : row.goalDifference}</TableCell>
+                                                                    <TableCell className="text-right py-3 pr-6">
+                                                                        <span className={cn("font-black text-lg tabular-nums", isCurrentUser ? "text-primary" : "text-foreground")}>
+                                                                            {row.points}
+                                                                        </span>
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            );
+                                                        })}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        </div>
+                                    )}
+                                </TabsContent>
+
+                                <TabsContent value="matches" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                                <Calendar className="size-6" />
+                                            </div>
+                                            <h2 className="text-xl font-bold font-heading uppercase tracking-wide">Fixtures</h2>
+                                        </div>
+                                        {matches.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                {canRegenerateFixtures && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={handleRegenerateFixtures}
+                                                        disabled={isRegeneratingFixtures}
+                                                        className="border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
+                                                    >
+                                                        {isRegeneratingFixtures ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <RefreshCw className="mr-2 size-3.5" />}
+                                                        Regenerate
+                                                    </Button>
+                                                )}
+                                                <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-1.5">
+                                                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sort</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setFixtureSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
+                                                        className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-white transition-colors"
+                                                    >
+                                                        {fixtureSortOrder === "asc" ? "Earliest" : "Latest"} <ArrowUpDown className="size-3" />
+                                                    </button>
+                                                </div>
+                                                {user?.id && !isAdmin && (
+                                                    <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-white/10 bg-black/20 px-3 py-1.5 hover:bg-white/5 transition-colors">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={showMyFixturesOnly}
+                                                            onChange={(e) => setShowMyFixturesOnly(e.target.checked)}
+                                                            className="rounded border-white/20 bg-transparent text-primary focus:ring-0 size-3.5"
+                                                        />
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-muted-foreground">
+                                                            <User className="size-3" /> My Matches
+                                                        </span>
+                                                    </label>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {matches.length === 0 ? (
+                                        <div className="rounded-[1.5rem] border border-dashed border-border/50 bg-muted/30 p-12 text-center">
+                                            <div className="mx-auto size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                                                <Calendar className="size-8 text-muted-foreground" />
+                                            </div>
+                                            <h3 className="text-lg font-bold text-foreground mb-1">No Fixtures Yet</h3>
+                                            <p className="text-sm text-muted-foreground">The schedule hasn&apos;t been generated yet.</p>
+                                        </div>
+                                    ) : sortedAndFilteredMatches.length === 0 ? (
+                                        <div className="rounded-[1.5rem] border border-border/50 bg-muted/30 p-8 text-center">
+                                            <p className="text-muted-foreground text-sm">No fixtures found matching your filters.</p>
+                                            <Button variant="link" onClick={() => setShowMyFixturesOnly(false)} className="mt-2 text-primary">
+                                                View all matches
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                            {sortedAndFilteredMatches.map((match: any) => {
+                                                const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
+                                                const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
+                                                const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
+                                                const p1Name = getPlayerDisplayName(match.player1);
+                                                const p2Name = getPlayerDisplayName(match.player2);
+                                                const resultScreenshotUrl = getResultScreenshotUrl(match.result);
+                                                const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
+                                                const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
+                                                const showAdminOcrDetails = isAdmin && hasOcrDetails(match.result);
+
+                                                return (
+                                                    <div
+                                                        key={match.id}
+                                                        className={cn(
+                                                            "group relative flex flex-col rounded-2xl border bg-card/40 backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/60 hover:-translate-y-1 overflow-hidden",
+                                                            isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">
+                                                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                                                {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                                            </span>
+                                                            <div className="flex items-center gap-2">
+                                                                {match.status === "IN_PROGRESS" ? (
+                                                                    <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
+                                                                        LIVE
+                                                                    </Badge>
+                                                                ) : match.status === "COMPLETED" ? (
+                                                                    <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
+                                                                        FINISHED
+                                                                    </Badge>
+                                                                ) : (
+                                                                    <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted border-none text-[9px] px-1.5">
+                                                                        {match.status}
+                                                                    </Badge>
+                                                                )}
+                                                                {resultScreenshotUrl && (
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <a href={resultScreenshotUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-white transition-colors">
+                                                                                <ImageIcon className="size-3.5" />
+                                                                            </a>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>View Screenshot</TooltipContent>
+                                                                    </Tooltip>
+                                                                )}
+                                                                {showAdminOcrDetails && (
+                                                                    <DropdownMenu>
+                                                                        <Tooltip>
+                                                                            <TooltipTrigger asChild>
+                                                                                <DropdownMenuTrigger asChild>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                                                                    >
+                                                                                        <MoreVertical className="size-3.5" />
+                                                                                    </button>
+                                                                                </DropdownMenuTrigger>
+                                                                            </TooltipTrigger>
+                                                                            <TooltipContent>OCR details</TooltipContent>
+                                                                        </Tooltip>
+                                                                        <DropdownMenuContent align="end">
+                                                                            <DropdownMenuItem onClick={() => openOcrDetailsModal(match)}>
+                                                                                View OCR details
+                                                                            </DropdownMenuItem>
+                                                                        </DropdownMenuContent>
+                                                                    </DropdownMenu>
+                                                                )}
                                                             </div>
                                                         </div>
-                                                    </div>
 
-                                                    {/* Actions */}
-                                                    {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
-                                                        <div className="border-t border-border/10 bg-muted/30 p-3">
-                                                            {isMyFixture && match.status === "SCHEDULED" && (() => {
-                                                                const msUntilKickOff = matchDate.getTime() - Date.now();
-                                                                const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
-                                                                const pendingRequest = (match.rescheduleRequests as any[])?.[0];
-                                                                const isOpponent = pendingRequest && user?.id && pendingRequest.requestedById !== user.id;
-                                                                
-                                                                if (pendingRequest) {
-                                                                    return (
-                                                                        <div className="space-y-2">
-                                                                            <p className="text-[10px] text-center text-muted-foreground font-medium">Reschedule requested</p>
-                                                                            {isOpponent && (
-                                                                                <div className="flex gap-2">
-                                                                                    <Button size="sm" onClick={() => handleRespondToReschedule(pendingRequest.id, "APPROVE")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px] bg-emerald-600 hover:bg-emerald-500">Approve</Button>
-                                                                                    <Button size="sm" variant="destructive" onClick={() => handleRespondToReschedule(pendingRequest.id, "REJECT")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px]">Reject</Button>
-                                                                                </div>
+                                                        <div className="flex flex-1 flex-col justify-center p-5">
+                                                            <div className="flex items-center justify-between gap-4">
+                                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
+                                                                    <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
+                                                                        {p1Name.substring(0, 2).toUpperCase()}
+                                                                    </div>
+                                                                    <Link
+                                                                        href={`/players/${match.player1Id}`}
+                                                                        className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
+                                                                        title={p1Name}
+                                                                    >
+                                                                        {p1Name}
+                                                                    </Link>
+                                                                </div>
+
+                                                                <div className="flex flex-col items-center">
+                                                                    {match.result?.status === "CONFIRMED" ? (
+                                                                        <div className="flex flex-col items-center gap-1">
+                                                                            <div className="flex items-center gap-2 text-xl font-black font-heading">
+                                                                                <span className={match.result.player1Score > match.result.player2Score ? "text-primary" : "text-muted-foreground"}>{match.result.player1Score}</span>
+                                                                                <span className="text-muted-foreground/30">-</span>
+                                                                                <span className={match.result.player2Score > match.result.player1Score ? "text-primary" : "text-muted-foreground"}>{match.result.player2Score}</span>
+                                                                            </div>
+                                                                            {ocrAutoConfirmed && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => showAdminOcrDetails && openOcrDetailsModal(match)}
+                                                                                    className={cn(showAdminOcrDetails ? "cursor-pointer" : "cursor-default")}
+                                                                                    disabled={!showAdminOcrDetails}
+                                                                                >
+                                                                                    <Badge variant="outline" className="text-[8px] py-0 h-4 border-emerald-500/30 text-emerald-500">
+                                                                                        AUTO
+                                                                                    </Badge>
+                                                                                </button>
                                                                             )}
                                                                         </div>
-                                                                    );
-                                                                }
-                                                                if (canRequestReschedule) {
-                                                                    return (
-                                                                        <Button variant="ghost" size="sm" onClick={() => openRescheduleModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider hover:bg-muted">
-                                                                            <CalendarClock className="mr-2 size-3" /> Reschedule
-                                                                        </Button>
-                                                                    );
-                                                                }
-                                                                return null;
-                                                            })()}
-
-                                                            {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
-                                                                <div className="flex gap-2">
-                                                                    {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
-                                                                        <>
-                                                                            <Button size="sm" onClick={() => handleConfirmResultClick(match.result.id)} disabled={isConfirmingResult} className="flex-1 h-8 text-[10px] bg-emerald-600 hover:bg-emerald-500 font-bold uppercase tracking-wider">
-                                                                                Confirm
-                                                                            </Button>
-                                                                            <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="flex-1 h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider">
-                                                                                Dispute
-                                                                            </Button>
-                                                                        </>
+                                                                    ) : match.result?.status === "PENDING" ? (
+                                                                        <div className="flex flex-col items-center gap-1">
+                                                                            <div className="flex items-center gap-2 text-base font-bold text-muted-foreground opacity-70">
+                                                                                <span>{match.result.player1Score}</span>
+                                                                                <span>-</span>
+                                                                                <span>{match.result.player2Score}</span>
+                                                                            </div>
+                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-amber-500/30 text-amber-500">PENDING</Badge>
+                                                                        </div>
                                                                     ) : (
-                                                                        <Button size="sm" onClick={() => openSubmitModal(match)} variant="default" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider">
-                                                                            {match.result?.status === "PENDING" ? "Update Result" : "Submit Result"}
-                                                                        </Button>
+                                                                        <div className="size-8 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black text-muted-foreground/50">VS</div>
                                                                     )}
                                                                 </div>
-                                                            )}
-                                                            
-                                                            {canSubmitOrConfirm && canDisputeOcrAutoConfirmed && match.result && (
-                                                                <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="w-full h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider mt-2">
-                                                                    Dispute Auto-Result
-                                                                </Button>
-                                                            )}
+
+                                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
+                                                                    <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
+                                                                        {p2Name.substring(0, 2).toUpperCase()}
+                                                                    </div>
+                                                                    <Link
+                                                                        href={`/players/${match.player2Id}`}
+                                                                        className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
+                                                                        title={p2Name}
+                                                                    >
+                                                                        {p2Name}
+                                                                    </Link>
+                                                                </div>
+                                                            </div>
                                                         </div>
+
+                                                        {/* Actions */}
+                                                        {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
+                                                            <div className="border-t border-border/10 bg-muted/30 p-3">
+                                                                {isMyFixture && match.status === "SCHEDULED" && (() => {
+                                                                    const msUntilKickOff = matchDate.getTime() - Date.now();
+                                                                    const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
+                                                                    const pendingRequest = (match.rescheduleRequests as any[])?.[0];
+                                                                    const isOpponent = pendingRequest && user?.id && pendingRequest.requestedById !== user.id;
+
+                                                                    if (pendingRequest) {
+                                                                        return (
+                                                                            <div className="space-y-2">
+                                                                                <p className="text-[10px] text-center text-muted-foreground font-medium">Reschedule requested</p>
+                                                                                {isOpponent && (
+                                                                                    <div className="flex gap-2">
+                                                                                        <Button size="sm" onClick={() => handleRespondToReschedule(pendingRequest.id, "APPROVE")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px] bg-emerald-600 hover:bg-emerald-500">Approve</Button>
+                                                                                        <Button size="sm" variant="destructive" onClick={() => handleRespondToReschedule(pendingRequest.id, "REJECT")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px]">Reject</Button>
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        );
+                                                                    }
+                                                                    if (canRequestReschedule) {
+                                                                        return (
+                                                                            <Button variant="ghost" size="sm" onClick={() => openRescheduleModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider hover:bg-muted">
+                                                                                <CalendarClock className="mr-2 size-3" /> Reschedule
+                                                                            </Button>
+                                                                        );
+                                                                    }
+                                                                    return null;
+                                                                })()}
+
+                                                                {canSubmitOrConfirm && match.result?.status !== "CONFIRMED" && (
+                                                                    <div className="flex gap-2">
+                                                                        {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
+                                                                            <>
+                                                                                <Button size="sm" onClick={() => handleConfirmResultClick(match.result.id)} disabled={isConfirmingResult} className="flex-1 h-8 text-[10px] bg-emerald-600 hover:bg-emerald-500 font-bold uppercase tracking-wider">
+                                                                                    Confirm
+                                                                                </Button>
+                                                                                <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="flex-1 h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider">
+                                                                                    Dispute
+                                                                                </Button>
+                                                                            </>
+                                                                        ) : (
+                                                                            <Button size="sm" onClick={() => openSubmitModal(match)} variant="default" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider">
+                                                                                {match.result?.status === "PENDING" ? "Update Result" : "Submit Result"}
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+
+                                                                {canSubmitOrConfirm && canDisputeOcrAutoConfirmed && match.result && (
+                                                                    <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="w-full h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider mt-2">
+                                                                        Dispute Auto-Result
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </TabsContent>
+
+                                {isAdmin && (
+                                    <TabsContent value="admin" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                        <div className="rounded-[1.5rem] border border-amber-500/20 bg-amber-500/5 p-8">
+                                            <div className="flex items-center gap-3 mb-8">
+                                                <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500">
+                                                    <Settings2 className="size-6" />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-xl font-bold font-heading uppercase tracking-wide text-grey">League Administration</h2>
+                                                    <p className="text-sm text-muted-foreground">Manage status, dates, and fixtures</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                                                <div className="space-y-4">
+                                                    <div className="space-y-2">
+                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</Label>
+                                                        <select
+                                                            value={editStatus}
+                                                            onChange={(e) => setEditStatus(e.target.value)}
+                                                            disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
+                                                            className="w-full h-11 rounded-xl border border-white/10 bg-black/40 px-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all"
+                                                        >
+                                                            {(Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).map((s) => (
+                                                                <option key={s} value={s}>{LEAGUE_STATUS_LABELS[s]}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                        <div className="space-y-2">
+                                                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season Start</Label>
+                                                            <DatePicker
+                                                                date={editSeasonStart}
+                                                                setDate={setEditSeasonStart}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-2">
+                                                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season End</Label>
+                                                            <DatePicker
+                                                                date={editSeasonEnd}
+                                                                setDate={setEditSeasonEnd}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-4">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                        <div className="space-y-2">
+                                                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Registration Opens</Label>
+                                                            <DatePicker
+                                                                date={editRegStart}
+                                                                setDate={setEditRegStart}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-2">
+                                                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Registration Closes</Label>
+                                                            <DatePicker
+                                                                date={editRegEnd}
+                                                                setDate={setEditRegEnd}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    <div className="pt-6 flex flex-wrap gap-3">
+                                                        <Button onClick={handleUpdateLeague} disabled={isUpdatingLeague} className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold uppercase tracking-wide">
+                                                            {isUpdatingLeague ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle className="mr-2 size-4" />}
+                                                            Save Changes
+                                                        </Button>
+                                                        <Button onClick={handleGenerateFixtures} disabled={!isRegistrationClosed || isGeneratingFixtures} variant="secondary" className="flex-1 font-bold uppercase tracking-wide">
+                                                            {isGeneratingFixtures ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CalendarPlus className="mr-2 size-4" />}
+                                                            Generate Fixtures
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="pt-6 border-t border-amber-500/20 flex items-center justify-between">
+                                                <p className="text-xs text-amber-500/70 font-medium">
+                                                    Danger Zone: Actions here cannot be undone.
+                                                </p>
+                                                <Button variant="destructive" size="sm" onClick={() => setShowDraftConfirm(true)} disabled={isUpdatingLeague} className="text-xs font-bold uppercase tracking-wider">
+                                                    Reset to Draft
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </TabsContent>
+                                )}
+                            </Tabs>
+
+                            {/* Confirmation Dialogs */}
+                            <Dialog open={showDraftConfirm} onOpenChange={setShowDraftConfirm}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 to-rose-600" />
+                                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                        <div className="relative size-20 mb-6">
+                                            <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-red-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                                                <AlertCircle className="size-10 text-red-500 drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogHeader className="mb-6 w-full text-center">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                                Reset league to Draft?
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                                Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed.
+                                                <span className="font-bold text-red-500 ml-1">This cannot be undone.</span>
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                            <Button variant="destructive" onClick={handleConfirmDraftReset} disabled={isUpdatingLeague} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
+                                                {isUpdatingLeague ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Yes, Reset
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setShowDraftConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={showApproveAllConfirm} onOpenChange={setShowApproveAllConfirm}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                        <div className="relative size-20 mb-6">
+                                            <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                                                <CheckCircle className="size-10 text-emerald-500 drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogHeader className="mb-6 w-full text-center">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                                Approve all pending registrations?
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                                This will approve all <span className="font-bold text-gray-900">{pendingRegistrations.length}</span> pending registration(s).
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                            <Button onClick={handleApproveAll} disabled={isApprovingAll} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
+                                                {isApprovingAll ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Approve All
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setShowApproveAllConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={!!confirmPaymentRegistrationId} onOpenChange={(open) => !open && setConfirmPaymentRegistrationId(null)}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                        <div className="relative size-20 mb-6">
+                                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                                <CreditCard className="size-10 text-primary drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogHeader className="mb-6 w-full text-center">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                                Confirm payment received?
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                                This verifies the payment in Stripe. Only use if the roster status is stuck on "Pending".
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                            <Button onClick={handleConfirmPayment} disabled={isConfirmingPayment} className="w-full h-14 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                                {isConfirmingPayment ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setConfirmPaymentRegistrationId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={showWalletConfirm} onOpenChange={setShowWalletConfirm}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                        <div className="relative size-20 mb-6">
+                                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                                <Wallet className="size-10 text-primary drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogHeader className="mb-6 w-full text-center">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                                Pay with Wallet?
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                                {pricing?.entryFee != null ? <><span className="font-bold text-gray-900">{pricing.entryFee}</span> will be deducted from your wallet.</> : "The entry fee will be deducted from your wallet."}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                            <Button onClick={async () => { setShowWalletConfirm(false); await handleRegister(true); }} disabled={!canJoin || isRegistering} className="w-full h-14 rounded-xl bg-primary text-white font-bold text-sm uppercase tracking-widest hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
+                                                {isRegistering ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setShowWalletConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={!!submitModalMatch} onOpenChange={(open) => !open && closeSubmitModal()}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+                                    <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+
+                                    <div className="p-8 sm:p-10 relative z-10">
+                                        <DialogHeader className="mb-6 space-y-3">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                                <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                                                    <Trophy className="size-5 text-primary" />
+                                                </div>
+                                                Submit Match Result
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                                Enter the final score. Your opponent will be asked to confirm.
+                                            </DialogDescription>
+                                        </DialogHeader>
+
+                                        {submitModalMatch && (
+                                            <div className="space-y-6 py-2">
+                                                <div className="grid grid-cols-2 gap-5">
+                                                    <div className="space-y-2">
+                                                        <Label htmlFor="score-p1" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player1)}>{getPlayerDisplayName(submitModalMatch.player1)}</Label>
+                                                        <Input
+                                                            id="score-p1"
+                                                            type="number"
+                                                            min={0}
+                                                            value={submitScoreP1}
+                                                            onChange={(e) => setSubmitScoreP1(parseInt(e.target.value, 10) || 0)}
+                                                            className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                        />
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <Label htmlFor="score-p2" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player2)}>{getPlayerDisplayName(submitModalMatch.player2)}</Label>
+                                                        <Input
+                                                            id="score-p2"
+                                                            type="number"
+                                                            min={0}
+                                                            value={submitScoreP2}
+                                                            onChange={(e) => setSubmitScoreP2(parseInt(e.target.value, 10) || 0)}
+                                                            className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="screenshot" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Screenshot (optional)</Label>
+                                                    <Input
+                                                        id="screenshot"
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={(e) => setSubmitScreenshot(e.target.files?.[0] ?? null)}
+                                                        className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all text-sm font-medium"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                        <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
+                                            <Button variant="ghost" onClick={closeSubmitModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
+                                                Cancel
+                                            </Button>
+                                            <Button onClick={handleSubmitResult} disabled={isSubmittingResult} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-primary hover:bg-primary/90 text-white">
+                                                {isSubmittingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Send className="size-4 mr-2" />}
+                                                Submit
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={!!rescheduleModalMatch} onOpenChange={(open) => !open && closeRescheduleModal()}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+
+                                    <div className="p-8 sm:p-10 relative z-10">
+                                        <DialogHeader className="mb-6 space-y-3">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                                    <CalendarClock className="size-5 text-amber-500" />
+                                                </div>
+                                                Request Reschedule
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                                Propose a new date and time. Your opponent must approve for the match to be rescheduled.
+                                            </DialogDescription>
+                                        </DialogHeader>
+
+                                        {rescheduleModalMatch && (
+                                            <div className="space-y-6 py-2">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="reschedule-datetime" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Proposed date & time</Label>
+                                                    <Input
+                                                        id="reschedule-datetime"
+                                                        type="datetime-local"
+                                                        value={rescheduleProposedDateTime}
+                                                        onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
+                                                        min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                                                        className="h-14 rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all font-semibold text-base px-4"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                        <DialogFooter className="pt-6 mt-2 flex flex-row justify-end space-x-3 border-t border-gray-100">
+                                            <Button variant="ghost" onClick={closeRescheduleModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
+                                                Cancel
+                                            </Button>
+                                            <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white">
+                                                {isCreatingReschedule ? <Loader2 className="size-4 animate-spin mr-2" /> : <CalendarClock className="size-4 mr-2" />}
+                                                Send request
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={confirmResultId !== null} onOpenChange={(open) => !open && setConfirmResultId(null)}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
+                                        <div className="relative size-20 mb-6">
+                                            <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
+                                            <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                                                <Check className="size-10 text-emerald-500 drop-shadow-md" />
+                                            </div>
+                                        </div>
+                                        <DialogHeader className="mb-6 w-full text-center">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
+                                                Confirm result?
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
+                                                Confirming will lock the result and update standings. This action cannot be undone.
+                                                <br /><br />
+                                                If the reported score is wrong, close this and use <span className="font-bold text-gray-900">"Dispute result"</span> instead so an admin can review.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
+                                            <Button onClick={handleConfirmResultConfirm} disabled={isConfirmingResult} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
+                                                {isConfirmingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Check className="size-4 mr-2" />} Confirm result
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setConfirmResultId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={disputeResult !== null} onOpenChange={(open) => !open && (setDisputeResult(null), setDisputeReason(""), setDisputeEvidence(null))}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+
+                                    <div className="p-8 sm:p-10 relative z-10">
+                                        <DialogHeader className="mb-6 space-y-3">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                                    <AlertCircle className="size-5 text-amber-500" />
+                                                </div>
+                                                Dispute Result
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                                The reported score was <span className="font-bold text-gray-900">{disputeResult?.reportedScore}</span>. Explain why you are disputing. An admin will review your dispute.
+                                            </DialogDescription>
+                                        </DialogHeader>
+
+                                        {disputeResult && (
+                                            <div className="space-y-6 py-2">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="dispute-reason" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reason (required)</Label>
+                                                    <textarea
+                                                        id="dispute-reason"
+                                                        className="flex min-h-[120px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all resize-none shadow-sm outline-none"
+                                                        placeholder="Describe why the reported score is incorrect..."
+                                                        value={disputeReason}
+                                                        onChange={(e) => setDisputeReason(e.target.value)}
+                                                        maxLength={1000}
+                                                    />
+                                                    <div className="flex justify-end">
+                                                        <p className={`text-xs font-bold ${disputeReason.length < 10 ? "text-red-500" : "text-gray-400"}`}>
+                                                            {disputeReason.length}/1000 {disputeReason.length < 10 ? "(min 10)" : ""}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="dispute-evidence" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Evidence (optional)</Label>
+                                                    <Input
+                                                        id="dispute-evidence"
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={(e) => setDisputeEvidence(e.target.files?.[0] ?? null)}
+                                                        className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all text-sm font-medium"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                        <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
+                                            <Button variant="ghost" onClick={() => { setDisputeResult(null); setDisputeReason(""); setDisputeEvidence(null); }} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                onClick={handleDisputeSubmit}
+                                                disabled={isFilingDispute || !disputeReason.trim() || disputeReason.trim().length < 10}
+                                                className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white"
+                                            >
+                                                {isFilingDispute ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                                                Submit dispute
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={ocrDetailsMatch !== null} onOpenChange={(open) => !open && setOcrDetailsMatch(null)}>
+                                <DialogContent className="sm:max-w-lg">
+                                    <DialogHeader>
+                                        <DialogTitle>OCR Match Result Details</DialogTitle>
+                                        <DialogDescription>
+                                            Review the OCR metadata captured for this match result.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    {ocrDetailsMatch && (
+                                        <div className="grid gap-4 py-2">
+                                            <div className="rounded-xl border border-border/50 bg-muted/30 p-4">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div>
+                                                        <p className="text-sm font-bold">
+                                                            {getPlayerDisplayName(ocrDetailsMatch.player1)} vs {getPlayerDisplayName(ocrDetailsMatch.player2)}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            Result status: {ocrDetailsMatch.result?.status ?? "—"}
+                                                        </p>
+                                                    </div>
+                                                    {getResultScreenshotUrl(ocrDetailsMatch.result) && (
+                                                        <a
+                                                            href={getResultScreenshotUrl(ocrDetailsMatch.result) ?? "#"}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold hover:bg-muted transition-colors"
+                                                        >
+                                                            <ImageIcon className="size-3.5" />
+                                                            Open screenshot
+                                                        </a>
                                                     )}
                                                 </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </TabsContent>
-
-                            {isAdmin && (
-                                <TabsContent value="admin" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                    <div className="rounded-[1.5rem] border border-amber-500/20 bg-amber-500/5 p-8">
-                                        <div className="flex items-center gap-3 mb-8">
-                                            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500">
-                                                <Settings2 className="size-6" />
                                             </div>
-                                            <div>
-                                                <h2 className="text-xl font-bold font-heading uppercase tracking-wide text-grey">League Administration</h2>
-                                                <p className="text-sm text-muted-foreground">Manage status, dates, and fixtures</p>
+
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Reported Score</p>
+                                                    <p className="mt-2 text-lg font-black">
+                                                        {typeof ocrDetailsMatch.result?.player1Score === "number" && typeof ocrDetailsMatch.result?.player2Score === "number"
+                                                            ? `${ocrDetailsMatch.result.player1Score} - ${ocrDetailsMatch.result.player2Score}`
+                                                            : "—"}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Score</p>
+                                                    <p className="mt-2 text-lg font-black">
+                                                        {ocrDetailsMatch.result?.ocrDetectedScore ?? "—"}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Submitted By</p>
+                                                    <p className="mt-2 text-sm font-semibold">
+                                                        {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.submittedBy)}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {ocrDetailsMatch.result?.submittedAt
+                                                            ? formatInTimezone(new Date(ocrDetailsMatch.result.submittedAt), userTimezone, {
+                                                                month: "short",
+                                                                day: "numeric",
+                                                                year: "numeric",
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                            })
+                                                            : "—"}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirmed By</p>
+                                                    <p className="mt-2 text-sm font-semibold">
+                                                        {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.confirmedBy)}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {ocrDetailsMatch.result?.confirmedAt
+                                                            ? formatInTimezone(new Date(ocrDetailsMatch.result.confirmedAt), userTimezone, {
+                                                                month: "short",
+                                                                day: "numeric",
+                                                                year: "numeric",
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                            })
+                                                            : "—"}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 1</p>
+                                                    <p className="mt-2 break-all font-mono text-sm">
+                                                        {ocrDetailsMatch.result?.ocrDetectedPlayer1 ?? "—"}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-xl border border-border/50 bg-card p-4">
+                                                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 2</p>
+                                                    <p className="mt-2 break-all font-mono text-sm">
+                                                        {ocrDetailsMatch.result?.ocrDetectedPlayer2 ?? "—"}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className={cn(
+                                                "rounded-xl border p-4",
+                                                ocrDetailsMatch.result?.ocrFailureReason
+                                                    ? "border-destructive/30 bg-destructive/10"
+                                                    : "border-emerald-500/30 bg-emerald-500/10"
+                                            )}>
+                                                <p className={cn(
+                                                    "text-[11px] font-bold uppercase tracking-wider",
+                                                    ocrDetailsMatch.result?.ocrFailureReason ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
+                                                )}>
+                                                    {ocrDetailsMatch.result?.ocrFailureReason ? "OCR Failure Reason" : "OCR Outcome"}
+                                                </p>
+                                                <p className="mt-2 text-sm text-foreground">
+                                                    {ocrDetailsMatch.result?.ocrFailureReason ?? "OCR metadata is available and no failure was recorded."}
+                                                </p>
                                             </div>
                                         </div>
+                                    )}
+                                    <DialogFooter>
+                                        <Button variant="outline" onClick={() => setOcrDetailsMatch(null)}>
+                                            Close
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                                            <div className="space-y-4">
-                                                <div className="space-y-2">
-                                                    <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</Label>
-                                                    <select
-                                                        value={editStatus}
-                                                        onChange={(e) => setEditStatus(e.target.value)}
-                                                        disabled={league?.status === "CANCELLED" || league?.status === "COMPLETED"}
-                                                        className="w-full h-11 rounded-xl border border-white/10 bg-black/40 px-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all"
-                                                    >
-                                                        {(Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).map((s) => (
-                                                            <option key={s} value={s}>{LEAGUE_STATUS_LABELS[s]}</option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season start</Label>
-                                                        <DatePicker
-                                                            date={editSeasonStart}
-                                                            setDate={setEditSeasonStart}
-                                                            placeholder="Select date & time"
-                                                            showTime
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Season end</Label>
-                                                        <DatePicker
-                                                            date={editSeasonEnd}
-                                                            setDate={setEditSeasonEnd}
-                                                            placeholder="Select date & time"
-                                                            showTime
-                                                        />
-                                                    </div>
+                            <Dialog open={!!stripeClientSecret} onOpenChange={(open) => { if (!open) setStripeClientSecret(null); }}>
+                                <DialogContent className="max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none flex flex-col max-h-[90vh]">
+                                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-primary/80" />
+                                    <div className="p-8 sm:p-10 relative z-10 flex flex-col h-full min-h-0">
+                                        <DialogHeader className="mb-6 shrink-0 text-center flex flex-col items-center">
+                                            <div className="relative size-16 mb-4">
+                                                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                                                <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                                                    <CreditCard className="size-8 text-primary drop-shadow-md" />
                                                 </div>
                                             </div>
-                                            <div className="space-y-4">
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reg. opens</Label>
-                                                        <DatePicker
-                                                            date={editRegStart}
-                                                            setDate={setEditRegStart}
-                                                            placeholder="Select date & time"
-                                                            showTime
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reg. closes</Label>
-                                                        <DatePicker
-                                                            date={editRegEnd}
-                                                            setDate={setEditRegEnd}
-                                                            placeholder="Select date & time"
-                                                            showTime
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div className="pt-6 flex flex-wrap gap-3">
-                                                    <Button onClick={handleUpdateLeague} disabled={isUpdatingLeague} className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold uppercase tracking-wide">
-                                                        {isUpdatingLeague ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle className="mr-2 size-4" />}
-                                                        Save Changes
-                                                    </Button>
-                                                    <Button onClick={handleGenerateFixtures} disabled={!isRegistrationClosed || isGeneratingFixtures} variant="secondary" className="flex-1 font-bold uppercase tracking-wide">
-                                                        {isGeneratingFixtures ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CalendarPlus className="mr-2 size-4" />}
-                                                        Generate Fixtures
-                                                    </Button>
-                                                </div>
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full">
+                                                Pay entry fee
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium text-base mt-2">
+                                                Complete payment to register for this league.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        {stripeClientSecret && stripePromise && (
+                                            <div className="flex-1 overflow-y-auto px-1 pb-4 flex flex-col space-y-4 pt-2">
+                                                <Elements stripe={stripePromise} options={{ clientSecret: stripeClientSecret.clientSecret }}>
+                                                    <LeaguePaymentForm
+                                                        leagueId={leagueId}
+                                                        amountCents={stripeClientSecret.amountCents}
+                                                        returnPath={league ? getLeaguePath(leagueId, league) : undefined}
+                                                        onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
+                                                        onCancel={() => setStripeClientSecret(null)}
+                                                    />
+                                                </Elements>
                                             </div>
-                                        </div>
-
-                                        <div className="pt-6 border-t border-amber-500/20 flex items-center justify-between">
-                                            <p className="text-xs text-amber-500/70 font-medium">
-                                                Danger Zone: Actions here cannot be undone.
-                                            </p>
-                                            <Button variant="destructive" size="sm" onClick={() => setShowDraftConfirm(true)} disabled={isUpdatingLeague} className="text-xs font-bold uppercase tracking-wider">
-                                                Reset to Draft
+                                        )}
+                                        <div className="shrink-0 pt-4 mt-auto border-t border-gray-100 flex justify-end">
+                                            <Button variant="ghost" onClick={() => setStripeClientSecret(null)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                                Close
                                             </Button>
                                         </div>
                                     </div>
-                                </TabsContent>
-                            )}
-                        </Tabs>
-
-                        {/* Confirmation Dialogs */}
-                        <Dialog open={showDraftConfirm} onOpenChange={setShowDraftConfirm}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 to-rose-600" />
-                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
-                                    <div className="relative size-20 mb-6">
-                                        <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full animate-pulse" />
-                                        <div className="relative size-full bg-white border border-red-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
-                                            <AlertCircle className="size-10 text-red-500 drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                    <DialogHeader className="mb-6 w-full text-center">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
-                                            Reset league to Draft?
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                            Switching to Draft will reset the league: all fixtures, standings, and registrations will be removed. 
-                                            <span className="font-bold text-red-500 ml-1">This cannot be undone.</span>
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
-                                        <Button variant="destructive" onClick={handleConfirmDraftReset} disabled={isUpdatingLeague} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
-                                            {isUpdatingLeague ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Yes, Reset
-                                        </Button>
-                                        <Button variant="ghost" onClick={() => setShowDraftConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={showApproveAllConfirm} onOpenChange={setShowApproveAllConfirm}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
-                                    <div className="relative size-20 mb-6">
-                                        <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
-                                        <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-                                            <CheckCircle className="size-10 text-emerald-500 drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                    <DialogHeader className="mb-6 w-full text-center">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
-                                            Approve all pending registrations?
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                            This will approve all <span className="font-bold text-gray-900">{pendingRegistrations.length}</span> pending registration(s).
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
-                                        <Button onClick={handleApproveAll} disabled={isApprovingAll} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
-                                            {isApprovingAll ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Approve All
-                                        </Button>
-                                        <Button variant="ghost" onClick={() => setShowApproveAllConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={!!confirmPaymentRegistrationId} onOpenChange={(open) => !open && setConfirmPaymentRegistrationId(null)}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
-                                    <div className="relative size-20 mb-6">
-                                        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
-                                        <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
-                                            <CreditCard className="size-10 text-primary drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                    <DialogHeader className="mb-6 w-full text-center">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
-                                            Confirm payment received?
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                            This verifies the payment in Stripe. Only use if the roster status is stuck on "Pending".
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
-                                        <Button onClick={handleConfirmPayment} disabled={isConfirmingPayment} className="w-full h-14 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
-                                            {isConfirmingPayment ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
-                                        </Button>
-                                        <Button variant="ghost" onClick={() => setConfirmPaymentRegistrationId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={showWalletConfirm} onOpenChange={setShowWalletConfirm}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
-                                    <div className="relative size-20 mb-6">
-                                        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
-                                        <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
-                                            <Wallet className="size-10 text-primary drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                    <DialogHeader className="mb-6 w-full text-center">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
-                                            Pay with Wallet?
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                            {pricing?.entryFee != null ? <><span className="font-bold text-gray-900">{pricing.entryFee}</span> will be deducted from your wallet.</> : "The entry fee will be deducted from your wallet."}
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
-                                        <Button onClick={async () => { setShowWalletConfirm(false); await handleRegister(true); }} disabled={!canJoin || isRegistering} className="w-full h-14 rounded-xl bg-primary text-white font-bold text-sm uppercase tracking-widest hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 m-0">
-                                            {isRegistering ? <Loader2 className="size-4 animate-spin mr-2" /> : null} Confirm Payment
-                                        </Button>
-                                        <Button variant="ghost" onClick={() => setShowWalletConfirm(false)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={!!submitModalMatch} onOpenChange={(open) => !open && closeSubmitModal()}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
-                                <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
-                                
-                                <div className="p-8 sm:p-10 relative z-10">
-                                    <DialogHeader className="mb-6 space-y-3">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
-                                            <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
-                                                <Trophy className="size-5 text-primary" />
-                                            </div>
-                                            Submit Match Result
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                            Enter the final score. Your opponent will be asked to confirm.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    
-                                    {submitModalMatch && (
-                                        <div className="space-y-6 py-2">
-                                            <div className="grid grid-cols-2 gap-5">
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="score-p1" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player1)}>{getPlayerDisplayName(submitModalMatch.player1)}</Label>
-                                                    <Input
-                                                        id="score-p1"
-                                                        type="number"
-                                                        min={0}
-                                                        value={submitScoreP1}
-                                                        onChange={(e) => setSubmitScoreP1(parseInt(e.target.value, 10) || 0)}
-                                                        className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
-                                                    />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="score-p2" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1 truncate block" title={getPlayerDisplayName(submitModalMatch.player2)}>{getPlayerDisplayName(submitModalMatch.player2)}</Label>
-                                                    <Input
-                                                        id="score-p2"
-                                                        type="number"
-                                                        min={0}
-                                                        value={submitScoreP2}
-                                                        onChange={(e) => setSubmitScoreP2(parseInt(e.target.value, 10) || 0)}
-                                                        className="h-14 text-2xl text-center font-black font-heading rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="screenshot" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Screenshot (optional)</Label>
-                                                <Input
-                                                    id="screenshot"
-                                                    type="file"
-                                                    accept="image/*"
-                                                    onChange={(e) => setSubmitScreenshot(e.target.files?.[0] ?? null)}
-                                                    className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all text-sm font-medium"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                    <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
-                                        <Button variant="ghost" onClick={closeSubmitModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
-                                            Cancel
-                                        </Button>
-                                        <Button onClick={handleSubmitResult} disabled={isSubmittingResult} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-primary hover:bg-primary/90 text-white">
-                                            {isSubmittingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Send className="size-4 mr-2" />}
-                                            Submit
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={!!rescheduleModalMatch} onOpenChange={(open) => !open && closeRescheduleModal()}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
-                                
-                                <div className="p-8 sm:p-10 relative z-10">
-                                    <DialogHeader className="mb-6 space-y-3">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
-                                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                                <CalendarClock className="size-5 text-amber-500" />
-                                            </div>
-                                            Request Reschedule
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                            Propose a new date and time. Your opponent must approve for the match to be rescheduled.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    
-                                    {rescheduleModalMatch && (
-                                        <div className="space-y-6 py-2">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="reschedule-datetime" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Proposed date & time</Label>
-                                                <Input
-                                                    id="reschedule-datetime"
-                                                    type="datetime-local"
-                                                    value={rescheduleProposedDateTime}
-                                                    onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
-                                                    min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
-                                                    className="h-14 rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all font-semibold text-base px-4"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                    <DialogFooter className="pt-6 mt-2 flex flex-row justify-end space-x-3 border-t border-gray-100">
-                                        <Button variant="ghost" onClick={closeRescheduleModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
-                                            Cancel
-                                        </Button>
-                                        <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white">
-                                            {isCreatingReschedule ? <Loader2 className="size-4 animate-spin mr-2" /> : <CalendarClock className="size-4 mr-2" />}
-                                            Send request
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={confirmResultId !== null} onOpenChange={(open) => !open && setConfirmResultId(null)}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="p-8 sm:p-10 relative z-10 text-center flex flex-col items-center">
-                                    <div className="relative size-20 mb-6">
-                                        <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full animate-pulse" />
-                                        <div className="relative size-full bg-white border border-emerald-500/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-                                            <Check className="size-10 text-emerald-500 drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                    <DialogHeader className="mb-6 w-full text-center">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full text-center mb-4">
-                                            Confirm result?
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                            Confirming will lock the result and update standings. This action cannot be undone.
-                                            <br/><br/>
-                                            If the reported score is wrong, close this and use <span className="font-bold text-gray-900">"Dispute result"</span> instead so an admin can review.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-6 mt-2 border-t border-gray-100">
-                                        <Button onClick={handleConfirmResultConfirm} disabled={isConfirmingResult} className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-emerald-500/20 m-0">
-                                            {isConfirmingResult ? <Loader2 className="size-4 animate-spin mr-2" /> : <Check className="size-4 mr-2" />} Confirm result
-                                        </Button>
-                                        <Button variant="ghost" onClick={() => setConfirmResultId(null)} className="w-full h-14 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm uppercase tracking-widest hover:bg-gray-100 hover:text-gray-900 border-gray-200 hover:scale-[1.02] active:scale-[0.98] transition-all m-0 mt-3 sm:mt-3 border hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={disputeResult !== null} onOpenChange={(open) => !open && (setDisputeResult(null), setDisputeReason(""), setDisputeEvidence(null))}>
-                            <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
-                                
-                                <div className="p-8 sm:p-10 relative z-10">
-                                    <DialogHeader className="mb-6 space-y-3">
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
-                                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                                <AlertCircle className="size-5 text-amber-500" />
-                                            </div>
-                                            Dispute Result
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                            The reported score was <span className="font-bold text-gray-900">{disputeResult?.reportedScore}</span>. Explain why you are disputing. An admin will review your dispute.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    
-                                    {disputeResult && (
-                                        <div className="space-y-6 py-2">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="dispute-reason" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reason (required)</Label>
-                                                <textarea
-                                                    id="dispute-reason"
-                                                    className="flex min-h-[120px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all resize-none shadow-sm outline-none"
-                                                    placeholder="Describe why the reported score is incorrect..."
-                                                    value={disputeReason}
-                                                    onChange={(e) => setDisputeReason(e.target.value)}
-                                                    maxLength={1000}
-                                                />
-                                                <div className="flex justify-end">
-                                                    <p className={`text-xs font-bold ${disputeReason.length < 10 ? "text-red-500" : "text-gray-400"}`}>
-                                                        {disputeReason.length}/1000 {disputeReason.length < 10 ? "(min 10)" : ""}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="dispute-evidence" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Evidence (optional)</Label>
-                                                <Input
-                                                    id="dispute-evidence"
-                                                    type="file"
-                                                    accept="image/*"
-                                                    onChange={(e) => setDisputeEvidence(e.target.files?.[0] ?? null)}
-                                                    className="h-12 file:h-full file:-ml-3 file:px-4 file:border-0 file:bg-gray-50 file:text-gray-700 file:font-semibold rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all text-sm font-medium"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                    <DialogFooter className="pt-6 mt-2 border-t border-gray-100 flex flex-row justify-end space-x-3">
-                                        <Button variant="ghost" onClick={() => { setDisputeResult(null); setDisputeReason(""); setDisputeEvidence(null); }} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
-                                            Cancel
-                                        </Button>
-                                        <Button
-                                            onClick={handleDisputeSubmit}
-                                            disabled={isFilingDispute || !disputeReason.trim() || disputeReason.trim().length < 10}
-                                            className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white"
-                                        >
-                                            {isFilingDispute ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                                            Submit dispute
-                                        </Button>
-                                    </DialogFooter>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={ocrDetailsMatch !== null} onOpenChange={(open) => !open && setOcrDetailsMatch(null)}>
-                            <DialogContent className="sm:max-w-lg">
-                                <DialogHeader>
-                                    <DialogTitle>OCR Match Result Details</DialogTitle>
-                                    <DialogDescription>
-                                        Review the OCR metadata captured for this match result.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                {ocrDetailsMatch && (
-                                    <div className="grid gap-4 py-2">
-                                        <div className="rounded-xl border border-border/50 bg-muted/30 p-4">
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div>
-                                                    <p className="text-sm font-bold">
-                                                        {getPlayerDisplayName(ocrDetailsMatch.player1)} vs {getPlayerDisplayName(ocrDetailsMatch.player2)}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        Result status: {ocrDetailsMatch.result?.status ?? "—"}
-                                                    </p>
-                                                </div>
-                                                {getResultScreenshotUrl(ocrDetailsMatch.result) && (
-                                                    <a
-                                                        href={getResultScreenshotUrl(ocrDetailsMatch.result) ?? "#"}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold hover:bg-muted transition-colors"
-                                                    >
-                                                        <ImageIcon className="size-3.5" />
-                                                        Open screenshot
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Reported Score</p>
-                                                <p className="mt-2 text-lg font-black">
-                                                    {typeof ocrDetailsMatch.result?.player1Score === "number" && typeof ocrDetailsMatch.result?.player2Score === "number"
-                                                        ? `${ocrDetailsMatch.result.player1Score} - ${ocrDetailsMatch.result.player2Score}`
-                                                        : "—"}
-                                                </p>
-                                            </div>
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Score</p>
-                                                <p className="mt-2 text-lg font-black">
-                                                    {ocrDetailsMatch.result?.ocrDetectedScore ?? "—"}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Submitted By</p>
-                                                <p className="mt-2 text-sm font-semibold">
-                                                    {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.submittedBy)}
-                                                </p>
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    {ocrDetailsMatch.result?.submittedAt
-                                                        ? formatInTimezone(new Date(ocrDetailsMatch.result.submittedAt), userTimezone, {
-                                                            month: "short",
-                                                            day: "numeric",
-                                                            year: "numeric",
-                                                            hour: "2-digit",
-                                                            minute: "2-digit",
-                                                        })
-                                                        : "—"}
-                                                </p>
-                                            </div>
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirmed By</p>
-                                                <p className="mt-2 text-sm font-semibold">
-                                                    {getResultActorName(ocrDetailsMatch, ocrDetailsMatch.result?.confirmedBy)}
-                                                </p>
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    {ocrDetailsMatch.result?.confirmedAt
-                                                        ? formatInTimezone(new Date(ocrDetailsMatch.result.confirmedAt), userTimezone, {
-                                                            month: "short",
-                                                            day: "numeric",
-                                                            year: "numeric",
-                                                            hour: "2-digit",
-                                                            minute: "2-digit",
-                                                        })
-                                                        : "—"}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 1</p>
-                                                <p className="mt-2 break-all font-mono text-sm">
-                                                    {ocrDetailsMatch.result?.ocrDetectedPlayer1 ?? "—"}
-                                                </p>
-                                            </div>
-                                            <div className="rounded-xl border border-border/50 bg-card p-4">
-                                                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">OCR Player 2</p>
-                                                <p className="mt-2 break-all font-mono text-sm">
-                                                    {ocrDetailsMatch.result?.ocrDetectedPlayer2 ?? "—"}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className={cn(
-                                            "rounded-xl border p-4",
-                                            ocrDetailsMatch.result?.ocrFailureReason
-                                                ? "border-destructive/30 bg-destructive/10"
-                                                : "border-emerald-500/30 bg-emerald-500/10"
-                                        )}>
-                                            <p className={cn(
-                                                "text-[11px] font-bold uppercase tracking-wider",
-                                                ocrDetailsMatch.result?.ocrFailureReason ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
-                                            )}>
-                                                {ocrDetailsMatch.result?.ocrFailureReason ? "OCR Failure Reason" : "OCR Outcome"}
-                                            </p>
-                                            <p className="mt-2 text-sm text-foreground">
-                                                {ocrDetailsMatch.result?.ocrFailureReason ?? "OCR metadata is available and no failure was recorded."}
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => setOcrDetailsMatch(null)}>
-                                        Close
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Dialog open={!!stripeClientSecret} onOpenChange={(open) => { if (!open) setStripeClientSecret(null); }}>
-                            <DialogContent className="max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none flex flex-col max-h-[90vh]">
-                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-primary/80" />
-                                <div className="p-8 sm:p-10 relative z-10 flex flex-col h-full min-h-0">
-                                    <DialogHeader className="mb-6 shrink-0 text-center flex flex-col items-center">
-                                        <div className="relative size-16 mb-4">
-                                            <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
-                                            <div className="relative size-full bg-white border border-primary/20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
-                                                <CreditCard className="size-8 text-primary drop-shadow-md" />
-                                            </div>
-                                        </div>
-                                        <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 w-full">
-                                            Pay entry fee
-                                        </DialogTitle>
-                                        <DialogDescription className="text-gray-500 font-medium text-base mt-2">
-                                            Complete payment to register for this league.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    {stripeClientSecret && stripePromise && (
-                                        <div className="flex-1 overflow-y-auto px-1 pb-4 flex flex-col space-y-4 pt-2">
-                                            <Elements stripe={stripePromise} options={{ clientSecret: stripeClientSecret.clientSecret }}>
-                                                <LeaguePaymentForm
-                                                    leagueId={leagueId}
-                                                    amountCents={stripeClientSecret.amountCents}
-                                                    returnPath={league ? getLeaguePath(leagueId, league) : undefined}
-                                                    onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
-                                                    onCancel={() => setStripeClientSecret(null)}
-                                                />
-                                            </Elements>
-                                        </div>
-                                    )}
-                                    <div className="shrink-0 pt-4 mt-auto border-t border-gray-100 flex justify-end">
-                                        <Button variant="ghost" onClick={() => setStripeClientSecret(null)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
-                                            Close
-                                        </Button>
-                                    </div>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </main>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    </main>
+                </div>
             </div>
-        </div>
-    </RouteGuard>
+        </RouteGuard>
     );
 };
 

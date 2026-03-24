@@ -5,6 +5,7 @@ import { Swords } from "lucide-react";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
@@ -27,6 +28,10 @@ function getPlayerName(player: SeasonScoresMatch["player1"]) {
     return player.profile?.displayName || player.email || "Unknown";
 }
 
+function getInitials(name: string) {
+    return name.substring(0, 2).toUpperCase();
+}
+
 export function ScoresMatchRow({
     match,
     timezone,
@@ -36,101 +41,153 @@ export function ScoresMatchRow({
 }: ScoresMatchRowProps) {
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
+    const p1Avatar = match.player1.profile?.avatarUrl;
+    const p2Avatar = match.player2.profile?.avatarUrl;
+    
     const isLight = theme === "light";
     const isAwaitingConfirmation =
         !match.result &&
         match.status !== "IN_PROGRESS" &&
         new Date(match.scheduledDate).getTime() <= Date.now();
 
+    const p1Score = match.result?.player1Score ?? 0;
+    const p2Score = match.result?.player2Score ?? 0;
+    const isCompleted = match.status === "COMPLETED" && match.result;
+    
+    const p1Won = isCompleted && p1Score > p2Score;
+    const p2Won = isCompleted && p2Score > p1Score;
+
     return (
         <div className={cn(
-            "grid grid-cols-[60px_52px_minmax(0,1fr)_40px] items-center gap-2 border-b px-3 py-0.5 text-sm last:border-b-0",
-            isLight ? "border-slate-200" : "border-white/10",
+            "group grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[60px_52px_minmax(0,1fr)_40px] items-center gap-2 sm:gap-2 border-b px-3 sm:px-4 py-3 sm:py-4 text-sm last:border-b-0 transition-colors",
+            isLight ? "border-slate-100 hover:bg-slate-50/50" : "border-white/5 hover:bg-white/[0.02]",
         )}>
-            <div className={cn("text-xs font-medium", isLight ? "text-slate-500" : "text-white/70")}>
-                {formatInTimezone(match.scheduledDate, timezone, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                })}
-            </div>
+            {/* Time & Status Wrapper (Stacked on mobile, split on desktop) */}
+            <div className="flex items-center sm:contents gap-1.5 items-start shrink-0 min-w-[44px]">
+                {/* Time */}
+                <div className={cn("text-[11px] sm:text-xs font-bold tracking-wider", isLight ? "text-slate-500" : "text-white/60")}>
+                    {formatInTimezone(match.scheduledDate, timezone, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                    })}
+                </div>
 
-            <div>
-                {match.status === "IN_PROGRESS" ? (
-                    <Badge className="border-none bg-emerald-600/80 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-100 animate-pulse">
-                        Live
-                    </Badge>
-                ) : match.status === "COMPLETED" ? (
-                    <Badge className={cn(
-                        "border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest",
-                        isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-100",
-                    )}>
-                        FT
-                    </Badge>
-                ) : isAwaitingConfirmation ? (
-                    <Badge className={cn(
-                        "border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest",
-                        isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-100",
-                    )}>
-                        FT
-                    </Badge>
-                ) : (
-                    <Badge className={cn(
-                        "border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest",
-                        isLight ? "bg-slate-100 text-slate-600" : "bg-white/10 text-white/70",
-                    )}>
-                        Sch
-                    </Badge>
-                )}
-            </div>
-
-            <div className="min-w-0">
-                <div className="grid grid-cols-[minmax(0,1fr)_84px_minmax(0,1fr)] items-center gap-3">
-                    <span className="min-w-0">
-                        <Link
-                            href={`/players/${match.player1Id}`}
-                            className={cn(
-                                "flex items-center justify-end gap-2",
-                                isLight ? "text-slate-700" : "text-white/85",
-                            )}
-                        >
-                            <span className="truncate text-right font-medium">{player1Name}</span>
-                            <AchievementBadgeIcons badges={playerBadgesById[match.player1Id] ?? []} />
-                        </Link>
-                    </span>
-                    <div className={cn("w-[84px] justify-self-center text-center text-base font-black", isLight ? "text-slate-900" : "text-white")}>
-                        {match.status === "COMPLETED" && match.result ? (
-                            <>
-                                {match.result.player1Score} <span className={isLight ? "text-slate-400" : "text-white/35"}>:</span> {match.result.player2Score}
-                            </>
-                        ) : isAwaitingConfirmation ? (
-                            <span className="text-amber-200">TBC</span>
-                        ) : (
-                            <span className={isLight ? "text-slate-400" : "text-white/40"}>- : -</span>
-                        )}
-                    </div>
-                    <span className="min-w-0">
-                        <Link
-                            href={`/players/${match.player2Id}`}
-                            className={cn(
-                                "flex items-center gap-2",
-                                isLight ? "text-slate-700" : "text-white/85",
-                            )}
-                        >
-                            <span className="truncate text-left font-medium">{player2Name}</span>
-                            <AchievementBadgeIcons badges={playerBadgesById[match.player2Id] ?? []} />
-                        </Link>
-                    </span>
+                {/* Status Badge */}
+                <div>
+                    {match.status === "IN_PROGRESS" ? (
+                        <Badge className="border-none bg-emerald-500/10 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-500 shadow-none">
+                            <span className="mr-1.5 size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            Live
+                        </Badge>
+                    ) : match.status === "COMPLETED" ? (
+                        <Badge className={cn(
+                            "hidden sm:inline-flex border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest shadow-none",
+                            isLight ? "bg-slate-100 text-slate-500" : "bg-white/5 text-white/50",
+                        )}>
+                            FT
+                        </Badge>
+                    ) : isAwaitingConfirmation ? (
+                        <Badge className={cn(
+                            "border-none px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest shadow-none",
+                            isLight ? "bg-amber-100 text-amber-700" : "bg-amber-500/10 text-amber-400",
+                        )}>
+                            TBC
+                        </Badge>
+                    ) : (
+                        <span className={cn("hidden sm:inline-block text-[10px] font-black uppercase tracking-widest pl-2", isLight ? "text-slate-400" : "text-white/40")}>
+                            —
+                        </span>
+                    )}
                 </div>
             </div>
 
+            {/* Match Teams & Score */}
+            <div className="min-w-0">
+                <div className="grid grid-cols-[minmax(0,1fr)_60px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] items-center gap-1 sm:gap-4">
+                    
+                    {/* Player 1 */}
+                    <div className="min-w-0 flex items-center justify-end gap-3">
+                        <span className="hidden sm:inline-flex">
+                            <AchievementBadgeIcons badges={playerBadgesById[match.player1Id] ?? []} />
+                        </span>
+                        <Link
+                            href={`/players/${match.player1Id}`}
+                            className={cn(
+                                "truncate whitespace-nowrap text-right font-bold transition-colors hover:text-primary text-[13px] sm:text-base leading-tight",
+                                isLight ? "text-slate-800" : "text-white/90",
+                                p1Won && "text-emerald-600 dark:text-emerald-400",
+                                isCompleted && !p1Won && (isLight ? "text-slate-500" : "text-white/50")
+                            )}
+                        >
+                            {player1Name}
+                        </Link>
+                        <Avatar className="size-6 sm:size-8 border rounded-lg hidden sm:block">
+                            <AvatarImage src={p1Avatar || ""} />
+                            <AvatarFallback className={cn("text-[10px] font-bold rounded-lg", isLight ? "bg-slate-100" : "bg-white/10")}>
+                                {getInitials(player1Name)}
+                            </AvatarFallback>
+                        </Avatar>
+                    </div>
+
+                    {/* Score */}
+                    <div className={cn(
+                        "flex items-center justify-center gap-1.5 sm:gap-3 rounded-xl py-1 sm:py-2 px-1.5 sm:px-2",
+                        isCompleted 
+                            ? (isLight ? "bg-slate-100" : "bg-white/5") 
+                            : (isLight ? "bg-slate-50" : "bg-white/[0.02]")
+                    )}>
+                        {isCompleted ? (
+                            <>
+                                <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p1Won && "text-emerald-500")}>
+                                    {p1Score}
+                                </span>
+                                <span className={cn("text-xs font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>-</span>
+                                <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p2Won && "text-emerald-500")}>
+                                    {p2Score}
+                                </span>
+                            </>
+                        ) : isAwaitingConfirmation ? (
+                            <span className="text-xs font-black uppercase tracking-widest text-amber-500">TBC</span>
+                        ) : (
+                            <span className={cn("text-sm font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>vs</span>
+                        )}
+                    </div>
+
+                    {/* Player 2 */}
+                    <div className="min-w-0 flex items-center justify-start gap-3">
+                        <Avatar className="size-6 sm:size-8 border rounded-lg hidden sm:block">
+                            <AvatarImage src={p2Avatar || ""} />
+                            <AvatarFallback className={cn("text-[10px] font-bold rounded-lg", isLight ? "bg-slate-100" : "bg-white/10")}>
+                                {getInitials(player2Name)}
+                            </AvatarFallback>
+                        </Avatar>
+                        <Link
+                            href={`/players/${match.player2Id}`}
+                            className={cn(
+                                "truncate whitespace-nowrap text-left font-bold transition-colors hover:text-primary text-[13px] sm:text-base leading-tight",
+                                isLight ? "text-slate-800" : "text-white/90",
+                                p2Won && "text-emerald-600 dark:text-emerald-400",
+                                isCompleted && !p2Won && (isLight ? "text-slate-500" : "text-white/50")
+                            )}
+                        >
+                            {player2Name}
+                        </Link>
+                        <span className="hidden sm:inline-flex">
+                            <AchievementBadgeIcons badges={playerBadgesById[match.player2Id] ?? []} />
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            {/* H2H Action */}
             <div className="flex items-center justify-end">
                 <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon"
                     className={cn(
-                        "h-8 px-2",
-                        isLight ? "text-slate-500 hover:bg-slate-100 hover:text-slate-900" : "text-white/60 hover:bg-white/10 hover:text-white",
+                        "size-6 sm:size-8 rounded-xl",
+                        isLight ? "text-slate-400 hover:bg-slate-100 hover:text-primary" : "text-white/40 hover:bg-white/10 hover:text-primary",
                     )}
                     onClick={() =>
                         onOpenH2H({
@@ -140,8 +197,9 @@ export function ScoresMatchRow({
                             player2Name,
                         })
                     }
+                    title="View Head to Head"
                 >
-                    <Swords className="size-3.5" />
+                    <Swords className="size-4" />
                 </Button>
             </div>
         </div>

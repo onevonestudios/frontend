@@ -80,6 +80,51 @@ export interface HeadToHeadResponse {
     }>;
 }
 
+export interface PublicH2HPlayerSummary {
+    formGuide: Array<'W' | 'D' | 'L'>;
+    winRate: number;
+    highestWinMargin: number;
+    totalGoals: number;
+    matchesPlayed: number;
+    wins: number;
+    draws: number;
+    losses: number;
+}
+
+export interface PublicH2HRecentVersusOther {
+    id: string;
+    date: string;
+    score: string;
+    opponentDisplayName: string;
+    leagueName: string | null;
+    championsLeagueName: string | null;
+}
+
+export interface PublicH2HMutualMeeting {
+    id: string;
+    date: string;
+    player1Goals: number;
+    player2Goals: number;
+    leagueName: string | null;
+    championsLeagueName: string | null;
+}
+
+export interface PublicHeadToHeadFullResponse {
+    player1: {
+        id: string;
+        displayName: string;
+        summary: PublicH2HPlayerSummary;
+        recentVersusOthers: PublicH2HRecentVersusOther[];
+    };
+    player2: {
+        id: string;
+        displayName: string;
+        summary: PublicH2HPlayerSummary;
+        recentVersusOthers: PublicH2HRecentVersusOther[];
+    };
+    mutualMeetings: PublicH2HMutualMeeting[];
+}
+
 export interface CareerTotalsResponse {
     championsLeaguesPlayed: number;
     championsLeaguesWon: number;
@@ -177,6 +222,27 @@ export const statisticsApiSlice = apiSlice.injectEndpoints({
             ],
         }),
 
+        getPublicHeadToHeadFull: builder.query<
+            PublicHeadToHeadFullResponse,
+            { player1Id: string; player2Id: string }
+        >({
+            query: ({ player1Id, player2Id }) =>
+                `/statistics/head-to-head/public/${player1Id}/${player2Id}/full`,
+            transformResponse: (
+                response:
+                    | PublicHeadToHeadFullResponse
+                    | { status?: boolean; data?: PublicHeadToHeadFullResponse },
+            ) => {
+                if (response && typeof response === 'object' && 'player1' in response && 'player2' in response) {
+                    return response as PublicHeadToHeadFullResponse;
+                }
+                return (response as { data: PublicHeadToHeadFullResponse }).data;
+            },
+            providesTags: (_result, _error, { player1Id, player2Id }) => [
+                { type: 'Stats', id: `public-h2h-full-${player1Id}-${player2Id}` },
+            ],
+        }),
+
         getMyCombinedStatistics: builder.query<CombinedStatisticsResponse, void>({
             query: () => '/statistics/players/me/combined',
             transformResponse: (response: CombinedStatisticsResponse | { status?: boolean; data?: CombinedStatisticsResponse }) => {
@@ -267,6 +333,7 @@ export const {
     useGetPlayerCombinedStatisticsQuery,
     useGetHeadToHeadQuery,
     useGetPublicHeadToHeadQuery,
+    useGetPublicHeadToHeadFullQuery,
     useGetMyCareerTotalsQuery,
     useRecalculateSeasonStatisticsMutation,
     useRecalculateLeagueStatisticsMutation,

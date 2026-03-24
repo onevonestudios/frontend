@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ScoresTheme } from "@/components/scores/theme";
 import { cn } from "@/lib/utils";
@@ -12,13 +13,19 @@ interface ScoresDateSwitcherProps {
     theme?: ScoresTheme;
 }
 
-function formatDateLabel(value: string) {
+function getDayLabel(value: string) {
     const date = new Date(`${value}T00:00:00.000Z`);
-    return new Intl.DateTimeFormat(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-    }).format(date);
+    return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date);
+}
+
+function getNumberLabel(value: string) {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return new Intl.DateTimeFormat(undefined, { day: "numeric" }).format(date);
+}
+
+function getMonthLabel(value: string) {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return new Intl.DateTimeFormat(undefined, { month: "short" }).format(date);
 }
 
 export function ScoresDateSwitcher({
@@ -31,75 +38,126 @@ export function ScoresDateSwitcher({
     const canGoPrev = selectedIndex > 0;
     const canGoNext = selectedIndex >= 0 && selectedIndex < availableDates.length - 1;
     const isLight = theme === "light";
+    
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+    // Auto-scroll selected date into view
+    useEffect(() => {
+        if (!scrollContainerRef.current) return;
+        const container = scrollContainerRef.current;
+        const selectedEl = container.querySelector('[data-selected="true"]') as HTMLElement;
+        if (selectedEl) {
+            const containerCenter = container.clientWidth / 2;
+            const itemCenter = selectedEl.offsetLeft + selectedEl.clientWidth / 2;
+            container.scrollTo({
+                left: itemCenter - containerCenter,
+                behavior: 'smooth'
+            });
+        }
+    }, [selectedDate, availableDates]);
+
+    const isToday = (dateStr: string) => dateStr === new Date().toISOString().slice(0, 10);
 
     return (
         <div className={cn(
-            "flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between",
-            isLight ? "border-slate-200 bg-white" : "border-white/10 bg-white/[0.03]",
+            "flex items-center gap-2 rounded-[2rem] border p-2 shadow-sm w-full overflow-hidden",
+            isLight ? "border-slate-200 bg-white" : "border-white/10 bg-white/[0.02]",
         )}>
-            <div>
-                <p className={cn(
-                    "text-xs font-black uppercase tracking-widest",
-                    isLight ? "text-slate-500" : "text-white/45",
-                )}>Date</p>
-                <p className={cn(
-                    "mt-1 text-sm",
-                    isLight ? "text-slate-600" : "text-white/75",
-                )}>
-                    Browse fixtures and results one day at a time.
-                </p>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={!canGoPrev}
+                onClick={() => canGoPrev && onDateChange(availableDates[selectedIndex - 1])}
+                className={cn(
+                    "shrink-0 h-16 w-10 sm:w-12 rounded-xl transition-all",
+                    isLight ? "text-slate-500 hover:bg-slate-100" : "text-white/50 hover:bg-white/10"
+                )}
+            >
+                <ChevronLeft className="size-6" />
+            </Button>
+
+            <div 
+                ref={scrollContainerRef}
+                className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth px-1 mask-edges"
+                style={{ WebkitMaskImage: 'linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent)', maskImage: 'linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent)' }}
+            >
+                {availableDates.map((dateStr) => {
+                    const isSelected = dateStr === selectedDate;
+                    const today = isToday(dateStr);
+                    
+                    return (
+                        <button
+                            key={dateStr}
+                            data-selected={isSelected}
+                            onClick={() => onDateChange(dateStr)}
+                            className={cn(
+                                "flex flex-col items-center justify-center min-w-[64px] h-16 rounded-2xl transition-all duration-200 select-none shrink-0 relative",
+                                isSelected
+                                    ? "bg-primary text-primary-foreground shadow-md scale-100 font-black"
+                                    : cn(
+                                        "scale-95 hover:scale-100",
+                                        isLight 
+                                            ? "text-slate-600 hover:bg-slate-100" 
+                                            : "text-white/70 hover:bg-white/5"
+                                    )
+                            )}
+                        >
+                            <span className={cn(
+                                "text-[10px] uppercase tracking-widest",
+                                isSelected ? "text-primary-foreground/80 font-bold" : (isLight ? "text-slate-400 font-medium" : "text-white/40 font-medium")
+                            )}>
+                                {today ? "Today" : getDayLabel(dateStr)}
+                            </span>
+                            <span className={cn(
+                                "text-lg leading-none mt-1",
+                                isSelected ? "font-black" : "font-bold"
+                            )}>
+                                {getNumberLabel(dateStr)}
+                            </span>
+                            <span className={cn(
+                                "text-[9px] uppercase tracking-wider mt-0.5",
+                                isSelected ? "text-primary-foreground/70" : "opacity-0"
+                            )}>
+                                {getMonthLabel(dateStr)}
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!canGoPrev}
-                    onClick={() => canGoPrev && onDateChange(availableDates[selectedIndex - 1])}
-                    className={cn(
-                        "bg-transparent",
-                        isLight
-                            ? "border-slate-200 text-slate-900 hover:bg-slate-50"
-                            : "border-white/10 text-white hover:bg-white/10",
-                    )}
-                >
-                    <ChevronLeft className="mr-1 size-4" />
-                    Prev
-                </Button>
-
-                <select
-                    value={selectedDate}
-                    onChange={(event) => onDateChange(event.target.value)}
-                    className={cn(
-                        "h-9 rounded-xl border px-3 text-sm outline-none",
-                        isLight
-                            ? "border-slate-200 bg-white text-slate-900"
-                            : "border-white/10 bg-black/30 text-white",
-                    )}
-                >
-                    {availableDates.map((date) => (
-                        <option key={date} value={date}>
-                            {formatDateLabel(date)}
-                        </option>
-                    ))}
-                </select>
+            <div className="shrink-0 flex items-center gap-1 sm:gap-2">
+                <div className="relative">
+                    <select
+                        value={selectedDate}
+                        onChange={(e) => onDateChange(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        title="Pick from calendar"
+                    >
+                        {availableDates.map(d => (
+                            <option key={`opt-${d}`} value={d}>{d}</option>
+                        ))}
+                    </select>
+                    <div className={cn(
+                        "flex items-center justify-center h-16 w-10 sm:w-12 rounded-xl border pointer-events-none transition-colors",
+                        isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-white/10 bg-white/5 text-white/50"
+                    )}>
+                        <CalendarIcon className="size-5" />
+                    </div>
+                </div>
 
                 <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="icon"
                     disabled={!canGoNext}
                     onClick={() => canGoNext && onDateChange(availableDates[selectedIndex + 1])}
                     className={cn(
-                        "bg-transparent",
-                        isLight
-                            ? "border-slate-200 text-slate-900 hover:bg-slate-50"
-                            : "border-white/10 text-white hover:bg-white/10",
+                        "h-16 w-10 sm:w-12 rounded-xl transition-all",
+                        isLight ? "text-slate-500 hover:bg-slate-100" : "text-white/50 hover:bg-white/10"
                     )}
                 >
-                    Next
-                    <ChevronRight className="ml-1 size-4" />
+                    <ChevronRight className="size-6" />
                 </Button>
             </div>
         </div>

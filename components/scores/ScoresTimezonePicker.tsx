@@ -36,7 +36,7 @@ export function ScoresTimezonePicker({
     const isLight = theme === "light";
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-none">
             <p className={cn(
                 "text-[10px] font-black uppercase tracking-[0.3em]",
                 isLight ? "text-slate-500" : "text-white/45",
@@ -52,7 +52,7 @@ export function ScoresTimezonePicker({
                         role="combobox"
                         aria-expanded={open}
                         className={cn(
-                            "h-10 w-full min-w-[250px] justify-between rounded-xl px-3 text-sm",
+                            "h-10 w-full min-w-0 sm:min-w-[250px] justify-between rounded-xl px-3 text-sm",
                             isLight
                                 ? "border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:text-slate-900"
                                 : "border-white/10 bg-black/30 text-white hover:bg-white/10 hover:text-white",
