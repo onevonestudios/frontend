@@ -54,6 +54,19 @@ function getHistoryTypeLabel(type: string): string {
     return type;
 }
 
+function getHistoryFromLeagueLabel(entry: PromotionHistoryEntry): string {
+    const leagueName = entry.fromLeague?.name ?? "—";
+    const tier = entry.fromLeague?.seasonTier?.tier;
+    const division = entry.fromLeague?.division?.name;
+
+    if (!tier && !division) {
+        return leagueName;
+    }
+
+    const parts = [tier, division].filter(Boolean).join(" ");
+    return `${leagueName} (${parts})`;
+}
+
 export default function AdminPromotionRelegationPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -278,6 +291,7 @@ export default function AdminPromotionRelegationPage() {
                                                     />
                                                 </th>
                                                 <th className="text-left p-4 font-bold text-sm">League Name</th>
+                                                <th className="text-left p-4 font-bold text-sm">Tier</th>
                                                 <th className="text-left p-4 font-bold text-sm">Current Season</th>
                                                 <th className="text-left p-4 font-bold text-sm">Match Progress</th>
                                                 <th className="text-right p-4 font-bold text-sm w-44">Action</th>
@@ -286,6 +300,7 @@ export default function AdminPromotionRelegationPage() {
                                         <tbody>
                                             {leaguesWithSeason.map((league) => {
                                                 const season = league.leagueSeasons![0] as { id: string; name: string; status: string };
+                                                const tierLabel = league.seasonTier?.tier ?? league.tiers?.[0] ?? "—";
                                                 const isSelected = selectedSeasonIds.has(season.id);
                                                 const progress = (league as { matchProgress?: { total: number; confirmed: number } }).matchProgress;
                                                 const total = progress?.total ?? 0;
@@ -305,6 +320,11 @@ export default function AdminPromotionRelegationPage() {
                                                             />
                                                         </td>
                                                         <td className="p-4 font-medium text-sm">{league.name}</td>
+                                                        <td className="p-4 text-sm text-muted-foreground">
+                                                            <Badge variant="secondary" className="font-normal">
+                                                                {tierLabel}
+                                                            </Badge>
+                                                        </td>
                                                         <td className="p-4 text-sm text-muted-foreground">
                                                             <Badge variant="outline" className="font-normal bg-background">
                                                                 {season.name}
@@ -449,7 +469,7 @@ export default function AdminPromotionRelegationPage() {
                                                                     {getHistoryTypeLabel(h.type)}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="p-3 text-sm text-muted-foreground">{h.fromLeague?.name ?? "—"}</td>
+                                                            <td className="p-3 text-sm text-muted-foreground">{getHistoryFromLeagueLabel(h)}</td>
                                                             <td className="p-3 text-sm font-medium">{h.targetDescription ?? h.toLeague?.name ?? "—"}</td>
                                                         </tr>
                                                     ))}
@@ -501,13 +521,18 @@ export default function AdminPromotionRelegationPage() {
                             <Play className="size-5 text-primary" />
                             Process Season End
                         </DialogTitle>
-                        <DialogDescription>
-                            This will mark the league season &quot;{confirmLeagueSeason?.seasonName}&quot; as completed.
-                            <ul className="list-disc list-inside mt-2 space-y-1 text-xs text-muted-foreground">
-                                <li>Top 3 players will be promoted</li>
-                                <li>Bottom 3 players will be relegated</li>
-                                <li>History will be recorded</li>
-                            </ul>
+                        <DialogDescription asChild>
+                            <div className="text-sm text-muted-foreground">
+                                <p className="m-0">
+                                    This will mark the league season &quot;{confirmLeagueSeason?.seasonName}&quot; as
+                                    completed.
+                                </p>
+                                <ul className="list-disc list-inside mt-2 space-y-1 text-xs text-muted-foreground">
+                                    <li>Top 3 players will be promoted</li>
+                                    <li>Bottom 3 players will be relegated</li>
+                                    <li>History will be recorded</li>
+                                </ul>
+                            </div>
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

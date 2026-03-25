@@ -993,15 +993,15 @@ function AdminLeaguesContent() {
                                 </div>
                                 Set dates for {selectedLeagueIds.size} league(s)
                             </DialogTitle>
-                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                Set the same season and registration date-times for all selected leagues. Times use your browser&apos;s local timezone and are stored as UTC. Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.
+                            <DialogDescription className="text-gray-500 font-sm leading-relaxed">
+                                Set the same season and registration date-times for all selected leagues. Times use your browser&apos;s local timezone and are stored as UTC. <strong>Leave a field empty to leave it unchanged. Completed/cancelled leagues are skipped.</strong>
                             </DialogDescription>
                         </DialogHeader>
                         
                         <div className="space-y-6 py-2">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. opens</Label>
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Registration opens</Label>
                                     <DatePicker
                                         date={bulkRegStart}
                                         setDate={setBulkRegStart}
@@ -1010,7 +1010,7 @@ function AdminLeaguesContent() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Reg. closes</Label>
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Registration closes</Label>
                                     <DatePicker
                                         date={bulkRegEnd}
                                         setDate={setBulkRegEnd}
@@ -1019,7 +1019,7 @@ function AdminLeaguesContent() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season start</Label>
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">League start</Label>
                                     <DatePicker
                                         date={bulkSeasonStart}
                                         setDate={setBulkSeasonStart}
@@ -1028,7 +1028,7 @@ function AdminLeaguesContent() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Season end</Label>
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">League end</Label>
                                     <DatePicker
                                         date={bulkSeasonEnd}
                                         setDate={setBulkSeasonEnd}

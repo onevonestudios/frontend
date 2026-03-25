@@ -11,6 +11,9 @@ interface DashboardRightSidebarProps {
     recentForm: string[];
     personalStats: { matchesPlayed: number; winRate: number } | null;
     nextSeasonEligibility?: string | null;
+    nextSeasonEligibilitySummary?: string | null;
+    eligibilitySeasonName?: string | null;
+    eligibilityRankKey?: string | null;
 }
 
 const RANK_CONFIG: Record<string, { color: string; icon: any; label: string; bgGradient: string; borderColor: string; shadowColor: string }> = {
@@ -64,9 +67,12 @@ export function DashboardRightSidebar({
     recentForm,
     personalStats,
     nextSeasonEligibility,
+    nextSeasonEligibilitySummary,
+    eligibilitySeasonName,
+    eligibilityRankKey,
 }: DashboardRightSidebarProps) {
 
-    const rankKey = nextSeasonEligibility?.toUpperCase() || "";
+    const rankKey = eligibilityRankKey?.toUpperCase() || "";
     const rankConfig = RANK_CONFIG[rankKey] || DEFAULT_RANK_CONFIG;
     const RankIcon = rankConfig.icon;
 
@@ -94,7 +100,7 @@ export function DashboardRightSidebar({
                 {!isCollapsed ? (
                     <div className="space-y-6">
                         {/* Rank Card */}
-                        {!isNewUser && nextSeasonEligibility && (
+                        {!isNewUser && (nextSeasonEligibility || nextSeasonEligibilitySummary) && (
                             <div className={cn(
                                 "relative overflow-hidden rounded-[2rem] p-6 border group hover: hover:-translate-y-1 transition-all duration-500",
                                 rankConfig.borderColor,
@@ -118,11 +124,21 @@ export function DashboardRightSidebar({
                                         />
                                     </div>
                                     <p className={cn("text-[10px] font-black uppercase tracking-[0.2em] mb-1.5 opacity-90", rankConfig.color)}>
-                                        Current Rank
+                                        Season registration
                                     </p>
-                                    <p className="text-3xl font-black font-heading text-foreground tracking-tight drop-">
-                                        {nextSeasonEligibility}
+                                    {eligibilitySeasonName && (
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                                            {eligibilitySeasonName}
+                                        </p>
+                                    )}
+                                    <p className="text-xl font-black font-heading text-foreground tracking-tight">
+                                        {nextSeasonEligibility ?? "Eligibility"}
                                     </p>
+                                    {nextSeasonEligibilitySummary && (
+                                        <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
+                                            {nextSeasonEligibilitySummary}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         )}

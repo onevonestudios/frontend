@@ -64,6 +64,18 @@ function maskEmail(email: string): string {
 }
 
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
+const SKILL_TIER_LABELS: Record<string, string> = {
+    ELITE: "Elite",
+    ADVANCED: "Advanced",
+    INTERMEDIATE: "Intermediate",
+    BEGINNER: "Beginner",
+};
+const TIER_TYPE_LABELS: Record<string, string> = {
+    PREMIER: "Premier",
+    CONFERENCE: "Conference",
+    REGIONAL: "Regional",
+    ACADEMY: "Academy",
+};
 const STATUS_OPTIONS = [
     { value: "active", label: "Active" },
     { value: "disabled", label: "Disabled" },
@@ -71,6 +83,25 @@ const STATUS_OPTIONS = [
     { value: "deleted", label: "Deleted" },
 ] as const;
 const ITEMS_PER_PAGE = 20;
+
+function formatNextSeasonEligibility(user: AdminUserListItem): string | null {
+    const eligibility = user.nextSeasonEligibility;
+    if (!eligibility) {
+        return null;
+    }
+
+    const skillTierLabel = eligibility.skillTier
+        ? (SKILL_TIER_LABELS[eligibility.skillTier] ?? eligibility.skillTier)
+        : null;
+    const allowedTierTypes = (eligibility.allowedTierTypes ?? [])
+        .map((type) => TIER_TYPE_LABELS[type] ?? type);
+
+    if (skillTierLabel && allowedTierTypes.length > 0) {
+        return `${skillTierLabel} — ${allowedTierTypes.join(", ")}${allowedTierTypes.length === 1 ? " only" : ""}`;
+    }
+
+    return skillTierLabel;
+}
 
 export default function AdminUsersPage() {
     const router = useRouter();
@@ -632,9 +663,14 @@ export default function AdminUsersPage() {
                                                         <div className="flex items-center gap-2">
                                                             {u.nextSeasonEligibility ? (
                                                                 <>
-                                                                    <span className="text-sm">
-                                                                        {u.nextSeasonEligibility.skillTier}
-                                                                    </span>
+                                                                    <div className="flex flex-col">
+                                                                        <span className="text-sm">
+                                                                            {formatNextSeasonEligibility(u)}
+                                                                        </span>
+                                                                        <span className="text-[11px] text-muted-foreground">
+                                                                            {u.nextSeasonEligibility.forSeasonName}
+                                                                        </span>
+                                                                    </div>
                                                                     {u.lastPromotionRelegation === "PROMOTION" && (
                                                                         <ArrowUp className="size-3.5 text-emerald-500" />
                                                                     )}

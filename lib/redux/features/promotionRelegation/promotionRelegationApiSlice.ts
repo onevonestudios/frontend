@@ -30,7 +30,12 @@ export interface PromotionHistoryEntry {
     createdAt: string;
     targetDescription?: string;
     user?: { id: string; profile?: { displayName?: string } };
-    fromLeague?: { id: string; name: string };
+    fromLeague?: {
+        id: string;
+        name: string;
+        seasonTier?: { tier?: string } | null;
+        division?: { name?: string } | null;
+    };
     toLeague?: { id: string; name: string };
     season?: { id: string; name: string };
 }
@@ -58,9 +63,12 @@ export interface PaginatedPromotionHistory {
 export interface MyEligibilityResponse {
     seasonId: string;
     seasonName: string;
-    skillTier: string;
-    allowedTierTypes: string[];
+    restricted: boolean;
+    skillTier?: string;
+    allowedTierTypes?: string[];
     label: string;
+    summary: string;
+    eligibleDivisionLabels?: string[];
 }
 
 export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
@@ -71,7 +79,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
             }),
             transformResponse: transformResponse<ProcessSeasonEndResult>,
-            invalidatesTags: ['Leagues', 'Stats'],
+            invalidatesTags: ['Leagues', 'Stats', 'User'],
         }),
 
         processSeasonEndBulk: builder.mutation<BulkProcessSeasonEndResult, string[]>({
@@ -81,7 +89,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 body: { seasonIds },
             }),
             transformResponse: transformResponse<BulkProcessSeasonEndResult>,
-            invalidatesTags: ['Leagues', 'Stats'],
+            invalidatesTags: ['Leagues', 'Stats', 'User'],
         }),
 
         getPromotionHistory: builder.query<PaginatedPromotionHistory, PromotionHistoryFilters | void>({
@@ -102,8 +110,11 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<PaginatedPromotionHistory>,
         }),
 
-        getMyEligibility: builder.query<MyEligibilityResponse | null, void>({
-            query: () => '/promotion-relegation/eligibility',
+        getMyEligibility: builder.query<MyEligibilityResponse | null, string | void>({
+            query: (forSeasonId) =>
+                forSeasonId
+                    ? `/promotion-relegation/eligibility?forSeasonId=${encodeURIComponent(forSeasonId)}`
+                    : '/promotion-relegation/eligibility',
             transformResponse: (response: { status?: boolean; data?: MyEligibilityResponse | null; message?: string }) => {
                 if (response.status === false) {
                     throw new Error(response.message || 'API request failed');

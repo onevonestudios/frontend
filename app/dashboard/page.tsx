@@ -647,7 +647,21 @@ const Dashboard = () => {
           </div>
         </main>
 
-        <DashboardRightSidebar isCollapsed={isRightCollapsed} setIsCollapsed={setIsRightCollapsed} isNewUser={isNewUser} recentForm={recentForm} personalStats={personalStats} nextSeasonEligibility={displayEligibility?.label} />
+        <DashboardRightSidebar
+          isCollapsed={isRightCollapsed}
+          setIsCollapsed={setIsRightCollapsed}
+          isNewUser={isNewUser}
+          recentForm={recentForm}
+          personalStats={personalStats}
+          nextSeasonEligibility={displayEligibility?.label ?? null}
+          nextSeasonEligibilitySummary={displayEligibility?.summary ?? null}
+          eligibilitySeasonName={displayEligibility?.seasonName ?? null}
+          eligibilityRankKey={
+            displayEligibility?.restricted && displayEligibility.skillTier
+              ? displayEligibility.skillTier
+              : user?.skillTier ?? null
+          }
+        />
       </div>
 
       {/* Announcement Modal */}

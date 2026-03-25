@@ -84,12 +84,17 @@ export interface LeagueRegistrationSummary {
 /**
  * League entity from the API
  */
+/** Top-level season id when league is tied to Season / SeasonTier flow */
+export type TierTypeCode = 'PREMIER' | 'CONFERENCE' | 'REGIONAL' | 'ACADEMY';
+
 export interface League {
     id: string;
     name: string;
     divisionId: string;
     division: Division;
     tiers: SkillTier[];
+    /** Denormalized parent season (matches backend `League.seasonId`). */
+    seasonId?: string | null;
     gameVersion: GameVersion;
     tierType?: string | null;
     platform: Platform | null;
@@ -222,6 +227,95 @@ function endOfDay(d: Date): Date {
  * When registrationStartDate/registrationEndDate exist, they define the window (start of day for start, end of day for end).
  * When neither or only one exists, only REGISTRATION_OPEN status is required for the date side.
  */
+/** Client copy of GET /promotion-relegation/eligibility payload (subset). */
+export interface MySeasonEligibilityForRegistration {
+    seasonId: string;
+    seasonName: string;
+    restricted: boolean;
+    skillTier?: SkillTier;
+    allowedTierTypes?: string[];
+    label: string;
+    summary: string;
+}
+
+export function getLeagueRegistrationSeasonId(league: League): string | null {
+    return league.seasonTier?.season?.id ?? league.seasonId ?? null;
+}
+
+export function tierTypeFromLeague(league: League): TierTypeCode | null {
+    const t = league.tierType;
+    if (t === 'PREMIER' || t === 'CONFERENCE' || t === 'REGIONAL' || t === 'ACADEMY') {
+        return t;
+    }
+    const name = league.division?.name;
+    const map: Record<string, TierTypeCode> = {
+        Premier: 'PREMIER',
+        Conference: 'CONFERENCE',
+        Regional: 'REGIONAL',
+        Academy: 'ACADEMY',
+    };
+    return name ? map[name] ?? null : null;
+}
+
+/**
+ * Combines registration window checks with season ladder eligibility (when API returned data for the same season).
+ */
+export function canRegisterWithSeasonEligibility(
+    league: League,
+    eligibility: MySeasonEligibilityForRegistration | null | undefined,
+    userSkillTier: SkillTier | undefined | null,
+): { allowed: boolean; reason?: string } {
+    const join = canJoinLeague(league);
+    if (!join.allowed) {
+        return join;
+    }
+
+    const leagueSeasonId = getLeagueRegistrationSeasonId(league);
+    const leagueTiers: SkillTier[] = league.seasonTier?.tier
+        ? [league.seasonTier.tier]
+        : Array.isArray(league.tiers) && league.tiers.length > 0
+            ? league.tiers
+            : [];
+
+    const skillMismatch = () => {
+        if (userSkillTier && leagueTiers.length > 0 && !leagueTiers.includes(userSkillTier)) {
+            return { allowed: false as const, reason: 'Skill tier does not match this league' };
+        }
+        return { allowed: true as const };
+    };
+
+    if (!leagueSeasonId || !eligibility) {
+        return skillMismatch();
+    }
+
+    if (eligibility.seasonId !== leagueSeasonId) {
+        return skillMismatch();
+    }
+
+    if (!eligibility.restricted) {
+        return skillMismatch();
+    }
+
+    const eff = eligibility.skillTier;
+    if (!eff || leagueTiers.length === 0 || !leagueTiers.includes(eff)) {
+        return {
+            allowed: false,
+            reason: `Your ladder eligibility for this season is: ${eligibility.label}.`,
+        };
+    }
+
+    const lt = tierTypeFromLeague(league);
+    const allowed = eligibility.allowedTierTypes ?? [];
+    if (!lt || !allowed.includes(lt)) {
+        return {
+            allowed: false,
+            reason: `Your ladder eligibility for this season is: ${eligibility.label}.`,
+        };
+    }
+
+    return { allowed: true };
+}
+
 export function canJoinLeague(league: League): { allowed: boolean; reason?: string } {
     if (league.status === "CANCELLED") {
         return { allowed: false, reason: "League cancelled" };

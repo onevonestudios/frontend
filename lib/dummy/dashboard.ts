@@ -32,9 +32,11 @@ export type NextMatchEntry = {
 export type EligibilityEntry = {
     seasonId: string;
     seasonName: string;
-    skillTier: string;
-    allowedTierTypes: string[];
+    restricted: boolean;
+    skillTier?: string;
+    allowedTierTypes?: string[];
     label: string;
+    summary: string;
 };
 
 export type PersonalStats = {
@@ -65,9 +67,11 @@ export const DUMMY_NEXT_MATCH: NextMatchEntry = {
 export const DUMMY_ELIGIBILITY: EligibilityEntry = {
     seasonId: "dummy-season-id",
     seasonName: "2026 Q2",
+    restricted: true,
     skillTier: "ADVANCED",
-    allowedTierTypes: ["ADVANCED", "INTERMEDIATE"],
-    label: "Advanced Tier",
+    allowedTierTypes: ["CONFERENCE"],
+    label: "Advanced — Conference only",
+    summary: "You may register for Advanced leagues in the Conference division this season.",
 };
 
 /** League standings row shape (compatible with statistics API) */

@@ -14,7 +14,16 @@ import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { League, SkillTier } from "@/types";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, getLeaguePricing, getLeaguePath } from "@/types/league";
+import {
+    SKILL_TIER_CONFIG,
+    PLATFORM_LABELS,
+    canJoinLeague,
+    canRegisterWithSeasonEligibility,
+    getLeaguePricing,
+    getLeaguePath,
+    type MySeasonEligibilityForRegistration,
+} from "@/types/league";
+import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 
 // Tier left-border accent for cards (B)
 const TIER_BORDER_L: Record<SkillTier, string> = {
@@ -68,18 +77,34 @@ function getButtonText(tier: SkillTier, spotsAvailable: number): string {
 /**
  * League card component (with tier left-border accent)
  */
-function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league: League; atMaxLeagues?: boolean; featured?: boolean }) {
-    // Use the first tier for styling (leagues can have multiple tiers)
-    const primaryTier = league.tiers[0] || "INTERMEDIATE";
+function LeagueCard({
+    league,
+    atMaxLeagues = false,
+    featured = false,
+    seasonEligibility,
+    userSkillTier,
+}: {
+    league: League;
+    atMaxLeagues?: boolean;
+    featured?: boolean;
+    seasonEligibility?: MySeasonEligibilityForRegistration | null;
+    userSkillTier?: SkillTier | null;
+}) {
+    const primaryTier = league.seasonTier?.tier ?? league.tiers[0] ?? "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
     const pricing = getLeaguePricing(league);
-    const joinStatus = canJoinLeague(league);
+    const registerStatus = canRegisterWithSeasonEligibility(league, seasonEligibility, userSkillTier ?? undefined);
 
     const isPopular = league.spotsAvailable <= 2 && league.spotsAvailable > 0;
     const isFree = primaryTier === "BEGINNER";
     const isLive = league.status === "IN_PROGRESS";
     const capacityPercent = (league.currentPlayerCount / league.maxPlayers) * 100;
-    const canJoin = joinStatus.allowed && !atMaxLeagues;
+    const canJoin = registerStatus.allowed && !atMaxLeagues;
+    const ctaLabel = league.status === "CANCELLED"
+        ? "League cancelled"
+        : canJoin
+            ? getButtonText(primaryTier, league.spotsAvailable)
+            : "View League";
 
     const primaryTierKey = primaryTier as SkillTier;
     const tierBorder = TIER_BORDER_L[primaryTierKey];
@@ -195,23 +220,16 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
 
                 <Link href={getLeaguePath(league.id, league)} className="w-full block">
                     <button
-                        disabled={!canJoin || league.status === "CANCELLED"}
                         className={cn(
                             "w-full font-bold py-4 rounded-2xl transition-all active:scale-[0.98] uppercase tracking-wider text-sm shadow-md",
                             league.status === "CANCELLED"
-                                ? "bg-destructive/10 text-destructive cursor-not-allowed border-2 border-destructive/40"
+                                ? "bg-destructive/10 text-destructive border-2 border-destructive/40"
                                 : !canJoin
-                                    ? "bg-muted text-muted-foreground cursor-not-allowed border-2 border-border"
+                                    ? "bg-card text-foreground border-2 border-border hover:bg-accent hover:text-accent-foreground"
                                     : getButtonStyle(primaryTier, league.spotsAvailable)
                         )}
                     >
-                        {league.status === "CANCELLED"
-                            ? "League cancelled"
-                            : atMaxLeagues
-                                ? "Max 1 League"
-                                : !joinStatus.allowed
-                                    ? (joinStatus.reason ?? "Registration Closed")
-                                    : getButtonText(primaryTier, league.spotsAvailable)}
+                        {ctaLabel}
                     </button>
                 </Link>
             </div>
@@ -222,12 +240,27 @@ function LeagueCard({ league, atMaxLeagues = false, featured = false }: { league
 /**
  * Single league row for list view (C)
  */
-function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMaxLeagues?: boolean }) {
-    const primaryTier = league.tiers[0] || "INTERMEDIATE";
+function LeagueListRow({
+    league,
+    atMaxLeagues = false,
+    seasonEligibility,
+    userSkillTier,
+}: {
+    league: League;
+    atMaxLeagues?: boolean;
+    seasonEligibility?: MySeasonEligibilityForRegistration | null;
+    userSkillTier?: SkillTier | null;
+}) {
+    const primaryTier = league.seasonTier?.tier ?? league.tiers[0] ?? "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
     const pricing = getLeaguePricing(league);
-    const joinStatus = canJoinLeague(league);
-    const canJoin = joinStatus.allowed && !atMaxLeagues;
+    const registerStatus = canRegisterWithSeasonEligibility(league, seasonEligibility, userSkillTier ?? undefined);
+    const canJoin = registerStatus.allowed && !atMaxLeagues;
+    const ctaLabel = league.status === "CANCELLED"
+        ? "Cancelled"
+        : canJoin
+            ? getButtonText(primaryTier as SkillTier, league.spotsAvailable)
+            : "View League";
     const tierBorder = TIER_BORDER_L[primaryTier as SkillTier];
 
     return (
@@ -272,23 +305,16 @@ function LeagueListRow({ league, atMaxLeagues = false }: { league: League; atMax
             </div>
             <Link href={getLeaguePath(league.id, league)} className="shrink-0">
                 <button
-                    disabled={!canJoin || league.status === "CANCELLED"}
                     className={cn(
                         "font-bold py-2.5 px-5 rounded-xl transition-all active:scale-[0.98] uppercase tracking-wider text-xs",
                         league.status === "CANCELLED"
-                            ? "bg-destructive/10 text-destructive cursor-not-allowed"
+                            ? "bg-destructive/10 text-destructive"
                             : !canJoin
-                                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                ? "bg-card text-foreground border border-border hover:bg-accent hover:text-accent-foreground"
                                 : getButtonStyle(primaryTier as SkillTier, league.spotsAvailable)
                     )}
                 >
-                    {league.status === "CANCELLED"
-                        ? "Cancelled"
-                        : atMaxLeagues
-                            ? "Max 1 League"
-                            : !joinStatus.allowed
-                                ? (joinStatus.reason ?? "Closed")
-                                : getButtonText(primaryTier as SkillTier, league.spotsAvailable)}
+                    {ctaLabel}
                 </button>
             </Link>
         </div>
@@ -355,6 +381,7 @@ const LeagueDiscovery = () => {
     });
     const { data: myLeagues } = useGetMyLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const { data: myEligibility } = useGetMyEligibilityQuery(undefined);
 
     // Default game version dropdown to user preference when set (once)
     useEffect(() => {
@@ -370,6 +397,11 @@ const LeagueDiscovery = () => {
         return status != null && status !== "COMPLETED" && status !== "CANCELLED";
     }).length;
     const atMaxLeagues = activeLeagueCount >= 1;
+
+    const seasonEligibilityForUi = myEligibility
+        ? (myEligibility as MySeasonEligibilityForRegistration)
+        : null;
+    const userSkillTier = (user?.skillTier as SkillTier | null | undefined) ?? null;
 
     // Reset page when filters change
     const handleTierChange = (tier: SkillTier | null) => {
@@ -418,10 +450,16 @@ const LeagueDiscovery = () => {
 
     const hasMore = leaguesResponse?.meta.hasMore ?? false;
     const totalLeagues = leaguesResponse?.meta.total ?? 0;
+    const hasLocalFilters = Boolean(searchQuery || selectedPlatform);
     const openForRegistrationCount = useMemo(
         () => filteredLeagues.filter((l) => l.status === "REGISTRATION_OPEN").length,
         [filteredLeagues]
     );
+    const resultsSummary = hasLocalFilters
+        ? `${filteredLeagues.length} matching leagues`
+        : filteredLeagues.length < totalLeagues
+            ? `Showing ${filteredLeagues.length} of ${totalLeagues} leagues`
+            : `${totalLeagues} leagues`;
 
     return (
         <RouteGuard requireAuth>
@@ -538,7 +576,7 @@ const LeagueDiscovery = () => {
                                                 Master the fields and claim your share of the prizes
                                             </p>
                                             <p className="text-sm text-muted-foreground mt-3">
-                                                {filteredLeagues.length} leagues
+                                                {resultsSummary}
                                                 {openForRegistrationCount >= 0 && (
                                                     <span> • {openForRegistrationCount} open for registration</span>
                                                 )}
@@ -639,7 +677,13 @@ const LeagueDiscovery = () => {
                                         {viewMode === "list" ? (
                                             <div className="space-y-3">
                                                 {filteredLeagues.map((league) => (
-                                                    <LeagueListRow key={league.id} league={league} atMaxLeagues={atMaxLeagues} />
+                                                    <LeagueListRow
+                                                        key={league.id}
+                                                        league={league}
+                                                        atMaxLeagues={atMaxLeagues}
+                                                        seasonEligibility={seasonEligibilityForUi}
+                                                        userSkillTier={userSkillTier}
+                                                    />
                                                 ))}
                                             </div>
                                         ) : (
@@ -649,6 +693,8 @@ const LeagueDiscovery = () => {
                                                         key={league.id}
                                                         league={league}
                                                         atMaxLeagues={atMaxLeagues}
+                                                        seasonEligibility={seasonEligibilityForUi}
+                                                        userSkillTier={userSkillTier}
                                                     />
                                                 ))}
                                             </div>

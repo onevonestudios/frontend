@@ -34,7 +34,20 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { SKILL_TIER_CONFIG, PLATFORM_LABELS, canJoinLeague, LEAGUE_STATUS_LABELS, getLeaguePricing, buildLeagueSlug, getLeaguePath, type RegistrationPayment } from "@/types/league";
+import {
+    SKILL_TIER_CONFIG,
+    PLATFORM_LABELS,
+    canRegisterWithSeasonEligibility,
+    getLeagueRegistrationSeasonId,
+    LEAGUE_STATUS_LABELS,
+    getLeaguePricing,
+    buildLeagueSlug,
+    getLeaguePath,
+    type MySeasonEligibilityForRegistration,
+    type RegistrationPayment,
+} from "@/types/league";
+import type { SkillTier } from "@/types";
+import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
@@ -68,7 +81,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { SkillTier } from "@/types";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { isDummyDataEnabled } from "@/lib/dummy/dashboard";
@@ -84,6 +96,12 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 const OCR_AUTO_DISPUTE_WINDOW_MS = 60 * 60 * 1000;
+
+/** Registration period + season schedule (league page) — always show date and time in the user’s timezone. */
+const LEAGUE_SCHEDULE_DATETIME_FMT: Intl.DateTimeFormatOptions = {
+    dateStyle: "medium",
+    timeStyle: "short",
+};
 
 type MatchResultUiState = {
     id?: string;
@@ -282,6 +300,10 @@ const LeagueDetails = () => {
         { skip: !leagueId }
     );
     const { data: leagueAnnouncements = [] } = useGetAnnouncementsForLeagueQuery(leagueId, { skip: !leagueId });
+    const eligibilitySeasonId = league ? getLeagueRegistrationSeasonId(league) : null;
+    const { data: mySeasonEligibility } = useGetMyEligibilityQuery(eligibilitySeasonId ?? undefined, {
+        skip: !user || !league || !eligibilitySeasonId,
+    });
     const [registerForLeague, { isLoading: isRegistering }] = useRegisterForLeagueMutation();
     const [approveRegistration, { isLoading: isApproving }] = useApproveRegistrationMutation();
     const [approveAllRegistrations, { isLoading: isApprovingAll }] = useApproveAllRegistrationsMutation();
@@ -366,7 +388,11 @@ const LeagueDetails = () => {
     const [showWalletConfirm, setShowWalletConfirm] = useState(false);
     const [confirmPaymentRegistrationId, setConfirmPaymentRegistrationId] = useState<string | null>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
-    const [stripeClientSecret, setStripeClientSecret] = useState<{ clientSecret: string; amountCents: number } | null>(null);
+    const [stripeClientSecret, setStripeClientSecret] = useState<{
+        clientSecret: string;
+        amountCents: number;
+        registrationId: string | null;
+    } | null>(null);
     const isNewUser = !user?.profile?.displayName;
 
     const pricing = league ? getLeaguePricing(league) : null;
@@ -411,14 +437,29 @@ const LeagueDetails = () => {
     }, [league, leagueId, currentSlug, router]);
 
     const handleRegister = async (payWithWallet?: boolean) => {
+        if (!canJoinOrCompletePayment) {
+            toast.error("Registration unavailable", {
+                description: registerStatus.reason ?? "You are not eligible to join this league.",
+            });
+            return;
+        }
+
         try {
             const result = await registerForLeague({
                 leagueId,
                 payWithWallet: entryFeeCents > 0 ? payWithWallet : undefined,
             }).unwrap();
-            const data = result as { registration?: unknown; clientSecret?: string; amountCents?: number };
+            const data = result as {
+                registration?: { id?: string | null };
+                clientSecret?: string;
+                amountCents?: number;
+            };
             if (data?.clientSecret && data?.amountCents != null) {
-                setStripeClientSecret({ clientSecret: data.clientSecret, amountCents: data.amountCents });
+                setStripeClientSecret({
+                    clientSecret: data.clientSecret,
+                    amountCents: data.amountCents,
+                    registrationId: data.registration?.id ?? null,
+                });
                 return;
             }
             toast.success("Registration Successful!", {
@@ -855,11 +896,15 @@ const LeagueDetails = () => {
         );
     }
 
-    const primaryTier = league.tiers[0] || "INTERMEDIATE";
+    const primaryTier = league.seasonTier?.tier ?? league.tiers[0] ?? "INTERMEDIATE";
     const tierConfig = SKILL_TIER_CONFIG[primaryTier];
 
-    const joinStatus = canJoinLeague(league);
-    const canJoin = joinStatus.allowed && !atMaxLeagues;
+    const registerStatus = canRegisterWithSeasonEligibility(
+        league,
+        mySeasonEligibility ? (mySeasonEligibility as MySeasonEligibilityForRegistration) : null,
+        user?.skillTier as SkillTier | null | undefined,
+    );
+    const canJoin = registerStatus.allowed && !atMaxLeagues;
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
     const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
@@ -874,7 +919,8 @@ const LeagueDetails = () => {
         (activeUserRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
     const isUserRegistered = !!activeUserRegistration && (entryFeeCents === 0 || paymentSucceeded);
     const hasPendingPayment = !!activeUserRegistration && entryFeeCents > 0 && !paymentSucceeded;
-    const canJoinOrCompletePayment = (canJoin && !atMaxLeagues) || hasPendingPayment;
+    const canCompletePendingPayment = hasPendingPayment && registerStatus.allowed;
+    const canJoinOrCompletePayment = canJoin || canCompletePendingPayment;
     const hasRegistrationPeriod =
         league.registrationStartDate != null || league.registrationEndDate != null;
 
@@ -908,6 +954,27 @@ const LeagueDetails = () => {
             : isDummyDataEnabled()
                 ? getDummyLeagueStandings(user?.id)
                 : zeroStandingsFromFixtures;
+
+    const closePaymentModal = async (cancelPendingRegistration: boolean) => {
+        const registrationId = stripeClientSecret?.registrationId ?? activeUserRegistration?.id ?? null;
+        setStripeClientSecret(null);
+
+        if (!cancelPendingRegistration || !registrationId) {
+            return;
+        }
+
+        try {
+            await withdrawRegistration(registrationId).unwrap();
+            await refetch();
+            toast.success("Registration cancelled", {
+                description: "Your unpaid registration was removed.",
+            });
+        } catch (err: any) {
+            toast.error("Failed to cancel registration", {
+                description: err?.data?.message || "Please try again.",
+            });
+        }
+    };
 
     const getPlayerDisplayName = (player: any) =>
         player?.profile?.displayName || player?.email || "Unknown";
@@ -1038,12 +1105,22 @@ const LeagueDetails = () => {
                                                 <div className="flex flex-col gap-2">
                                                     {canPayWithWallet && (
                                                         <Button
-                                                            onClick={() => setShowWalletConfirm(true)}
+                                                            onClick={() => {
+                                                                if (!canJoinOrCompletePayment) {
+                                                                    toast.error("Registration unavailable", {
+                                                                        description: registerStatus.reason ?? "You are not eligible to join this league.",
+                                                                    });
+                                                                    return;
+                                                                }
+                                                                setShowWalletConfirm(true);
+                                                            }}
                                                             disabled={!canJoinOrCompletePayment || isRegistering}
                                                             className="h-14 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wide shadow-xl shadow-emerald-900/20 hover:scale-[1.02] transition-all"
                                                         >
                                                             {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
-                                                            {hasPendingPayment ? "Pay with Wallet" : `Join w/ Wallet`}
+                                                            {canJoinOrCompletePayment
+                                                                ? (hasPendingPayment ? "Pay with Wallet" : "Join w/ Wallet")
+                                                                : "Not Eligible"}
                                                         </Button>
                                                     )}
                                                     <Button
@@ -1056,7 +1133,9 @@ const LeagueDetails = () => {
                                                         )}
                                                     >
                                                         {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
-                                                        {hasPendingPayment ? "Pay with Card" : "Join w/ Card"}
+                                                        {canJoinOrCompletePayment
+                                                            ? (hasPendingPayment ? "Pay with Card" : "Join w/ Card")
+                                                            : "Not Eligible"}
                                                     </Button>
                                                 </div>
                                             ) : (
@@ -1069,7 +1148,7 @@ const LeagueDetails = () => {
                                                     )}
                                                 >
                                                     {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Gamepad2 className="mr-2 size-4" />}
-                                                    {atMaxLeagues ? "Max Leagues Reached" : !joinStatus.allowed ? (joinStatus.reason ?? "Closed") : "Join League Now"}
+                                                    {atMaxLeagues ? "Max Leagues Reached" : !registerStatus.allowed ? "Not Eligible" : "Join League Now"}
                                                 </Button>
                                             )
                                         )}
@@ -1185,14 +1264,18 @@ const LeagueDetails = () => {
                                             <div className="space-y-4">
                                                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                     <span className="text-sm font-medium">Opens</span>
-                                                    <span className="font-mono font-bold text-sm">
-                                                        {league.registrationStartDate ? format(new Date(league.registrationStartDate), "PPP") : "TBA"}
+                                                    <span className="font-mono font-bold text-sm text-right">
+                                                        {league.registrationStartDate
+                                                            ? formatInTimezone(league.registrationStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                            : "TBA"}
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                     <span className="text-sm font-medium">Closes</span>
-                                                    <span className="font-mono font-bold text-sm">
-                                                        {league.registrationEndDate ? format(new Date(league.registrationEndDate), "PPP") : "When season starts"}
+                                                    <span className="font-mono font-bold text-sm text-right">
+                                                        {league.registrationEndDate
+                                                            ? formatInTimezone(league.registrationEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                            : "When season starts"}
                                                     </span>
                                                 </div>
                                                 <div className="pt-2">
@@ -1210,14 +1293,18 @@ const LeagueDetails = () => {
                                             <div className="space-y-4">
                                                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                     <span className="text-sm font-medium">Season Starts</span>
-                                                    <span className="font-mono font-bold text-sm">
-                                                        {league.seasonStartDate ? format(new Date(league.seasonStartDate), "PPP") : "TBA"}
+                                                    <span className="font-mono font-bold text-sm text-right">
+                                                        {league.seasonStartDate
+                                                            ? formatInTimezone(league.seasonStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                            : "TBA"}
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                                                     <span className="text-sm font-medium">Season Ends</span>
-                                                    <span className="font-mono font-bold text-sm">
-                                                        {league.seasonEndDate ? format(new Date(league.seasonEndDate), "PPP") : "TBA"}
+                                                    <span className="font-mono font-bold text-sm text-right">
+                                                        {league.seasonEndDate
+                                                            ? formatInTimezone(league.seasonEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                            : "TBA"}
                                                     </span>
                                                 </div>
                                                 <div className="pt-2">
@@ -2351,7 +2438,14 @@ const LeagueDetails = () => {
                                 </DialogContent>
                             </Dialog>
 
-                            <Dialog open={!!stripeClientSecret} onOpenChange={(open) => { if (!open) setStripeClientSecret(null); }}>
+                            <Dialog
+                                open={!!stripeClientSecret}
+                                onOpenChange={(open) => {
+                                    if (!open) {
+                                        void closePaymentModal(true);
+                                    }
+                                }}
+                            >
                                 <DialogContent className="max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none flex flex-col max-h-[90vh]">
                                     <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-primary/80" />
                                     <div className="p-8 sm:p-10 relative z-10 flex flex-col h-full min-h-0">
@@ -2376,14 +2470,20 @@ const LeagueDetails = () => {
                                                         leagueId={leagueId}
                                                         amountCents={stripeClientSecret.amountCents}
                                                         returnPath={league ? getLeaguePath(leagueId, league) : undefined}
-                                                        onSuccess={() => { setStripeClientSecret(null); refetch(); toast.success("Payment successful"); }}
-                                                        onCancel={() => setStripeClientSecret(null)}
+                                                        onSuccess={() => {
+                                                            setStripeClientSecret(null);
+                                                            refetch();
+                                                            toast.success("Payment successful");
+                                                        }}
+                                                        onCancel={() => {
+                                                            void closePaymentModal(true);
+                                                        }}
                                                     />
                                                 </Elements>
                                             </div>
                                         )}
                                         <div className="shrink-0 pt-4 mt-auto border-t border-gray-100 flex justify-end">
-                                            <Button variant="ghost" onClick={() => setStripeClientSecret(null)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
+                                            <Button variant="ghost" onClick={() => { void closePaymentModal(true); }} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50">
                                                 Close
                                             </Button>
                                         </div>

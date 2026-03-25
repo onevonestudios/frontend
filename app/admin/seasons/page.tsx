@@ -771,7 +771,7 @@ export default function AdminSeasonsPage() {
                                                 onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
                                                 className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm"
                                             >
-                                                {[1, 2, 3, 4].map((q) => (
+                                                {Array.from({ length: 12 }, (_, index) => index + 1).map((q) => (
                                                     <option key={q} value={q}>Q{q}</option>
                                                 ))}
                                             </select>
