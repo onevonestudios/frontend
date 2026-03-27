@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { usePathname } from "next/navigation";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy, Ticket } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
@@ -317,6 +317,15 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                             <UserIcon className="size-4" />
                                         </div>
                                         <span className="font-bold text-sm">My Profile</span>
+                                    </Link>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors mt-1">
+                                    <Link href="/dashboard/promotional-cards" className="flex items-center gap-3">
+                                        <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
+                                            <Ticket className="size-4" />
+                                        </div>
+                                        <span className="font-bold text-sm">Promo Cards</span>
                                     </Link>
                                 </DropdownMenuItem>
                             </div>

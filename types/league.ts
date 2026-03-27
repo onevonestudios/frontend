@@ -97,6 +97,8 @@ export interface League {
     seasonId?: string | null;
     gameVersion: GameVersion;
     tierType?: string | null;
+    /** When true, registration must include a matching promotional card (and fee may be offset by voucher). */
+    requiresPromotionalCard?: boolean;
     platform: Platform | null;
     seasonStartDate: string;
     seasonEndDate: string;

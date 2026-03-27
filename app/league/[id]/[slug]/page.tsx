@@ -29,6 +29,7 @@ import {
     useGenerateFixturesMutation,
     useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useGetMyPromotionalCardsQuery } from "@/lib/redux/features/promotional-cards/promotionalCardsApiSlice";
 import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
@@ -74,6 +75,7 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -294,6 +296,20 @@ const LeagueDetails = () => {
         pollingInterval: leagueId ? 30_000 : 0,
     });
     const { data: myLeagues } = useGetMyLeaguesQuery();
+    const { data: myPromoCards = [] } = useGetMyPromotionalCardsQuery(undefined, { skip: !user });
+    const [selectedPromoCardId, setSelectedPromoCardId] = useState<string>("none");
+
+    const matchingPromoCards = useMemo(() => {
+        if (!league?.seasonTier?.tier || !league.tierType) return [];
+        const st = league.seasonTier.tier;
+        const tt = league.tierType;
+        return myPromoCards.filter(
+            (c) =>
+                c.status === "OWNED" &&
+                c.skillTier === st &&
+                c.tierType === tt,
+        );
+    }, [league, myPromoCards]);
     const { data: wallet } = useGetWalletQuery(undefined, { skip: !leagueId || !user });
     const { data: standingsData } = useGetLeagueStandingsQuery(
         { leagueId },
@@ -445,9 +461,12 @@ const LeagueDetails = () => {
         }
 
         try {
+            const promotionalCardInstanceId =
+                selectedPromoCardId && selectedPromoCardId !== "none" ? selectedPromoCardId : undefined;
             const result = await registerForLeague({
                 leagueId,
                 payWithWallet: entryFeeCents > 0 ? payWithWallet : undefined,
+                promotionalCardInstanceId,
             }).unwrap();
             const data = result as {
                 registration?: { id?: string | null };
@@ -904,7 +923,6 @@ const LeagueDetails = () => {
         mySeasonEligibility ? (mySeasonEligibility as MySeasonEligibilityForRegistration) : null,
         user?.skillTier as SkillTier | null | undefined,
     );
-    const canJoin = registerStatus.allowed && !atMaxLeagues;
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
     const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
@@ -919,6 +937,13 @@ const LeagueDetails = () => {
         (activeUserRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
     const isUserRegistered = !!activeUserRegistration && (entryFeeCents === 0 || paymentSucceeded);
     const hasPendingPayment = !!activeUserRegistration && entryFeeCents > 0 && !paymentSucceeded;
+    const promoSelected =
+        selectedPromoCardId && selectedPromoCardId !== "none" ? selectedPromoCardId : undefined;
+    const promoGateOk =
+        !league.requiresPromotionalCard ||
+        hasPendingPayment ||
+        !!promoSelected;
+    const canJoin = registerStatus.allowed && !atMaxLeagues && promoGateOk;
     const canCompletePendingPayment = hasPendingPayment && registerStatus.allowed;
     const canJoinOrCompletePayment = canJoin || canCompletePendingPayment;
     const hasRegistrationPeriod =
@@ -1063,6 +1088,48 @@ const LeagueDetails = () => {
                                     </div>
 
                                     <div className="flex flex-col gap-4 shrink-0 min-w-[200px]">
+                                        {!isAdmin &&
+                                            !isUserRegistered &&
+                                            (matchingPromoCards.length > 0 || league.requiresPromotionalCard) && (
+                                                <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-left">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                                                        Promotional card
+                                                    </Label>
+                                                    <Select
+                                                        value={selectedPromoCardId}
+                                                        onValueChange={setSelectedPromoCardId}
+                                                    >
+                                                        <SelectTrigger className="bg-white/10 border-white/10 text-white">
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    league.requiresPromotionalCard
+                                                                        ? "Select a card (required)"
+                                                                        : "Optional — fee discount"
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {!league.requiresPromotionalCard && (
+                                                                <SelectItem value="none">None</SelectItem>
+                                                            )}
+                                                            {matchingPromoCards.map((c) => (
+                                                                <SelectItem key={c.id} value={c.id}>
+                                                                    {(c.catalog?.label ??
+                                                                        `${c.skillTier} · ${c.tierType}`) +
+                                                                        ` — $${(c.valueCents / 100).toFixed(2)}`}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {league.requiresPromotionalCard &&
+                                                        matchingPromoCards.length === 0 && (
+                                                            <p className="text-xs text-amber-200">
+                                                                No matching card in inventory. Earn one (top 3) or buy in
+                                                                the store.
+                                                            </p>
+                                                        )}
+                                                </div>
+                                            )}
                                         {!isAdmin && (
                                             <FollowActionButton
                                                 entityType="league"

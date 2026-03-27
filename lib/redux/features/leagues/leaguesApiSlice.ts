@@ -164,14 +164,17 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
          */
         registerForLeague: builder.mutation<
             { registration?: unknown; clientSecret?: string; amountCents?: number } | unknown,
-            { leagueId: string; payWithWallet?: boolean }
+            { leagueId: string; payWithWallet?: boolean; promotionalCardInstanceId?: string }
         >({
-            query: ({ leagueId, payWithWallet }) => ({
+            query: ({ leagueId, payWithWallet, promotionalCardInstanceId }) => ({
                 url: `/leagues/${leagueId}/register`,
                 method: 'POST',
-                body: payWithWallet != null ? { payWithWallet } : undefined,
+                body: {
+                    ...(payWithWallet != null ? { payWithWallet } : {}),
+                    ...(promotionalCardInstanceId ? { promotionalCardInstanceId } : {}),
+                },
             }),
-            invalidatesTags: ['Leagues', 'Wallet'],
+            invalidatesTags: ['Leagues', 'Wallet', 'PromotionalCards'],
         }),
 
         /**
