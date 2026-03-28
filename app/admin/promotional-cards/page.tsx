@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Ban, Info, Loader2, Pencil, Plus, RefreshCw, RotateCcw, Save, Search, Store, Ticket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -163,7 +163,7 @@ function draftsEqual(a: RowDraft, b: RowDraft): boolean {
   return a.referenceDollars === b.referenceDollars && a.marginPercent === b.marginPercent && a.maxWindowHours === b.maxWindowHours;
 }
 
-export default function AdminPromotionalCardsPage() {
+function AdminPromotionalCardsPageContent() {
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
@@ -907,5 +907,19 @@ export default function AdminPromotionalCardsPage() {
         </main>
       </div>
     </RouteGuard>
+  );
+}
+
+export default function AdminPromotionalCardsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-screen items-center justify-center bg-muted/10">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <AdminPromotionalCardsPageContent />
+    </Suspense>
   );
 }
