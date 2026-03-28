@@ -26,7 +26,12 @@ export interface PromotionalCardInstanceDto {
     sourceLeagueSeasonId: string | null;
     createdAt: string;
     catalog?: { label: string | null };
-    marketplaceListing?: { id: string; priceCents: number; status: string } | null;
+    marketplaceListing?: {
+        id: string;
+        priceCents: number;
+        status: string;
+        listingEndsAt?: string | null;
+    } | null;
     consumedByRegistration?: { id: string; league: { id: string; name: string } } | null;
 }
 
@@ -36,6 +41,8 @@ export interface MarketplaceListingDto {
     currency: string;
     status: string;
     createdAt: string;
+    /** When the listing auto-ends if unsold (“listing window”); null = until sold or seller cancels */
+    listingEndsAt: string | null;
     cardInstance: {
         id: string;
         skillTier: string;
@@ -46,8 +53,33 @@ export interface MarketplaceListingDto {
     };
     seller: {
         id: string;
-        profile?: { displayName?: string | null; avatarUrl?: string | null } | null;
+        profile?: { displayName?: string | null; avatarUrl?: string | null; bio?: string | null } | null;
     };
+}
+
+export interface ListingQuoteDto {
+    cardInstanceId: string;
+    catalogLabel: string;
+    referencePriceCents: number;
+    listingMarginBps: number;
+    minPriceCents: number;
+    maxPriceCents: number;
+    minPriceDollars: number;
+    maxPriceDollars: number;
+    maxListingWindowHours: number | null;
+}
+
+export interface AdminMarketplaceRateRowDto {
+    catalogId: string;
+    skillTier: string;
+    tierType: string;
+    label: string | null;
+    rate: {
+        id: string;
+        referencePriceCents: number;
+        listingMarginBps: number;
+        maxListingWindowHours: number | null;
+    } | null;
 }
 
 export type PromotionalCardVerifyResult =
@@ -77,6 +109,10 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<MarketplaceListingDto[]>,
             providesTags: ['PromotionalCards'],
         }),
+        getListingQuote: builder.query<ListingQuoteDto, string>({
+            query: (cardInstanceId) => `/promotional-cards/marketplace/listing-quote/${cardInstanceId}`,
+            transformResponse: transformResponse<ListingQuoteDto>,
+        }),
         getPromotionalCardVerification: builder.query<PromotionalCardVerifyResult, string>({
             query: (code) => `/promotional-cards/verify/${encodeURIComponent(code)}`,
             transformResponse: transformResponse<PromotionalCardVerifyResult>,
@@ -97,28 +133,44 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             }>,
             invalidatesTags: ['PromotionalCards', 'Wallet'],
         }),
-        checkoutMarketplaceListing: builder.mutation<
-            { clientSecret: string; paymentIntentId: string },
-            { listingId: string }
-        >({
-            query: ({ listingId }) => ({
-                url: `/promotional-cards/marketplace/listings/${listingId}/checkout`,
-                method: 'POST',
-            }),
-            transformResponse: transformResponse<{ clientSecret: string; paymentIntentId: string }>,
-            invalidatesTags: ['PromotionalCards', 'Wallet'],
-        }),
-        createMarketplaceListing: builder.mutation<
-            unknown,
-            { cardInstanceId: string; priceCents: number }
+        sendListingOtp: builder.mutation<
+            { ok: true },
+            { cardInstanceId: string; priceDollars: number; listingWindowHours?: number | null }
         >({
             query: (body) => ({
-                url: '/promotional-cards/marketplace/listings',
+                url: '/promotional-cards/marketplace/listings/send-otp',
                 method: 'POST',
                 body,
             }),
-            transformResponse: transformResponse<unknown>,
+            transformResponse: transformResponse<{ ok: true }>,
+        }),
+        confirmListing: builder.mutation<MarketplaceListingDto, { otp: string }>({
+            query: (body) => ({
+                url: '/promotional-cards/marketplace/listings/confirm',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<MarketplaceListingDto>,
             invalidatesTags: ['PromotionalCards'],
+        }),
+        sendBuyOtp: builder.mutation<{ ok: true }, { listingId: string }>({
+            query: ({ listingId }) => ({
+                url: `/promotional-cards/marketplace/listings/${listingId}/buy/send-otp`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<{ ok: true }>,
+        }),
+        confirmBuyOtp: builder.mutation<
+            { clientSecret: string; paymentIntentId: string },
+            { listingId: string; otp: string }
+        >({
+            query: ({ listingId, otp }) => ({
+                url: `/promotional-cards/marketplace/listings/${listingId}/buy/confirm`,
+                method: 'POST',
+                body: { otp },
+            }),
+            transformResponse: transformResponse<{ clientSecret: string; paymentIntentId: string }>,
+            invalidatesTags: ['PromotionalCards', 'Wallet'],
         }),
         cancelMarketplaceListing: builder.mutation<void, string>({
             query: (listingId) => ({
@@ -127,6 +179,28 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['PromotionalCards'],
         }),
+        getAdminMarketplaceRates: builder.query<AdminMarketplaceRateRowDto[], void>({
+            query: () => '/admin/promotional-cards/marketplace-rates',
+            transformResponse: transformResponse<AdminMarketplaceRateRowDto[]>,
+            providesTags: ['MarketplaceRates'],
+        }),
+        updateAdminMarketplaceRate: builder.mutation<
+            unknown,
+            {
+                catalogId: string;
+                referencePriceCents: number;
+                listingMarginBps: number;
+                maxListingWindowHours: number | null;
+            }
+        >({
+            query: ({ catalogId, ...body }) => ({
+                url: `/admin/promotional-cards/marketplace-rates/${catalogId}`,
+                method: 'PUT',
+                body,
+            }),
+            transformResponse: transformResponse<unknown>,
+            invalidatesTags: ['MarketplaceRates', 'PromotionalCards'],
+        }),
     }),
 });
 
@@ -134,9 +208,14 @@ export const {
     useGetPromotionalCardCatalogQuery,
     useGetMyPromotionalCardsQuery,
     useGetPromotionalMarketplaceQuery,
+    useGetListingQuoteQuery,
     useGetPromotionalCardVerificationQuery,
     useCheckoutPromotionalCardSkuMutation,
-    useCheckoutMarketplaceListingMutation,
-    useCreateMarketplaceListingMutation,
+    useSendListingOtpMutation,
+    useConfirmListingMutation,
+    useSendBuyOtpMutation,
+    useConfirmBuyOtpMutation,
     useCancelMarketplaceListingMutation,
+    useGetAdminMarketplaceRatesQuery,
+    useUpdateAdminMarketplaceRateMutation,
 } = promotionalCardsApiSlice;

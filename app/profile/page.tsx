@@ -186,6 +186,16 @@ const ProfileContent = () => {
         gameVersion: "",
     });
     const [timezoneOpen, setTimezoneOpen] = useState(false);
+    const [activeHash, setActiveHash] = useState("");
+
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setActiveHash(window.location.hash);
+            const onHashChange = () => setActiveHash(window.location.hash);
+            window.addEventListener("hashchange", onHashChange);
+            return () => window.removeEventListener("hashchange", onHashChange);
+        }
+    }, []);
 
     const recentForm = useMemo(() => {
         if (!myMatchHistory || !Array.isArray(myMatchHistory) || myMatchHistory.length === 0) return [];
@@ -539,13 +549,24 @@ const ProfileContent = () => {
                                                     <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
                                                 </select>
                                             </div>
-                                            <div className="flex flex-col gap-2">
+                                            <div id="game-version" className="flex flex-col gap-2 scroll-mt-24 relative">
+                                                {activeHash === "#game-version" && (
+                                                    <div className="absolute -top-12 left-10 z-10 animate-bounce pointer-events-none flex flex-col items-center">
+                                                        <div className="bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg mb-2 shadow-lg shadow-primary/20 whitespace-nowrap">
+                                                            Select version
+                                                        </div>
+                                                        <div className="w-0.5 h-6 bg-gradient-to-b from-primary to-transparent" />
+                                                    </div>
+                                                )}
                                                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Preferred Game</label>
                                                 <select
                                                     name="preferredGameVersion"
                                                     value={formState.preferredGameVersion}
                                                     onChange={handleInputChange}
-                                                    className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
+                                                    className={cn(
+                                                        "w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer",
+                                                        activeHash === "#game-version" && "ring-4 ring-primary/30 border-primary",
+                                                    )}
                                                 >
                                                     <option value="">All Versions</option>
                                                     {activeGameVersions.map((gv) => (
@@ -751,7 +772,15 @@ const ProfileContent = () => {
 
                                         {/* One-time skill verification — hidden after user has submitted their lifetime request */}
                                         {!hasUsedSkillVerificationRequest && (
-                                            <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                            <div id="skill-verification" className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm scroll-mt-24 relative">
+                                                {activeHash === "#skill-verification" && (
+                                                    <div className="absolute -top-14 left-6 z-10 animate-bounce pointer-events-none flex flex-col items-center">
+                                                        <div className="bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg mb-2 shadow-lg shadow-primary/20 whitespace-nowrap">
+                                                            Action required
+                                                        </div>
+                                                        <div className="w-0.5 h-6 bg-gradient-to-b from-primary to-transparent" />
+                                                    </div>
+                                                )}
                                                 <div className="flex items-center gap-2 mb-4">
                                                     <BarChart3 className="size-5 text-primary" />
                                                     <p className="font-bold text-base">Skill verification</p>
@@ -759,7 +788,13 @@ const ProfileContent = () => {
                                                 <p className="text-sm font-medium text-muted-foreground mb-5">
                                                     Submit a one-time screenshot for admin review. Your competitive rank and points still grow from league play; see your rank in the sidebar.
                                                 </p>
-                                                <Link href="/profile/verify" className="inline-flex h-12 px-6 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold transition-colors shadow-sm">
+                                                <Link
+                                                    href="/profile/verify"
+                                                    className={cn(
+                                                        "inline-flex h-12 px-6 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold transition-all shadow-sm",
+                                                        activeHash === "#skill-verification" && "ring-4 ring-primary/30 scale-[1.02]",
+                                                    )}
+                                                >
                                                     Get Verified
                                                 </Link>
                                             </div>

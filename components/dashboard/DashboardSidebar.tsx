@@ -198,6 +198,12 @@ export const adminNavGroups: Array<{
         requiredPermissions: ["VIEW_FINANCIALS"],
       },
       {
+        icon: Ticket,
+        label: "Promo marketplace rates",
+        href: "/admin/promotional-marketplace-rates",
+        requiredPermissions: ["VIEW_FINANCIALS"],
+      },
+      {
         icon: ClipboardList,
         label: "Audit log",
         href: "/admin/audit",

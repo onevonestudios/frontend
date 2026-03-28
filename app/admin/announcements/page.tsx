@@ -110,10 +110,7 @@ export default function AdminAnnouncementsPage() {
                     : ""
             );
             if (editingAnnouncement.scope === "LEAGUE" && editingAnnouncement.leagueId) {
-                const league = leagues.find(
-                    (l: { id: string; divisionId?: string; seasonId?: string; seasonTier?: { season?: { id: string } } }) =>
-                        l.id === editingAnnouncement.leagueId
-                ) as { id: string; divisionId?: string; seasonId?: string; seasonTier?: { season?: { id: string } } } | undefined;
+                const league = leagues.find((l) => l.id === editingAnnouncement.leagueId);
                 if (league) {
                     const leagueSeasonId = league.seasonId ?? league.seasonTier?.season?.id;
                     setFormSeasonId(leagueSeasonId ?? "");

@@ -113,6 +113,7 @@ const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(3),
+        listingEndsAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
         cardInstance: {
             id: "dummy-card-on-market-1",
             skillTier: "ELITE",
@@ -132,6 +133,7 @@ const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(1),
+        listingEndsAt: null,
         cardInstance: {
             id: "dummy-card-on-market-2",
             skillTier: "ADVANCED",
@@ -161,6 +163,7 @@ export function getDummyMarketplaceListings(viewerUserId?: string): MarketplaceL
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(0),
+        listingEndsAt: null,
         cardInstance: {
             id: "dummy-card-viewer-selling",
             skillTier: "INTERMEDIATE",

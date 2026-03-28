@@ -12,6 +12,22 @@ export function isDummyDataEnabled(): boolean {
     return process.env.NEXT_PUBLIC_DUMMY_DATA_ENABLED === "true";
 }
 
+/**
+ * Whether /store should show dummy catalog or marketplace rows (dev only).
+ * See NEXT_PUBLIC_STORE_FORCE_DUMMY in env.
+ */
+export function shouldUseStoreDummyData(
+    isLoading: boolean,
+    isError: boolean,
+    rawLength: number
+): boolean {
+    if (!isDummyDataEnabled()) return false;
+    if (process.env.NEXT_PUBLIC_STORE_FORCE_DUMMY === "true") return true;
+    if (isError) return true;
+    if (isLoading) return false;
+    return rawLength === 0;
+}
+
 export type NextMatchEntry = {
     match: {
         id: string;

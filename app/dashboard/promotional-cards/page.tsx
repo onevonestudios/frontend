@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
@@ -8,7 +8,9 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import {
     useGetMyPromotionalCardsQuery,
-    useCreateMarketplaceListingMutation,
+    useGetListingQuoteQuery,
+    useSendListingOtpMutation,
+    useConfirmListingMutation,
     useCancelMarketplaceListingMutation,
 } from "@/lib/redux/features/promotional-cards/promotionalCardsApiSlice";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Store, Loader2, Filter, Sparkles, ArrowRight, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -32,6 +41,8 @@ import { cn } from "@/lib/utils";
 type FilterTab = "ALL" | "AVAILABLE" | "LISTED" | "USED" | "SOLD";
 
 const CARDS_PER_PAGE = 6;
+
+const LISTING_WINDOW_PRESETS_HOURS = [24, 72, 168, 720, 2160] as const;
 
 export default function PromotionalCardsDashboardPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -61,11 +72,60 @@ export default function PromotionalCardsDashboardPage() {
         return false;
     };
 
-    const [createListing] = useCreateMarketplaceListingMutation();
+    const [sendListingOtp, { isLoading: sendingListingOtp }] = useSendListingOtpMutation();
+    const [confirmListing, { isLoading: confirmingListing }] = useConfirmListingMutation();
     const [cancelListing] = useCancelMarketplaceListingMutation();
 
-    const [listDialog, setListDialog] = useState<{ cardId: string; minCents: number } | null>(null);
+    const [listDialog, setListDialog] = useState<{
+        cardId: string;
+        step: 1 | 2;
+        /** Dummy mode: approximate value for synthetic bounds */
+        valueCentsForDummy?: number;
+        priceDollars?: number;
+        listingWindowHours?: number | null;
+        otpExpiresAt?: number;
+    } | null>(null);
     const [listPrice, setListPrice] = useState("");
+    const [listingWindowChoice, setListingWindowChoice] = useState<string>("none");
+    const [listOtp, setListOtp] = useState("");
+    const [nowTick, setNowTick] = useState(() => Date.now());
+
+    useEffect(() => {
+        if (!listDialog?.otpExpiresAt) return;
+        const id = setInterval(() => setNowTick(Date.now()), 1000);
+        return () => clearInterval(id);
+    }, [listDialog?.otpExpiresAt]);
+
+    const listingOtpSecondsLeft = listDialog?.otpExpiresAt
+        ? Math.max(0, Math.floor((listDialog.otpExpiresAt - nowTick) / 1000))
+        : 0;
+    const listingOtpCountdown = `${String(Math.floor(listingOtpSecondsLeft / 60)).padStart(2, "0")}:${String(listingOtpSecondsLeft % 60).padStart(2, "0")}`;
+
+    const { data: listingQuoteApi, isLoading: listingQuoteLoading } = useGetListingQuoteQuery(
+        listDialog?.cardId ?? "",
+        {
+            skip: !listDialog?.cardId || listDialog.step !== 1 || useDummyCards,
+        },
+    );
+
+    const listingQuote = useMemo(() => {
+        if (listingQuoteApi) return listingQuoteApi;
+        if (useDummyCards && listDialog?.valueCentsForDummy != null) {
+            const ref = listDialog.valueCentsForDummy;
+            return {
+                cardInstanceId: listDialog.cardId,
+                catalogLabel: "",
+                referencePriceCents: ref,
+                listingMarginBps: 1000,
+                minPriceCents: Math.max(1, Math.ceil((ref * 9000) / 10000)),
+                maxPriceCents: Math.floor((ref * 11000) / 10000),
+                minPriceDollars: Math.max(0.01, Math.ceil((ref * 9000) / 10000) / 100),
+                maxPriceDollars: Math.floor((ref * 11000) / 10000) / 100,
+                maxListingWindowHours: 720,
+            };
+        }
+        return null;
+    }, [listingQuoteApi, listDialog, useDummyCards]);
 
     const filteredCards = useMemo(() => {
         let filtered = myCardsRaw;
@@ -228,12 +288,16 @@ export default function PromotionalCardsDashboardPage() {
                                                             <Button
                                                                 size="sm"
                                                                 className="rounded-xl font-bold uppercase tracking-widest text-xs h-10 px-6 hover:scale-105 transition-transform bg-black/50 text-white hover:bg-black backdrop-blur-md border border-white/10"
-                                                                onClick={() =>
+                                                                onClick={() => {
+                                                                    setListPrice("");
+                                                                    setListOtp("");
+                                                                    setListingWindowChoice("none");
                                                                     setListDialog({
                                                                         cardId: c.id,
-                                                                        minCents: Math.ceil((c.valueCents * 105) / 100),
-                                                                    })
-                                                                }
+                                                                        step: 1,
+                                                                        valueCentsForDummy: useDummyCards ? c.valueCents : undefined,
+                                                                    });
+                                                                }}
                                                             >
                                                                 Sell Pass
                                                             </Button>
@@ -245,7 +309,12 @@ export default function PromotionalCardsDashboardPage() {
                                                                 onClick={async () => {
                                                                     if (dummyGuard()) return;
                                                                     try {
-                                                                        await cancelListing(c.id).unwrap();
+                                                                        const lid = c.marketplaceListing?.id;
+                                                                        if (!lid) {
+                                                                            toast.error("Missing listing id");
+                                                                            return;
+                                                                        }
+                                                                        await cancelListing(lid).unwrap();
                                                                         toast.success("Listing cancelled successfully");
                                                                     } catch {
                                                                         toast.error("Failed to cancel listing");
@@ -283,7 +352,12 @@ export default function PromotionalCardsDashboardPage() {
                 <Dialog
                     open={!!listDialog}
                     onOpenChange={(o) => {
-                        if (!o) setListDialog(null);
+                        if (!o) {
+                            setListDialog(null);
+                            setListPrice("");
+                            setListOtp("");
+                            setListingWindowChoice("none");
+                        }
                     }}
                 >
                     <DialogContent className="sm:max-w-md rounded-[2rem] p-0 overflow-hidden border-border/50">
@@ -293,55 +367,197 @@ export default function PromotionalCardsDashboardPage() {
                             <DialogHeader className="mb-6">
                                 <DialogTitle className="text-2xl font-black font-heading">List VIP Pass</DialogTitle>
                                 <p className="text-muted-foreground text-sm">
-                                    Set your price for the community marketplace. The minimum price includes platform fees to prevent loss.
+                                    {listDialog?.step === 2
+                                        ? "Enter the 6-digit code sent to your email to confirm this listing."
+                                        : "Price must stay within the admin rate card for this pass type (±margin). Optionally set a listing window — the pass returns to you if it does not sell in time."}
                                 </p>
                             </DialogHeader>
+                            {listDialog?.step === 1 && (
                             <div className="space-y-6">
+                                {!listingQuote && (listingQuoteLoading || !useDummyCards) ? (
+                                    <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
+                                        <Loader2 className="size-6 animate-spin" />
+                                        Loading allowed prices…
+                                    </div>
+                                ) : listingQuote ? (
+                                <>
                                 <div className="space-y-3">
-                                    <Label htmlFor="price" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Asking Price (Cents)</Label>
+                                    <Label htmlFor="price" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Asking price (USD)</Label>
                                     <div className="relative">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">$</span>
                                         <Input
                                             id="price"
                                             type="number"
-                                            min={listDialog?.minCents ?? 0}
+                                            step="0.01"
+                                            min={listingQuote.minPriceDollars}
+                                            max={listingQuote.maxPriceDollars}
                                             value={listPrice}
                                             onChange={(e) => setListPrice(e.target.value)}
                                             className="pl-8 h-14 rounded-2xl text-lg font-bold bg-background border-border/50 focus-visible:ring-primary/20"
-                                            placeholder={"Min " + (listDialog?.minCents ?? 0)}
+                                            placeholder={listingQuote.minPriceDollars.toFixed(2)}
                                         />
                                     </div>
-                                    <p className="text-xs text-muted-foreground text-right">
-                                        Minimum allowed: <span className="font-bold text-foreground">{listDialog?.minCents}</span>¢
+                                    <p className="text-xs text-muted-foreground">
+                                        Allowed range:{" "}
+                                        <span className="font-bold text-foreground">
+                                            ${listingQuote.minPriceDollars.toFixed(2)} – ${listingQuote.maxPriceDollars.toFixed(2)}
+                                        </span>
+                                        {" "}(±{listingQuote.listingMarginBps / 100}% of ${(listingQuote.referencePriceCents / 100).toFixed(2)} reference)
                                     </p>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Listing window</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        If unsold when the window ends, the pass returns to your vault. Leave open-ended to keep until you cancel.
+                                    </p>
+                                    <Select value={listingWindowChoice} onValueChange={setListingWindowChoice}>
+                                        <SelectTrigger className="rounded-2xl h-12">
+                                            <SelectValue placeholder="Choose window" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="none">Open-ended (until I cancel)</SelectItem>
+                                            {LISTING_WINDOW_PRESETS_HOURS.filter(
+                                                (h) => listingQuote.maxListingWindowHours == null || h <= listingQuote.maxListingWindowHours,
+                                            ).map((h) => (
+                                                <SelectItem key={h} value={String(h)}>
+                                                    {h < 48 ? `${h} hours` : h % 24 === 0 ? `${h / 24} days` : `${h} hours`}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {listingQuote.maxListingWindowHours != null && (
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Max window for this pass type: {listingQuote.maxListingWindowHours}h
+                                        </p>
+                                    )}
                                 </div>
                                 <Button
                                     size="lg"
                                     className="w-full rounded-2xl h-14 font-black tracking-wide text-base shadow-xl shadow-primary/20"
+                                    disabled={sendingListingOtp}
                                     onClick={async () => {
-                                        if (!listDialog) return;
+                                        if (!listDialog || !listingQuote) return;
                                         if (dummyGuard()) return;
-                                        const cents = parseInt(listPrice, 10);
-                                        if (Number.isNaN(cents) || cents < listDialog.minCents) {
-                                            toast.error("Minimum price is " + listDialog.minCents + " cents");
+                                        const priceDollars = parseFloat(listPrice);
+                                        if (Number.isNaN(priceDollars) || priceDollars < listingQuote.minPriceDollars || priceDollars > listingQuote.maxPriceDollars) {
+                                            toast.error(`Price must be between $${listingQuote.minPriceDollars.toFixed(2)} and $${listingQuote.maxPriceDollars.toFixed(2)}`);
                                             return;
                                         }
+                                        const listingWindowHours =
+                                            listingWindowChoice === "none" ? null : Number(listingWindowChoice);
+                                        if (listingWindowHours != null) {
+                                            if (listingQuote.maxListingWindowHours != null && listingWindowHours > listingQuote.maxListingWindowHours) {
+                                                toast.error("Listing window exceeds the maximum for this pass type");
+                                                return;
+                                            }
+                                        }
                                         try {
-                                            await createListing({
+                                            await sendListingOtp({
                                                 cardInstanceId: listDialog.cardId,
-                                                priceCents: cents,
+                                                priceDollars,
+                                                listingWindowHours,
                                             }).unwrap();
-                                            toast.success("Pass successfully listed on marketplace");
-                                            setListDialog(null);
-                                            setListPrice("");
+                                            setListDialog({
+                                                ...listDialog,
+                                                step: 2,
+                                                priceDollars,
+                                                listingWindowHours,
+                                                otpExpiresAt: Date.now() + 15 * 60 * 1000,
+                                            });
+                                            setListOtp("");
+                                            toast.success("Verification code sent to your email");
                                         } catch {
-                                            toast.error("Failed to process listing");
+                                            toast.error("Failed to send verification code");
                                         }
                                     }}
                                 >
-                                    Confirm Listing
+                                    {sendingListingOtp ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <Loader2 className="size-5 animate-spin" />
+                                            Sending…
+                                        </span>
+                                    ) : (
+                                        "Send Verification Code"
+                                    )}
                                 </Button>
+                                </>
+                                ) : null}
                             </div>
+                            )}
+                            {listDialog?.step === 2 && (
+                            <div className="space-y-6">
+                                <p className="text-sm text-muted-foreground">
+                                    Code sent to your email. Expires in{" "}
+                                    <span className="font-mono font-bold text-foreground">{listingOtpCountdown}</span>
+                                </p>
+                                <div className="space-y-3">
+                                    <Label htmlFor="otp" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">6-digit code</Label>
+                                    <Input
+                                        id="otp"
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        autoComplete="one-time-code"
+                                        value={listOtp}
+                                        onChange={(e) => setListOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                        className="h-14 rounded-2xl text-2xl font-mono tracking-[0.4em] text-center bg-background border-border/50 focus-visible:ring-primary/20"
+                                        placeholder="••••••"
+                                    />
+                                </div>
+                                <Button
+                                    size="lg"
+                                    className="w-full rounded-2xl h-14 font-black tracking-wide text-base shadow-xl shadow-primary/20"
+                                    disabled={confirmingListing || listOtp.length !== 6}
+                                    onClick={async () => {
+                                        if (!listDialog || listDialog.step !== 2) return;
+                                        if (dummyGuard()) return;
+                                        try {
+                                            await confirmListing({ otp: listOtp }).unwrap();
+                                            toast.success("Pass successfully listed on marketplace");
+                                            setListDialog(null);
+                                            setListPrice("");
+                                            setListOtp("");
+                                            setListingWindowChoice("none");
+                                        } catch {
+                                            toast.error("Invalid or expired code");
+                                        }
+                                    }}
+                                >
+                                    {confirmingListing ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <Loader2 className="size-5 animate-spin" />
+                                            Confirming…
+                                        </span>
+                                    ) : (
+                                        "Confirm Listing"
+                                    )}
+                                </Button>
+                                <button
+                                    type="button"
+                                    className="w-full text-sm text-primary font-semibold hover:underline disabled:opacity-50"
+                                    disabled={sendingListingOtp || listDialog.priceDollars == null}
+                                    onClick={async () => {
+                                        if (!listDialog || listDialog.priceDollars == null) return;
+                                        if (dummyGuard()) return;
+                                        try {
+                                            await sendListingOtp({
+                                                cardInstanceId: listDialog.cardId,
+                                                priceDollars: listDialog.priceDollars,
+                                                listingWindowHours: listDialog.listingWindowHours,
+                                            }).unwrap();
+                                            setListDialog({
+                                                ...listDialog,
+                                                otpExpiresAt: Date.now() + 15 * 60 * 1000,
+                                            });
+                                            toast.success("New code sent");
+                                        } catch {
+                                            toast.error("Failed to resend code");
+                                        }
+                                    }}
+                                >
+                                    Resend code
+                                </button>
+                            </div>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>

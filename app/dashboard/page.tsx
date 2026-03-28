@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +17,9 @@ import {
   Zap,
   AlertCircle,
   ArrowUpRight,
-  ListOrdered
+  ListOrdered,
+  Target,
+  Heart,
 } from "lucide-react";
 import { useGetAnnouncementsForDashboardQuery, type Announcement } from "@/lib/redux/features/announcements/announcementsApiSlice";
 import { useGetNotificationsQuery } from "@/lib/redux/features/notifications/notificationsApiSlice";
@@ -61,12 +63,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const ONBOARDING_TUTORIAL_SEEN_KEY = "onboarding_tutorial_seen";
-
 const Dashboard = () => {
   const router = useRouter();
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
-  const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const { data: user, isLoading: isUserLoading } = useGetMeQuery();
   const { data: following } = useGetMyFollowingQuery(undefined, { skip: !user });
   const { data: wallet } = useGetWalletQuery(undefined, { skip: !user });
@@ -80,18 +79,77 @@ const Dashboard = () => {
     }
   }, [user?.role, router]);
 
-  // Onboarding check
-  useEffect(() => {
-    if (!user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") return;
-    if (typeof window !== "undefined" && !window.localStorage.getItem(ONBOARDING_TUTORIAL_SEEN_KEY)) {
-      setShowOnboardingModal(true);
-    }
-  }, [user]);
+  const [socialFollowed, setSocialFollowed] = useState(false);
+  const [leagueVisited, setLeagueVisited] = useState(false);
 
-  const setTutorialSeenAndClose = () => {
-    if (typeof window !== "undefined") window.localStorage.setItem(ONBOARDING_TUTORIAL_SEEN_KEY, "true");
-    setShowOnboardingModal(false);
-  };
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setSocialFollowed(window.localStorage.getItem("social_followed") === "true");
+      setLeagueVisited(window.localStorage.getItem("league_skipped") === "true");
+    }
+  }, []);
+
+  const handleSocialFollow = useCallback(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("social_followed", "true");
+      setSocialFollowed(true);
+    }
+  }, []);
+
+  const handleLeagueVisited = useCallback(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("league_skipped", "true");
+      setLeagueVisited(true);
+    }
+  }, []);
+
+  const checklist = useMemo(() => {
+    if (!user) return [];
+    return [
+      {
+        id: "skill",
+        title: "Skill Rating",
+        description: "Request a review to get placed in the right division.",
+        isCompleted: !!user.skillTier,
+        action: "Request Review",
+        href: "/profile#skill-verification",
+        icon: Target,
+      },
+      {
+        id: "game",
+        title: "Game Version",
+        description: "Select your preferred version in your profile.",
+        isCompleted: !!user.profile?.preferredGameVersion,
+        action: "Update Profile",
+        href: "/profile#game-version",
+        icon: Gamepad2,
+      },
+      {
+        id: "social",
+        title: "Join Our Community",
+        description: "Connect with other players on Discord.",
+        isCompleted: socialFollowed,
+        action: "Join Community",
+        href: "/community",
+        onClick: handleSocialFollow,
+        icon: Heart,
+      },
+      {
+        id: "league",
+        title: "Join a League",
+        description: "Find a league and start competing.",
+        isCompleted: (myLeagues?.length ?? 0) > 0 || leagueVisited,
+        action: "Browse Leagues",
+        href: "/leagues",
+        onClick: handleLeagueVisited,
+        icon: Trophy,
+      },
+    ];
+  }, [user, myLeagues, socialFollowed, leagueVisited, handleSocialFollow, handleLeagueVisited]);
+
+  const completedChecklistCount = checklist.filter((c) => c.isCompleted).length;
+  const showChecklist =
+    !!user && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN" && completedChecklistCount < 4;
 
   // Data Aggregation
   const nextMatch = useMemo(() => {
@@ -688,15 +746,152 @@ const Dashboard = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Onboarding Modal */}
-      <Dialog open={showOnboardingModal} onOpenChange={(open) => !open && setTutorialSeenAndClose()}>
-        <DialogContent className="max-w-md bg-card border-border/50 rounded-[2rem] p-8 text-center">
-          <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6 text-primary">
-            <Trophy className="size-10" />
+      {/* Onboarding checklist */}
+      <Dialog open={showChecklist} onOpenChange={() => {}}>
+        <DialogContent className="max-w-2xl bg-card border-border/50 rounded-[2rem] p-0 overflow-hidden outline-none shadow-2xl max-h-[90vh] flex flex-col">
+          <div className="relative flex flex-col flex-1 overflow-hidden">
+            <div className="relative p-6 sm:p-8 pb-6 border-b border-border/50 bg-muted/10 shrink-0">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none" />
+              <div className="relative z-10 flex flex-col gap-4">
+                <div>
+                  <DialogTitle className="text-2xl sm:text-3xl font-black font-heading tracking-tight text-foreground">
+                    Welcome to the Arena
+                  </DialogTitle>
+                  <DialogDescription className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base font-medium">
+                    Complete your profile setup to unlock the full competitive experience.
+                  </DialogDescription>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="text-xs sm:text-sm font-black text-foreground whitespace-nowrap">
+                    {completedChecklistCount} of 4 completed
+                  </span>
+                  <div className="flex-1 h-2 bg-muted/80 rounded-full overflow-hidden relative shadow-inner max-w-xs">
+                    <div
+                      className="absolute top-0 left-0 h-full bg-gradient-to-r from-primary to-emerald-500 transition-all duration-1000 ease-out"
+                      style={{ width: `${(completedChecklistCount / 4) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-4 sm:space-y-6 relative z-10">
+              {checklist.map((item, index) => {
+                const isCompleted = item.isCompleted;
+                const isNext = !isCompleted && (index === 0 || checklist[index - 1].isCompleted);
+                const isLocked = !isCompleted && !isNext;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "flex flex-col md:flex-row gap-4 md:gap-5 items-start md:items-center p-4 md:p-5 rounded-2xl border transition-all duration-300 relative overflow-hidden",
+                      isCompleted
+                        ? "bg-emerald-500/5 border-emerald-500/20"
+                        : isNext
+                          ? "bg-card border-primary/50 shadow-lg shadow-primary/5"
+                          : "bg-muted/30 border-border/50 opacity-75 grayscale-[0.5]",
+                    )}
+                  >
+                    {isNext && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent pointer-events-none" />
+                    )}
+
+                    <div
+                      className={cn(
+                        "size-12 md:size-14 rounded-2xl flex items-center justify-center shrink-0 border-2 transition-colors relative z-10",
+                        isCompleted
+                          ? "bg-emerald-500 border-emerald-500 text-white"
+                          : isNext
+                            ? "bg-primary/10 border-primary text-primary"
+                            : "bg-muted border-muted text-muted-foreground",
+                      )}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle className="size-5 md:size-6" />
+                      ) : (
+                        <item.icon className="size-5 md:size-6" />
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 relative z-10 w-full">
+                      <h3
+                        className={cn(
+                          "font-black text-base md:text-lg mb-1",
+                          isCompleted
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : isNext
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                        )}
+                      >
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+                    </div>
+
+                    <div className="shrink-0 w-full md:w-auto mt-4 md:mt-0 relative z-10 flex flex-col sm:flex-row gap-3">
+                      {"href" in item && item.href ? (
+                        "onClick" in item && item.onClick ? (
+                          <Button
+                            variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
+                            className={cn(
+                              "w-full sm:w-auto rounded-xl font-bold px-6 h-10 sm:h-11 transition-all",
+                              isNext &&
+                                "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20",
+                              isCompleted &&
+                                "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
+                            )}
+                            disabled={isLocked && !isCompleted}
+                            onClick={() => {
+                              item.onClick!();
+                              router.push(item.href as string);
+                            }}
+                          >
+                            {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
+                          </Button>
+                        ) : (
+                          <Button
+                            variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
+                            className={cn(
+                              "w-full sm:w-auto rounded-xl font-bold px-6 h-10 sm:h-11 transition-all",
+                              isNext &&
+                                "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20",
+                              isCompleted &&
+                                "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
+                            )}
+                            disabled={isLocked && !isCompleted}
+                            asChild={!isLocked || isCompleted}
+                          >
+                            {isLocked && !isCompleted ? (
+                              <span>Locked</span>
+                            ) : (
+                              <Link href={item.href}>{isCompleted ? "Review" : item.action}</Link>
+                            )}
+                          </Button>
+                        )
+                      ) : (
+                        <Button
+                          variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
+                          className={cn(
+                            "w-full sm:w-auto rounded-xl font-bold px-6 h-10 sm:h-11 transition-all",
+                            isNext &&
+                              "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20",
+                            isCompleted &&
+                              "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
+                          )}
+                          disabled={isLocked && !isCompleted}
+                          onClick={item.onClick}
+                        >
+                          {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <DialogTitle className="text-2xl font-black font-heading mb-2">Welcome to the Arena</DialogTitle>
-          <DialogDescription className="mb-8">Your competitive journey starts here. Join a league to begin.</DialogDescription>
-          <Button onClick={() => { setTutorialSeenAndClose(); router.push("/leagues"); }} className="w-full h-12 rounded-xl font-black uppercase tracking-wide">Find a League</Button>
         </DialogContent>
       </Dialog>
     </RouteGuard>
