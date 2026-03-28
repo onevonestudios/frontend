@@ -617,9 +617,6 @@ export default function StorePage() {
                                                     className="relative animate-fade-in-up group/card"
                                                     style={{ animationDelay: index * 100 + "ms" }}
                                                 >
-                                                    <div className="absolute -top-3 left-0 z-20 max-w-[min(100%,calc(100%-5rem))]">
-                                                        <ListingWindowEndsAtBadge endsAt={l.listingEndsAt} />
-                                                    </div>
                                                     {index < 2 && (
                                                         <div className="absolute -top-3 -right-2 z-20 bg-primary text-primary-foreground text-xs font-black px-3 py-1 rounded-full border border-primary/20 shadow-[0_0_15px_rgba(var(--primary-rgb),0.5)] flex items-center gap-1">
                                                             <Flame className="size-3" /> Trending
