@@ -60,37 +60,22 @@ const MyLeaguesPage = () => {
     const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
     const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
     const [visibleLeaguesCount, setVisibleLeaguesCount] = useState(INITIAL_LEAGUES_TO_SHOW);
-    const [isDownloadingCalendar, setIsDownloadingCalendar] = useState(false);
+    const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
     const [leaveConfirm, setLeaveConfirm] = useState<{ registrationId: string; leagueName: string } | null>(null);
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
 
-    const handleDownloadCalendar = async () => {
-        const token = getToken("accessToken");
-        if (!token) {
-            toast.error("Please sign in to download calendar");
-            return;
-        }
-        setIsDownloadingCalendar(true);
-        try {
-            const base = API_BASE_URL || "";
-            const res = await fetch(`${base}/api/v1/leagues/me/calendar`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            if (!res.ok) throw new Error("Download failed");
-            const text = await res.text();
-            const blob = new Blob([text], { type: "text/calendar; charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "onevone-matches.ics";
-            a.click();
-            URL.revokeObjectURL(url);
-            toast.success("Calendar downloaded");
-        } catch {
-            toast.error("Failed to download calendar");
-        } finally {
-            setIsDownloadingCalendar(false);
-        }
+    const getCalendarUrls = () => {
+        const token = getToken("accessToken") || "";
+        const base = (API_BASE_URL || window.location.origin).replace(/\/$/, '');
+        const feedUrl = `${base}/api/v1/leagues/me/calendar?token=${token}`;
+        const webcalUrl = feedUrl.replace(/^https?:\/\//i, 'webcal://');
+        
+        return {
+            apple: webcalUrl,
+            google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedUrl)}`,
+            outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=OneVOne`,
+            download: feedUrl,
+        };
     };
 
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
@@ -206,93 +191,70 @@ const MyLeaguesPage = () => {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1600px] mx-auto w-full">
+                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1400px] mx-auto w-full">
                         {/* Header Banner */}
-                        <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-card to-card/50 border border-border/50 p-8 md:p-12">
-                            {/* Decorative background elements */}
-                            <div className="absolute top-0 right-0 w-full h-full bg-grid-white/[0.02] bg-[length:32px_32px] pointer-events-none" />
-                            <div className="absolute -top-20 -right-20 w-96 h-96 bg-primary/20 blur-[120px] rounded-full pointer-events-none" />
-                            <div className="absolute bottom-0 left-0 w-1/2 h-1 bg-gradient-to-r from-primary to-transparent" />
-                            
-                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 relative z-10">
-                                <div className="flex flex-col gap-5">
-                                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-widest w-fit shadow-[0_0_20px_rgba(var(--primary),0.2)]">
-                                        <Trophy className="size-4" />
-                                        League Center
-                                    </div>
-                                    <h1 className="text-4xl md:text-6xl font-black font-heading tracking-tighter">
-                                        My Competitions
-                                    </h1>
-                                    <p className="text-muted-foreground font-medium text-lg max-w-2xl leading-relaxed">
-                                        Track your fixtures, match history, and real-time form across all your active leagues.
-                                    </p>
-                                </div>
-                                <Button
-                                    variant="outline"
-                                    onClick={handleDownloadCalendar}
-                                    disabled={isDownloadingCalendar}
-                                    className="h-14 px-8 rounded-2xl border border-primary/20 font-black uppercase tracking-wider text-xs gap-3 bg-primary/5 hover:bg-primary/10 text-primary hover:text-primary transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(var(--primary),0.2)] shrink-0"
-                                >
-                                    {isDownloadingCalendar ? <Loader2 className="size-5 animate-spin" /> : <CalendarPlus className="size-5" />}
-                                    Sync Calendar
-                                </Button>
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-border/50">
+                            <div>
+                                <h1 className="text-3xl md:text-5xl font-black font-heading tracking-tight mb-2">
+                                    My Leagues
+                                </h1>
+                                <p className="text-muted-foreground font-medium text-sm max-w-lg">
+                                    Track your fixtures, match history, and real-time form across all your active competitions.
+                                </p>
                             </div>
+                            <Button
+                                onClick={() => setIsCalendarModalOpen(true)}
+                                className="h-12 px-6 rounded-xl font-bold gap-2 bg-card border border-border/50 hover:bg-muted text-foreground transition-all shrink-0 shadow-sm"
+                            >
+                                <CalendarPlus className="size-4 text-primary" />
+                                Sync Calendar
+                            </Button>
                         </div>
 
                         {/* Stats Overview */}
                         {!isNewUser && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                                <div className="relative overflow-hidden rounded-[2.5rem] bg-card border border-border/50 p-6 group hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-center min-h-[160px]">
-                                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/10 blur-[50px] rounded-full pointer-events-none group-hover:bg-primary/20 transition-colors" />
-                                    <div className="flex items-center justify-between mb-4 relative z-10">
-                                        <div className="flex items-center gap-3 text-muted-foreground">
-                                            <div className="p-3 bg-muted/50 border border-border/50 rounded-2xl text-primary group-hover:scale-110 group-hover:bg-primary/10 transition-all">
-                                                <Medal className="size-5" />
-                                            </div>
-                                            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Matches Played</span>
-                                        </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
+                                    <div className="p-3 bg-primary/10 rounded-xl text-primary">
+                                        <Medal className="size-5" />
                                     </div>
-                                    <p className="text-5xl font-black font-heading text-foreground relative z-10">{personalStats?.matchesPlayed ?? "—"}</p>
+                                    <div>
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Matches Played</p>
+                                        <p className="text-2xl font-black font-heading leading-none">{personalStats?.matchesPlayed ?? "—"}</p>
+                                    </div>
                                 </div>
                                 
-                                <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary to-primary/80 border border-primary/20 p-6 group hover:shadow-xl hover:shadow-primary/20 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-center min-h-[160px]">
-                                    <div className="absolute top-0 right-0 w-full h-full bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay pointer-events-none" />
-                                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 blur-[50px] rounded-full pointer-events-none group-hover:bg-white/30 transition-colors" />
-                                    <div className="flex items-center justify-between mb-4 relative z-10">
-                                        <div className="flex items-center gap-3 text-primary-foreground/90">
-                                            <div className="p-3 bg-primary-foreground/10 border border-primary-foreground/20 rounded-2xl text-primary-foreground group-hover:scale-110 transition-all">
-                                                <Trophy className="size-5" />
-                                            </div>
-                                            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Global Win Rate</span>
-                                        </div>
+                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
+                                    <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-500">
+                                        <Trophy className="size-5" />
                                     </div>
-                                    <p className="text-5xl font-black font-heading text-primary-foreground relative z-10 drop-shadow-md">{personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}</p>
+                                    <div>
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Global Win Rate</p>
+                                        <p className="text-2xl font-black font-heading leading-none">{personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}</p>
+                                    </div>
                                 </div>
 
-                                <div className="col-span-1 md:col-span-2 relative overflow-hidden rounded-[2.5rem] bg-card border border-border/50 p-6 flex flex-col justify-between gap-4 min-h-[160px] group hover:shadow-xl hover:shadow-orange-500/5 hover:-translate-y-1 transition-all duration-300">
-                                    <div className="absolute top-0 right-0 w-64 h-64 bg-orange-500/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-orange-500/20 transition-colors" />
-                                    <div className="flex items-center justify-between relative z-10">
-                                        <div className="flex items-center gap-3 text-muted-foreground">
-                                            <div className="p-3 bg-muted/50 border border-border/50 rounded-2xl text-orange-500 group-hover:scale-110 group-hover:bg-orange-500/10 transition-all">
-                                                <Activity className="size-5" />
-                                            </div>
-                                            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Recent Form</span>
-                                        </div>
+                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
+                                    <div className="p-3 bg-orange-500/10 rounded-xl text-orange-500">
+                                        <Activity className="size-5" />
                                     </div>
-                                    <div className="flex gap-3 relative z-10 mt-auto">
-                                        {recentForm.length > 0 ? recentForm.map((r, i) => (
-                                            <span 
-                                                key={i} 
-                                                className={cn(
-                                                    "flex-1 h-14 rounded-2xl flex items-center justify-center text-lg font-black transition-transform hover:scale-105 shadow-sm",
-                                                    r === "W" ? "bg-gradient-to-br from-emerald-400 to-emerald-600 text-white border border-emerald-500/50 shadow-emerald-500/20" : 
-                                                    r === "L" ? "bg-gradient-to-br from-red-400 to-red-600 text-white border border-red-500/50 shadow-red-500/20" : 
-                                                    "bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-300 border border-border"
-                                                )}
-                                            >
-                                                {r}
-                                            </span>
-                                        )) : <span className="text-sm text-muted-foreground font-medium italic py-2">No matches recently</span>}
+                                    <div>
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Recent Form</p>
+                                        <div className="flex gap-1.5">
+                                            {recentForm.length > 0 ? recentForm.map((r, i) => (
+                                                <span 
+                                                    key={i} 
+                                                    className={cn(
+                                                        "w-6 h-6 rounded flex items-center justify-center text-[10px] font-black",
+                                                        r === "W" ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : 
+                                                        r === "L" ? "bg-red-500/20 text-red-600 dark:text-red-400" : 
+                                                        "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                                    )}
+                                                >
+                                                    {r}
+                                                </span>
+                                            )) : <span className="text-xs text-muted-foreground italic">No matches</span>}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -318,100 +280,56 @@ const MyLeaguesPage = () => {
                                 )}
 
                                 {(!isChampionsLeaguesLoading || isDummyDataEnabled()) && displayChampionsLeagues.length > 0 && (
-                                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                         {displayChampionsLeagues.map((entry) => {
                                             const league = entry.championsLeague;
                                             const matches = entry.matches ?? [];
                                             const prizeCents = league.grandPrizeCents ?? 0;
+                                            const nextMatch = matches[0];
+                                            const opp = nextMatch ? (nextMatch.player1Id === user?.id ? nextMatch.player2 : nextMatch.player1) : null;
                                             return (
                                                 <div
                                                     key={league.id}
-                                                    className="bg-card/80 backdrop-blur-xl border border-amber-500/30 rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition-all duration-500 flex flex-col relative"
+                                                    className="bg-card border border-amber-500/30 rounded-2xl p-5 hover:border-amber-500/50 transition-all flex flex-col gap-4 shadow-sm"
                                                 >
-                                                    <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-amber-500/20 transition-colors duration-700" />
-                                                    <div className="absolute bottom-0 left-0 w-60 h-60 bg-yellow-500/5 blur-[60px] rounded-full pointer-events-none" />
-                                                    
-                                                    <div className="p-6 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border-b border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent relative z-10">
-                                                        <div className="flex items-center gap-6">
-                                                            <div className="size-20 rounded-[1.5rem] bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 shadow-lg shadow-amber-500/20 ring-1 ring-amber-400/50">
-                                                                <Trophy className="size-10 text-white drop-shadow-md" />
+                                                    <div className="flex items-start justify-between">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500">
+                                                                <Trophy className="size-5" />
                                                             </div>
                                                             <div>
-                                                                <h3 className="text-3xl font-black font-heading tracking-tight text-foreground mb-3">
-                                                                    {league.name}
-                                                                </h3>
-                                                                <div className="flex flex-wrap items-center gap-3">
-                                                                    <Badge variant="outline" className={cn(
-                                                                        "text-[10px] font-black uppercase tracking-widest border px-2.5 py-1 rounded-lg",
-                                                                        league.status === "IN_PROGRESS" ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                                                                    )}>
-                                                                        <span className="relative flex size-2 mr-2 inline-block">
-                                                                          <span className={cn("animate-ping absolute inline-flex h-full w-full rounded-full opacity-75", league.status === "IN_PROGRESS" ? "bg-emerald-400" : "bg-amber-400")}></span>
-                                                                          <span className={cn("relative inline-flex rounded-full size-2", league.status === "IN_PROGRESS" ? "bg-emerald-500" : "bg-amber-500")}></span>
-                                                                        </span>
-                                                                        {league.status === "IN_PROGRESS" ? "Live Now" : "Open"}
-                                                                    </Badge>
-                                                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                                                        Prize Pool: <span className="text-amber-500 font-black">${(prizeCents / 100).toLocaleString()}</span>
-                                                                    </span>
-                                                                </div>
+                                                                <h3 className="font-black text-lg leading-tight">{league.name}</h3>
+                                                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">
+                                                                    Prize Pool: <span className="text-amber-500">${(prizeCents / 100).toLocaleString()}</span>
+                                                                </p>
                                                             </div>
                                                         </div>
-                                                        <Link
-                                                            href={`/champions-league/bracket?championsLeagueId=${league.id}`}
-                                                            className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-900 dark:text-amber-100 bg-amber-500/20 hover:bg-amber-500/30 px-5 py-3 rounded-xl border border-amber-500/30 transition-all hover:scale-105 shrink-0"
-                                                        >
-                                                            View Bracket
-                                                            <ChevronRight className="size-4" />
-                                                        </Link>
                                                     </div>
 
-                                                    <div className="p-6 md:p-10 relative z-10 flex-1 flex flex-col bg-card/40">
-                                                        {matches.length > 0 ? (
-                                                            <div className="space-y-5 flex-1">
-                                                                <div className="flex items-center gap-2 text-muted-foreground mb-4">
-                                                                    <div className="p-1.5 bg-muted/50 rounded-lg">
-                                                                        <Calendar className="size-4" />
-                                                                    </div>
-                                                                    <h4 className="text-[11px] font-black uppercase tracking-widest">Upcoming Fixtures</h4>
-                                                                </div>
-                                                                <div className="grid grid-cols-1 gap-3">
-                                                                    {matches.slice(0, 3).map((m) => {
-                                                                        const opp = m.player1Id === user?.id ? m.player2 : m.player1;
-                                                                        return (
-                                                                            <div key={m.id} className="group/match flex items-center justify-between p-4 rounded-[1.25rem] border border-border/50 bg-background/50 hover:bg-background/80 hover:border-amber-500/30 transition-all duration-300">
-                                                                                <div className="flex items-center gap-4">
-                                                                                    <div className="size-12 shrink-0 rounded-xl bg-muted flex items-center justify-center border border-border/50 group-hover/match:border-amber-500/30 transition-colors shadow-sm">
-                                                                                        <User className="size-5 text-muted-foreground group-hover/match:text-amber-500/70 transition-colors" />
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <p className="font-black font-heading text-sm group-hover/match:text-amber-500 transition-colors">
-                                                                                            vs {opp?.profile?.displayName ?? "TBD"}
-                                                                                        </p>
-                                                                                        <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-1 font-bold uppercase tracking-wider">
-                                                                                            <Clock className="size-3" />
-                                                                                            {m.scheduledDate ? formatInTimezone(m.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
-                                                                                        </p>
-                                                                                    </div>
-                                                                                </div>
-                                                                                <Button size="icon" variant="ghost" className="rounded-full opacity-0 group-hover/match:opacity-100 transition-opacity -mr-2 text-amber-500">
-                                                                                    <ChevronRight className="size-5" />
-                                                                                </Button>
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
+                                                    {nextMatch ? (
+                                                        <div className="p-3 bg-muted/50 rounded-xl flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <User className="size-4 text-muted-foreground" />
+                                                                <span className="text-sm font-bold">vs {opp?.profile?.displayName ?? "TBD"}</span>
                                                             </div>
-                                                        ) : (
-                                                            <div className="flex-1 flex flex-col items-center justify-center text-center py-10 bg-muted/5 rounded-[1.5rem] border border-dashed border-border/50">
-                                                                <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-                                                                    <Clock className="size-6 text-muted-foreground/50" />
-                                                                </div>
-                                                                <p className="text-sm font-bold text-muted-foreground">No matches scheduled yet.</p>
-                                                                <p className="text-xs text-muted-foreground/70 mt-1">Check back later for your bracket.</p>
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                                                                {nextMatch.scheduledDate ? formatInTimezone(nextMatch.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="p-3 bg-muted/30 rounded-xl text-center">
+                                                            <p className="text-xs font-medium text-muted-foreground">No upcoming fixtures</p>
+                                                        </div>
+                                                    )}
+
+                                                    <Link
+                                                        href={`/champions-league/bracket?championsLeagueId=${league.id}`}
+                                                        className="mt-auto"
+                                                    >
+                                                        <Button variant="ghost" className="w-full h-8 text-xs font-bold text-amber-600 hover:text-amber-700 hover:bg-amber-500/10">
+                                                            View Bracket
+                                                        </Button>
+                                                    </Link>
                                                 </div>
                                             );
                                         })}
@@ -471,148 +389,95 @@ const MyLeaguesPage = () => {
                                     </Link>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 gap-6">
-                                    {displayedLeagues.map(({ league, registrationId, registrationStatus, liveMatches = [], upcomingMatches }) => (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {displayedLeagues.map(({ league, registrationId, registrationStatus, liveMatches = [], upcomingMatches }) => {
+                                        const activeMatch = liveMatches[0] || upcomingMatches[0];
+                                        return (
                                         <div
                                             key={league.id}
-                                            className="bg-card/90 backdrop-blur-xl border border-border/50 rounded-[2.5rem] overflow-hidden hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 group flex flex-col lg:flex-row relative"
+                                            className="bg-card border border-border/50 rounded-2xl p-5 hover:border-border transition-all flex flex-col gap-4 shadow-sm group"
                                         >
-                                            <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                                            
-                                            <div className="p-6 md:p-10 flex-1 lg:border-r border-border/50 bg-gradient-to-br from-card to-muted/10 relative z-10 flex flex-col">
-                                                <div className="flex items-start justify-between gap-4 mb-10">
-                                                    <div className="flex items-center gap-6">
-                                                        <div className="size-20 rounded-[1.5rem] bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center group-hover:scale-105 group-hover:bg-primary/20 transition-all duration-500 ring-1 ring-primary/20 shadow-inner">
-                                                            <Trophy className="size-10 text-primary drop-shadow-sm" />
-                                                        </div>
-                                                        <div>
-                                                            <h3 className="text-3xl font-black font-heading tracking-tight mb-3 text-foreground group-hover:text-primary transition-colors">{league.name}</h3>
-                                                            <div className="flex flex-wrap items-center gap-3">
-                                                                <Badge variant="outline" className={cn(
-                                                                    "text-[10px] font-black uppercase tracking-widest border px-2.5 py-1 rounded-lg",
-                                                                    league.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                                                                    league.status === "REGISTRATION_OPEN" && "bg-blue-500/10 text-blue-500 border-blue-500/20",
-                                                                    league.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50"
-                                                                )}>
-                                                                    {league.status === "IN_PROGRESS" && (
-                                                                        <span className="relative flex size-2 mr-2 inline-block">
-                                                                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-emerald-400"></span>
-                                                                          <span className="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
-                                                                        </span>
-                                                                    )}
-                                                                    {LEAGUE_STATUS_LABELS[league.status]}
-                                                                </Badge>
-                                                                <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest bg-muted/50 px-3 py-1 rounded-lg border border-border/50">
-                                                                    {league.division.name} • {league.gameVersion}
-                                                                </span>
-                                                            </div>
-                                                        </div>
+                                            <div className="flex justify-between items-start gap-4">
+                                                <div className="flex gap-3 items-center">
+                                                    <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                                                        <Trophy className="size-5" />
                                                     </div>
-                                                </div>
-
-                                                <div className="flex flex-wrap items-center gap-3 mt-auto">
-                                                    <Link
-                                                        href={getLeaguePath(league.id, {
-                                                            seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                            division: league.division,
-                                                            gameVersion: league.gameVersion,
-                                                        })}
-                                                        className="flex-1 sm:flex-none"
-                                                    >
-                                                        <Button variant="default" className="w-full h-12 px-6 rounded-[1rem] font-black uppercase tracking-wider text-xs hover:-translate-y-0.5 transition-transform">
-                                                            League Hub <ChevronRight className="size-4 ml-2" />
-                                                        </Button>
-                                                    </Link>
-                                                    {league.status === "REGISTRATION_OPEN" && registrationId && (
-                                                        <Button
-                                                            variant="destructive"
-                                                            className="flex-1 sm:flex-none h-12 px-6 rounded-[1rem] font-bold bg-rose-500/10 text-rose-600 hover:bg-rose-500 hover:text-white border border-rose-500/20 transition-all group/btn"
-                                                            onClick={() => setLeaveConfirm({ registrationId, leagueName: league.name })}
-                                                            disabled={isWithdrawing}
-                                                        >
-                                                            {isWithdrawing ? <Loader2 className="size-4 animate-spin mr-2" /> : <LogOut className="size-4 mr-2 group-hover/btn:-translate-x-1 transition-transform" />}
-                                                            Leave League
-                                                        </Button>
-                                                    )}
+                                                    <div>
+                                                        <h3 className="font-black text-lg leading-tight group-hover:text-primary transition-colors">{league.name}</h3>
+                                                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">
+                                                            {league.division.name} • {league.gameVersion}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
 
-                                            <div className="p-6 md:p-10 flex-1 lg:max-w-[400px] xl:max-w-[500px] bg-card/40 relative z-10 flex flex-col">
-                                                {liveMatches.length > 0 ? (
-                                                    <div className="space-y-4 flex-1">
-                                                        <div className="flex items-center gap-2 text-emerald-500 mb-2">
-                                                            <div className="relative flex size-3">
-                                                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-emerald-400"></span>
-                                                              <span className="relative inline-flex rounded-full size-3 bg-emerald-500"></span>
-                                                            </div>
-                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Live Now</h4>
-                                                        </div>
-                                                        <div className="space-y-3">
-                                                            {liveMatches.map((match) => (
-                                                                <Link
-                                                                    key={match.id}
-                                                                    href={getLeaguePath(league.id, {
-                                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                                        division: league.division,
-                                                                        gameVersion: league.gameVersion,
-                                                                    })}
-                                                                    className="flex items-center justify-between p-4 rounded-[1.25rem] border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5 hover:from-emerald-500/20 hover:to-emerald-500/10 transition-all group/live"
-                                                                >
-                                                                    <div className="flex items-center gap-4">
-                                                                        <div className="size-10 shrink-0 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/30 group-hover/live:border-emerald-500/60 transition-colors shadow-sm">
-                                                                            <User className="size-4 text-emerald-600/70 dark:text-emerald-400/70" />
-                                                                        </div>
-                                                                        <div>
-                                                                            <p className="font-black font-heading text-sm group-hover/live:text-emerald-500 transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
-                                                                            <p className="text-[11px] font-bold text-emerald-600/80 dark:text-emerald-400/80 uppercase tracking-wider mt-1 flex items-center gap-1.5">
-                                                                                <Activity className="size-3" /> Started {formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}
-                                                                            </p>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover/live:scale-110 transition-transform">
-                                                                        <ChevronRight className="size-4" />
-                                                                    </div>
-                                                                </Link>
-                                                            ))}
-                                                        </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Badge variant="outline" className={cn(
+                                                    "text-[10px] font-black uppercase tracking-widest",
+                                                    league.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                                                    league.status === "REGISTRATION_OPEN" && "bg-blue-500/10 text-blue-500 border-blue-500/20",
+                                                    league.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50"
+                                                )}>
+                                                    {LEAGUE_STATUS_LABELS[league.status]}
+                                                </Badge>
+                                            </div>
+
+                                            {activeMatch ? (
+                                                <Link 
+                                                    href={getLeaguePath(league.id, {
+                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                        division: league.division,
+                                                        gameVersion: league.gameVersion,
+                                                    })}
+                                                    className={cn(
+                                                    "p-3 rounded-xl flex items-center justify-between transition-colors",
+                                                    liveMatches.length > 0 ? "bg-emerald-500/10 hover:bg-emerald-500/20" : "bg-muted/50 hover:bg-muted"
+                                                )}>
+                                                    <div className="flex items-center gap-2">
+                                                        <User className={cn("size-4", liveMatches.length > 0 ? "text-emerald-600 dark:text-emerald-500" : "text-muted-foreground")} />
+                                                        <span className={cn("text-sm font-bold", liveMatches.length > 0 && "text-emerald-700 dark:text-emerald-400")}>
+                                                            vs {activeMatch.opponent?.profile?.displayName ?? "TBD"}
+                                                        </span>
                                                     </div>
-                                                ) : upcomingMatches.length > 0 ? (
-                                                    <div className="space-y-4 flex-1">
-                                                        <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                                                            <div className="p-1.5 bg-muted/50 rounded-lg">
-                                                                <Calendar className="size-4" />
-                                                            </div>
-                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Next Matches</h4>
-                                                        </div>
-                                                        <div className="space-y-3">
-                                                            {upcomingMatches.slice(0, 2).map((match) => (
-                                                                <div key={match.id} className="flex items-center gap-4 p-4 rounded-[1.25rem] border border-border/50 bg-background/50 hover:bg-background/80 transition-colors group/match">
-                                                                    <div className="size-12 shrink-0 rounded-xl bg-muted flex items-center justify-center border border-border/50 group-hover/match:border-primary/20 transition-colors shadow-sm">
-                                                                        <User className="size-5 text-muted-foreground group-hover/match:text-primary/70 transition-colors" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className="font-black font-heading text-sm group-hover/match:text-primary transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
-                                                                        <p className="text-[11px] text-muted-foreground mt-1 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                                                            <Clock className="size-3" />
-                                                                            {formatInTimezone(match.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="h-full flex flex-col items-center justify-center text-center py-8 bg-muted/5 rounded-[1.5rem] border border-dashed border-border/50">
-                                                        <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-                                                            <Clock className="size-5 text-muted-foreground/50" />
-                                                        </div>
-                                                        <p className="text-sm font-bold text-muted-foreground">No upcoming fixtures</p>
-                                                        <p className="text-xs text-muted-foreground/70 mt-1 max-w-[200px]">Your schedule is currently clear.</p>
-                                                    </div>
+                                                    <span className={cn("text-[10px] font-bold uppercase tracking-wider", liveMatches.length > 0 ? "text-emerald-600 dark:text-emerald-500 flex items-center gap-1" : "text-muted-foreground")}>
+                                                        {liveMatches.length > 0 && <Activity className="size-3" />}
+                                                        {formatInTimezone(activeMatch.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                                    </span>
+                                                </Link>
+                                            ) : (
+                                                <div className="p-3 bg-muted/30 rounded-xl text-center">
+                                                    <p className="text-xs font-medium text-muted-foreground">No upcoming fixtures</p>
+                                                </div>
+                                            )}
+
+                                            <div className="flex items-center gap-2 mt-auto pt-2">
+                                                <Link
+                                                    href={getLeaguePath(league.id, {
+                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                        division: league.division,
+                                                        gameVersion: league.gameVersion,
+                                                    })}
+                                                    className="flex-1"
+                                                >
+                                                    <Button variant="ghost" className="w-full h-8 text-xs font-bold text-muted-foreground hover:text-primary">
+                                                        League Hub
+                                                    </Button>
+                                                </Link>
+                                                {league.status === "REGISTRATION_OPEN" && registrationId && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        className="flex-1 h-8 text-xs font-bold text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                                                        onClick={() => setLeaveConfirm({ registrationId, leagueName: league.name })}
+                                                        disabled={isWithdrawing}
+                                                    >
+                                                        {isWithdrawing ? <Loader2 className="size-3 animate-spin mr-2" /> : <LogOut className="size-3 mr-2" />}
+                                                        Leave
+                                                    </Button>
                                                 )}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
 
                                     {visibleLeaguesCount < filteredMyLeagues.length && (
                                         <div className="flex justify-center pt-8 pb-4">
@@ -670,6 +535,53 @@ const MyLeaguesPage = () => {
                                 {isWithdrawing ? <Loader2 className="size-5 animate-spin" /> : "Confirm Leave"}
                             </Button>
                         </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isCalendarModalOpen} onOpenChange={setIsCalendarModalOpen}>
+                <DialogContent className="max-w-md bg-card border-border/50 rounded-3xl p-0 overflow-hidden shadow-xl">
+                    <div className="p-8">
+                        <DialogHeader className="mb-6">
+                            <div className="size-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-6 text-primary mx-auto">
+                                <CalendarPlus className="size-6" />
+                            </div>
+                            <DialogTitle className="text-2xl font-black font-heading text-center">Sync Calendar</DialogTitle>
+                            <DialogDescription asChild>
+                                <p className="text-muted-foreground text-center pt-3 text-sm font-medium leading-relaxed">
+                                    Subscribe to your match schedule to see upcoming fixtures directly in your preferred calendar app.
+                                </p>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-3">
+                            {(() => {
+                                const urls = getCalendarUrls();
+                                return (
+                                    <>
+                                        <a href={urls.apple} className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                            <div className="size-8 rounded-lg bg-foreground text-background flex items-center justify-center shrink-0">🍎</div>
+                                            <span>Apple Calendar</span>
+                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                        </a>
+                                        <a href={urls.google} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                            <div className="size-8 rounded-lg bg-[#4285F4] text-white flex items-center justify-center shrink-0">G</div>
+                                            <span>Google Calendar</span>
+                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                        </a>
+                                        <a href={urls.outlook} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                            <div className="size-8 rounded-lg bg-[#0078D4] text-white flex items-center justify-center shrink-0">O</div>
+                                            <span>Outlook</span>
+                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                        </a>
+                                        <div className="pt-4 mt-4 border-t border-border/50">
+                                            <a href={urls.download} className="w-full flex items-center justify-center gap-2 p-3 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors">
+                                                Download .ics file directly
+                                            </a>
+                                        </div>
+                                    </>
+                                );
+                            })()}
+                        </div>
                     </div>
                 </DialogContent>
             </Dialog>

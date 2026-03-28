@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { SupportChatWidget } from "./SupportChatWidget";
@@ -14,6 +15,7 @@ import { SupportChatWidget } from "./SupportChatWidget";
  */
 export function SupportChatWidgetWrapper() {
     const [mounted, setMounted] = useState(false);
+    const pathname = usePathname();
     useEffect(() => setMounted(true), []);
 
     const hasToken = mounted && !!getToken(ACCESS_TOKEN_KEY);
@@ -21,6 +23,8 @@ export function SupportChatWidgetWrapper() {
 
     if (!mounted || !hasToken) return null;
     if (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") return null;
+    /** Full-page support uses the same UI; hide floating widget to avoid duplicate chat + double polling. */
+    if (pathname === "/support") return null;
 
     return <SupportChatWidget />;
 }

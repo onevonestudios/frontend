@@ -32,7 +32,7 @@ const Navbar = () => {
     <>
       <nav className={`sticky top-0 z-50 transition-all duration-300 ${isOpen ? "bg-white" : "bg-white/95 lg:glass-nav"}`}>
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="z-50 relative">
+          <Link href="/" className="z-50 relative flex items-center min-w-0">
             <Logo size="md" />
           </Link>
 

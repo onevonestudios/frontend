@@ -32,7 +32,9 @@ const Footer = () => {
     <footer className="bg-white py-16 md:py-24 px-6 border-t border-slate-100 relative z-20">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-16">
         <div className="flex flex-col gap-8 md:col-span-2">
-          <Logo size="lg" />
+          <Link href="/" className="inline-block">
+            <Logo size="lg" />
+          </Link>
           <p className="text-muted-foreground max-w-sm font-medium font-display leading-relaxed text-base">
             {SITE_CONFIG.description} {SITE_CONFIG.tagline}
           </p>

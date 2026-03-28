@@ -33,9 +33,9 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import {
-    useGetPromotionalCardCatalogQuery,
+    // useGetPromotionalCardCatalogQuery,
+    // useCheckoutPromotionalCardSkuMutation,
     useGetPromotionalMarketplaceQuery,
-    useCheckoutPromotionalCardSkuMutation,
     useSendBuyOtpMutation,
     useConfirmBuyOtpMutation,
     type MarketplaceListingDto,
@@ -43,7 +43,8 @@ import {
 import { toast } from "sonner";
 import { PromotionalCardVIP } from "@/components/promotional-cards/PromotionalCardVIP";
 import { shouldUseStoreDummyData } from "@/lib/dummy/dashboard";
-import { getDummyPromoCatalog, getDummyMarketplaceListings } from "@/lib/dummy/store";
+import { getDummyMarketplaceListings } from "@/lib/dummy/store";
+// import { getDummyPromoCatalog } from "@/lib/dummy/store";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -180,11 +181,16 @@ export default function StorePage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const isNewUser = !user?.profile?.displayName;
 
+    /* Official catalog / first-party drops — disabled for now
     const {
         data: rawCatalog = [],
         isLoading: isCatalogLoading,
         isError: isCatalogError,
     } = useGetPromotionalCardCatalogQuery();
+    const useDummyCatalog = shouldUseStoreDummyData(isCatalogLoading, isCatalogError, rawCatalog.length);
+    const promoCatalog = useDummyCatalog ? getDummyPromoCatalog() : rawCatalog;
+    const [checkoutSku] = useCheckoutPromotionalCardSkuMutation();
+    */
     const {
         data: rawMarketplace = [],
         isLoading: isMarketLoading,
@@ -192,16 +198,13 @@ export default function StorePage() {
     } = useGetPromotionalMarketplaceQuery();
 
     // Dev-only dummy: when API errors, returns no rows, or NEXT_PUBLIC_STORE_FORCE_DUMMY=true (see lib/dummy/dashboard.ts)
-    const useDummyCatalog = shouldUseStoreDummyData(isCatalogLoading, isCatalogError, rawCatalog.length);
     const useDummyMarketplace = shouldUseStoreDummyData(isMarketLoading, isMarketError, rawMarketplace.length);
-    const promoCatalog = useDummyCatalog ? getDummyPromoCatalog() : rawCatalog;
     const marketplaceListings = useDummyMarketplace ? getDummyMarketplaceListings() : rawMarketplace;
 
-    const [checkoutSku] = useCheckoutPromotionalCardSkuMutation();
     const [sendBuyOtp, { isLoading: sendingBuyOtp }] = useSendBuyOtpMutation();
     const [confirmBuyOtp, { isLoading: confirmingBuyOtp }] = useConfirmBuyOtpMutation();
 
-    const [activeTab, setActiveTab] = useState<TabType>("OFFICIAL");
+    const [activeTab, setActiveTab] = useState<TabType>("MARKETPLACE");
     const [search, setSearch] = useState("");
     const [showFilters, setShowFilters] = useState(false);
     const [selectedTiers, setSelectedTiers] = useState<string[]>([]);
@@ -241,6 +244,7 @@ export default function StorePage() {
         setter(prev => prev.includes(val) ? prev.filter(x => x !== val) : [...prev, val]);
     };
 
+    /* Official tab catalog filtering — disabled for now
     const filteredCatalog = useMemo(() => {
         let result = promoCatalog;
         if (search.trim()) {
@@ -266,6 +270,7 @@ export default function StorePage() {
         }
         return result;
     }, [promoCatalog, search, selectedTiers, selectedDivisions, priceRange]);
+    */
 
     const filteredMarketplace = useMemo(() => {
         let result = marketplaceListings;
@@ -291,7 +296,8 @@ export default function StorePage() {
         return result;
     }, [marketplaceListings, search, selectedTiers, selectedDivisions, priceRange]);
 
-    const handleBuySku = async (skuId: string, cents: number, cardData: CheckoutCardPreview) => {
+    /* Official SKU checkout — disabled for now
+    const handleBuySku = async (skuId: string, cents: number, cardData: any) => {
         try {
             setIsProcessing(skuId);
             const res = await checkoutSku({ skuId }).unwrap();
@@ -302,8 +308,12 @@ export default function StorePage() {
             setIsProcessing(null);
         }
     };
+    */
 
     const handleBuyListingStart = async (listing: MarketplaceListingDto, cents: number, cardData: MarketplaceListingDto["cardInstance"]) => {
+        if (user?.id && listing.seller.id === user.id) {
+            return;
+        }
         if (useDummyMarketplace) {
             toast.message("Dummy preview: checkout disabled");
             return;
@@ -402,12 +412,14 @@ export default function StorePage() {
                                     </div>
                                     <div className="text-xl font-black text-foreground">{marketplaceListings.length}</div>
                                 </div>
+                                {/* Official drops count — disabled for now
                                 <div className="flex-1 bg-muted/30 backdrop-blur-md rounded-2xl p-4 border border-border/50 text-center px-6">
                                     <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1 flex justify-center items-center gap-1">
                                         <ShoppingBag className="size-3 text-primary" /> Drops
                                     </div>
                                     <div className="text-xl font-black text-foreground">{promoCatalog.length}</div>
                                 </div>
+                                */}
                             </div>
                         </div>
 
@@ -415,6 +427,7 @@ export default function StorePage() {
                         <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-2xl py-4 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 flex flex-col gap-4 border-b border-border/50 mt-6 shadow-sm">
                             <div className="flex flex-col md:flex-row gap-4 items-center justify-between pointer-events-auto">
                                 <div className="flex bg-muted p-1 rounded-full border border-border w-full md:w-auto h-12">
+                                    {/* Official tab — disabled for now
                                     <button
                                         onClick={() => setActiveTab("OFFICIAL")}
                                         className={cn(
@@ -427,6 +440,7 @@ export default function StorePage() {
                                         <ShoppingBag className="size-4" />
                                         Official
                                     </button>
+                                    */}
                                     <button
                                         onClick={() => setActiveTab("MARKETPLACE")}
                                         className={cn(
@@ -531,7 +545,7 @@ export default function StorePage() {
 
                         {/* Content Area */}
                         <div className="min-h-[500px]">
-                            {/* OFFICIAL DROPS */}
+                            {/* OFFICIAL DROPS — disabled for now
                             {activeTab === "OFFICIAL" && (
                                 <div className="space-y-8 animate-fade-in">
                                     <div className="flex items-center gap-3 mb-8">
@@ -600,6 +614,7 @@ export default function StorePage() {
                                     )}
                                 </div>
                             )}
+                            */}
 
                             {/* COMMUNITY MARKET */}
                             {activeTab === "MARKETPLACE" && (
@@ -629,7 +644,7 @@ export default function StorePage() {
                                     ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                                             {filteredMarketplace.map((l, index) => {
-                                                const isOwnListing = l.seller.id === user?.id;
+                                                const isOwnListing = !!user?.id && l.seller.id === user.id;
                                                 return (
                                                 <div
                                                     key={l.id}
@@ -654,11 +669,14 @@ export default function StorePage() {
                                                                 onClick={() =>
                                                                     handleBuyListingStart(l, l.priceCents, l.cardInstance)
                                                                 }
-                                                                disabled={isProcessing === l.id || isOwnListing}
-                                                                className="rounded-xl h-11 px-5 font-black bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 hover:scale-[1.03] active:scale-95 transition-all w-full"
+                                                                disabled={isOwnListing || isProcessing === l.id}
+                                                                title={isOwnListing ? "This is your listing" : undefined}
+                                                                className="rounded-xl h-11 px-5 font-black bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 hover:scale-[1.03] active:scale-95 transition-all w-full disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
                                                             >
                                                                 {isProcessing === l.id ? (
                                                                     <Loader2 className="size-4 animate-spin" />
+                                                                ) : isOwnListing ? (
+                                                                    "Your listing"
                                                                 ) : (
                                                                     <>
                                                                         <ShoppingCart className="mr-2 size-4" />
@@ -669,7 +687,7 @@ export default function StorePage() {
                                                         }
                                                     />
                                                 </div>
-                                                );
+                                            );
                                             })}
                                         </div>
                                     )}

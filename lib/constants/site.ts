@@ -1,6 +1,10 @@
 /**
  * Site-wide configuration and metadata
  */
+/** Full-color wordmark (SVG); hosted on S3 */
+export const BRAND_LOGO_URL =
+    "https://onevonestudios.s3.us-east-1.amazonaws.com/assets/onevone-studios-logo.svg" as const;
+
 export const SITE_CONFIG = {
     name: "oneVoneStudios",
     description: "The premier platform for competitive FC 25/26 gaming. Built for pros, by pros.",
