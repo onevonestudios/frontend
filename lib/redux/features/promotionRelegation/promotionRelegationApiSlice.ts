@@ -79,7 +79,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
             }),
             transformResponse: transformResponse<ProcessSeasonEndResult>,
-            invalidatesTags: ['Leagues', 'Stats', 'User'],
+            invalidatesTags: ['Leagues', 'Stats', 'User', 'PromotionalCards'],
         }),
 
         processSeasonEndBulk: builder.mutation<BulkProcessSeasonEndResult, string[]>({
@@ -89,7 +89,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 body: { seasonIds },
             }),
             transformResponse: transformResponse<BulkProcessSeasonEndResult>,
-            invalidatesTags: ['Leagues', 'Stats', 'User'],
+            invalidatesTags: ['Leagues', 'Stats', 'User', 'PromotionalCards'],
         }),
 
         getPromotionHistory: builder.query<PaginatedPromotionHistory, PromotionHistoryFilters | void>({

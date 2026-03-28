@@ -34,7 +34,7 @@ import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutati
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
-import { useGetLeagueStandingsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { useGetLeagueStandingsQuery, useRecalculateLeagueStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import {
     SKILL_TIER_CONFIG,
     PLATFORM_LABELS,
@@ -335,6 +335,7 @@ const LeagueDetails = () => {
     const [fileDispute, { isLoading: isFilingDispute }] = useFileDisputeMutation();
     const [createRescheduleRequest, { isLoading: isCreatingReschedule }] = useCreateRescheduleRequestMutation();
     const [respondToRescheduleRequest, { isLoading: isRespondingReschedule }] = useRespondToRescheduleRequestMutation();
+    const [recalculateLeagueStatistics, { isLoading: isRecalculatingStats }] = useRecalculateLeagueStatisticsMutation();
 
     const [confirmResultId, setConfirmResultId] = useState<string | null>(null);
     const [disputeResult, setDisputeResult] = useState<{ resultId: string; reportedScore: string } | null>(null);
@@ -1561,11 +1562,32 @@ const LeagueDetails = () => {
                                 </TabsContent>
 
                                 <TabsContent value="standings" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                            <ListOrdered className="size-6" />
+                                    <div className="flex items-center justify-between mb-6">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                                <ListOrdered className="size-6" />
+                                            </div>
+                                            <h2 className="text-xl font-bold font-heading uppercase tracking-wide">League Standings</h2>
                                         </div>
-                                        <h2 className="text-xl font-bold font-heading uppercase tracking-wide">League Standings</h2>
+                                        {isAdmin && (
+                                            <Button
+                                                onClick={async () => {
+                                                    try {
+                                                        await recalculateLeagueStatistics(leagueId).unwrap();
+                                                        toast.success("League statistics recalculated");
+                                                    } catch (err: any) {
+                                                        toast.error(err?.data?.message || "Failed to recalculate statistics");
+                                                    }
+                                                }}
+                                                disabled={isRecalculatingStats}
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-9 rounded-lg text-xs font-bold uppercase tracking-wider"
+                                            >
+                                                {isRecalculatingStats ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <RefreshCw className="mr-2 size-3.5" />}
+                                                Recalculate Stats
+                                            </Button>
+                                        )}
                                     </div>
 
                                     {standings.length === 0 ? (

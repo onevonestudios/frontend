@@ -23,9 +23,9 @@ const MonetizeSection = () => {
                 <Percent className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="text-2xl font-bold mb-1 font-heading">Top 7 Payout Model</h4>
+                <h4 className="text-2xl font-bold mb-1 font-heading">Top 3 Payout Model</h4>
                 <p className="text-base text-muted-foreground font-display">
-                  The prize pool is distributed among the top 7 players in each league. Climb the leaderboard to increase your share and maximize your rewards.
+                  The prize pool is distributed among the top 3 players in each league. Climb the leaderboard to increase your share and maximize your rewards.
                 </p>
               </div>
             </li>

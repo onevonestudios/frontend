@@ -253,15 +253,26 @@ export default function AdminReportingPage() {
             ["Total leagues", String(overview?.totalLeagues ?? 0)],
             ["Total revenue (cents)", String(overview?.totalRevenueCents ?? 0)],
             ["Total revenue", formatCents(overview?.totalRevenueCents ?? 0)],
+            ["League registration revenue (cents)", String(overview?.registrationRevenueCents ?? 0)],
+            ["League registration revenue", formatCents(overview?.registrationRevenueCents ?? 0)],
+            ["Promotional card revenue (cents)", String(overview?.promotionalCardRevenueCents ?? 0)],
+            ["Promotional card revenue", formatCents(overview?.promotionalCardRevenueCents ?? 0)],
             ["Total refunded (cents)", String(overview?.totalRefundedCents ?? 0)],
             ["Total refunded", formatCents(overview?.totalRefundedCents ?? 0)],
             ["Net revenue (cents)", String(overview?.netRevenueCents ?? 0)],
             ["Net revenue", formatCents(overview?.netRevenueCents ?? 0)],
             ["Paid registrations", String(overview?.paidRegistrationCount ?? 0)],
+            ["Paid promotional card orders", String(overview?.paidPromotionalCardOrderCount ?? 0)],
             ["Open disputes", String(overview?.openDisputesCount ?? 0)],
             ["Resolved disputes", String(overview?.resolvedDisputesCount ?? 0)],
             ["Seasons count", String(overview?.seasonsCount ?? 0)],
         ];
+        if (overview?.revenueBySource) {
+            rows.push([""], ["Revenue by source", "Revenue (cents)"]);
+            Object.entries(overview.revenueBySource).forEach(([source, revenue]) => {
+                rows.push([source, String(revenue)]);
+            });
+        }
         if (overview?.leaguesByStatus) {
             rows.push([""], ["Leagues by status", "Count"]);
             LEAGUE_STATUS_ORDER.forEach((s) => {
@@ -353,11 +364,12 @@ export default function AdminReportingPage() {
                                 <Loader2 className="size-8 animate-spin text-primary" />
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                                 {[
                                     { icon: Users, label: "Total users", value: overview?.totalUsers ?? 0, theme: "text-violet-500", glow: "bg-violet-500/10", border: "hover:border-violet-500/50" },
                                     { icon: Layers, label: "Total leagues", value: overview?.totalLeagues ?? 0, theme: "text-blue-500", glow: "bg-blue-500/10", border: "hover:border-blue-500/50" },
                                     { icon: DollarSign, label: "Total revenue", value: formatCents(overview?.totalRevenueCents ?? 0), theme: "text-emerald-500", glow: "bg-emerald-500/10", border: "hover:border-emerald-500/50" },
+                                    { icon: CreditCard, label: "Promo sales", value: formatCents(overview?.promotionalCardRevenueCents ?? 0), theme: "text-cyan-500", glow: "bg-cyan-500/10", border: "hover:border-cyan-500/50" },
                                     { icon: RotateCcw, label: "Total refunded", value: formatCents(overview?.totalRefundedCents ?? 0), theme: "text-amber-500", glow: "bg-amber-500/10", border: "hover:border-amber-500/50" },
                                     { icon: Receipt, label: "Net revenue", value: formatCents(overview?.netRevenueCents ?? 0), theme: "text-teal-500", glow: "bg-teal-500/10", border: "hover:border-teal-500/50" },
                                     { icon: CreditCard, label: "Paid regs", value: overview?.paidRegistrationCount ?? 0, theme: "text-cyan-500", glow: "bg-cyan-500/10", border: "hover:border-cyan-500/50" },
@@ -461,6 +473,29 @@ export default function AdminReportingPage() {
                                         </PieChart>
                                     </ChartContainer>
                                 )}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="p-6 rounded-3xl border border-border/40 bg-card/60 backdrop-blur-md shadow-sm">
+                                <h3 className="text-sm font-bold tracking-widest uppercase flex items-center gap-2 text-foreground/80 mb-4">
+                                    <DollarSign className="size-4 text-emerald-500" />
+                                    Revenue by Source
+                                </h3>
+                                <div className="space-y-3">
+                                    {[
+                                        { label: "League Registrations", value: overview?.registrationRevenueCents ?? 0, count: overview?.paidRegistrationCount ?? 0 },
+                                        { label: "Promotional Card Store", value: overview?.promotionalCardRevenueCents ?? 0, count: overview?.paidPromotionalCardOrderCount ?? 0 },
+                                    ].map((item) => (
+                                        <div key={item.label} className="flex items-center justify-between">
+                                            <div>
+                                                <div className="text-sm font-medium">{item.label}</div>
+                                                <div className="text-xs text-muted-foreground">{item.count} successful payments</div>
+                                            </div>
+                                            <div className="text-sm font-bold">{formatCents(item.value)}</div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         </div>
 

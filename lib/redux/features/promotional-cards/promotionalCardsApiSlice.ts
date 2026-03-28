@@ -14,6 +14,136 @@ export interface PromotionalCardCatalogItem {
     }>;
 }
 
+export interface AdminPromotionalCardCatalogItem {
+    id: string;
+    skillTier: string;
+    tierType: string;
+    label: string | null;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+    instanceCount: number;
+    storeSku: {
+        id: string;
+        priceCents: number;
+        currency: string;
+        isActive: boolean;
+    } | null;
+}
+
+export interface AdminPromotionalCardCatalogPayload {
+    skillTier: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'ELITE';
+    tierType: 'ACADEMY' | 'REGIONAL' | 'CONFERENCE' | 'PREMIER' | 'LEAGUE';
+    label?: string | null;
+    isActive?: boolean;
+    priceCents: number;
+    currency?: string;
+    skuActive?: boolean;
+}
+
+export interface UpdateAdminPromotionalCardCatalogPayload {
+    label?: string | null;
+    isActive?: boolean;
+    priceCents?: number;
+    currency?: string;
+    skuActive?: boolean;
+}
+
+export interface AdminPromotionalCardInstanceDto {
+    id: string;
+    skillTier: string;
+    tierType: string;
+    verificationCode: string;
+    valueCents: number;
+    currency: string;
+    status: string;
+    provenance: string;
+    createdAt: string;
+    catalog?: { label: string | null } | null;
+    user: {
+        id: string;
+        email?: string | null;
+        profile?: { displayName?: string | null } | null;
+    };
+    marketplaceListing?: {
+        id: string;
+        priceCents: number;
+        currency: string;
+        status: string;
+        createdAt: string;
+    } | null;
+    consumedByRegistration?: {
+        id: string;
+        status: string;
+        league: { id: string; name: string };
+    } | null;
+    sourceLeagueSeason?: {
+        id: string;
+        league: { id: string; name: string };
+    } | null;
+}
+
+export interface AdminPromotionalMarketplaceListingDto {
+    id: string;
+    priceCents: number;
+    currency: string;
+    status: string;
+    createdAt: string;
+    soldAt?: string | null;
+    cancelledAt?: string | null;
+    seller: {
+        id: string;
+        email?: string | null;
+        profile?: { displayName?: string | null } | null;
+    };
+    buyer?: {
+        id: string;
+        email?: string | null;
+        profile?: { displayName?: string | null } | null;
+    } | null;
+    cardInstance: {
+        id: string;
+        skillTier: string;
+        tierType: string;
+        verificationCode: string;
+        valueCents: number;
+        status: string;
+        catalog?: { label: string | null } | null;
+        user: {
+            id: string;
+            email?: string | null;
+            profile?: { displayName?: string | null } | null;
+        };
+    };
+}
+
+export interface AdminPromotionalCardStoreOrderDto {
+    id: string;
+    amountCents: number;
+    currency: string;
+    status: string;
+    stripePaymentIntentId?: string | null;
+    createdAt: string;
+    updatedAt: string;
+    user: {
+        id: string;
+        email?: string | null;
+        profile?: { displayName?: string | null } | null;
+    };
+    sku: {
+        id: string;
+        priceCents: number;
+        currency: string;
+        isActive: boolean;
+        catalog: {
+            id: string;
+            skillTier: string;
+            tierType: string;
+            label?: string | null;
+        };
+    };
+}
+
 export interface PromotionalCardInstanceDto {
     id: string;
     skillTier: string;
@@ -99,10 +229,46 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<PromotionalCardCatalogItem[]>,
             providesTags: ['PromotionalCards'],
         }),
+        getAdminPromotionalCardCatalog: builder.query<AdminPromotionalCardCatalogItem[], void>({
+            query: () => '/promotional-cards/admin/catalog',
+            transformResponse: transformResponse<AdminPromotionalCardCatalogItem[]>,
+            providesTags: ['PromotionalCards'],
+        }),
         getMyPromotionalCards: builder.query<PromotionalCardInstanceDto[], void>({
             query: () => '/promotional-cards/me',
             transformResponse: transformResponse<PromotionalCardInstanceDto[]>,
             providesTags: ['PromotionalCards'],
+        }),
+        getAdminPromotionalCardInstances: builder.query<AdminPromotionalCardInstanceDto[], void>({
+            query: () => '/promotional-cards/admin/instances',
+            transformResponse: transformResponse<AdminPromotionalCardInstanceDto[]>,
+            providesTags: ['PromotionalCards'],
+        }),
+        getAdminPromotionalMarketplace: builder.query<AdminPromotionalMarketplaceListingDto[], void>({
+            query: () => '/promotional-cards/admin/marketplace',
+            transformResponse: transformResponse<AdminPromotionalMarketplaceListingDto[]>,
+            providesTags: ['PromotionalCards'],
+        }),
+        getAdminPromotionalCardStoreOrders: builder.query<AdminPromotionalCardStoreOrderDto[], void>({
+            query: () => '/promotional-cards/admin/store-orders',
+            transformResponse: transformResponse<AdminPromotionalCardStoreOrderDto[]>,
+            providesTags: ['PromotionalCards'],
+        }),
+        voidAdminPromotionalCardInstance: builder.mutation<AdminPromotionalCardInstanceDto, string>({
+            query: (id) => ({
+                url: `/promotional-cards/admin/instances/${id}/void`,
+                method: 'PATCH',
+            }),
+            transformResponse: transformResponse<AdminPromotionalCardInstanceDto>,
+            invalidatesTags: ['PromotionalCards'],
+        }),
+        cancelAdminPromotionalMarketplaceListing: builder.mutation<AdminPromotionalMarketplaceListingDto, string>({
+            query: (id) => ({
+                url: `/promotional-cards/admin/marketplace/${id}/cancel`,
+                method: 'PATCH',
+            }),
+            transformResponse: transformResponse<AdminPromotionalMarketplaceListingDto>,
+            invalidatesTags: ['PromotionalCards'],
         }),
         getPromotionalMarketplace: builder.query<MarketplaceListingDto[], void>({
             query: () => '/promotional-cards/marketplace',
@@ -116,6 +282,37 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
         getPromotionalCardVerification: builder.query<PromotionalCardVerifyResult, string>({
             query: (code) => `/promotional-cards/verify/${encodeURIComponent(code)}`,
             transformResponse: transformResponse<PromotionalCardVerifyResult>,
+        }),
+        createAdminPromotionalCardCatalog: builder.mutation<
+            AdminPromotionalCardCatalogItem,
+            AdminPromotionalCardCatalogPayload
+        >({
+            query: (body) => ({
+                url: '/promotional-cards/admin/catalog',
+                method: 'POST',
+                body,
+            }),
+            transformResponse: transformResponse<AdminPromotionalCardCatalogItem>,
+            invalidatesTags: ['PromotionalCards'],
+        }),
+        updateAdminPromotionalCardCatalog: builder.mutation<
+            AdminPromotionalCardCatalogItem,
+            { id: string; body: UpdateAdminPromotionalCardCatalogPayload }
+        >({
+            query: ({ id, body }) => ({
+                url: `/promotional-cards/admin/catalog/${id}`,
+                method: 'PATCH',
+                body,
+            }),
+            transformResponse: transformResponse<AdminPromotionalCardCatalogItem>,
+            invalidatesTags: ['PromotionalCards'],
+        }),
+        deleteAdminPromotionalCardCatalog: builder.mutation<void, string>({
+            query: (id) => ({
+                url: `/promotional-cards/admin/catalog/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['PromotionalCards'],
         }),
         checkoutPromotionalCardSku: builder.mutation<
             { orderId: string; clientSecret: string; paymentIntentId: string },
@@ -143,6 +340,17 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<{ ok: true }>,
+        }),
+        cancelPromotionalCardStoreOrder: builder.mutation<
+            { deleted: boolean; fulfilled: boolean },
+            string
+        >({
+            query: (orderId) => ({
+                url: `/promotional-cards/store/orders/${orderId}`,
+                method: 'DELETE',
+            }),
+            transformResponse: transformResponse<{ deleted: boolean; fulfilled: boolean }>,
+            invalidatesTags: ['PromotionalCards', 'Wallet'],
         }),
         confirmListing: builder.mutation<MarketplaceListingDto, { otp: string }>({
             query: (body) => ({
@@ -201,15 +409,32 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<unknown>,
             invalidatesTags: ['MarketplaceRates', 'PromotionalCards'],
         }),
+        reverifyAdminPromotionalCardStoreOrder: builder.mutation<{ updated: boolean }, string>({
+            query: (id) => ({
+                url: `/promotional-cards/admin/store-orders/${id}/reverify`,
+                method: 'PATCH',
+            }),
+            transformResponse: transformResponse<{ updated: boolean }>,
+            invalidatesTags: ['PromotionalCards'],
+        }),
     }),
 });
 
 export const {
     useGetPromotionalCardCatalogQuery,
+    useGetAdminPromotionalCardCatalogQuery,
+    useGetAdminPromotionalCardInstancesQuery,
+    useGetAdminPromotionalMarketplaceQuery,
+    useGetAdminPromotionalCardStoreOrdersQuery,
     useGetMyPromotionalCardsQuery,
     useGetPromotionalMarketplaceQuery,
     useGetListingQuoteQuery,
     useGetPromotionalCardVerificationQuery,
+    useCreateAdminPromotionalCardCatalogMutation,
+    useUpdateAdminPromotionalCardCatalogMutation,
+    useDeleteAdminPromotionalCardCatalogMutation,
+    useVoidAdminPromotionalCardInstanceMutation,
+    useCancelAdminPromotionalMarketplaceListingMutation,
     useCheckoutPromotionalCardSkuMutation,
     useSendListingOtpMutation,
     useConfirmListingMutation,
@@ -218,4 +443,6 @@ export const {
     useCancelMarketplaceListingMutation,
     useGetAdminMarketplaceRatesQuery,
     useUpdateAdminMarketplaceRateMutation,
+    useCancelPromotionalCardStoreOrderMutation,
+    useReverifyAdminPromotionalCardStoreOrderMutation,
 } = promotionalCardsApiSlice;

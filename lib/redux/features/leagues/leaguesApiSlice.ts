@@ -116,9 +116,16 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 if (!arg?.page || arg.page === 1) {
                     return newItems;
                 }
+                const mergedById = new Map<string, League>();
+                for (const league of currentCache.data) {
+                    mergedById.set(league.id, league);
+                }
+                for (const league of newItems.data) {
+                    mergedById.set(league.id, league);
+                }
                 return {
                     ...newItems,
-                    data: [...currentCache.data, ...newItems.data],
+                    data: Array.from(mergedById.values()),
                 };
             },
             forceRefetch: ({ currentArg, previousArg }) => {

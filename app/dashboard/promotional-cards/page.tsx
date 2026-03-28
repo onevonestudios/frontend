@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
@@ -41,7 +43,6 @@ import { cn } from "@/lib/utils";
 type FilterTab = "ALL" | "AVAILABLE" | "LISTED" | "USED" | "SOLD";
 
 const CARDS_PER_PAGE = 6;
-
 const LISTING_WINDOW_PRESETS_HOURS = [24, 72, 168, 720, 2160] as const;
 
 export default function PromotionalCardsDashboardPage() {
@@ -74,7 +75,7 @@ export default function PromotionalCardsDashboardPage() {
 
     const [sendListingOtp, { isLoading: sendingListingOtp }] = useSendListingOtpMutation();
     const [confirmListing, { isLoading: confirmingListing }] = useConfirmListingMutation();
-    const [cancelListing] = useCancelMarketplaceListingMutation();
+    const [cancelListing, { isLoading: isCancellingListing }] = useCancelMarketplaceListingMutation();
 
     const [listDialog, setListDialog] = useState<{
         cardId: string;
@@ -85,6 +86,7 @@ export default function PromotionalCardsDashboardPage() {
         listingWindowHours?: number | null;
         otpExpiresAt?: number;
     } | null>(null);
+    const [cancelDialog, setCancelDialog] = useState<{ listingId: string; label: string } | null>(null);
     const [listPrice, setListPrice] = useState("");
     const [listingWindowChoice, setListingWindowChoice] = useState<string>("none");
     const [listOtp, setListOtp] = useState("");
@@ -276,8 +278,8 @@ export default function PromotionalCardsDashboardPage() {
                                                 style={{ animationDelay: index * 100 + "ms" }}
                                             >
                                                 <PromotionalCardVIP
-                                                    skillTier={c.skillTier as any}
-                                                    tierType={c.tierType as any}
+                                                    skillTier={c.skillTier}
+                                                    tierType={c.tierType}
                                                     valueCents={c.valueCents}
                                                     currency={c.currency}
                                                     status={c.status}
@@ -306,19 +308,17 @@ export default function PromotionalCardsDashboardPage() {
                                                                 size="sm"
                                                                 variant="destructive"
                                                                 className="rounded-xl font-bold uppercase tracking-widest text-xs h-10 px-6 hover:scale-105 transition-transform backdrop-blur-md bg-red-500/80 hover:bg-red-600 text-white border border-red-400/50"
-                                                                onClick={async () => {
+                                                                onClick={() => {
                                                                     if (dummyGuard()) return;
-                                                                    try {
-                                                                        const lid = c.marketplaceListing?.id;
-                                                                        if (!lid) {
-                                                                            toast.error("Missing listing id");
-                                                                            return;
-                                                                        }
-                                                                        await cancelListing(lid).unwrap();
-                                                                        toast.success("Listing cancelled successfully");
-                                                                    } catch {
-                                                                        toast.error("Failed to cancel listing");
+                                                                    const listingId = c.marketplaceListing?.id;
+                                                                    if (!listingId) {
+                                                                        toast.error("Listing not found");
+                                                                        return;
                                                                     }
+                                                                    setCancelDialog({
+                                                                        listingId,
+                                                                        label: c.catalog?.label ?? `${c.skillTier} ${c.tierType}`,
+                                                                    });
                                                                 }}
                                                             >
                                                                 Cancel Listing
@@ -558,6 +558,63 @@ export default function PromotionalCardsDashboardPage() {
                                 </button>
                             </div>
                             )}
+                        </div>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog
+                    open={!!cancelDialog}
+                    onOpenChange={(o) => {
+                        if (!o) {
+                            setCancelDialog(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="sm:max-w-md rounded-[2rem] p-0 overflow-hidden border-border/50">
+                        <div className="p-8 bg-card relative z-0">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/5 blur-[80px] rounded-full pointer-events-none -z-10" />
+
+                            <DialogHeader className="mb-6">
+                                <DialogTitle className="text-2xl font-black font-heading">Cancel Marketplace Listing</DialogTitle>
+                                <DialogDescription className="text-muted-foreground text-sm leading-relaxed">
+                                    This will remove your VIP pass from the marketplace and return it to your available inventory.
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="rounded-2xl border border-border/50 bg-background/60 px-5 py-4 mb-6">
+                                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">Listing</p>
+                                <p className="text-base font-bold text-foreground">{cancelDialog?.label ?? "VIP Pass"}</p>
+                            </div>
+
+                            <DialogFooter className="flex-col sm:flex-row gap-3">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full sm:w-auto rounded-2xl h-12"
+                                    onClick={() => setCancelDialog(null)}
+                                    disabled={isCancellingListing}
+                                >
+                                    Keep Listed
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    className="w-full sm:w-auto rounded-2xl h-12 font-black"
+                                    disabled={!cancelDialog || isCancellingListing}
+                                    onClick={async () => {
+                                        if (!cancelDialog) return;
+                                        try {
+                                            await cancelListing(cancelDialog.listingId).unwrap();
+                                            toast.success("Listing cancelled successfully");
+                                            setCancelDialog(null);
+                                        } catch {
+                                            toast.error("Failed to cancel listing");
+                                        }
+                                    }}
+                                >
+                                    {isCancellingListing ? <Loader2 className="size-4 animate-spin" /> : "Confirm Cancel"}
+                                </Button>
+                            </DialogFooter>
                         </div>
                     </DialogContent>
                 </Dialog>

@@ -101,12 +101,17 @@ export interface AdminWithdrawalsResult {
 
 export interface AnalyticsOverview {
     totalRevenueCents: number;
+    registrationRevenueCents?: number;
+    promotionalCardRevenueCents?: number;
     totalRefundedCents: number;
     netRevenueCents: number;
     revenueThisSeasonCents: number;
+    promotionalCardRevenueThisSeasonCents?: number;
     refundThisSeasonCents?: number;
     /** Total approved registrations for the current active season */
     totalRegistrationCount: number;
+    totalPromotionalCardOrderCount?: number;
+    revenueBySource?: Record<string, number>;
 }
 
 export interface PaymentWithRegistration {
@@ -140,6 +145,7 @@ export interface AnalyticsPaymentsResult {
 export interface AnalyticsBreakdownResult {
     byTier: Record<string, { revenueCents: number; count: number }>;
     byTierType: Record<string, { revenueCents: number; count: number }>;
+    bySource?: Record<string, { revenueCents: number; count: number }>;
 }
 
 export interface ReportingOverviewData {
@@ -147,9 +153,13 @@ export interface ReportingOverviewData {
     totalLeagues: number;
     leaguesByStatus: Record<string, number>;
     totalRevenueCents: number;
+    registrationRevenueCents?: number;
+    promotionalCardRevenueCents?: number;
     totalRefundedCents: number;
     netRevenueCents: number;
     paidRegistrationCount: number;
+    paidPromotionalCardOrderCount?: number;
+    revenueBySource?: Record<string, number>;
     openDisputesCount: number;
     resolvedDisputesCount: number;
     seasonsCount: number;

@@ -149,7 +149,11 @@ const Dashboard = () => {
 
   const completedChecklistCount = checklist.filter((c) => c.isCompleted).length;
   const showChecklist =
-    !!user && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN" && completedChecklistCount < 4;
+    !isUserLoading &&
+    !!user &&
+    user.role !== "ADMIN" &&
+    user.role !== "SUPER_ADMIN" &&
+    completedChecklistCount < 4;
 
   // Data Aggregation
   const nextMatch = useMemo(() => {
@@ -201,7 +205,7 @@ const Dashboard = () => {
     };
   }, [nextMatch?.match?.scheduledDate, countdownNow]);
 
-  const isNewUser = !user?.profile?.displayName;
+  const isNewUser = !isUserLoading && !!user && !user.profile?.displayName;
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
   const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 

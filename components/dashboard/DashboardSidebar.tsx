@@ -199,9 +199,9 @@ export const adminNavGroups: Array<{
       },
       {
         icon: Ticket,
-        label: "Promo marketplace rates",
-        href: "/admin/promotional-marketplace-rates",
-        requiredPermissions: ["VIEW_FINANCIALS"],
+        label: "Promotional Cards",
+        href: "/admin/promotional-cards",
+        requiredPermissions: ["VIEW_PROMOTIONAL_CARDS", "VIEW_FINANCIALS"],
       },
       {
         icon: ClipboardList,

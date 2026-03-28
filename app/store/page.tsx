@@ -1,30 +1,21 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import {
     Loader2,
-    Ticket,
     ShoppingBag,
-    ArrowLeft,
     Search,
     Sparkles,
     ShieldCheck,
-    TrendingUp,
     Users,
     Activity,
     CreditCard,
     Lock,
-    Globe,
-    SlidersHorizontal,
     Flame,
     Clock,
     Filter,
-    X,
-    ChevronDown,
-    Check,
     ShoppingCart
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -56,6 +47,26 @@ import { getDummyPromoCatalog, getDummyMarketplaceListings } from "@/lib/dummy/s
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+
+type CheckoutCardPreview = {
+    skillTier: string;
+    tierType: string;
+    currency?: string | null;
+    verificationCode?: string | null;
+};
+
+function getErrorMessage(error: unknown, fallback: string): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "data" in error &&
+        typeof (error as { data?: { message?: unknown } }).data?.message === "string"
+    ) {
+        return (error as { data: { message: string } }).data.message;
+    }
+
+    return fallback;
+}
 
 /** Countdown for listings with a listing window; open-ended when `endsAt` is null. */
 function ListingWindowEndsAtBadge({ endsAt }: { endsAt: string | null }) {
@@ -94,11 +105,9 @@ function ListingWindowEndsAtBadge({ endsAt }: { endsAt: string | null }) {
 }
 
 function StoreCardPaymentForm({
-    clientSecret,
     amountLabel,
     onDone,
 }: {
-    clientSecret: string;
     amountLabel: string;
     onDone: () => void;
 }) {
@@ -126,11 +135,10 @@ function StoreCardPaymentForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="bg-muted/30 p-4 rounded-2xl border border-border/50 flex justify-between items-center">
-                <span className="text-sm font-bold text-muted-foreground">Total Amount</span>
-                <span className="text-xl font-black text-foreground">{amountLabel}</span>
+            <div className="bg-emerald-500/10 border border-emerald-500/20 p-5 rounded-2xl flex justify-between items-center">
+                <span className="text-sm font-bold text-emerald-400 uppercase tracking-wider">Total Amount</span>
+                <span className="text-3xl font-black text-white">{amountLabel}</span>
             </div>
-
             <div className="p-1 rounded-2xl border border-border/50 bg-background/50 backdrop-blur-sm">
                 <PaymentElement
                     options={{
@@ -200,7 +208,12 @@ export default function StorePage() {
     const [selectedDivisions, setSelectedDivisions] = useState<string[]>([]);
     const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]); // $0 to $1000
 
-    const [checkout, setCheckout] = useState<{ clientSecret: string; cents: number; type: "SKU" | "LISTING", cardData?: any } | null>(null);
+    const [checkout, setCheckout] = useState<{
+        clientSecret: string;
+        cents: number;
+        type: "SKU" | "LISTING";
+        cardData?: CheckoutCardPreview;
+    } | null>(null);
     const [marketplaceBuy, setMarketplaceBuy] = useState<null | {
         listing: MarketplaceListingDto;
         cents: number;
@@ -278,13 +291,13 @@ export default function StorePage() {
         return result;
     }, [marketplaceListings, search, selectedTiers, selectedDivisions, priceRange]);
 
-    const handleBuySku = async (skuId: string, cents: number, cardData: any) => {
+    const handleBuySku = async (skuId: string, cents: number, cardData: CheckoutCardPreview) => {
         try {
             setIsProcessing(skuId);
             const res = await checkoutSku({ skuId }).unwrap();
             setCheckout({ clientSecret: res.clientSecret, cents, type: "SKU", cardData });
-        } catch (e: any) {
-            toast.error(e?.data?.message || "Failed to initiate checkout");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "Failed to initiate checkout"));
         } finally {
             setIsProcessing(null);
         }
@@ -307,8 +320,8 @@ export default function StorePage() {
                 otpExpiresAt: Date.now() + 15 * 60 * 1000,
             });
             toast.success("A verification code has been sent to your email");
-        } catch (e: any) {
-            toast.error(e?.data?.message || "Failed to send verification code");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "Failed to send verification code"));
         } finally {
             setIsProcessing(null);
         }
@@ -332,11 +345,15 @@ export default function StorePage() {
                 step: "pay",
                 clientSecret: res.clientSecret,
             });
-        } catch (e: any) {
-            toast.error(e?.data?.message || "Invalid or expired code");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "Invalid or expired code"));
         } finally {
             setIsProcessing(null);
         }
+    };
+
+    const closeCheckout = () => {
+        setCheckout(null);
     };
 
     return (
@@ -552,8 +569,8 @@ export default function StorePage() {
                                                             </div>
                                                         )}
                                                         <PromotionalCardVIP
-                                                            skillTier={item.skillTier as any}
-                                                            tierType={item.tierType as any}
+                                                            skillTier={item.skillTier}
+                                                            tierType={item.tierType}
                                                             status="AVAILABLE"
                                                             valueCents={sku.priceCents}
                                                             currency={sku.currency}
@@ -611,7 +628,9 @@ export default function StorePage() {
                                         </div>
                                     ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                                            {filteredMarketplace.map((l, index) => (
+                                            {filteredMarketplace.map((l, index) => {
+                                                const isOwnListing = l.seller.id === user?.id;
+                                                return (
                                                 <div
                                                     key={l.id}
                                                     className="relative animate-fade-in-up group/card"
@@ -623,8 +642,8 @@ export default function StorePage() {
                                                         </div>
                                                     )}
                                                     <PromotionalCardVIP
-                                                        skillTier={l.cardInstance.skillTier as any}
-                                                        tierType={l.cardInstance.tierType as any}
+                                                        skillTier={l.cardInstance.skillTier}
+                                                        tierType={l.cardInstance.tierType}
                                                         status="LISTED"
                                                         valueCents={l.priceCents}
                                                         currency={l.currency}
@@ -635,7 +654,7 @@ export default function StorePage() {
                                                                 onClick={() =>
                                                                     handleBuyListingStart(l, l.priceCents, l.cardInstance)
                                                                 }
-                                                                disabled={isProcessing === l.id}
+                                                                disabled={isProcessing === l.id || isOwnListing}
                                                                 className="rounded-xl h-11 px-5 font-black bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 hover:scale-[1.03] active:scale-95 transition-all w-full"
                                                             >
                                                                 {isProcessing === l.id ? (
@@ -643,14 +662,15 @@ export default function StorePage() {
                                                                 ) : (
                                                                     <>
                                                                         <ShoppingCart className="mr-2 size-4" />
-                                                                        Buy Now
+                                                                        {isOwnListing ? "Your Listing" : "Buy Now"}
                                                                     </>
                                                                 )}
                                                             </Button>
                                                         }
                                                     />
                                                 </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </div>
@@ -759,7 +779,6 @@ export default function StorePage() {
                                     }}
                                 >
                                     <StoreCardPaymentForm
-                                        clientSecret={marketplaceBuy.clientSecret}
                                         amountLabel={`$${(marketplaceBuy.cents / 100).toFixed(2)}`}
                                         onDone={() => setMarketplaceBuy(null)}
                                     />
@@ -770,19 +789,19 @@ export default function StorePage() {
                 </Dialog>
 
                 {/* Checkout Modal */}
-                <Dialog open={!!checkout} onOpenChange={(o) => !o && setCheckout(null)}>
-                    <DialogContent className="max-w-4xl p-0 rounded-[2.5rem] overflow-hidden bg-[#111] border-white/10 shadow-2xl">
-                        <div className="flex flex-col md:flex-row h-full">
+                <Dialog open={!!checkout} onOpenChange={(o) => { if (!o) { closeCheckout(); } }}>
+                    <DialogContent className="max-w-[95vw] w-full md:max-w-6xl p-0 rounded-[2.5rem] overflow-hidden bg-[#111] border-white/10 shadow-2xl max-h-[90vh] flex flex-col">
+                        <div className="flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden">
                             {/* Left Side: Asset Preview */}
-                            <div className="md:w-5/12 bg-black/50 p-8 md:p-12 flex flex-col justify-center items-center border-b md:border-b-0 md:border-r border-white/10 relative overflow-hidden">
+                            <div className="hidden md:flex md:w-5/12 bg-black/50 p-6 md:p-12 flex-col justify-center items-center border-b md:border-b-0 md:border-r border-white/10 relative overflow-hidden shrink-0">
                                 <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-5 pointer-events-none mix-blend-overlay" />
                                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
 
                                 <div className="relative z-10 w-full max-w-[280px] mb-8 animate-float">
                                     {checkout?.cardData && (
                                         <PromotionalCardVIP
-                                            skillTier={checkout.cardData.skillTier as any}
-                                            tierType={checkout.cardData.tierType as any}
+                                            skillTier={checkout.cardData.skillTier}
+                                            tierType={checkout.cardData.tierType}
                                             status="OWNED"
                                             valueCents={checkout.cents}
                                             currency={checkout.cardData.currency || "USD"}
@@ -802,7 +821,7 @@ export default function StorePage() {
                             </div>
 
                             {/* Right Side: Payment Form */}
-                            <div className="md:w-7/12 p-8 md:p-12 flex flex-col bg-[#111]">
+                            <div className="md:w-7/12 p-6 md:p-12 flex flex-col bg-[#111] overflow-y-auto">
                                 <DialogHeader className="mb-8 text-left">
                                     <DialogTitle className="text-3xl font-black font-heading tracking-tight text-white flex items-center gap-3">
                                         <Lock className="size-6 text-primary" />
@@ -819,13 +838,19 @@ export default function StorePage() {
                                             stripe={stripePromise}
                                             options={{
                                                 clientSecret: checkout.clientSecret,
-                                                appearance: { theme: 'night' }
+                                                appearance: { 
+                                                    theme: 'night',
+                                                    variables: {
+                                                        colorBackground: '#1a1a1a',
+                                                        borderRadius: '12px',
+                                                        colorPrimary: '#10b981',
+                                                    }
+                                                } 
                                             }}
                                         >
                                             <StoreCardPaymentForm
-                                                clientSecret={checkout.clientSecret}
                                                 amountLabel={`$${(checkout.cents / 100).toFixed(2)}`}
-                                                onDone={() => setCheckout(null)}
+                                                onDone={closeCheckout}
                                             />
                                         </Elements>
                                     )}

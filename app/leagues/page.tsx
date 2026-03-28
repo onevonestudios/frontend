@@ -425,7 +425,13 @@ const LeagueDiscovery = () => {
     const filteredLeagues = useMemo(() => {
         if (!leaguesResponse?.data) return [];
 
+        const seenLeagueIds = new Set<string>();
+
         return leaguesResponse.data.filter((league) => {
+            if (seenLeagueIds.has(league.id)) {
+                return false;
+            }
+
             // Search filter
             if (searchQuery) {
                 const query = searchQuery.toLowerCase();
@@ -444,6 +450,7 @@ const LeagueDiscovery = () => {
                 }
             }
 
+            seenLeagueIds.add(league.id);
             return true;
         });
     }, [leaguesResponse?.data, searchQuery, selectedPlatform]);

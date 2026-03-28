@@ -252,7 +252,7 @@ export default function AdminAnalyticsPage() {
                         </div>
 
                         {/* Overview Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
                                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                     <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Revenue</CardTitle>
@@ -267,6 +267,22 @@ export default function AdminAnalyticsPage() {
                                         </div>
                                     )}
                                     <p className="text-xs text-muted-foreground mt-1">Lifetime revenue</p>
+                                </CardContent>
+                            </Card>
+                            <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Promo Store Revenue</CardTitle>
+                                    <CreditCard className="h-4 w-4 text-cyan-500" />
+                                </CardHeader>
+                                <CardContent>
+                                    {overviewLoading ? (
+                                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                    ) : (
+                                        <div className="text-2xl font-black font-heading text-cyan-600 dark:text-cyan-400">
+                                            {formatCents(overview?.promotionalCardRevenueCents ?? 0)}
+                                        </div>
+                                    )}
+                                    <p className="text-xs text-muted-foreground mt-1">{overview?.totalPromotionalCardOrderCount ?? 0} successful orders</p>
                                 </CardContent>
                             </Card>
                             <Card className="bg-card/50 backdrop-blur-sm border-border/50 shadow-sm">
@@ -415,8 +431,8 @@ export default function AdminAnalyticsPage() {
                                     <div className="flex justify-center py-12">
                                         <Loader2 className="size-8 animate-spin text-muted-foreground" />
                                     </div>
-                                ) : (breakdownData?.byTier && Object.keys(breakdownData.byTier).length > 0) || (breakdownData?.byTierType && Object.keys(breakdownData.byTierType).length > 0) ? (
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-px bg-border/50">
+                                ) : (breakdownData?.byTier && Object.keys(breakdownData.byTier).length > 0) || (breakdownData?.byTierType && Object.keys(breakdownData.byTierType).length > 0) || (breakdownData?.bySource && Object.keys(breakdownData.bySource).length > 0) ? (
+                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 lg:gap-px bg-border/50">
                                         <div className="bg-card p-6">
                                             <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">Revenue by Skill Tier</h3>
                                             <div className="space-y-3">
@@ -467,6 +483,23 @@ export default function AdminAnalyticsPage() {
                                                         <div className="flex items-center gap-2">
                                                             <div className="size-2 rounded-full bg-slate-500" />
                                                             <span className="text-sm font-medium">{type === "UNKNOWN" ? "Other" : type}</span>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <span className="text-sm font-bold block">{formatCents(revenueCents)}</span>
+                                                            <span className="text-xs text-muted-foreground">{count} payments</span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className="bg-card p-6">
+                                            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">Revenue by Source</h3>
+                                            <div className="space-y-3">
+                                                {Object.entries(breakdownData?.bySource ?? {}).map(([source, { revenueCents, count }]) => (
+                                                    <div key={source} className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className={cn("size-2 rounded-full", source === "PROMOTIONAL_CARD_STORE" ? "bg-cyan-500" : "bg-emerald-500")} />
+                                                            <span className="text-sm font-medium">{source === "PROMOTIONAL_CARD_STORE" ? "Promotional Card Store" : "League Registrations"}</span>
                                                         </div>
                                                         <div className="text-right">
                                                             <span className="text-sm font-bold block">{formatCents(revenueCents)}</span>
