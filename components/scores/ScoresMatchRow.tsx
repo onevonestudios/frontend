@@ -16,6 +16,7 @@ interface ScoresMatchRowProps {
     timezone: string;
     theme?: ScoresTheme;
     playerBadgesById?: Record<string, Array<{ code: string; title: string; icon: string; unlockedAt: string }>>;
+    liveScoresOverride?: { player1Score: number; player2Score: number };
     onOpenH2H: (args: {
         player1Id: string;
         player2Id: string;
@@ -32,39 +33,49 @@ function getInitials(name: string) {
     return name.substring(0, 2).toUpperCase();
 }
 
+function isFinalResult(result: SeasonScoresMatch["result"]): boolean {
+    if (!result) return false;
+    return result.status === "CONFIRMED" || result.status === "ADMIN_OVERRIDE";
+}
+
 export function ScoresMatchRow({
     match,
     timezone,
     theme = "dark",
     playerBadgesById = {},
+    liveScoresOverride,
     onOpenH2H,
 }: ScoresMatchRowProps) {
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
     const p1Avatar = match.player1.profile?.avatarUrl;
     const p2Avatar = match.player2.profile?.avatarUrl;
-    
-    const isLight = theme === "light";
-    const isAwaitingConfirmation =
-        !match.result &&
-        match.status !== "IN_PROGRESS" &&
-        new Date(match.scheduledDate).getTime() <= Date.now();
 
-    const p1Score = match.result?.player1Score ?? 0;
-    const p2Score = match.result?.player2Score ?? 0;
-    const isCompleted = match.status === "COMPLETED" && match.result;
-    
-    const p1Won = isCompleted && p1Score > p2Score;
-    const p2Won = isCompleted && p2Score > p1Score;
+    const isLight = theme === "light";
+    const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
+    const isFinished = match.status === "COMPLETED" || match.status === "PENDING_PROOF";
+    const hasFinalResult = isFinalResult(match.result);
+
+    const isResultTBC = isFinished && !hasFinalResult;
+
+    const liveP1 = liveScoresOverride?.player1Score ?? match.liveScores?.player1Score ?? 0;
+    const liveP2 = liveScoresOverride?.player2Score ?? match.liveScores?.player2Score ?? 0;
+
+    const p1Score = hasFinalResult ? (match.result?.player1Score ?? 0) : 0;
+    const p2Score = hasFinalResult ? (match.result?.player2Score ?? 0) : 0;
+
+    const p1Won = hasFinalResult && p1Score > p2Score;
+    const p2Won = hasFinalResult && p2Score > p1Score;
+
+    const liveP1Leading = isLive && liveP1 > liveP2;
+    const liveP2Leading = isLive && liveP2 > liveP1;
 
     return (
         <div className={cn(
             "group grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[minmax(5rem,max-content)_3.25rem_minmax(0,1fr)_2.5rem] items-center gap-2 sm:gap-3 border-b px-3 sm:px-4 py-3 sm:py-4 text-sm last:border-b-0 transition-colors",
             isLight ? "border-slate-100 hover:bg-slate-50/50" : "border-white/5 hover:bg-white/[0.02]",
         )}>
-            {/* Time & Status Wrapper (Stacked on mobile, split on desktop) */}
             <div className="flex shrink-0 items-center gap-2 min-w-[3.25rem] sm:min-w-0 sm:contents">
-                {/* Time */}
                 <div
                     className={cn(
                         "shrink-0 whitespace-nowrap tabular-nums text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-wider",
@@ -77,26 +88,18 @@ export function ScoresMatchRow({
                     })}
                 </div>
 
-                {/* Status Badge */}
                 <div>
-                    {match.status === "IN_PROGRESS" ? (
+                    {isLive ? (
                         <Badge className="border-none bg-emerald-500/10 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-500 shadow-none">
                             <span className="mr-1.5 size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             Live
                         </Badge>
-                    ) : match.status === "COMPLETED" ? (
+                    ) : isFinished ? (
                         <Badge className={cn(
                             "hidden sm:inline-flex border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest shadow-none",
                             isLight ? "bg-slate-100 text-slate-500" : "bg-white/5 text-white/50",
                         )}>
                             FT
-                        </Badge>
-                    ) : isAwaitingConfirmation ? (
-                        <Badge className={cn(
-                            "border-none px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest shadow-none",
-                            isLight ? "bg-amber-100 text-amber-700" : "bg-amber-500/10 text-amber-400",
-                        )}>
-                            TBC
                         </Badge>
                     ) : (
                         <span className={cn("hidden sm:inline-block text-[10px] font-black uppercase tracking-widest pl-2", isLight ? "text-slate-400" : "text-white/40")}>
@@ -106,11 +109,9 @@ export function ScoresMatchRow({
                 </div>
             </div>
 
-            {/* Match Teams & Score */}
             <div className="min-w-0">
                 <div className="grid grid-cols-[minmax(0,1fr)_60px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] items-center gap-1 sm:gap-4">
-                    
-                    {/* Player 1 */}
+
                     <div className="min-w-0 flex items-center justify-end gap-3">
                         <span className="hidden sm:inline-flex">
                             <AchievementBadgeIcons badges={playerBadgesById[match.player1Id] ?? []} />
@@ -121,7 +122,8 @@ export function ScoresMatchRow({
                                 "truncate whitespace-nowrap text-right font-bold transition-colors hover:text-primary text-[13px] sm:text-base leading-tight",
                                 isLight ? "text-slate-800" : "text-white/90",
                                 p1Won && "text-emerald-600 dark:text-emerald-400",
-                                isCompleted && !p1Won && (isLight ? "text-slate-500" : "text-white/50")
+                                hasFinalResult && !p1Won && (isLight ? "text-slate-500" : "text-white/50"),
+                                liveP1Leading && "text-emerald-600 dark:text-emerald-400",
                             )}
                         >
                             {player1Name}
@@ -134,14 +136,31 @@ export function ScoresMatchRow({
                         </Avatar>
                     </div>
 
-                    {/* Score */}
                     <div className={cn(
                         "flex items-center justify-center gap-1.5 sm:gap-3 rounded-xl py-1 sm:py-2 px-1.5 sm:px-2",
-                        isCompleted 
-                            ? (isLight ? "bg-slate-100" : "bg-white/5") 
-                            : (isLight ? "bg-slate-50" : "bg-white/[0.02]")
+                        isLive
+                            ? (isLight ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-emerald-500/5 ring-1 ring-emerald-500/20")
+                            : isFinished
+                              ? (isLight ? "bg-slate-100" : "bg-white/5")
+                              : (isLight ? "bg-slate-50" : "bg-white/[0.02]")
                     )}>
-                        {isCompleted ? (
+                        {isLive ? (
+                            <>
+                                <span className={cn(
+                                    "text-base sm:text-xl font-black tabular-nums leading-none",
+                                    liveP1Leading ? "text-emerald-500" : (isLight ? "text-slate-900" : "text-white"),
+                                )}>
+                                    {liveP1}
+                                </span>
+                                <span className={cn("text-xs font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>-</span>
+                                <span className={cn(
+                                    "text-base sm:text-xl font-black tabular-nums leading-none",
+                                    liveP2Leading ? "text-emerald-500" : (isLight ? "text-slate-900" : "text-white"),
+                                )}>
+                                    {liveP2}
+                                </span>
+                            </>
+                        ) : hasFinalResult ? (
                             <>
                                 <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p1Won && "text-emerald-500")}>
                                     {p1Score}
@@ -151,14 +170,13 @@ export function ScoresMatchRow({
                                     {p2Score}
                                 </span>
                             </>
-                        ) : isAwaitingConfirmation ? (
+                        ) : isResultTBC ? (
                             <span className="text-xs font-black uppercase tracking-widest text-amber-500">TBC</span>
                         ) : (
                             <span className={cn("text-sm font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>vs</span>
                         )}
                     </div>
 
-                    {/* Player 2 */}
                     <div className="min-w-0 flex items-center justify-start gap-3">
                         <Avatar className="size-6 sm:size-8 border rounded-lg hidden sm:block">
                             <AvatarImage src={p2Avatar || ""} />
@@ -172,7 +190,8 @@ export function ScoresMatchRow({
                                 "truncate whitespace-nowrap text-left font-bold transition-colors hover:text-primary text-[13px] sm:text-base leading-tight",
                                 isLight ? "text-slate-800" : "text-white/90",
                                 p2Won && "text-emerald-600 dark:text-emerald-400",
-                                isCompleted && !p2Won && (isLight ? "text-slate-500" : "text-white/50")
+                                hasFinalResult && !p2Won && (isLight ? "text-slate-500" : "text-white/50"),
+                                liveP2Leading && "text-emerald-600 dark:text-emerald-400",
                             )}
                         >
                             {player2Name}
@@ -184,7 +203,6 @@ export function ScoresMatchRow({
                 </div>
             </div>
 
-            {/* H2H Action */}
             <div className="flex items-center justify-end">
                 <Button
                     type="button"

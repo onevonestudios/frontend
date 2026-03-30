@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet, MoreVertical
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet, MoreVertical, Swords, Clock, Upload
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -1499,7 +1499,7 @@ const LeagueDetails = () => {
                                                                     playerId={player?.id}
                                                                     playerName={player?.profile?.username || player?.profile?.displayName || player?.email}
                                                                     isFollowing={following?.followedPlayerIds.includes(player?.id ?? "") ?? false}
-                                                                    showFollow={player?.id !== user?.id}
+                                                                    showFollow={player?.id !== user?.id && !isAdmin}
                                                                 />
                                                                 {isAdmin && entryFeeCents > 0 && (
                                                                     <div className="flex flex-col items-end mr-2">
@@ -1668,7 +1668,7 @@ const LeagueDetails = () => {
                                                                                 playerId={row.player.id}
                                                                                 playerName={row.player.displayName}
                                                                                 isFollowing={following?.followedPlayerIds.includes(row.player.id) ?? false}
-                                                                                showFollow={!isCurrentUser}
+                                                                                showFollow={!isCurrentUser && !isAdmin}
                                                                             />
                                                                         </div>
                                                                     </TableCell>
@@ -1763,7 +1763,10 @@ const LeagueDetails = () => {
                                             {sortedAndFilteredMatches.map((match: any) => {
                                                 const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
                                                 const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
-                                                const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && match.status === "COMPLETED";
+                                                const proofGraceExpired = match.status === "PENDING_PROOF"
+                                                    && match.matchRoom?.proofDeadline
+                                                    && (new Date(match.matchRoom.proofDeadline).getTime() + 20 * 60 * 1000) < Date.now();
+                                                const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && (match.status === "COMPLETED" || proofGraceExpired);
                                                 const p1Name = getPlayerDisplayName(match.player1);
                                                 const p2Name = getPlayerDisplayName(match.player2);
                                                 const resultScreenshotUrl = getResultScreenshotUrl(match.result);
@@ -1784,11 +1787,23 @@ const LeagueDetails = () => {
                                                                 {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                                             </span>
                                                             <div className="flex items-center gap-2">
-                                                                {match.status === "IN_PROGRESS" ? (
+                                                                {match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE" ? (
                                                                     <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
                                                                         LIVE
                                                                     </Badge>
-                                                                ) : match.status === "COMPLETED" ? (
+                                                                ) : match.status === "PENDING_PROOF" && match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
+                                                                    <Badge variant="default" className="bg-rose-600/80 text-rose-200 hover:bg-rose-600/90 border-none text-[9px] px-1.5">
+                                                                        MORE INFO NEEDED
+                                                                    </Badge>
+                                                                ) : match.status === "PENDING_PROOF" && match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id) ? (
+                                                                    <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
+                                                                        FINISHED
+                                                                    </Badge>
+                                                                ) : match.status === "PENDING_PROOF" && !proofGraceExpired ? (
+                                                                    <Badge variant="default" className="bg-amber-600/80 text-amber-200 hover:bg-amber-600/90 border-none text-[9px] px-1.5">
+                                                                        PROOF NEEDED
+                                                                    </Badge>
+                                                                ) : match.status === "COMPLETED" || proofGraceExpired ? (
                                                                     <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
                                                                         FINISHED
                                                                     </Badge>
@@ -1912,6 +1927,43 @@ const LeagueDetails = () => {
                                                         </div>
 
                                                         {/* Actions */}
+                                                        {isMyFixture && ["ROOM_ACTIVE", "IN_PROGRESS", "PENDING_PROOF"].includes(match.status)
+                                                            && (match.matchRoom?.review?.decision === "INFO_REQUESTED" || (!proofGraceExpired
+                                                            && !(match.status === "PENDING_PROOF" && match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id)))) && (
+                                                            <div className="border-t border-border/10 bg-muted/30 p-3">
+                                                                {match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
+                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
+                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-rose-600 hover:bg-rose-500">
+                                                                            <Upload className="size-3" /> Upload More Proof
+                                                                        </Button>
+                                                                    </Link>
+                                                                ) : match.status === "PENDING_PROOF" ? (
+                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
+                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-amber-600 hover:bg-amber-500">
+                                                                            <Swords className="size-3" /> Submit Proof
+                                                                        </Button>
+                                                                    </Link>
+                                                                ) : match.matchRoom && (() => {
+                                                                    const mr = match.matchRoom;
+                                                                    const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
+                                                                    if (!expired) return false;
+                                                                    if (mr.matchStartedAt && !mr.matchEndedAt) {
+                                                                        return new Date(mr.expiresAt).getTime() + 10 * 60 * 1000 < Date.now();
+                                                                    }
+                                                                    return true;
+                                                                })() ? (
+                                                                    <Button size="sm" disabled className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
+                                                                        <Clock className="size-3" /> Room Expired
+                                                                    </Button>
+                                                                ) : (
+                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
+                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
+                                                                            <Swords className="size-3" /> Join Match Room
+                                                                        </Button>
+                                                                    </Link>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                         {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
                                                             <div className="border-t border-border/10 bg-muted/30 p-3">
                                                                 {isMyFixture && match.status === "SCHEDULED" && (() => {

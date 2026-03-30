@@ -353,6 +353,16 @@ export interface MyLeagueUpcomingMatch {
     scheduledDate: string;
     status: string;
     opponent: { id: string; profile: { displayName?: string } | null } | null;
+    matchRoom?: {
+        roomCode: string;
+        status: string;
+        expiresAt: string;
+        proofDeadline: string | null;
+        matchStartedAt?: string | null;
+        matchEndedAt?: string | null;
+        userProofSubmitted?: boolean;
+        reviewDecision?: string | null;
+    } | null;
 }
 
 /**

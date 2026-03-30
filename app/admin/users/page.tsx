@@ -51,18 +51,6 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
-function maskEmail(email: string): string {
-    if (!email || !email.includes("@")) return "***";
-    const [local, domain] = email.split("@");
-    if (!local || !domain) return "***";
-    const localMasked = local.length <= 2 ? "***" : `${local.slice(0, 1)}***`;
-    const dotIdx = domain.lastIndexOf(".");
-    const domainName = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
-    const ext = dotIdx > 0 ? domain.slice(dotIdx) : "";
-    const domainMasked = domainName.length <= 2 ? "***" : `${domainName.slice(0, 1)}***`;
-    return `${localMasked}@${domainMasked}${ext}`;
-}
-
 const SKILL_TIERS = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
 const SKILL_TIER_LABELS: Record<string, string> = {
     ELITE: "Elite",
@@ -577,7 +565,7 @@ export default function AdminUsersPage() {
                                                                 {u.profile?.displayName ?? ([u.firstName, u.lastName].filter(Boolean).join(" ") || "—")}
                                                             </span>
                                                             <span className="text-xs text-muted-foreground font-mono">
-                                                                {u.email ? maskEmail(u.email) : "—"}
+                                                                {u.email ?? "—"}
                                                             </span>
                                                         </div>
                                                     </TableCell>

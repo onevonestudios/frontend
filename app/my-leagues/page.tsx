@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut, CalendarPlus, Medal, Activity
+    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut, CalendarPlus, Medal, Activity, Swords, Upload
 } from "lucide-react";
 import { getToken, API_BASE_URL } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -389,9 +389,27 @@ const MyLeaguesPage = () => {
                                     </Link>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {displayedLeagues.map(({ league, registrationId, registrationStatus, liveMatches = [], upcomingMatches }) => {
-                                        const activeMatch = liveMatches[0] || upcomingMatches[0];
+                                <div className="grid grid-cols-1 gap-6">
+                                    {displayedLeagues.map(({ league, registrationId, liveMatches: rawLiveMatches = [], upcomingMatches }) => {
+                                        const GRACE_MS = 20 * 60 * 1000;
+                                        const ROOM_GRACE_MS = 10 * 60 * 1000;
+                                        const isRoomEffectivelyExpired = (mr: NonNullable<(typeof rawLiveMatches)[number]["matchRoom"]>) => {
+                                            const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
+                                            if (!expired) return false;
+                                            if (mr.matchStartedAt && !mr.matchEndedAt) {
+                                                return new Date(mr.expiresAt).getTime() + ROOM_GRACE_MS < Date.now();
+                                            }
+                                            return true;
+                                        };
+                                        const liveMatches = rawLiveMatches.filter((m) => {
+                                            if (m.status !== "PENDING_PROOF") return true;
+                                            if (m.matchRoom?.reviewDecision === "INFO_REQUESTED") return true;
+                                            if (m.matchRoom?.userProofSubmitted) return false;
+                                            const pd = m.matchRoom?.proofDeadline;
+                                            if (!pd) return true;
+                                            return (new Date(pd).getTime() + GRACE_MS) > Date.now();
+                                        });
+
                                         return (
                                         <div
                                             key={league.id}
@@ -411,44 +429,126 @@ const MyLeaguesPage = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant="outline" className={cn(
-                                                    "text-[10px] font-black uppercase tracking-widest",
-                                                    league.status === "IN_PROGRESS" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                                                    league.status === "REGISTRATION_OPEN" && "bg-blue-500/10 text-blue-500 border-blue-500/20",
-                                                    league.status === "COMPLETED" && "bg-muted text-muted-foreground border-border/50"
-                                                )}>
-                                                    {LEAGUE_STATUS_LABELS[league.status]}
-                                                </Badge>
-                                            </div>
-
-                                            {activeMatch ? (
-                                                <Link 
-                                                    href={getLeaguePath(league.id, {
-                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                        division: league.division,
-                                                        gameVersion: league.gameVersion,
-                                                    })}
-                                                    className={cn(
-                                                    "p-3 rounded-xl flex items-center justify-between transition-colors",
-                                                    liveMatches.length > 0 ? "bg-emerald-500/10 hover:bg-emerald-500/20" : "bg-muted/50 hover:bg-muted"
-                                                )}>
-                                                    <div className="flex items-center gap-2">
-                                                        <User className={cn("size-4", liveMatches.length > 0 ? "text-emerald-600 dark:text-emerald-500" : "text-muted-foreground")} />
-                                                        <span className={cn("text-sm font-bold", liveMatches.length > 0 && "text-emerald-700 dark:text-emerald-400")}>
-                                                            vs {activeMatch.opponent?.profile?.displayName ?? "TBD"}
-                                                        </span>
+                                            <div className="p-6 md:p-10 flex-1 lg:max-w-[400px] xl:max-w-[500px] bg-card/40 relative z-10 flex flex-col">
+                                                {liveMatches.length > 0 ? (
+                                                    <div className="space-y-4 flex-1">
+                                                        <div className="flex items-center gap-2 text-emerald-500 mb-2">
+                                                            <div className="relative flex size-3">
+                                                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-emerald-400"></span>
+                                                              <span className="relative inline-flex rounded-full size-3 bg-emerald-500"></span>
+                                                            </div>
+                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Live Now</h4>
+                                                        </div>
+                                                        <div className="space-y-3">
+                                                            {liveMatches.map((match) => (
+                                                                <div
+                                                                    key={match.id}
+                                                                    className={`flex items-center justify-between p-4 rounded-[1.25rem] border group/live ${
+                                                                        match.matchRoom?.reviewDecision === "INFO_REQUESTED"
+                                                                            ? "border-rose-500/30 bg-gradient-to-r from-rose-500/10 to-rose-500/5"
+                                                                            : match.status === "PENDING_PROOF" && !match.matchRoom?.userProofSubmitted
+                                                                              ? "border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-amber-500/5"
+                                                                              : match.status === "PENDING_PROOF" && match.matchRoom?.userProofSubmitted
+                                                                                ? "border-sky-500/30 bg-gradient-to-r from-sky-500/10 to-sky-500/5"
+                                                                                : "border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5"
+                                                                    }`}
+                                                                >
+                                                                    <div className="flex items-center gap-4">
+                                                                        <div className="size-10 shrink-0 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/30 shadow-sm">
+                                                                            <User className="size-4 text-emerald-600/70 dark:text-emerald-400/70" />
+                                                                        </div>
+                                                                        <div>
+                                                                            <p className="font-black font-heading text-sm">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
+                                                                            <p className={`text-[11px] font-bold uppercase tracking-wider mt-1 flex items-center gap-1.5 ${
+                                                                                match.matchRoom?.reviewDecision === "INFO_REQUESTED" ? "text-rose-600/80 dark:text-rose-400/80"
+                                                                                    : match.status === "PENDING_PROOF" ? "text-amber-600/80 dark:text-amber-400/80"
+                                                                                    : "text-emerald-600/80 dark:text-emerald-400/80"
+                                                                            }`}>
+                                                                                <Activity className="size-3" />
+                                                                                {match.matchRoom?.reviewDecision === "INFO_REQUESTED"
+                                                                                    ? "More info requested"
+                                                                                    : match.status === "PENDING_PROOF"
+                                                                                      ? (match.matchRoom?.userProofSubmitted ? "Proof submitted" : "Awaiting proof")
+                                                                                      : `Started ${formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}`}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    {match.matchRoom?.reviewDecision === "INFO_REQUESTED" && match.matchRoom?.roomCode ? (
+                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
+                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-rose-600 hover:bg-rose-500">
+                                                                                <Upload className="size-3" /> Upload More Proof
+                                                                            </Button>
+                                                                        </Link>
+                                                                    ) : match.status === "PENDING_PROOF" && match.matchRoom?.userProofSubmitted ? (
+                                                                        <Button size="sm" disabled className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-70 bg-emerald-600/50">
+                                                                            <Swords className="size-3" /> Proof Sent
+                                                                        </Button>
+                                                                    ) : match.status === "PENDING_PROOF" && match.matchRoom?.roomCode ? (
+                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
+                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-amber-600 hover:bg-amber-500">
+                                                                                <Swords className="size-3" /> Submit Proof
+                                                                            </Button>
+                                                                        </Link>
+                                                                    ) : match.matchRoom?.roomCode && match.matchRoom && isRoomEffectivelyExpired(match.matchRoom) ? (
+                                                                        <Button size="sm" disabled className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
+                                                                            <Clock className="size-3" /> Room Expired
+                                                                        </Button>
+                                                                    ) : match.matchRoom?.roomCode ? (
+                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
+                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
+                                                                                <Swords className="size-3" /> Join Room
+                                                                            </Button>
+                                                                        </Link>
+                                                                    ) : (
+                                                                        <Link href={getLeaguePath(league.id, {
+                                                                            seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
+                                                                            division: league.division,
+                                                                            gameVersion: league.gameVersion,
+                                                                        })}>
+                                                                            <div className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center hover:scale-110 transition-transform">
+                                                                                <ChevronRight className="size-4" />
+                                                                            </div>
+                                                                        </Link>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                    <span className={cn("text-[10px] font-bold uppercase tracking-wider", liveMatches.length > 0 ? "text-emerald-600 dark:text-emerald-500 flex items-center gap-1" : "text-muted-foreground")}>
-                                                        {liveMatches.length > 0 && <Activity className="size-3" />}
-                                                        {formatInTimezone(activeMatch.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                    </span>
-                                                </Link>
-                                            ) : (
-                                                <div className="p-3 bg-muted/30 rounded-xl text-center">
-                                                    <p className="text-xs font-medium text-muted-foreground">No upcoming fixtures</p>
-                                                </div>
-                                            )}
+                                                ) : upcomingMatches.length > 0 ? (
+                                                    <div className="space-y-4 flex-1">
+                                                        <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                                                            <div className="p-1.5 bg-muted/50 rounded-lg">
+                                                                <Calendar className="size-4" />
+                                                            </div>
+                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Next Matches</h4>
+                                                        </div>
+                                                        <div className="space-y-3">
+                                                            {upcomingMatches.slice(0, 2).map((match) => (
+                                                                <div key={match.id} className="flex items-center gap-4 p-4 rounded-[1.25rem] border border-border/50 bg-background/50 hover:bg-background/80 transition-colors group/match">
+                                                                    <div className="size-12 shrink-0 rounded-xl bg-muted flex items-center justify-center border border-border/50 group-hover/match:border-primary/20 transition-colors shadow-sm">
+                                                                        <User className="size-5 text-muted-foreground group-hover/match:text-primary/70 transition-colors" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="font-black font-heading text-sm group-hover/match:text-primary transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
+                                                                        <p className="text-[11px] text-muted-foreground mt-1 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                                                            <Clock className="size-3" />
+                                                                            {formatInTimezone(match.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="h-full flex flex-col items-center justify-center text-center py-8 bg-muted/5 rounded-[1.5rem] border border-dashed border-border/50">
+                                                        <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
+                                                            <Clock className="size-5 text-muted-foreground/50" />
+                                                        </div>
+                                                        <p className="text-sm font-bold text-muted-foreground">No upcoming fixtures</p>
+                                                        <p className="text-xs text-muted-foreground/70 mt-1 max-w-[200px]">Your schedule is currently clear.</p>
+                                                    </div>
+                                                )}
+                                            </div>
 
                                             <div className="flex items-center gap-2 mt-auto pt-2">
                                                 <Link

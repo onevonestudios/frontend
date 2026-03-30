@@ -150,6 +150,7 @@ const Dashboard = () => {
   const completedChecklistCount = checklist.filter((c) => c.isCompleted).length;
   const showChecklist =
     !isUserLoading &&
+    !isLeaguesLoading &&
     !!user &&
     user.role !== "ADMIN" &&
     user.role !== "SUPER_ADMIN" &&

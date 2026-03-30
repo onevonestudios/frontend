@@ -37,7 +37,7 @@ export interface SeasonScoresLeagueSummary {
 export interface SeasonScoresMatch {
     id: string;
     scheduledDate: string;
-    status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED';
+    status: 'SCHEDULED' | 'ROOM_ACTIVE' | 'IN_PROGRESS' | 'PENDING_PROOF' | 'COMPLETED';
     player1Id: string;
     player2Id: string;
     player1: {
@@ -56,6 +56,10 @@ export interface SeasonScoresMatch {
         player1Score: number;
         player2Score: number;
         submittedBy?: string | null;
+    } | null;
+    liveScores: {
+        player1Score: number;
+        player2Score: number;
     } | null;
 }
 

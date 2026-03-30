@@ -50,6 +50,8 @@ export default function PublicPlayerPage() {
 
     const isFollowing = following?.followedPlayerIds.includes(playerId) ?? false;
     const isOwnProfile = currentUser?.id === playerId;
+    const isStaffUser =
+        currentUser?.role === "ADMIN" || currentUser?.role === "SUPER_ADMIN";
 
     const statSummary = useMemo(() => {
         return stats.reduce(
@@ -180,7 +182,7 @@ export default function PublicPlayerPage() {
                                 </div>
                             </div>
 
-                            {!isOwnProfile ? (
+                            {!isOwnProfile && !isStaffUser ? (
                                 <div className="flex flex-col w-full md:w-auto gap-3 shrink-0">
                                     <FollowActionButton
                                         entityType="player"

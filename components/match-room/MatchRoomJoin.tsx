@@ -1,0 +1,281 @@
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useSocket } from "@/lib/socket/SocketProvider";
+import { useJoinRoomMutation, useLeaveRoomMutation, useGetRoomByCodeQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { Clock, Users, Loader2, CheckCircle2, AlertTriangle, LogOut } from "lucide-react";
+
+interface MatchRoomJoinProps {
+  roomCode?: string;
+  onBothReady: (roomCode: string) => void;
+}
+
+export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJoinProps) {
+  const [roomCode, setRoomCode] = useState(initialCode || "");
+  const [joined, setJoined] = useState(false);
+  const [bothReady, setBothReady] = useState(false);
+  const [countdown, setCountdown] = useState<string>("");
+  const socketRoomJoined = useRef(false);
+
+  const { socket, connected } = useSocket();
+  const [joinRoom, { isLoading: isJoining }] = useJoinRoomMutation();
+  const [leaveRoom, { isLoading: isLeaving }] = useLeaveRoomMutation();
+  const { data: room } = useGetRoomByCodeQuery(roomCode, {
+    skip: !roomCode || !joined,
+    pollingInterval: 5000,
+  });
+
+  // Join Socket.IO room whenever socket becomes available/reconnects and user has API-joined
+  useEffect(() => {
+    if (socket && joined && roomCode) {
+      socket.emit("room:join", { roomCode: roomCode.trim().toUpperCase() });
+      socketRoomJoined.current = true;
+    }
+  }, [socket, joined, roomCode, connected]);
+
+  // Fallback: detect both-ready and match-started from polling data
+  useEffect(() => {
+    if (!room || !joined) return;
+
+    const bothJoined = !!room.playerAJoinedAt && !!room.playerBJoinedAt;
+    if (bothJoined && !bothReady) {
+      setBothReady(true);
+    }
+
+    if (room.matchStartedAt) {
+      onBothReady(roomCode);
+    }
+  }, [room, joined, bothReady, roomCode, onBothReady]);
+
+  useEffect(() => {
+    if (!room) return;
+    const baseExpiry = new Date(room.expiresAt).getTime();
+    const effectiveExpiry =
+      room.matchStartedAt && !room.matchEndedAt
+        ? baseExpiry + 10 * 60 * 1000
+        : baseExpiry;
+
+    const interval = setInterval(() => {
+      const remaining = effectiveExpiry - Date.now();
+      if (remaining <= 0) {
+        setCountdown("Expired");
+        clearInterval(interval);
+        return;
+      }
+      const mins = Math.floor(remaining / 60000);
+      const secs = Math.floor((remaining % 60000) / 1000);
+      setCountdown(`${mins}:${secs.toString().padStart(2, "0")}`);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [room]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handlePlayerJoined = (data: { bothReady: boolean }) => {
+      if (data.bothReady) {
+        setBothReady(true);
+        onBothReady(roomCode);
+      }
+    };
+
+    const handleBothReady = (data: { roomCode: string }) => {
+      setBothReady(true);
+      onBothReady(data.roomCode);
+    };
+
+    const handleMatchStarted = () => {
+      onBothReady(roomCode);
+    };
+
+    const handleExpired = () => {
+      toast.error("Match room has expired");
+    };
+
+    const handleRoomAssigned = (data: { roomCode: string; matchId: string }) => {
+      if (!joined && !roomCode) {
+        setRoomCode(data.roomCode);
+        toast.info(`Match room ${data.roomCode} is ready!`);
+      }
+    };
+
+    const handlePlayerLeft = () => {
+      toast.info("A player left the room");
+    };
+
+    socket.on("room:player-joined", handlePlayerJoined);
+    socket.on("room:both-ready", handleBothReady);
+    socket.on("room:match-started", handleMatchStarted);
+    socket.on("room:expired", handleExpired);
+    socket.on("room:assigned", handleRoomAssigned);
+    socket.on("room:player-left", handlePlayerLeft);
+
+    return () => {
+      socket.off("room:player-joined", handlePlayerJoined);
+      socket.off("room:both-ready", handleBothReady);
+      socket.off("room:match-started", handleMatchStarted);
+      socket.off("room:expired", handleExpired);
+      socket.off("room:assigned", handleRoomAssigned);
+      socket.off("room:player-left", handlePlayerLeft);
+    };
+  }, [socket, onBothReady, joined, roomCode]);
+
+  const handleJoin = useCallback(async () => {
+    if (!roomCode.trim()) return;
+    try {
+      const code = roomCode.trim().toUpperCase();
+      const result = await joinRoom({ roomCode: code }).unwrap();
+      setJoined(true);
+      socketRoomJoined.current = false;
+
+      if (socket) {
+        socket.emit("room:join", { roomCode: code });
+        socketRoomJoined.current = true;
+      }
+
+      if (result.bothReady || result.room?.matchStartedAt) {
+        setBothReady(true);
+        onBothReady(code);
+      }
+
+      toast.success(result.alreadyJoined ? "Already in room" : "Joined room");
+    } catch (err) {
+      const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to join room";
+      toast.error(msg);
+    }
+  }, [roomCode, joinRoom, socket, onBothReady]);
+
+  const handleLeave = useCallback(async () => {
+    if (!roomCode.trim()) return;
+    try {
+      const code = roomCode.trim().toUpperCase();
+      await leaveRoom(code).unwrap();
+      setJoined(false);
+      setBothReady(false);
+      setCountdown("");
+      socketRoomJoined.current = false;
+      toast.success("Left room");
+    } catch (err) {
+      const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to leave room";
+      toast.error(msg);
+    }
+  }, [roomCode, leaveRoom]);
+
+  // Auto-join when navigating with a room code from URL or notification
+  useEffect(() => {
+    if (initialCode && !joined && !bothReady) {
+      handleJoin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
+
+  const isRoomExpiredRaw = countdown === "Expired" || room?.status === "EXPIRED";
+  const inGracePeriod = room?.matchStartedAt && !room?.matchEndedAt &&
+    new Date(room.expiresAt).getTime() + 10 * 60 * 1000 > Date.now();
+  const isExpired = isRoomExpiredRaw && !inGracePeriod;
+  const isPendingProof = room?.match?.status === "PENDING_PROOF";
+  const isInfoRequested = room?.matchReview?.decision === "INFO_REQUESTED" &&
+    room?.matchReview?.additionalProofDeadline &&
+    new Date(room.matchReview.additionalProofDeadline) > new Date();
+
+  if (isExpired && joined && !isPendingProof && !isInfoRequested) {
+    return (
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl shadow-sm">
+        <div className="size-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
+          <AlertTriangle className="size-8 text-destructive" />
+        </div>
+        <h3 className="text-xl font-black font-heading tracking-tight">Room Expired</h3>
+        <Badge variant="outline" className="text-lg px-6 py-2 font-mono tracking-widest border-destructive/30 text-destructive bg-destructive/5">
+          {roomCode}
+        </Badge>
+        <p className="text-muted-foreground text-sm font-medium text-center max-w-xs">
+          This match room has expired. A new room will be created if needed.
+        </p>
+      </div>
+    );
+  }
+
+  if (bothReady) {
+    return (
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+        <div className="size-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+          <CheckCircle2 className="size-8 text-emerald-500" />
+        </div>
+        <h3 className="text-xl font-black font-heading tracking-tight">Both Players Ready</h3>
+        <Badge variant="outline" className="text-lg px-6 py-2 font-mono tracking-widest border-emerald-500/30 text-emerald-500 bg-emerald-500/5">
+          {roomCode}
+        </Badge>
+        <p className="text-muted-foreground text-sm font-medium">Match can begin</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xl font-black font-heading tracking-tight">Match Room</h3>
+        {countdown && (
+          <div className={`flex items-center gap-2 text-sm font-bold px-3 py-1.5 rounded-lg border ${
+            isExpired
+              ? "text-destructive bg-destructive/10 border-destructive/30"
+              : "text-muted-foreground bg-muted/50 border-border/50"
+          }`}>
+            <Clock className="size-4" />
+            <span>{isExpired ? "Room Expired" : `Expires in ${countdown}`}</span>
+          </div>
+        )}
+      </div>
+
+      {!joined ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-muted-foreground text-sm">Enter the 6-character code to join the match room.</p>
+          <div className="flex gap-3">
+            <Input
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+              placeholder="Enter room code"
+              maxLength={6}
+              className="h-14 rounded-2xl font-mono text-center text-xl tracking-[0.2em] uppercase bg-background border-border/50 focus-visible:ring-primary/20"
+            />
+            <Button 
+              onClick={handleJoin} 
+              disabled={isJoining || roomCode.length < 6}
+              className="h-14 px-8 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-primary/20"
+            >
+              {isJoining ? <Loader2 className="size-5 animate-spin" /> : "Join"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-5 py-6">
+          <Badge variant="secondary" className="text-2xl px-8 py-3 font-mono tracking-[0.2em] border border-border/50 shadow-inner">
+            {roomCode}
+          </Badge>
+          <div className="flex items-center gap-3 text-muted-foreground bg-muted/30 px-4 py-2 rounded-xl border border-border/50">
+            <Users className="size-5" />
+            <span className="text-sm font-medium">Waiting for opponent to join...</span>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+            <div className="size-2 bg-emerald-500 rounded-full animate-pulse" />
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">You're in</span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLeave}
+            disabled={isLeaving}
+            className="mt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1.5"
+          >
+            {isLeaving ? <Loader2 className="size-3 animate-spin" /> : <LogOut className="size-3" />}
+            Leave Room
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -30,6 +30,9 @@ import {
   Gamepad2,
   BarChart3,
   Ticket,
+  Shield,
+  Swords,
+  Activity,
 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -52,6 +55,8 @@ export const navItems = [
   //  {icon: Calendar, label:"CL Overview", href:"/champions-league"},
   { icon: Users, label: "Community", href: "/community" },
   { icon: BarChart3, label: "Scores", href: "/dashboard/scores" },
+  { icon: Swords, label: "Match Room", href: "/dashboard/match-room" },
+  { icon: Shield, label: "Trust Score", href: "/dashboard/trust" },
   { icon: ShoppingBag, label: "Store", href: "/store" },
 ];
 
@@ -149,6 +154,18 @@ export const adminNavGroups: Array<{
         label: "Disputes",
         href: "/admin/disputes",
         requiredPermissions: ["RESOLVE_DISPUTES"],
+      },
+      {
+        icon: Swords,
+        label: "Match Review",
+        href: "/admin/match-review",
+        requiredPermissions: ["VIEW_MATCH_REVIEWS"],
+      },
+      {
+        icon: Activity,
+        label: "Anti-Cheat",
+        href: "/admin/anti-cheat",
+        requiredPermissions: ["VIEW_MATCH_REVIEWS"],
       },
       {
         icon: LifeBuoy,

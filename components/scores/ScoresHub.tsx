@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ListOrdered } from "lucide-react";
@@ -20,6 +20,7 @@ import {
     useGetActiveSeasonScoresQuery,
     type SeasonScoresLeagueSummary,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
+import { useSocket } from "@/lib/socket/SocketProvider";
 import { getErrorMessage } from "@/lib/utils/error";
 import { getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
@@ -63,10 +64,84 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
     const isAuthReady = mounted && isAuth;
     const { data: user } = useGetMeQuery(undefined, { skip: !isAuthReady });
     const { data: following } = useGetMyFollowingQuery(undefined, { skip: !isAuthReady });
-    const { data, isLoading, error } = useGetActiveSeasonScoresQuery(
+
+    const { socket, connected } = useSocket();
+    const [liveScoresMap, setLiveScoresMap] = useState<
+        Record<string, { player1Score: number; player2Score: number }>
+    >({});
+    const subscribedRef = useRef(false);
+
+    const hasWsConnection = !!(socket && connected);
+    const pollingInterval = hasWsConnection ? 60_000 : 15_000;
+
+    const { data, isLoading, error, refetch } = useGetActiveSeasonScoresQuery(
         { date: urlDate || undefined },
-        { pollingInterval: 60_000 },
+        { pollingInterval },
     );
+
+    const handleLiveUpdate = useCallback(
+        (payload: { matchId: string; player1Score: number; player2Score: number }) => {
+            setLiveScoresMap((prev) => ({
+                ...prev,
+                [payload.matchId]: {
+                    player1Score: payload.player1Score,
+                    player2Score: payload.player2Score,
+                },
+            }));
+        },
+        [],
+    );
+
+    const handleMatchStarted = useCallback(
+        (_payload: { matchId: string }) => {
+            refetch();
+        },
+        [refetch],
+    );
+
+    const handleMatchEnded = useCallback(
+        (payload: { matchId: string }) => {
+            setLiveScoresMap((prev) => {
+                const next = { ...prev };
+                delete next[payload.matchId];
+                return next;
+            });
+            refetch();
+        },
+        [refetch],
+    );
+
+    const handleResultConfirmed = useCallback(
+        (_payload: { matchId: string }) => {
+            refetch();
+        },
+        [refetch],
+    );
+
+    useEffect(() => {
+        if (!socket || !connected) {
+            subscribedRef.current = false;
+            return;
+        }
+        if (subscribedRef.current) return;
+        subscribedRef.current = true;
+
+        socket.emit("scores:subscribe");
+
+        socket.on("scores:live-update", handleLiveUpdate);
+        socket.on("scores:match-started", handleMatchStarted);
+        socket.on("scores:match-ended", handleMatchEnded);
+        socket.on("scores:result-confirmed", handleResultConfirmed);
+
+        return () => {
+            socket.off("scores:live-update", handleLiveUpdate);
+            socket.off("scores:match-started", handleMatchStarted);
+            socket.off("scores:match-ended", handleMatchEnded);
+            socket.off("scores:result-confirmed", handleResultConfirmed);
+            subscribedRef.current = false;
+        };
+    }, [socket, connected, handleLiveUpdate, handleMatchStarted, handleMatchEnded, handleResultConfirmed]);
+
     const selectedDate = data?.selectedDate ?? urlDate ?? todayIsoDate();
     const errorMessage = getErrorMessage(error, "Scores could not be loaded right now.");
     const hasNoActiveSeason = errorMessage === "No active season found";
@@ -144,8 +219,8 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                     matches,
                     counts: {
                         scheduled: matches.filter((match) => match.status === "SCHEDULED").length,
-                        live: matches.filter((match) => match.status === "IN_PROGRESS").length,
-                        completed: matches.filter((match) => match.status === "COMPLETED").length,
+                        live: matches.filter((match) => match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE").length,
+                        completed: matches.filter((match) => match.status === "COMPLETED" || match.status === "PENDING_PROOF").length,
                     },
                 };
             })
@@ -498,6 +573,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                                     match={match}
                                                     timezone={timezone}
                                                     theme={theme}
+                                                    liveScoresOverride={liveScoresMap[match.id]}
                                                     playerBadgesById={playerBadgesById}
                                                     onOpenH2H={setHeadToHeadState}
                                                 />

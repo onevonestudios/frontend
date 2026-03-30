@@ -1,0 +1,293 @@
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useSubmitProofMutation } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import {
+  Camera,
+  Video,
+  Upload,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  AlertTriangle,
+} from "lucide-react";
+
+const GRACE_PERIOD_MS = 20 * 60 * 1000;
+
+interface ProofSubmissionProps {
+  matchRoomId: string;
+  proofDeadline: string | null;
+  onSubmitted: () => void;
+  onGraceExpired?: () => void;
+  allowedTypes?: ("SCREENSHOT" | "VIDEO" | "STREAM")[];
+  /** When true, deadline is treated as a hard cutoff with no grace period */
+  hardDeadline?: boolean;
+}
+
+type DeadlineState = "on_time" | "grace" | "expired";
+
+export function ProofSubmission({
+  matchRoomId,
+  proofDeadline,
+  onSubmitted,
+  onGraceExpired,
+  allowedTypes = ["SCREENSHOT", "VIDEO"],
+  hardDeadline = false,
+}: ProofSubmissionProps) {
+  const [selectedType, setSelectedType] = useState<"SCREENSHOT" | "VIDEO" | "STREAM">("SCREENSHOT");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [countdown, setCountdown] = useState<string>("");
+  const [deadlineState, setDeadlineState] = useState<DeadlineState>("on_time");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [submitProof, { isLoading }] = useSubmitProofMutation();
+
+  useEffect(() => {
+    if (!proofDeadline) return;
+    const dl = new Date(proofDeadline).getTime();
+    const effectiveEnd = hardDeadline ? dl : dl + GRACE_PERIOD_MS;
+
+    if (Date.now() > effectiveEnd) {
+      setDeadlineState("expired");
+      setCountdown(hardDeadline ? "Deadline passed" : "Grace period ended");
+      onGraceExpired?.();
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const now = Date.now();
+
+      if (now > effectiveEnd) {
+        setDeadlineState("expired");
+        setCountdown(hardDeadline ? "Deadline passed" : "Grace period ended");
+        clearInterval(interval);
+        onGraceExpired?.();
+        return;
+      }
+
+      if (!hardDeadline && now > dl) {
+        setDeadlineState("grace");
+        const remaining = effectiveEnd - now;
+        const mins = Math.floor(remaining / 60000);
+        const secs = Math.floor((remaining % 60000) / 1000);
+        setCountdown(`Grace: ${mins}:${secs.toString().padStart(2, "0")}`);
+        return;
+      }
+
+      setDeadlineState("on_time");
+      const remaining = dl - now;
+      const mins = Math.floor(remaining / 60000);
+      const secs = Math.floor((remaining % 60000) / 1000);
+      setCountdown(`${mins}:${secs.toString().padStart(2, "0")}`);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [proofDeadline, onGraceExpired, hardDeadline]);
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const maxSize =
+        selectedType === "SCREENSHOT" ? 5 * 1024 * 1024 : 500 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error(
+          `File too large. Max: ${selectedType === "SCREENSHOT" ? "5MB" : "500MB"}`
+        );
+        return;
+      }
+
+      setSelectedFile(file);
+    },
+    [selectedType]
+  );
+
+  const handleSubmit = useCallback(async () => {
+    if (!selectedFile) {
+      toast.error("Please select a file");
+      return;
+    }
+
+    try {
+      setUploadProgress(30);
+      const result = await submitProof({
+        matchRoomId,
+        proofType: selectedType,
+        file: selectedFile,
+      }).unwrap();
+      setUploadProgress(100);
+
+      if (result.validationErrors.length > 0) {
+        toast.warning("Proof submitted with validation warnings", {
+          description: result.validationErrors.join(", "),
+        });
+      } else {
+        toast.success(
+          deadlineState === "grace"
+            ? "Late proof submitted — it will undergo additional review"
+            : "Proof submitted successfully"
+        );
+      }
+
+      onSubmitted();
+    } catch (err) {
+      setUploadProgress(0);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Failed to submit proof";
+      toast.error(msg);
+    }
+  }, [selectedFile, matchRoomId, selectedType, submitProof, onSubmitted, deadlineState]);
+
+  const typeOptions = [
+    {
+      type: "SCREENSHOT" as const,
+      icon: Camera,
+      label: "Screenshot",
+      description: "Final score screen (5MB max)",
+    },
+    {
+      type: "VIDEO" as const,
+      icon: Video,
+      label: "Video",
+      description: "Full match footage (500MB max)",
+    },
+  ].filter((opt) => allowedTypes.includes(opt.type));
+
+  const accept =
+    selectedType === "SCREENSHOT"
+      ? "image/jpeg,image/png,image/webp"
+      : "video/mp4,video/quicktime,video/x-msvideo,video/webm";
+
+  const isBlocked = deadlineState === "expired";
+
+  return (
+    <div className="flex flex-col gap-6 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xl font-black font-heading tracking-tight">Submit Proof</h3>
+        {countdown && (
+          <Badge
+            variant={isBlocked ? "destructive" : deadlineState === "grace" ? "default" : "outline"}
+            className={cn(
+              "px-3 py-1.5 text-xs font-bold uppercase tracking-widest",
+              deadlineState === "grace" && "bg-amber-600 hover:bg-amber-600 text-white"
+            )}
+          >
+            <Clock className="size-3 mr-1.5" />
+            {countdown}
+          </Badge>
+        )}
+      </div>
+
+      {deadlineState === "grace" && (
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+          <AlertTriangle className="size-5 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-bold">You are in a 20-minute grace period</p>
+            <p className="text-xs mt-1 text-amber-600/80 dark:text-amber-400/80">
+              The ideal deadline has passed. Late submissions will be flagged for additional admin review.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {isBlocked && (
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
+          <AlertTriangle className="size-5 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider">Proof grace period has ended</p>
+            <p className="text-xs mt-1 text-rose-400/80">
+              You can no longer submit proof here. Use the standard result submission on the league page instead.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!isBlocked && (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            {typeOptions.map((opt) => (
+              <button
+                key={opt.type}
+                onClick={() => {
+                  setSelectedType(opt.type);
+                  setSelectedFile(null);
+                }}
+                className={cn(
+                  "flex flex-col items-center gap-3 p-6 rounded-2xl border-2 transition-all duration-300",
+                  selectedType === opt.type
+                    ? "border-primary bg-primary/5 shadow-inner"
+                    : "border-border/50 bg-background/50 hover:border-primary/30 hover:bg-background"
+                )}
+              >
+                <div className={cn(
+                  "size-12 rounded-xl flex items-center justify-center transition-colors",
+                  selectedType === opt.type ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                )}>
+                  <opt.icon className="size-6" />
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <span className="font-bold uppercase tracking-wider text-sm">{opt.label}</span>
+                  <span className="text-[10px] text-muted-foreground text-center font-medium">
+                    {opt.description}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={accept}
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full h-14 rounded-2xl border-dashed border-2 border-border/50 hover:border-primary/50 hover:bg-primary/5 transition-colors text-muted-foreground hover:text-foreground font-bold"
+          >
+            <Upload className="size-5 mr-3" />
+            {selectedFile ? <span className="text-foreground">{selectedFile.name}</span> : "Choose File"}
+          </Button>
+
+          {isLoading && uploadProgress > 0 && (
+            <Progress value={uploadProgress} className="h-2 rounded-full" />
+          )}
+
+          <Button
+            onClick={handleSubmit}
+            disabled={!selectedFile || isLoading}
+            className={cn(
+              "w-full h-14 rounded-2xl font-black uppercase tracking-wider shadow-xl text-sm",
+              deadlineState === "grace"
+                ? "bg-amber-600 hover:bg-amber-500 shadow-amber-500/20"
+                : "shadow-primary/20"
+            )}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="size-5 animate-spin mr-2" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="size-5 mr-2" />
+                {deadlineState === "grace" ? "Submit Late Proof" : "Submit Proof"}
+              </>
+            )}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

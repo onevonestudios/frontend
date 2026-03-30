@@ -22,11 +22,11 @@ function getPlayerName(player: SeasonScoresMatch["player1"]) {
 }
 
 function getStatusLabel(status: SeasonScoresMatch["status"]) {
-    if (status === "IN_PROGRESS") {
+    if (status === "IN_PROGRESS" || status === "ROOM_ACTIVE") {
         return "Live";
     }
 
-    if (status === "COMPLETED") {
+    if (status === "COMPLETED" || status === "PENDING_PROOF") {
         return "Finished";
     }
 
@@ -42,8 +42,10 @@ export function ScoreMatchCard({
 }: ScoreMatchCardProps) {
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
-    const isCompleted = match.status === "COMPLETED" && !!match.result;
-    const isLive = match.status === "IN_PROGRESS";
+    const hasFinalResult = match.result && (match.result.status === "CONFIRMED" || match.result.status === "ADMIN_OVERRIDE");
+    const isCompleted = match.status === "COMPLETED" && !!hasFinalResult;
+    const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
+    const isTBC = !hasFinalResult && (match.status === "PENDING_PROOF" || (match.status === "COMPLETED" && !hasFinalResult));
     const isLight = theme === "light";
     const cardClassName = cn(
         "block rounded-2xl border p-4 transition-all",
@@ -69,7 +71,8 @@ export function ScoreMatchCard({
                     className={cn(
                         "border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest",
                         isLive && "bg-emerald-600/80 text-emerald-200 animate-pulse",
-                        match.status === "COMPLETED" && (isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-200"),
+                        isTBC && (isLight ? "bg-amber-100 text-amber-700" : "bg-amber-500/20 text-amber-400"),
+                        (match.status === "COMPLETED" && !isTBC) && (isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-200"),
                         match.status === "SCHEDULED" && (isLight ? "bg-slate-100 text-slate-600" : "bg-white/10 text-white/70"),
                     )}
                 >
@@ -88,11 +91,19 @@ export function ScoreMatchCard({
                 </div>
 
                 <div className="min-w-[52px] text-center">
-                    {isCompleted ? (
+                    {isLive ? (
+                        <div className={cn("text-lg font-black tracking-tight", isLight ? "text-emerald-700" : "text-emerald-400")}>
+                            {match.liveScores?.player1Score ?? 0}{" "}
+                            <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
+                            {match.liveScores?.player2Score ?? 0}
+                        </div>
+                    ) : isCompleted ? (
                         <div className={cn("text-lg font-black tracking-tight", isLight ? "text-slate-900" : "text-white")}>
                             {match.result?.player1Score} <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
                             {match.result?.player2Score}
                         </div>
+                    ) : isTBC ? (
+                        <div className="text-sm font-black uppercase tracking-widest text-amber-500">TBC</div>
                     ) : (
                         <div className={cn(
                             "rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest",

@@ -42,6 +42,7 @@ const ROUND_ICONS: Record<ChampionsLeagueRound, typeof Users> = {
 const ChampionsLeague = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: following } = useGetMyFollowingQuery(undefined, { skip: !user });
+    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
     const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
@@ -230,7 +231,7 @@ const ChampionsLeague = () => {
                                                     playerId={item.opponentId}
                                                     playerName={item.opponent}
                                                     isFollowing={item.opponentId ? (following?.followedPlayerIds.includes(item.opponentId) ?? false) : false}
-                                                    showFollow={item.opponentId !== user?.id}
+                                                    showFollow={item.opponentId !== user?.id && !isAdmin}
                                                 />
                                                 <Link
                                                     href={`/champions-league/bracket?championsLeagueId=${item.leagueId}`}
