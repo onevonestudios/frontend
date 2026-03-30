@@ -21,7 +21,7 @@ export interface MatchRoomDto {
     player2?: { id: string; profile?: { displayName: string | null } | null };
   };
   proofs: MatchProofDto[];
-  matchReview?: {
+  review?: {
     decision: string;
     additionalProofDeadline: string | null;
     notes: string | null;

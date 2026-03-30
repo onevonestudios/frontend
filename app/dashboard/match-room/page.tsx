@@ -72,9 +72,9 @@ function MatchRoomContent() {
               roomByMatch.matchStartedAt && !roomByMatch.matchEndedAt &&
               new Date(roomByMatch.expiresAt).getTime() + 10 * 60 * 1000 > Date.now()
             ) && !(
-              roomByMatch.matchReview?.decision === "INFO_REQUESTED" &&
-              roomByMatch.matchReview?.additionalProofDeadline &&
-              new Date(roomByMatch.matchReview.additionalProofDeadline) > new Date()
+              roomByMatch.review?.decision === "INFO_REQUESTED" &&
+              roomByMatch.review?.additionalProofDeadline &&
+              new Date(roomByMatch.review.additionalProofDeadline) > new Date()
             ) ? (
               <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl shadow-sm">
                 <div className="size-16 rounded-2xl bg-destructive/10 flex items-center justify-center">

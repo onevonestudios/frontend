@@ -179,9 +179,9 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
     new Date(room.expiresAt).getTime() + 10 * 60 * 1000 > Date.now();
   const isExpired = isRoomExpiredRaw && !inGracePeriod;
   const isPendingProof = room?.match?.status === "PENDING_PROOF";
-  const isInfoRequested = room?.matchReview?.decision === "INFO_REQUESTED" &&
-    room?.matchReview?.additionalProofDeadline &&
-    new Date(room.matchReview.additionalProofDeadline) > new Date();
+  const isInfoRequested = room?.review?.decision === "INFO_REQUESTED" &&
+    room?.review?.additionalProofDeadline &&
+    new Date(room.review.additionalProofDeadline) > new Date();
 
   if (isExpired && joined && !isPendingProof && !isInfoRequested) {
     return (

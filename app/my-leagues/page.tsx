@@ -389,7 +389,7 @@ const MyLeaguesPage = () => {
                                     </Link>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {displayedLeagues.map(({ league, registrationId, liveMatches: rawLiveMatches = [], upcomingMatches }) => {
                                         const GRACE_MS = 20 * 60 * 1000;
                                         const ROOM_GRACE_MS = 10 * 60 * 1000;

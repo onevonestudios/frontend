@@ -52,14 +52,14 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     socket.emit("room:join", { roomCode });
   }, [socket, roomCode, connected]);
 
-  const isInfoRequested = room?.matchReview?.decision === "INFO_REQUESTED";
+  const isInfoRequested = room?.review?.decision === "INFO_REQUESTED";
 
   useEffect(() => {
     if (!room) return;
     if (room.status === "COMPLETED") {
       setPhase("verified");
-    } else if (isInfoRequested && room.matchReview?.additionalProofDeadline) {
-      const deadline = new Date(room.matchReview.additionalProofDeadline).getTime();
+    } else if (isInfoRequested && room.review?.additionalProofDeadline) {
+      const deadline = new Date(room.review.additionalProofDeadline).getTime();
       if (Date.now() > deadline) {
         setPhase("grace_expired");
       } else {
@@ -296,16 +296,16 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
       {phase === "proof_submission" && room && !proofSubmitted && (
         <>
-          {isInfoRequested && room.matchReview?.notes && (
+          {isInfoRequested && room.review?.notes && (
             <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
               <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
               <div>
                 <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
-                <p className="text-sm text-muted-foreground mt-1">{room.matchReview.notes}</p>
+                <p className="text-sm text-muted-foreground mt-1">{room.review.notes}</p>
               </div>
             </div>
           )}
-          {isInfoRequested && !room.matchReview?.notes && (
+          {isInfoRequested && !room.review?.notes && (
             <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
               <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
               <div>
@@ -316,8 +316,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
           )}
           <ProofSubmission
             matchRoomId={room.id}
-            proofDeadline={isInfoRequested && room.matchReview?.additionalProofDeadline
-              ? room.matchReview.additionalProofDeadline
+            proofDeadline={isInfoRequested && room.review?.additionalProofDeadline
+              ? room.review.additionalProofDeadline
               : room.proofDeadline}
             hardDeadline={!!isInfoRequested}
             onSubmitted={() => {
