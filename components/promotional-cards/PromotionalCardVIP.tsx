@@ -193,17 +193,17 @@ export function PromotionalCardVIP({
                 style={{ transform: "translateZ(30px)" }}
             >
                 {/* Inner Content - Top Section (The Pass); may shrink so bottom never clips */}
-                <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden px-5 pb-2 pt-5">
+                <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden px-4 sm:px-5 pb-2 pt-4 sm:pt-5">
                     {/* Top header */}
                     <div className="flex shrink-0 justify-between items-start gap-2">
                         <div className="flex flex-col gap-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                                <span className="shrink-0">{theme.icon}</span>
+                            <div className="flex items-center gap-1.5 sm:gap-2">
+                                <span className="shrink-0 scale-75 sm:scale-100 origin-left">{theme.icon}</span>
                                 <div className="min-w-0">
-                                    <h3 className={cn("text-[10px] font-black uppercase tracking-[0.3em]", theme.text)}>
+                                    <h3 className={cn("text-[8px] sm:text-[10px] font-black uppercase tracking-[0.3em]", theme.text)}>
                                         Official Pass
                                     </h3>
-                                    <p className="text-[10px] text-white/40 tracking-widest font-semibold">
+                                    <p className="text-[8px] sm:text-[10px] text-white/40 tracking-widest font-semibold">
                                         oneVoneStudios
                                     </p>
                                 </div>
@@ -211,13 +211,13 @@ export function PromotionalCardVIP({
                         </div>
                         {/* Status Badge */}
                         <div className={cn(
-                            "shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-md border shadow-lg flex items-center gap-1.5 max-w-[min(100%,9rem)]",
+                            "shrink-0 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-widest backdrop-blur-md border shadow-lg flex items-center gap-1.5 max-w-[min(100%,9rem)]",
                             status === "OWNED" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-emerald-500/10" :
                             status === "LISTED" ? "bg-blue-500/10 text-blue-400 border-blue-500/20 shadow-blue-500/10" :
                             status === "RESERVED" ? "bg-amber-500/10 text-amber-400 border-amber-500/20 shadow-amber-500/10" :
                             "bg-zinc-800/50 text-zinc-400 border-zinc-700 shadow-none"
                         )}>
-                            <div className={cn("size-1.5 shrink-0 rounded-full animate-pulse", 
+                            <div className={cn("size-1 sm:size-1.5 shrink-0 rounded-full animate-pulse", 
                                 status === "OWNED" ? "bg-emerald-400" :
                                 status === "LISTED" ? "bg-blue-400" :
                                 status === "RESERVED" ? "bg-amber-400" : "bg-zinc-500"
@@ -228,24 +228,24 @@ export function PromotionalCardVIP({
 
                     {/* Main Titles */}
                     <div className="mt-3 min-h-0">
-                        <h2 className="text-[10px] font-bold text-white/50 uppercase tracking-[0.2em] mb-1">
+                        <h2 className="text-[8px] sm:text-[10px] font-bold text-white/50 uppercase tracking-[0.2em] mb-1">
                             Access Level
                         </h2>
                         <div className="flex flex-col gap-0.5">
                             <span className={cn(
-                                "text-xl font-black font-heading tracking-tighter uppercase leading-tight bg-clip-text text-transparent bg-gradient-to-br sm:text-2xl",
+                                "text-lg sm:text-xl md:text-2xl font-black font-heading tracking-tighter uppercase leading-tight bg-clip-text text-transparent bg-gradient-to-br",
                                 theme.gradient
                             )}>
                                 {isChampionsLeaguePass ? "Champions" : skillTier}
                             </span>
-                            <span className="text-xl font-bold font-heading tracking-tight text-white drop-shadow-md sm:text-2xl">
+                            <span className="text-lg sm:text-xl md:text-2xl font-bold font-heading tracking-tight text-white drop-shadow-md">
                                 {isChampionsLeaguePass ? "LEAGUE PASS" : tierType}
                             </span>
                         </div>
                         {label && (
-                            <div className="mt-2 inline-flex max-w-full items-start gap-2 rounded-lg border border-white/5 bg-black/40 px-2.5 py-1.5 backdrop-blur-md">
-                                <Fingerprint className="size-3 shrink-0 text-white/50 mt-0.5" />
-                                <span className="line-clamp-2 break-all text-[11px] font-mono leading-snug tracking-wider text-white/70">
+                            <div className="mt-2 inline-flex max-w-full items-start gap-2 rounded-lg border border-white/5 bg-black/40 px-2 sm:px-2.5 py-1 sm:py-1.5 backdrop-blur-md">
+                                <Fingerprint className="size-3 shrink-0 text-white/50 mt-0.5 hidden sm:block" />
+                                <span className="line-clamp-2 break-all text-[9px] sm:text-[11px] font-mono leading-snug tracking-wider text-white/70">
                                     {label}
                                 </span>
                             </div>
@@ -262,22 +262,22 @@ export function PromotionalCardVIP({
 
                 {/* Bottom Section (Value / Barcode / Actions) — always fully visible */}
                 <div
-                    className="relative z-10 flex shrink-0 flex-col gap-3 rounded-b-[2rem] bg-gradient-to-b from-transparent to-black/40 px-5 pb-5 pt-1"
+                    className="relative z-10 flex shrink-0 flex-col gap-2 sm:gap-3 rounded-b-[2rem] bg-gradient-to-b from-transparent to-black/40 px-4 sm:px-5 pb-4 sm:pb-5 pt-1"
                     style={{ transform: "translateZ(20px)" }}
                 >
                     <div className="flex w-full items-end justify-between gap-2">
                         <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Face Value</span>
-                            <div className="flex items-start gap-1 text-3xl font-black font-heading tracking-tighter text-white">
-                                <span className={cn("mt-1 text-lg", theme.text)}>$</span>
+                            <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Face Value</span>
+                            <div className="flex items-start gap-1 text-2xl sm:text-3xl font-black font-heading tracking-tighter text-white">
+                                <span className={cn("mt-0.5 sm:mt-1 text-sm sm:text-lg", theme.text)}>$</span>
                                 <span>{(valueCents / 100).toFixed(2)}</span>
-                                <span className="mb-1 ml-1 mt-auto text-xs font-bold uppercase tracking-widest text-white/30">{currency}</span>
+                                <span className="mb-0.5 sm:mb-1 ml-1 mt-auto text-[10px] sm:text-xs font-bold uppercase tracking-widest text-white/30">{currency}</span>
                             </div>
                         </div>
 
                         <div className="flex shrink-0 flex-col items-end gap-1 opacity-50 mix-blend-screen">
-                            <QrCode className="size-9 text-white sm:size-10" />
-                            <span className="text-[8px] font-mono tracking-widest text-white/70">
+                            <QrCode className="size-6 sm:size-9 text-white md:size-10" />
+                            <span className="text-[6px] sm:text-[8px] font-mono tracking-widest text-white/70">
                                 {(verificationCode ?? btoa(skillTier + tierType).substring(0, 10)).toUpperCase()}
                             </span>
                         </div>

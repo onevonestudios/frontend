@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { SocketProvider } from "@/lib/socket/SocketProvider";
 import { MatchRoomJoin } from "@/components/match-room/MatchRoomJoin";
@@ -104,7 +104,20 @@ export default function MatchRoomPage() {
   return (
     <RouteGuard requireAuth>
       <SocketProvider>
-        <MatchRoomContent />
+        <Suspense
+          fallback={
+            <div className="flex h-screen items-center justify-center bg-muted/10 font-display">
+              <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card px-6 py-4 shadow-sm">
+                <Loader2 className="size-5 animate-spin text-primary" />
+                <span className="text-sm font-bold text-muted-foreground uppercase tracking-widest font-heading">
+                  Loading match room
+                </span>
+              </div>
+            </div>
+          }
+        >
+          <MatchRoomContent />
+        </Suspense>
       </SocketProvider>
     </RouteGuard>
   );
