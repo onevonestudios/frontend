@@ -100,41 +100,68 @@ const HowItWorks = () => {
                             </div>
                         </section>
 
-                        {/* Step 2: Entry */}
+                        {/* Step 2: Join League */}
                         <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
                             <div className="space-y-6">
                                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-xs tracking-widest uppercase">
                                     Step 02
                                 </div>
                                 <h2 className="text-3xl md:text-5xl font-black uppercase font-heading tracking-tighter text-slate-900">
-                                    Mint Your <br />
-                                    <span className="text-primary">Access Pass</span>
+                                    Join a <br />
+                                    <span className="text-purple-600">Tier League</span>
                                 </h2>
                                 <p className="text-lg text-muted-foreground leading-relaxed font-medium">
-                                    Start in the free open qualifiers or mint a Promotional Card to buy-in directly to the Pro Tiers. These digital assets are your ticket to the big leagues.
+                                    Progress through competitive leagues designed to match your skill level. Start in the free open qualifiers or buy-in directly to higher tiers.
                                 </p>
                                 <ul className="space-y-4 pt-4">
                                     <li className="flex items-start gap-3">
-                                        <Ticket className="w-6 h-6 text-primary shrink-0" />
-                                        <span className="text-slate-700 font-medium">Mint cards to enter premium divisions</span>
+                                        <Trophy className="w-6 h-6 text-purple-600 shrink-0" />
+                                        <span className="text-slate-700 font-medium">Multiple divisions for all skill levels</span>
                                     </li>
                                     <li className="flex items-start gap-3">
-                                        <TrendingUp className="w-6 h-6 text-primary shrink-0" />
-                                        <span className="text-slate-700 font-medium">Surrender cards to rank up to the next tier</span>
+                                        <Users className="w-6 h-6 text-purple-600 shrink-0" />
+                                        <span className="text-slate-700 font-medium">Skill-based matchmaking ensures fair play</span>
                                     </li>
                                 </ul>
                             </div>
-                            <div className="relative flex justify-center">
-                                <div className="absolute inset-0 bg-primary/10 blur-[100px] rounded-full" />
-                                <div className="relative z-10 w-full max-w-sm transform transition-transform hover:scale-105 duration-500">
-                                    <PromotionalCardVIP
-                                        skillTier="ELITE"
-                                        tierType="PREMIER"
-                                        valueCents={5000}
-                                        currency="USD"
-                                        status="OWNED"
-                                        label="Elite Tier Premier Division Access"
-                                    />
+                            <div className="relative flex justify-center lg:justify-end">
+                                <div className="absolute inset-0 bg-purple-500/10 blur-[100px] rounded-full" />
+                                <div className="bg-white rounded-3xl p-8 shadow-2xl border border-slate-200 relative z-10 w-full max-w-md transform transition-transform hover:-translate-y-2 duration-500">
+                                    <div className="space-y-4">
+                                        <div className="p-4 rounded-2xl border-2 border-purple-500 bg-purple-50/50 flex items-center justify-between">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                                                    <Trophy className="w-5 h-5 text-purple-600" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-bold text-slate-900 font-heading uppercase">Elite Division</h4>
+                                                    <p className="text-xs text-purple-600 font-bold">$50 Buy-in</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 rounded-2xl border border-slate-100 bg-slate-50 flex items-center justify-between opacity-70">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center">
+                                                    <Trophy className="w-5 h-5 text-slate-500" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-bold text-slate-900 font-heading uppercase">Contender</h4>
+                                                    <p className="text-xs text-slate-500 font-bold">$10 Buy-in</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 rounded-2xl border border-slate-100 bg-slate-50 flex items-center justify-between opacity-50">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center">
+                                                    <Trophy className="w-5 h-5 text-slate-500" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-bold text-slate-900 font-heading uppercase">Amateur</h4>
+                                                    <p className="text-xs text-slate-500 font-bold">Free Entry</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -238,9 +265,80 @@ const HowItWorks = () => {
                             </div>
                         </section>
 
-                        {/* Step 5: Prizes */}
+                        {/* Step 5: Mint Access Pass */}
                         <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-                            <div className="order-2 lg:order-1 relative">
+                            <div className="order-2 lg:order-1 relative w-full min-h-[320px] sm:min-h-[440px]">
+                                <div className="pointer-events-none absolute inset-0 bg-primary/10 blur-[100px] rounded-full" />
+                                <div className="relative z-10 mx-auto grid w-full max-w-xl grid-cols-1 gap-6 sm:max-w-none sm:grid-cols-2 sm:gap-6 lg:mx-0">
+                                    <div className="transition-transform duration-500 hover:-translate-y-2">
+                                        <PromotionalCardVIP
+                                            skillTier="ELITE"
+                                            tierType="PREMIER"
+                                            valueCents={5000}
+                                            currency="USD"
+                                            status="OWNED"
+                                            label="Elite Tier Premier Division Access"
+                                            className="h-[300px] min-h-[300px] sm:h-[428px] sm:min-h-[428px]"
+                                        />
+                                    </div>
+                                    <div className="transition-transform duration-500 hover:-translate-y-2 sm:translate-y-10 sm:hover:translate-y-8">
+                                        <PromotionalCardVIP
+                                            skillTier="CHAMPIONS"
+                                            tierType="LEAGUE"
+                                            valueCents={15000}
+                                            currency="USD"
+                                            status="LISTED"
+                                            label="Exclusive Champions League Pass"
+                                            className="h-[300px] min-h-[300px] sm:h-[428px] sm:min-h-[428px]"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="order-1 lg:order-2 space-y-6">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-xs tracking-widest uppercase">
+                                    Step 05
+                                </div>
+                                <h2 className="text-3xl md:text-5xl font-black uppercase font-heading tracking-tighter text-slate-900">
+                                    Mint Your <br />
+                                    <span className="text-primary">Access Pass</span>
+                                </h2>
+                                <p className="text-lg text-muted-foreground leading-relaxed font-medium">
+                                    Ready for the big leagues? Mint a Promotional Card to buy-in directly to the Pro Tiers. These digital assets are your ticket to premium events.
+                                </p>
+                                <ul className="space-y-4 pt-4">
+                                    <li className="flex items-start gap-3">
+                                        <Ticket className="w-6 h-6 text-primary shrink-0" />
+                                        <span className="text-slate-700 font-medium">Mint cards to enter premium divisions</span>
+                                    </li>
+                                    <li className="flex items-start gap-3">
+                                        <TrendingUp className="w-6 h-6 text-primary shrink-0" />
+                                        <span className="text-slate-700 font-medium">Surrender cards to rank up to the next tier</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </section>
+
+                        {/* Step 6: Prizes */}
+                        <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+                            <div className="space-y-6">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-xs tracking-widest uppercase">
+                                    Step 06
+                                </div>
+                                <h2 className="text-3xl md:text-5xl font-black uppercase font-heading tracking-tighter text-slate-900">
+                                    Climb & <br />
+                                    <span className="text-yellow-500">Conquer</span>
+                                </h2>
+                                <p className="text-lg text-muted-foreground leading-relaxed font-medium">
+                                    Finish at the top of your division to earn promotion and claim your share of the prize pool. The ultimate goal? The invite-only Champions League.
+                                </p>
+                                <div className="flex items-center gap-4 pt-4">
+                                    <div className="flex items-center gap-2 text-slate-700 font-bold">
+                                        <DollarSign className="w-5 h-5 text-emerald-500" />
+                                        Instant Stripe Payouts
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="relative">
                                 <div className="absolute inset-0 bg-[#FFD700]/20 blur-[100px] rounded-full" />
                                 <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl border border-yellow-200 relative z-10 text-center transform transition-transform hover:-translate-y-2 duration-500">
                                     <div className="w-20 h-20 mx-auto bg-yellow-100 rounded-2xl flex items-center justify-center mb-6">
@@ -261,24 +359,6 @@ const HowItWorks = () => {
                                             <p className="font-bold text-sm text-red-700 uppercase tracking-widest font-heading">Relegation</p>
                                             <p className="text-xs text-red-600/70 font-medium mt-1">Bottom 20% Drop</p>
                                         </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="order-1 lg:order-2 space-y-6">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-xs tracking-widest uppercase">
-                                    Step 05
-                                </div>
-                                <h2 className="text-3xl md:text-5xl font-black uppercase font-heading tracking-tighter text-slate-900">
-                                    Climb & <br />
-                                    <span className="text-yellow-500">Conquer</span>
-                                </h2>
-                                <p className="text-lg text-muted-foreground leading-relaxed font-medium">
-                                    Finish at the top of your division to earn promotion and claim your share of the prize pool. The ultimate goal? The invite-only Champions League.
-                                </p>
-                                <div className="flex items-center gap-4 pt-4">
-                                    <div className="flex items-center gap-2 text-slate-700 font-bold">
-                                        <DollarSign className="w-5 h-5 text-emerald-500" />
-                                        Instant Stripe Payouts
                                     </div>
                                 </div>
                             </div>
