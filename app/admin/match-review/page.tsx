@@ -6,6 +6,7 @@ import {
   useGetReviewQueueQuery,
   useMakeReviewDecisionMutation,
   type ReviewQueueItem,
+  type MatchStreamReviewDto,
 } from "@/lib/redux/features/match-review/matchReviewApiSlice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,8 @@ import {
   Trophy,
   Gamepad2,
   Calendar,
+  ExternalLink,
+  ChevronDown,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -87,6 +90,103 @@ function proofIcon(type: string) {
   return <Shield className="h-3.5 w-3.5" />;
 }
 
+function formatStreamDate(iso: string | null): string {
+  if (!iso) return "—";
+  try {
+    return format(new Date(iso), "MMM d, yyyy HH:mm:ss");
+  } catch {
+    return iso;
+  }
+}
+
+function StreamValidationMetadata({
+  stream,
+  matchStartedAt,
+  matchEndedAt,
+}: {
+  stream: MatchStreamReviewDto;
+  matchStartedAt: string | null;
+  matchEndedAt: string | null;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const rows: { label: string; value: string }[] = [
+    {
+      label: "Match started (room)",
+      value: formatStreamDate(matchStartedAt),
+    },
+    {
+      label: "Match ended (room)",
+      value: formatStreamDate(matchEndedAt),
+    },
+    {
+      label: "Stream / VOD start (API)",
+      value: formatStreamDate(stream.streamStartedAt),
+    },
+    {
+      label: "Stream end (API)",
+      value: formatStreamDate(stream.streamEndedAt),
+    },
+    {
+      label: "Platform media ID",
+      value: stream.streamId || "—",
+    },
+    {
+      label: "Live when checked",
+      value: stream.isLiveVerified ? "Yes" : "No",
+    },
+    {
+      label: "VOD available (API)",
+      value: stream.vodAvailable ? "Yes" : "No",
+    },
+    {
+      label: "Validated at",
+      value: formatStreamDate(stream.validatedAt),
+    },
+  ];
+
+  return (
+    <div className="mt-3 rounded-lg border border-border/40 bg-muted/20 overflow-hidden">
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="flex items-center justify-between w-full p-3 hover:bg-muted/30 transition-colors"
+      >
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+          Validation context (stored from platform API)
+        </p>
+        <ChevronDown
+          className={`size-3.5 text-muted-foreground transition-transform duration-200 ${
+            isExpanded ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      
+      {isExpanded && (
+        <div className="p-3 pt-0 border-t border-border/40">
+          <p className="text-[11px] text-muted-foreground mb-3 mt-2 leading-snug">
+            We compare stream start/end to the room match window (5 min late-start grace, ≥80% overlap when an end time exists). Use the rows below with the error message to see why it passed or failed.
+          </p>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+            {rows.map(({ label, value }) => (
+              <div key={label} className="flex flex-col gap-0.5 min-w-0">
+                <dt className="font-bold text-muted-foreground uppercase tracking-wide text-[10px]">
+                  {label}
+                </dt>
+                <dd className="font-mono text-foreground break-all">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {stream.validationStatus === "VALID" && !stream.validationError && (
+            <p className="mt-3 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              Temporal checks passed for this submission.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MatchTimeline({ item }: { item: ReviewQueueItem }) {
   const room = item.matchRoom;
   const events = [
@@ -99,6 +199,13 @@ function MatchTimeline({ item }: { item: ReviewQueueItem }) {
 
   room.proofs.forEach((p) => {
     events.push({ label: `Proof (${p.proofType})`, time: p.submittedAt });
+  });
+
+  room.streams.forEach((s) => {
+    events.push({
+      label: `Stream link (${s.platform})`,
+      time: s.createdAt,
+    });
   });
 
   events.sort((a, b) => new Date(a.time!).getTime() - new Date(b.time!).getTime());
@@ -131,6 +238,7 @@ function ReviewDetailDialog({
   const [notes, setNotes] = useState("");
   const [p1Score, setP1Score] = useState<string>("");
   const [p2Score, setP2Score] = useState<string>("");
+  const [showAllStreams, setShowAllStreams] = useState(false);
   const [makeDecision, { isLoading }] = useMakeReviewDecisionMutation();
 
   if (!item) return null;
@@ -172,8 +280,8 @@ function ReviewDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-background/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-0">
-        <DialogHeader className="p-6 pb-4 border-b border-border/50 bg-muted/10">
+      <DialogContent className="w-[min(72rem,calc(100vw-2rem))] max-w-[min(72rem,calc(100vw-2rem))] sm:max-w-[min(72rem,calc(100vw-2rem))] max-h-[85vh] flex flex-col bg-background/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-0 overflow-hidden">
+        <DialogHeader className="p-6 pb-4 border-b border-border/50 bg-muted/10 shrink-0">
           <DialogTitle className="flex items-center gap-3 text-2xl font-black font-heading tracking-tight">
             <div className="p-2 bg-primary/10 rounded-xl text-primary border border-primary/20">
               <Shield className="h-6 w-6" />
@@ -182,9 +290,11 @@ function ReviewDetailDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="p-6 space-y-8">
-          {/* League & Match Context */}
-          <div className="p-4 rounded-2xl border border-border/50 bg-card/50 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-8 overflow-y-auto flex-1">
+          {/* Left Column: Context & Evidence */}
+          <div className="lg:col-span-7 space-y-8">
+            {/* League & Match Context */}
+            <div className="p-4 rounded-2xl border border-border/50 bg-card/50 flex flex-wrap items-center gap-x-6 gap-y-2">
             {room.match.league && (
               <div className="flex items-center gap-2">
                 <Trophy className="size-4 text-primary shrink-0" />
@@ -229,186 +339,276 @@ function ReviewDetailDialog({
             </div>
           </div>
 
-          {/* Scores Summary */}
-          <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm">
-            <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <Activity className="size-5 text-primary" />
-              Scores
-            </h4>
-            <div className="grid grid-cols-2 gap-4 text-center">
-              <div className="space-y-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Live Scores</p>
-                <p className="text-2xl font-black font-heading">
-                  {room.livePlayer1Score} - {room.livePlayer2Score}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Confirmed Result</p>
-                <p className="text-2xl font-black font-heading">
-                  {confirmedResult
-                    ? `${confirmedResult.player1Score} - ${confirmedResult.player2Score}`
-                    : <span className="text-muted-foreground">TBC</span>}
-                </p>
+            {/* Scores Summary */}
+            <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm">
+              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
+                <Activity className="size-5 text-primary" />
+                Scores
+              </h4>
+              <div className="grid grid-cols-2 gap-4 text-center">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Live Scores</p>
+                  <p className="text-2xl font-black font-heading">
+                    {room.livePlayer1Score} - {room.livePlayer2Score}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Confirmed Result</p>
+                  <p className="text-2xl font-black font-heading">
+                    {confirmedResult
+                      ? `${confirmedResult.player1Score} - ${confirmedResult.player2Score}`
+                      : <span className="text-muted-foreground">TBC</span>}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          {room.riskAssessment && (
-            <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="font-bold text-lg flex items-center gap-2">
-                  <AlertTriangle className="size-5 text-primary" />
-                  Risk Assessment
-                </h4>
-                {riskBadge(room.riskAssessment.normalizedScore)}
-              </div>
-              <div className="space-y-2 text-sm font-medium">
-                {(room.riskAssessment.factors as { type: string; points: number; details: string }[]).map(
-                  (f, i) => (
-                    <div key={i} className="flex justify-between items-center p-2 rounded-lg bg-muted/30">
-                      <span className="text-muted-foreground">{f.details || f.type}</span>
-                      <span className="font-mono font-bold text-rose-500">+{f.points}</span>
+            <div>
+              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
+                <Image className="size-5 text-primary" />
+                Submitted Proofs
+              </h4>
+              <div className="space-y-3">
+                {room.proofs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground italic">No proofs submitted.</p>
+                ) : (
+                  room.proofs.map((proof) => (
+                    <div
+                      key={proof.id}
+                      className="flex items-center gap-4 p-4 rounded-xl border border-border/50 bg-card/50"
+                    >
+                      <div className="p-2 bg-muted rounded-lg text-muted-foreground">
+                        {proofIcon(proof.proofType)}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-bold flex items-center gap-2">
+                          {proof.playerId === room.match.player1Id
+                            ? p1.profile?.displayName
+                            : p2.profile?.displayName}
+                          {proof.isLate && (
+                            <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 hover:bg-amber-500/20 rounded-md text-[9px] px-1.5 py-0">
+                              LATE
+                            </Badge>
+                          )}
+                        </p>
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mt-0.5">
+                          {proof.proofType} • {proof.validationStatus}
+                        </p>
+                      </div>
+                      {proof.fileUrl && (
+                        <a
+                          href={proof.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-bold text-primary hover:underline px-3 py-1.5 bg-primary/10 rounded-lg"
+                        >
+                          View
+                        </a>
+                      )}
                     </div>
-                  )
+                  ))
                 )}
               </div>
             </div>
-          )}
 
-          <div>
-            <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <Clock className="size-5 text-primary" />
-              Timeline
-            </h4>
-            <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
-              <MatchTimeline item={item} />
-            </div>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <Image className="size-5 text-primary" />
-              Submitted Proofs
-            </h4>
-            <div className="space-y-3">
-              {room.proofs.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic">No proofs submitted.</p>
-              ) : (
-                room.proofs.map((proof) => (
-                  <div
-                    key={proof.id}
-                    className="flex items-center gap-4 p-4 rounded-xl border border-border/50 bg-card/50"
-                  >
-                    <div className="p-2 bg-muted rounded-lg text-muted-foreground">
-                      {proofIcon(proof.proofType)}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-bold flex items-center gap-2">
-                        {proof.playerId === room.match.player1Id
-                          ? p1.profile?.displayName
-                          : p2.profile?.displayName}
-                        {proof.isLate && (
-                          <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 hover:bg-amber-500/20 rounded-md text-[9px] px-1.5 py-0">
-                            LATE
-                          </Badge>
-                        )}
-                      </p>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mt-0.5">
-                        {proof.proofType} • {proof.validationStatus}
-                      </p>
-                    </div>
-                    {proof.fileUrl && (
-                      <a
-                        href={proof.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-bold text-primary hover:underline px-3 py-1.5 bg-primary/10 rounded-lg"
-                      >
-                        View
-                      </a>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {canDecide && (
-            <div className="space-y-4 pt-6 border-t border-border/50">
-              <h4 className="font-bold text-lg">
-                {item.decision === "PENDING" ? "Make Decision" : "Update Decision"}
+            <div>
+              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
+                <Video className="size-5 text-primary" />
+                Stream links
               </h4>
-              {item.decision !== "PENDING" && (
-                <p className="text-sm text-muted-foreground">
-                  Current decision: {decisionBadge(item.decision)}
-                </p>
-              )}
-              <Select value={decision} onValueChange={(val) => {
-                setDecision(val);
-                if (val === "APPROVED" && p1Score === "" && p2Score === "") {
-                  prefillScores();
-                }
-              }}>
-                <SelectTrigger className="h-12 rounded-xl bg-background border-border/50">
-                  <SelectValue placeholder="Select decision..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="APPROVED">Approve Match</SelectItem>
-                  <SelectItem value="REJECTED">Reject (Fraud/Invalid)</SelectItem>
-                  <SelectItem value="INFO_REQUESTED">Request More Info</SelectItem>
-                  <SelectItem value="ESCALATED">Escalate to Super Admin</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-3">
+                {room.streams.length === 0 ? (
+                  <p className="text-sm text-muted-foreground italic">No stream URL submitted.</p>
+                ) : (
+                  <>
+                    {[...room.streams]
+                      .sort(
+                        (a, b) =>
+                          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+                      )
+                      .slice(0, showAllStreams ? undefined : 4)
+                      .map((stream) => (
+                      <div
+                        key={stream.id}
+                        className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-border/50 bg-card/50"
+                      >
+                        <div className="p-2 bg-muted rounded-lg text-muted-foreground shrink-0 self-start">
+                          <Video className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold flex flex-wrap items-center gap-2">
+                            {stream.playerId === room.match.player1Id
+                              ? p1.profile?.displayName
+                              : p2.profile?.displayName}
+                            <Badge variant="outline" className="rounded-md text-[10px]">
+                              {stream.platform}
+                            </Badge>
+                            <Badge
+                              variant="outline"
+                              className={`rounded-md text-[10px] ${
+                                stream.validationStatus === "VALID"
+                                  ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                                  : stream.validationStatus === "INVALID"
+                                    ? "border-destructive/30 text-destructive"
+                                    : ""
+                              }`}
+                            >
+                              {stream.validationStatus}
+                            </Badge>
+                          </p>
+                          <a
+                            href={stream.streamUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-mono text-primary hover:underline break-all mt-1 inline-flex items-center gap-1"
+                          >
+                            {stream.streamUrl}
+                            <ExternalLink className="size-3 shrink-0" />
+                          </a>
+                          {stream.validationError ? (
+                            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 font-medium">
+                              <span className="font-bold text-foreground/80">Reason: </span>
+                              {stream.validationError}
+                            </p>
+                          ) : stream.validationStatus === "INVALID" ? (
+                            <p className="text-xs text-muted-foreground mt-2">
+                              No detailed error string was stored; see metadata below.
+                            </p>
+                          ) : null}
+                          <StreamValidationMetadata
+                            stream={stream}
+                            matchStartedAt={room.matchStartedAt}
+                            matchEndedAt={room.matchEndedAt}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    {!showAllStreams && room.streams.length > 4 && (
+                      <Button
+                        variant="outline"
+                        className="w-full rounded-xl border-dashed border-border/50 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowAllStreams(true)}
+                      >
+                        Load {room.streams.length - 4} more streams
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
 
-              {decision === "APPROVED" && (
-                <div className="space-y-3 p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
-                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                    Confirm Scores
+          {/* Right Column: Analysis & Action */}
+          <div className="lg:col-span-5 space-y-8">
+            {room.riskAssessment && (
+              <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="font-bold text-lg flex items-center gap-2">
+                    <AlertTriangle className="size-5 text-primary" />
+                    Risk Assessment
+                  </h4>
+                  {riskBadge(room.riskAssessment.normalizedScore)}
+                </div>
+                <div className="space-y-2 text-sm font-medium">
+                  {(room.riskAssessment.factors as { type: string; points: number; details: string }[]).map(
+                    (f, i) => (
+                      <div key={i} className="flex justify-between items-center p-2 rounded-lg bg-muted/30">
+                        <span className="text-muted-foreground">{f.details || f.type}</span>
+                        <span className="font-mono font-bold text-rose-500">+{f.points}</span>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
+                <Clock className="size-5 text-primary" />
+                Timeline
+              </h4>
+              <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
+                <MatchTimeline item={item} />
+              </div>
+            </div>
+
+            {canDecide && (
+              <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm space-y-4">
+                <h4 className="font-bold text-lg">
+                  {item.decision === "PENDING" ? "Make Decision" : "Update Decision"}
+                </h4>
+                {item.decision !== "PENDING" && (
+                  <p className="text-sm text-muted-foreground">
+                    Current decision: {decisionBadge(item.decision)}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Verify the scores from the submitted proofs. Pre-filled from room live scores.
-                  </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        {p1.profile?.displayName || "Player 1"} Score
-                      </label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={p1Score}
-                        onChange={(e) => setP1Score(e.target.value)}
-                        className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        {p2.profile?.displayName || "Player 2"} Score
-                      </label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={p2Score}
-                        onChange={(e) => setP2Score(e.target.value)}
-                        className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
-                      />
+                )}
+                <Select value={decision} onValueChange={(val) => {
+                  setDecision(val);
+                  if (val === "APPROVED" && p1Score === "" && p2Score === "") {
+                    prefillScores();
+                  }
+                }}>
+                  <SelectTrigger className="h-12 rounded-xl bg-background border-border/50">
+                    <SelectValue placeholder="Select decision..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="APPROVED">Approve Match</SelectItem>
+                    <SelectItem value="REJECTED">Reject (Fraud/Invalid)</SelectItem>
+                    <SelectItem value="INFO_REQUESTED">Request More Info</SelectItem>
+                    <SelectItem value="ESCALATED">Escalate to Super Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {decision === "APPROVED" && (
+                  <div className="space-y-3 p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+                    <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                      Confirm Scores
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Verify the scores from the submitted proofs. Pre-filled from room live scores.
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          {p1.profile?.displayName || "Player 1"} Score
+                        </label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={p1Score}
+                          onChange={(e) => setP1Score(e.target.value)}
+                          className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          {p2.profile?.displayName || "Player 2"} Score
+                        </label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={p2Score}
+                          onChange={(e) => setP2Score(e.target.value)}
+                          className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add review notes or reason for decision (optional)"
-                rows={3}
-                className="rounded-xl bg-background border-border/50 resize-none"
-              />
-            </div>
-          )}
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Add review notes or reason for decision (optional)"
+                  rows={3}
+                  className="rounded-xl bg-background border-border/50 resize-none"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
-        <DialogFooter className="p-6 pt-4 border-t border-border/50 bg-muted/10 sm:justify-between">
+        <DialogFooter className="p-6 pt-4 border-t border-border/50 bg-muted/10 sm:justify-between shrink-0">
           <Button variant="ghost" onClick={onClose} className="rounded-xl">
             Cancel
           </Button>

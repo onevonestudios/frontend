@@ -6,6 +6,7 @@ import { useSocket } from "@/lib/socket/SocketProvider";
 import {
   useStartMatchMutation,
   useEndMatchMutation,
+  useSubmitRoomStreamMutation,
   useGetRoomByCodeQuery,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
@@ -23,6 +24,7 @@ import {
   FileText,
   ArrowRight,
   AlertTriangle,
+  Video,
 } from "lucide-react";
 
 interface MatchRoomActiveProps {
@@ -38,6 +40,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const [p2Score, setP2Score] = useState("");
   const [matchElapsed, setMatchElapsed] = useState("0:00");
   const [proofSubmitted, setProofSubmitted] = useState(false);
+  const [streamUrlDraft, setStreamUrlDraft] = useState("");
 
   const { socket, connected } = useSocket();
   const { data: room, refetch } = useGetRoomByCodeQuery(roomCode, {
@@ -46,6 +49,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   const [startMatch, { isLoading: isStarting }] = useStartMatchMutation();
   const [endMatch, { isLoading: isEnding }] = useEndMatchMutation();
+  const [submitRoomStream, { isLoading: isSubmittingStream }] =
+    useSubmitRoomStreamMutation();
 
   useEffect(() => {
     if (!socket || !roomCode) return;
@@ -171,6 +176,33 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     }
   }, [roomCode, p1Score, p2Score, endMatch]);
 
+  const handleSubmitStreamUrl = useCallback(async () => {
+    const url = streamUrlDraft.trim();
+    if (!url) {
+      toast.error("Enter a Twitch or YouTube URL");
+      return;
+    }
+    try {
+      const result = await submitRoomStream({ roomCode, streamUrl: url }).unwrap();
+      setStreamUrlDraft("");
+      if (result.isValid) {
+        toast.success("Stream link saved and validated.");
+      } else {
+        toast.message("Stream link saved", {
+          description: result.error || "Validation did not pass; you can submit another link.",
+        });
+      }
+      refetch();
+    } catch (err) {
+      toast.error(
+        (err as { data?: { message?: string } })?.data?.message ||
+          "Could not save stream link"
+      );
+    }
+  }, [roomCode, streamUrlDraft, submitRoomStream, refetch]);
+
+  const myLatestStream = room?.streams?.find((s) => s.playerId === userId);
+
   const player1Name =
     room?.match?.player1?.profile?.displayName || "Player 1";
   const player2Name =
@@ -291,11 +323,98 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               End Match & Submit Scores
             </Button>
           </div>
+
+          <div className="mt-8 pt-8 border-t border-border/50 max-w-md mx-auto w-full space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              <Video className="size-4" />
+              Stream link (Twitch / YouTube)
+            </div>
+            {myLatestStream && (
+              <p className="text-xs text-muted-foreground break-all">
+                Last submitted:{" "}
+                <span className="font-mono text-foreground">{myLatestStream.streamUrl}</span>
+                <span className="ml-2 font-bold">
+                  · {myLatestStream.validationStatus}
+                </span>
+                {myLatestStream.validationError ? (
+                  <span className="block mt-1 text-amber-600 dark:text-amber-400">
+                    {myLatestStream.validationError}
+                  </span>
+                ) : null}
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                type="url"
+                value={streamUrlDraft}
+                onChange={(e) => setStreamUrlDraft(e.target.value)}
+                placeholder="https://twitch.tv/… or YouTube URL"
+                className="rounded-xl font-mono text-sm"
+                disabled={isSubmittingStream}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="shrink-0 rounded-xl font-bold uppercase tracking-wider"
+                onClick={handleSubmitStreamUrl}
+                disabled={isSubmittingStream}
+              >
+                {isSubmittingStream ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Save link"
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
       {phase === "proof_submission" && room && !proofSubmitted && (
         <>
+          <div className="p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              <Video className="size-4" />
+              Stream link (Twitch / YouTube)
+            </div>
+            {myLatestStream && (
+              <p className="text-xs text-muted-foreground break-all">
+                Last submitted:{" "}
+                <span className="font-mono text-foreground">{myLatestStream.streamUrl}</span>
+                <span className="ml-2 font-bold">
+                  · {myLatestStream.validationStatus}
+                </span>
+                {myLatestStream.validationError ? (
+                  <span className="block mt-1 text-amber-600 dark:text-amber-400">
+                    {myLatestStream.validationError}
+                  </span>
+                ) : null}
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                type="url"
+                value={streamUrlDraft}
+                onChange={(e) => setStreamUrlDraft(e.target.value)}
+                placeholder="https://twitch.tv/… or YouTube URL"
+                className="rounded-xl font-mono text-sm"
+                disabled={isSubmittingStream}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="shrink-0 rounded-xl font-bold uppercase tracking-wider"
+                onClick={handleSubmitStreamUrl}
+                disabled={isSubmittingStream}
+              >
+                {isSubmittingStream ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Save link"
+                )}
+              </Button>
+            </div>
+          </div>
           {isInfoRequested && room.review?.notes && (
             <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
               <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />

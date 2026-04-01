@@ -1,5 +1,22 @@
 import { apiSlice, transformResponse } from "../../api/apiSlice";
 
+export interface MatchStreamReviewDto {
+  id: string;
+  matchRoomId: string;
+  playerId: string;
+  platform: string;
+  streamUrl: string;
+  streamId: string | null;
+  streamStartedAt: string | null;
+  streamEndedAt: string | null;
+  isLiveVerified: boolean;
+  vodAvailable: boolean;
+  validationStatus: string;
+  validationError: string | null;
+  validatedAt: string | null;
+  createdAt: string;
+}
+
 export interface ReviewQueueItem {
   id: string;
   matchRoomId: string;
@@ -67,7 +84,7 @@ export interface ReviewQueueItem {
       factors: Record<string, unknown>[];
       action: string;
     } | null;
-    streams: unknown[];
+    streams: MatchStreamReviewDto[];
   };
   reviewer: {
     id: string;

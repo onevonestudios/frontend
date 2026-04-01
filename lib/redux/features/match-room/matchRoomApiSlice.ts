@@ -26,6 +26,23 @@ export interface MatchRoomDto {
     additionalProofDeadline: string | null;
     notes: string | null;
   } | null;
+  streams?: MatchStreamSummaryDto[];
+}
+
+export interface MatchStreamSummaryDto {
+  id: string;
+  playerId: string;
+  streamUrl: string;
+  platform: string;
+  validationStatus: "PENDING" | "VALID" | "INVALID";
+  validationError: string | null;
+  createdAt: string;
+}
+
+export interface SubmitStreamResponse {
+  streamId: string;
+  isValid: boolean;
+  error?: string;
 }
 
 export interface MatchProofDto {
@@ -101,6 +118,19 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["Matches"],
     }),
 
+    submitRoomStream: builder.mutation<
+      SubmitStreamResponse,
+      { roomCode: string; streamUrl: string }
+    >({
+      query: ({ roomCode, streamUrl }) => ({
+        url: `/match-rooms/${roomCode}/stream`,
+        method: "POST",
+        body: { streamUrl },
+      }),
+      transformResponse: transformResponse<SubmitStreamResponse>,
+      invalidatesTags: ["Matches"],
+    }),
+
     getRoomByCode: builder.query<MatchRoomDto, string>({
       query: (roomCode) => `/match-rooms/${roomCode}`,
       transformResponse: transformResponse<MatchRoomDto>,
@@ -144,6 +174,7 @@ export const {
   useLeaveRoomMutation,
   useStartMatchMutation,
   useEndMatchMutation,
+  useSubmitRoomStreamMutation,
   useGetRoomByCodeQuery,
   useGetRoomByMatchIdQuery,
   useSubmitProofMutation,
