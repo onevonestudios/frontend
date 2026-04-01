@@ -33,6 +33,7 @@ import {
   Shield,
   Swords,
   Activity,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -165,6 +166,12 @@ export const adminNavGroups: Array<{
         icon: Activity,
         label: "Anti-Cheat",
         href: "/admin/anti-cheat",
+        requiredPermissions: ["VIEW_MATCH_REVIEWS"],
+      },
+      {
+        icon: SlidersHorizontal,
+        label: "Risk Thresholds",
+        href: "/admin/risk-thresholds",
         requiredPermissions: ["VIEW_MATCH_REVIEWS"],
       },
       {
