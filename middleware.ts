@@ -60,14 +60,25 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Only run auth checks on routes that can be protected — skips public pages so local dev does less work per navigation.
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    "/dashboard/:path*",
+    "/getting-started/:path*",
+    "/profile/:path*",
+    "/stats/:path*",
+    "/match-lobby/:path*",
+    "/leagues/:path*",
+    "/league/:path*",
+    "/my-leagues/:path*",
+    "/wallet/:path*",
+    "/store/:path*",
+    "/community/:path*",
+    "/onboarding/:path*",
+    "/pitch/:path*",
+    "/presentation/:path*",
+    "/champions-league/bracket/:path*",
+    "/champions-league/bracket",
+    "/admin",
+    "/admin/((?!signin).*)",
   ],
 };

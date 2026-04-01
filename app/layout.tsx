@@ -4,8 +4,8 @@ import { Providers } from "@/components/Providers";
 import StoreProvider from "@/lib/redux/StoreProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
-import { SupportChatWidgetWrapper } from "@/components/support/SupportChatWidgetWrapper";
 import { AchievementToastListener } from "@/components/achievements/AchievementToastListener";
+import { DeferredSupportChatWidget } from "@/components/layout/DeferredRootWidgets";
 
 export const metadata: Metadata = {
   title: "oneVoneStudios",
@@ -25,7 +25,7 @@ export default function RootLayout({
           <AchievementToastListener />
           <Providers>{children}</Providers>
           <Toaster />
-          <SupportChatWidgetWrapper />
+          <DeferredSupportChatWidget />
         </StoreProvider>
       </body>
     </html>

@@ -1,6 +1,15 @@
 "use client";
 
-import { getTimeZones } from "@vvo/tzdb";
+function listCanonicalTimezones(): string[] {
+  try {
+    if (typeof Intl !== "undefined" && "supportedValuesOf" in Intl) {
+      return Intl.supportedValuesOf("timeZone");
+    }
+  } catch {
+    // Unsupported environment
+  }
+  return ["UTC"];
+}
 
 export function getBrowserTimezone(): string {
   try {
@@ -13,14 +22,14 @@ export function getBrowserTimezone(): string {
 export function getSupportedTimezones(): string[] {
   try {
     const browserTimezone = getBrowserTimezone();
-    const timezones = getTimeZones({ includeUtc: true }).map((timezone) => timezone.name);
+    const timezones = listCanonicalTimezones();
 
     return [
       browserTimezone,
       ...timezones.filter((timezone) => timezone !== browserTimezone),
     ];
   } catch {
-    // Fall back below if the timezone database is unavailable for any reason.
+    // Fall back below if listing timezones is unavailable for any reason.
   }
 
   return Array.from(new Set([getBrowserTimezone(), "UTC"]));
