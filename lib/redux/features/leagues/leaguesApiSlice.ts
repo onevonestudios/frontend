@@ -233,11 +233,23 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
-         * List registrations due refund – WITHDRAWN or APPROVED in CANCELLED league, paid and not refunded (Admin only).
+         * List registrations due refund – paginated. WITHDRAWN or APPROVED in CANCELLED league, paid (>$0) and not refunded (Admin only).
          */
-        getRegistrationsDueRefund: builder.query<RegistrationDueRefundItem[], void>({
-            query: () => '/leagues/registrations-due-refund',
-            transformResponse: transformResponse<RegistrationDueRefundItem[]>,
+        getRegistrationsDueRefund: builder.query<
+            RegistrationsDueRefundPaged,
+            { page?: number; limit?: number; search?: string; tier?: string; divisionId?: string } | void
+        >({
+            query: (arg) => {
+                const params: Record<string, string | number> = {
+                    page: arg?.page ?? 1,
+                    limit: arg?.limit ?? 20,
+                };
+                if (arg?.search) params.search = arg.search;
+                if (arg?.tier) params.tier = arg.tier;
+                if (arg?.divisionId) params.divisionId = arg.divisionId;
+                return { url: '/leagues/registrations-due-refund', params };
+            },
+            transformResponse: transformResponse<RegistrationsDueRefundPaged>,
             providesTags: ['Leagues'],
         }),
 
@@ -397,9 +409,17 @@ export interface RegistrationDueRefundItem {
     id: string;
     userId: string;
     status: string;
-    league: { id: string; name: string; status: string };
+    league: { id: string; name: string; status: string; tiers: string[] };
     payment: { id: string; amountCents: number; status: string };
     user: { id: string; email: string | null; profile: { displayName: string | null } | null };
+}
+
+export interface RegistrationsDueRefundPaged {
+    items: RegistrationDueRefundItem[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
 }
 
 export const {

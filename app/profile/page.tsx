@@ -168,18 +168,25 @@ const ProfileContent = () => {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isRightCollapsed, setIsRightCollapsed] = useState(true);
 
-    // Form state
+    // Form state — timezone must start empty to avoid SSR/client mismatch;
+    // the useEffect below populates it from the user profile or browser.
     const [formState, setFormState] = useState<ProfileFormState>({
         firstName: "",
         lastName: "",
         displayName: "",
         bio: "",
         preferredGameVersion: "",
-        timezone: getBrowserTimezone(),
+        timezone: "",
         phone: "",
         dob: "",
         gender: "",
     });
+
+    useEffect(() => {
+        if (!user) {
+            setFormState((prev) => prev.timezone ? prev : { ...prev, timezone: getBrowserTimezone() });
+        }
+    }, [user]);
 
     // Link platform modal state
     const [showLinkModal, setShowLinkModal] = useState(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { usePathname } from "next/navigation";
@@ -68,6 +68,10 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const [markRead] = useMarkNotificationReadMutation();
     const [markAllRead] = useMarkAllNotificationsReadMutation();
     const [detailNotification, setDetailNotification] = useState<Notification | null>(null);
+    const [hasMounted, setHasMounted] = useState(false);
+    useEffect(() => {
+        setHasMounted(true);
+    }, []);
 
     const openNotificationDetail = (n: Notification) => {
         setDetailNotification(n);
@@ -350,9 +354,24 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
 
                 <div className="h-8 w-px bg-border/50 mx-1 md:mx-2 hidden sm:block" />
 
-                {user ? (
+                {!hasMounted ? (
+                    <div
+                        className="flex items-center gap-3 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 min-h-10 min-w-[8.5rem] border border-transparent"
+                        aria-hidden
+                    >
+                        <div className="size-9 rounded-full md:rounded-lg bg-muted/60 animate-pulse shrink-0" />
+                        <div className="hidden md:flex flex-col gap-1.5 flex-1 min-w-0">
+                            <div className="h-3.5 w-24 max-w-full bg-muted/60 rounded animate-pulse" />
+                            <div className="h-2.5 w-16 max-w-full bg-muted/50 rounded animate-pulse" />
+                        </div>
+                    </div>
+                ) : user ? (
                     <DropdownMenu>
-                        <DropdownMenuTrigger className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50">
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50"
+                            >
                             <div className="relative">
                                 <ProfileAvatar
                                     avatarUrl={user?.profile?.avatarUrl ?? null}
@@ -375,6 +394,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                 </p>
                             </div>
                             <ChevronDown className="size-4 text-muted-foreground hidden md:block group-data-[state=open]:rotate-180 transition-transform duration-300 ml-1" />
+                            </button>
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end" className="w-72 bg-card/95 backdrop-blur-xl border-border/50 rounded-[1.5rem] p-2 mt-2">

@@ -229,6 +229,15 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Matches"],
     }),
 
+    ensureRoomForMatch: builder.mutation<MatchRoomDto | null, string>({
+      query: (matchId) => ({
+        url: `/match-rooms/ensure/${matchId}`,
+        method: "POST",
+      }),
+      transformResponse: transformResponseAllowNull<MatchRoomDto>,
+      invalidatesTags: ["Matches"],
+    }),
+
     submitProof: builder.mutation<
       ProofSubmitResponse,
       { matchRoomId: string; proofType: string; file: File }
@@ -275,6 +284,7 @@ export const {
   useGetStreamGateQuery,
   useActivateStreamMutation,
   useGetRoomByMatchIdQuery,
+  useEnsureRoomForMatchMutation,
   useSubmitProofMutation,
   useSubmitReplayAsProofMutation,
   useGetProofsForRoomQuery,

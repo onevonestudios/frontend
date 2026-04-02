@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
     Loader2, Users, Layers, DollarSign, CreditCard, Scale, CalendarRange,
@@ -27,6 +27,9 @@ import {
 import { useGetLeaguesQuery, useGetRegistrationsDueRefundQuery, useRefundWithdrawnRegistrationMutation, type RegistrationDueRefundItem } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetLiveMatchesQuery } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useGetDivisionsAdminQuery } from "@/lib/redux/features/divisions/divisionsApiSlice";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -229,7 +232,43 @@ export default function AdminReportingPage() {
         []
     );
 
-    const { data: dueRefundList = [], isLoading: dueRefundLoading } = useGetRegistrationsDueRefundQuery(undefined, { skip: !isAdmin });
+    const DUE_REFUND_PAGE_SIZE = 20;
+    const [dueRefundPageRaw, setDueRefundPage] = useState(1);
+    const [refundSearchInput, setRefundSearchInput] = useState("");
+    const [refundSearch, setRefundSearch] = useState("");
+    const [refundTier, setRefundTier] = useState("ALL");
+    const [refundDivisionId, setRefundDivisionId] = useState("ALL");
+    const { data: divisions = [] } = useGetDivisionsAdminQuery({ activeOnly: true }, { skip: !isAdmin });
+    const refundSearchTimer = useRef<ReturnType<typeof setTimeout>>(null);
+    useEffect(() => {
+        if (refundSearchTimer.current) clearTimeout(refundSearchTimer.current);
+        refundSearchTimer.current = setTimeout(() => {
+            setRefundSearch(refundSearchInput);
+            setDueRefundPage(1);
+        }, 400);
+        return () => { if (refundSearchTimer.current) clearTimeout(refundSearchTimer.current); };
+    }, [refundSearchInput]);
+    const activeTier = refundTier !== "ALL" ? refundTier : undefined;
+    const activeDivision = refundDivisionId !== "ALL" ? refundDivisionId : undefined;
+    const hasRefundFilters = !!(refundSearch || activeTier || activeDivision);
+
+    const { data: dueRefundPaged, isLoading: dueRefundLoading } = useGetRegistrationsDueRefundQuery(
+        {
+            page: dueRefundPageRaw,
+            limit: DUE_REFUND_PAGE_SIZE,
+            search: refundSearch || undefined,
+            tier: activeTier,
+            divisionId: activeDivision,
+        },
+        { skip: !isAdmin },
+    );
+    const dueRefundTotalPages = dueRefundPaged?.totalPages ?? 0;
+    const dueRefundPage = dueRefundTotalPages > 0
+        ? Math.min(dueRefundPageRaw, dueRefundTotalPages)
+        : dueRefundPageRaw;
+    const dueRefundList = dueRefundPaged?.items ?? [];
+    const dueRefundTotal = dueRefundPaged?.total ?? 0;
+
     const [refundRegistration, { isLoading: isRefunding }] = useRefundWithdrawnRegistrationMutation();
     const [confirmRefundReg, setConfirmRefundReg] = useState<RegistrationDueRefundItem | null>(null);
 
@@ -650,59 +689,148 @@ export default function AdminReportingPage() {
                                     Registrations due refund
                                 </h3>
                             </div>
+                            <div className="relative z-10 flex flex-wrap items-center gap-3 mb-4">
+                                <Input
+                                    placeholder="Search name or email…"
+                                    value={refundSearchInput}
+                                    onChange={(e) => setRefundSearchInput(e.target.value)}
+                                    className="h-9 w-52 text-sm bg-background/60"
+                                />
+                                <Select value={refundTier} onValueChange={(v) => { setRefundTier(v); setDueRefundPage(1); }}>
+                                    <SelectTrigger className="h-9 w-40 text-sm bg-background/60">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ALL">All tiers</SelectItem>
+                                        <SelectItem value="ELITE">Elite</SelectItem>
+                                        <SelectItem value="ADVANCED">Advanced</SelectItem>
+                                        <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
+                                        <SelectItem value="BEGINNER">Beginner</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <Select value={refundDivisionId} onValueChange={(v) => { setRefundDivisionId(v); setDueRefundPage(1); }}>
+                                    <SelectTrigger className="h-9 w-44 text-sm bg-background/60">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ALL">All divisions</SelectItem>
+                                        {divisions.map((d) => (
+                                            <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {hasRefundFilters && (
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-9 text-xs text-muted-foreground"
+                                        onClick={() => { setRefundSearchInput(""); setRefundSearch(""); setRefundTier("ALL"); setRefundDivisionId("ALL"); setDueRefundPage(1); }}
+                                    >
+                                        Clear filters
+                                    </Button>
+                                )}
+                            </div>
                             {dueRefundLoading ? (
                                 <div className="flex justify-center py-12">
                                     <Loader2 className="size-8 animate-spin text-amber-500" />
                                 </div>
-                            ) : dueRefundList.length === 0 ? (
+                            ) : dueRefundTotal === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-12 bg-background/50 rounded-2xl border border-border/50 border-dashed">
                                     <RotateCcw className="size-8 text-muted-foreground/50 mb-2" />
-                                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">No registrations due refund</p>
+                                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                        {hasRefundFilters ? "No results match your filters" : "No registrations due refund"}
+                                    </p>
                                 </div>
                             ) : (
-                                <div className="rounded-2xl border border-border/50 overflow-hidden bg-background/50">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow className="border-border/50 hover:bg-transparent">
-                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">User</TableHead>
-                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">League</TableHead>
-                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Reason</TableHead>
-                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right">Amount</TableHead>
-                                                <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right w-28">Action</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {dueRefundList.map((reg) => (
-                                                <TableRow key={reg.id} className="border-border/20 hover:bg-muted/30 transition-colors">
-                                                    <TableCell className="font-medium text-foreground">
-                                                        {reg.user?.profile?.displayName?.trim() || reg.user?.email || reg.userId.slice(0, 8) + "…"}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Link href={`/league/${reg.league.id}`} className="text-primary hover:underline font-medium">
-                                                            {reg.league.name}
-                                                        </Link>
-                                                    </TableCell>
-                                                    <TableCell className="text-muted-foreground">
-                                                        {reg.status === "WITHDRAWN" ? "Withdrawn" : "League cancelled"}
-                                                    </TableCell>
-                                                    <TableCell className="text-right font-medium tabular-nums">
-                                                        {formatCents(reg.payment?.amountCents ?? 0)}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
-                                                            onClick={() => setConfirmRefundReg(reg)}
-                                                            disabled={isRefunding}
-                                                        >
-                                                            {isRefunding ? <Loader2 className="size-4 animate-spin" /> : "Refund"}
-                                                        </Button>
-                                                    </TableCell>
+                                <div className="space-y-4">
+                                    <div className="rounded-2xl border border-border/50 overflow-hidden bg-background/50">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow className="border-border/50 hover:bg-transparent">
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">User</TableHead>
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">League</TableHead>
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Tier</TableHead>
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12">Reason</TableHead>
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right">Amount</TableHead>
+                                                    <TableHead className="text-xs uppercase tracking-wider font-bold text-muted-foreground h-12 text-right w-28">Action</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {dueRefundList.map((reg) => (
+                                                    <TableRow key={reg.id} className="border-border/20 hover:bg-muted/30 transition-colors">
+                                                        <TableCell className="font-medium text-foreground">
+                                                            {reg.user?.profile?.displayName?.trim() || reg.user?.email || reg.userId.slice(0, 8) + "…"}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Link href={`/league/${reg.league.id}`} className="text-primary hover:underline font-medium">
+                                                                {reg.league.name}
+                                                            </Link>
+                                                        </TableCell>
+                                                        <TableCell className="text-muted-foreground capitalize">
+                                                            {reg.league.tiers?.[0]?.toLowerCase() ?? "—"}
+                                                        </TableCell>
+                                                        <TableCell className="text-muted-foreground">
+                                                            {reg.status === "WITHDRAWN" ? "Withdrawn" : "League cancelled"}
+                                                        </TableCell>
+                                                        <TableCell className="text-right font-medium tabular-nums">
+                                                            {formatCents(reg.payment?.amountCents ?? 0)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                                                                onClick={() => setConfirmRefundReg(reg)}
+                                                                disabled={isRefunding}
+                                                            >
+                                                                {isRefunding ? <Loader2 className="size-4 animate-spin" /> : "Refund"}
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-1">
+                                        <p className="text-xs font-medium text-muted-foreground tabular-nums">
+                                            Showing{" "}
+                                            <span className="text-foreground font-semibold">
+                                                {(dueRefundPage - 1) * DUE_REFUND_PAGE_SIZE + 1}
+                                            </span>
+                                            –
+                                            <span className="text-foreground font-semibold">
+                                                {Math.min(dueRefundPage * DUE_REFUND_PAGE_SIZE, dueRefundTotal)}
+                                            </span>{" "}
+                                            of <span className="text-foreground font-semibold">{dueRefundTotal}</span>
+                                        </p>
+                                        {dueRefundTotalPages > 1 && (
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8"
+                                                    disabled={dueRefundPage <= 1 || dueRefundLoading}
+                                                    onClick={() => setDueRefundPage((p) => Math.max(1, p - 1))}
+                                                >
+                                                    Previous
+                                                </Button>
+                                                <span className="text-xs font-bold text-muted-foreground tabular-nums min-w-[5rem] text-center">
+                                                    Page {dueRefundPage} / {dueRefundTotalPages}
+                                                </span>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8"
+                                                    disabled={dueRefundPage >= dueRefundTotalPages || dueRefundLoading}
+                                                    onClick={() => setDueRefundPage((p) => p + 1)}
+                                                >
+                                                    Next
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>

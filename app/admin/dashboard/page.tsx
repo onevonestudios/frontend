@@ -63,7 +63,8 @@ const AdminDashboard = () => {
     const { data: championsLeagues = [] } = useGetChampionsLeaguesQuery();
     const { data: disputes = [] } = useGetDisputesQuery(undefined);
     const { data: analyticsOverview } = useGetAnalyticsOverviewQuery(undefined);
-    const { data: dueRefundList = [] } = useGetRegistrationsDueRefundQuery(undefined);
+    const { data: dueRefundMeta } = useGetRegistrationsDueRefundQuery({ page: 1, limit: 1 });
+    const dueRefundCount = dueRefundMeta?.total ?? 0;
 
     const pendingRegistrationsCount = useMemo(() => {
         if (!leaguesPage?.data?.length) return 0;
@@ -303,7 +304,7 @@ const AdminDashboard = () => {
                                         </div>
 
                                         <div className="p-6 flex-1 flex flex-col gap-4 relative z-10">
-                                            {pendingRegistrationsCount === 0 && openDisputesCount === 0 && dueRefundList.length === 0 ? (
+                                            {pendingRegistrationsCount === 0 && openDisputesCount === 0 && dueRefundCount === 0 ? (
                                                 <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
                                                     <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-6 text-emerald-500 border border-emerald-500/20 shadow-inner">
                                                         <CheckCircle2 className="size-10" />
@@ -355,7 +356,7 @@ const AdminDashboard = () => {
                                                         </div>
                                                     )}
 
-                                                    {dueRefundList.length > 0 && (
+                                                    {dueRefundCount > 0 && (
                                                         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 shadow-sm">
                                                             <div className="flex items-center justify-between mb-4">
                                                                 <h4 className="font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2 text-sm">
@@ -363,7 +364,7 @@ const AdminDashboard = () => {
                                                                     Due refunds
                                                                 </h4>
                                                                 <span className="bg-amber-500 text-amber-950 text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm">
-                                                                    {dueRefundList.length}
+                                                                    {dueRefundCount}
                                                                 </span>
                                                             </div>
                                                             <Link href="/admin/reporting" className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/10 transition-all group">

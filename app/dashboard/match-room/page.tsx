@@ -23,13 +23,13 @@ function MatchRoomContent() {
   const isNewUser = !user?.profile?.displayName;
   const userId = user?.id;
 
+  // GET endpoint now auto-creates the room when within the join window,
+  // so polling alone is sufficient — no separate "ensure" call needed.
   const { data: roomByMatch, isLoading: isLoadingRoom } = useGetRoomByMatchIdQuery(
     matchIdFromUrl!,
     {
       skip: !matchIdFromUrl || !!codeFromUrl,
-      // Room is created on a cron up to ~10m before kickoff; poll until it exists.
-      // Do not reference `roomByMatch` here — it is this hook's return value (TS circular init).
-      pollingInterval: matchIdFromUrl && !codeFromUrl ? 5000 : 0,
+      pollingInterval: matchIdFromUrl && !codeFromUrl ? 3000 : 0,
     }
   );
 

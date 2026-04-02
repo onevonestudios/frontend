@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { format } from "date-fns"
+import { format, isBefore, startOfDay } from "date-fns"
+import type { Matcher } from "react-day-picker"
 import { Calendar as CalendarIcon, ChevronDown, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -19,10 +20,36 @@ interface DatePickerProps {
     disabled?: boolean
     className?: string
     showTime?: boolean
+    /** Extra day rules for react-day-picker (e.g. league-specific windows). */
+    calendarDisabled?: Matcher | Matcher[]
+    /** Disable calendar days before today (local midnight). */
+    disablePastCalendarDays?: boolean
+    /** For <Label htmlFor="…"> pairing with the trigger button. */
+    triggerId?: string
 }
 
-export function DatePicker({ date, setDate, placeholder = "Pick a date", disabled, className, showTime = false }: DatePickerProps) {
+export function DatePicker({
+    date,
+    setDate,
+    placeholder = "Pick a date",
+    disabled,
+    className,
+    showTime = false,
+    calendarDisabled,
+    disablePastCalendarDays = false,
+    triggerId,
+}: DatePickerProps) {
     const [isOpen, setIsOpen] = React.useState(false)
+
+    const disabledMatchers = React.useMemo<Matcher | Matcher[] | undefined>(() => {
+        const past: Matcher | undefined = disablePastCalendarDays
+            ? (day) => isBefore(startOfDay(day), startOfDay(new Date()))
+            : undefined
+        if (past && calendarDisabled) {
+            return [past, calendarDisabled]
+        }
+        return past ?? calendarDisabled
+    }, [calendarDisabled, disablePastCalendarDays])
 
     // Handle time changes
     const handleTimeChange = (type: 'hours' | 'minutes', value: string) => {
@@ -37,9 +64,10 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
     };
 
     return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <Popover open={isOpen} onOpenChange={setIsOpen} modal={false}>
             <PopoverTrigger asChild>
                 <Button
+                    id={triggerId}
                     variant={"outline"}
                     className={cn(
                         "w-full justify-between text-left font-medium h-12 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50/50 hover:border-primary/30 transition-all shadow-sm focus:ring-2 focus:ring-primary/20",
@@ -63,8 +91,8 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                     <ChevronDown className={cn("size-4 text-gray-400 transition-transform duration-200 flex-shrink-0 ml-2", isOpen && "rotate-180")} />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent 
-                className="w-auto p-2 bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/5 rounded-2xl z-[100]" 
+            <PopoverContent
+                className="w-auto p-2 bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/5 rounded-2xl z-[200]"
                 align="start"
                 sideOffset={8}
             >
@@ -75,6 +103,7 @@ export function DatePicker({ date, setDate, placeholder = "Pick a date", disable
                     <Calendar
                         mode="single"
                         selected={date}
+                        disabled={disabledMatchers}
                         onSelect={(d) => {
                             if (!d) {
                                 setDate(undefined);

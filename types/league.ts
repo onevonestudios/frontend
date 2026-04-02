@@ -368,15 +368,23 @@ export interface MyLeagueUpcomingMatch {
 /**
  * My league entry with live and upcoming matches (GET /leagues/me)
  */
+/** League summary on GET /leagues/me */
+export type MyLeagueSummaryLeague = {
+    id: string;
+    name: string;
+    gameVersion: GameVersion;
+    division: Division;
+    status: LeagueStatus;
+    /** Legacy multi-tier; when seasonTier is set, prefer seasonTier.tier */
+    tiers?: SkillTier[];
+    seasonTier?: { tier: SkillTier } | null;
+    /** Backend league tier type; used when `tiers` is empty (maps to skill tier for display) */
+    tierType?: string | null;
+    season?: { id: string; name: string; startDate: string } | null;
+};
+
 export interface MyLeagueWithUpcoming {
-    league: {
-        id: string;
-        name: string;
-        gameVersion: GameVersion;
-        division: Division;
-        status: LeagueStatus;
-        season?: { id: string; name: string; startDate: string } | null;
-    };
+    league: MyLeagueSummaryLeague;
     registrationId?: string;
     registrationStatus: RegistrationStatus;
     payment?: RegistrationPayment | null;
@@ -422,6 +430,13 @@ export interface PaginatedLeaguesResponse {
 /**
  * UI mapping for skill tiers
  */
+export const SKILL_TIER_SORT_RANK: Record<SkillTier, number> = {
+    ELITE: 0,
+    ADVANCED: 1,
+    INTERMEDIATE: 2,
+    BEGINNER: 3,
+};
+
 export const SKILL_TIER_CONFIG: Record<SkillTier, {
     label: string;
     color: string;
@@ -479,3 +494,66 @@ export const LEAGUE_STATUS_LABELS: Record<LeagueStatus, string> = {
     COMPLETED: 'Completed',
     CANCELLED: 'Cancelled',
 };
+
+/** Maps API tierType when DB `tiers` / seasonTier are empty */
+const API_TIER_TYPE_TO_SKILL: Partial<Record<string, SkillTier>> = {
+    PREMIER: "ELITE",
+    CONFERENCE: "ADVANCED",
+    REGIONAL: "INTERMEDIATE",
+    ACADEMY: "BEGINNER",
+    LEAGUE: "ELITE",
+};
+
+function collectEffectiveSkillTiersForMyLeague(
+    league: Pick<MyLeagueSummaryLeague, "tiers" | "seasonTier" | "tierType">,
+): SkillTier[] {
+    if (league.seasonTier?.tier != null) {
+        return [league.seasonTier.tier];
+    }
+    if (league.tiers?.length) {
+        return [...league.tiers];
+    }
+    if (league.tierType) {
+        const mapped = API_TIER_TYPE_TO_SKILL[league.tierType];
+        if (mapped) {
+            return [mapped];
+        }
+    }
+    return [];
+}
+
+/** Highest skill tier for hub-style badge (same labels as league page). */
+export function getMyLeaguePrimarySkillTier(
+    league: Pick<MyLeagueSummaryLeague, "tiers" | "seasonTier" | "tierType">,
+): SkillTier | null {
+    const raw = collectEffectiveSkillTiersForMyLeague(league);
+    if (!raw.length) {
+        return null;
+    }
+    return raw.reduce((best, t) => (SKILL_TIER_SORT_RANK[t] < SKILL_TIER_SORT_RANK[best] ? t : best));
+}
+
+/** Elite (0) first … Beginner (3); unknown / missing last */
+export function getMyLeagueTierSortRank(
+    league: Pick<MyLeagueSummaryLeague, "tiers" | "seasonTier" | "tierType">,
+): number {
+    const raw = collectEffectiveSkillTiersForMyLeague(league);
+    if (!raw.length) {
+        return 99;
+    }
+    return Math.min(...raw.map((t) => SKILL_TIER_SORT_RANK[t]));
+}
+
+/** e.g. "Elite · Advanced" for subtitle; null if no tier data */
+export function formatMyLeagueTierSegment(
+    league: Pick<MyLeagueSummaryLeague, "tiers" | "seasonTier" | "tierType">,
+): string | null {
+    const raw = collectEffectiveSkillTiersForMyLeague(league);
+    if (!raw.length) {
+        return null;
+    }
+    const unique = [...new Set(raw)].sort((a, b) => SKILL_TIER_SORT_RANK[a] - SKILL_TIER_SORT_RANK[b]);
+    return unique
+        .map((t) => SKILL_TIER_CONFIG[t].label.replace(/\s*Tier\s*$/i, "").trim())
+        .join(" · ");
+}
