@@ -123,8 +123,8 @@ export default function OpenGraphImage() {
                 maxWidth: 960,
               }}
             >
-              <span>Dominate</span>
-              <span style={{ color: "#6d28d9" }}>The Pitch</span>
+              <span>Compete.</span>
+              <span style={{ color: "#6d28d9" }}>Win. Stream.</span>
             </div>
             <div
               style={{
@@ -135,8 +135,7 @@ export default function OpenGraphImage() {
                 color: "rgba(71, 85, 105, 0.92)",
               }}
             >
-              Join the next generation of EA Sports FC tournaments and rise
-              through leagues that reward the best.
+              Play skill-based EA Sports FC leagues, earn promotion to higher leagues, avoid relegation to lower leagues, earn rewards, and stream live gameplay on Twitch and YouTube for extra revenue.
             </div>
           </div>
 
