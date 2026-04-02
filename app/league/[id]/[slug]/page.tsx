@@ -48,6 +48,7 @@ import {
     type RegistrationPayment,
 } from "@/types/league";
 import type { SkillTier } from "@/types";
+import { MATCH_ROOM_JOIN_WINDOW_MS } from "@/lib/constants/match-room";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
@@ -1927,11 +1928,47 @@ const LeagueDetails = () => {
                                                         </div>
 
                                                         {/* Actions */}
-                                                        {isMyFixture && ["ROOM_ACTIVE", "IN_PROGRESS", "PENDING_PROOF"].includes(match.status)
-                                                            && (match.matchRoom?.review?.decision === "INFO_REQUESTED" || (!proofGraceExpired
-                                                            && !(match.status === "PENDING_PROOF" && match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id)))) && (
+                                                        {isMyFixture && (() => {
+                                                            const msUntilKickOffForRoom = matchDate.getTime() - Date.now();
+                                                            const canJoinMatchRoomEarly =
+                                                                match.status === "SCHEDULED" &&
+                                                                msUntilKickOffForRoom <= MATCH_ROOM_JOIN_WINDOW_MS;
+                                                            const showLiveMatchRoomActions =
+                                                                ["ROOM_ACTIVE", "IN_PROGRESS", "PENDING_PROOF"].includes(match.status) &&
+                                                                (match.matchRoom?.review?.decision === "INFO_REQUESTED" ||
+                                                                    (!proofGraceExpired &&
+                                                                        !(match.status === "PENDING_PROOF" &&
+                                                                            match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id))));
+
+                                                            const joinRoomExpired = match.matchRoom
+                                                                ? (() => {
+                                                                      const mr = match.matchRoom;
+                                                                      const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
+                                                                      if (!expired) return false;
+                                                                      if (mr.matchStartedAt && !mr.matchEndedAt) {
+                                                                          return new Date(mr.expiresAt).getTime() + 10 * 60 * 1000 < Date.now();
+                                                                      }
+                                                                      return true;
+                                                                  })()
+                                                                : false;
+
+                                                            if (!canJoinMatchRoomEarly && !showLiveMatchRoomActions) return null;
+
+                                                            return (
                                                             <div className="border-t border-border/10 bg-muted/30 p-3">
-                                                                {match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
+                                                                {canJoinMatchRoomEarly ? (
+                                                                    joinRoomExpired ? (
+                                                                        <Button size="sm" disabled className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
+                                                                            <Clock className="size-3" /> Room Expired
+                                                                        </Button>
+                                                                    ) : (
+                                                                        <Link href={`/dashboard/match-room?matchId=${match.id}`}>
+                                                                            <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
+                                                                                <Swords className="size-3" /> Join Match Room
+                                                                            </Button>
+                                                                        </Link>
+                                                                    )
+                                                                ) : match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
                                                                     <Link href={`/dashboard/match-room?matchId=${match.id}`}>
                                                                         <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-rose-600 hover:bg-rose-500">
                                                                             <Upload className="size-3" /> Upload More Proof
@@ -1943,15 +1980,7 @@ const LeagueDetails = () => {
                                                                             <Swords className="size-3" /> Submit Proof
                                                                         </Button>
                                                                     </Link>
-                                                                ) : match.matchRoom && (() => {
-                                                                    const mr = match.matchRoom;
-                                                                    const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
-                                                                    if (!expired) return false;
-                                                                    if (mr.matchStartedAt && !mr.matchEndedAt) {
-                                                                        return new Date(mr.expiresAt).getTime() + 10 * 60 * 1000 < Date.now();
-                                                                    }
-                                                                    return true;
-                                                                })() ? (
+                                                                ) : joinRoomExpired ? (
                                                                     <Button size="sm" disabled className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
                                                                         <Clock className="size-3" /> Room Expired
                                                                     </Button>
@@ -1963,14 +1992,18 @@ const LeagueDetails = () => {
                                                                     </Link>
                                                                 )}
                                                             </div>
-                                                        )}
+                                                            );
+                                                        })()}
                                                         {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
                                                             <div className="border-t border-border/10 bg-muted/30 p-3">
                                                                 {isMyFixture && match.status === "SCHEDULED" && (() => {
                                                                     const msUntilKickOff = matchDate.getTime() - Date.now();
                                                                     const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
                                                                     const pendingRequest = (match.rescheduleRequests as any[])?.[0];
-                                                                    const isOpponent = pendingRequest && user?.id && pendingRequest.requestedById !== user.id;
+                                                                    const requesterId =
+                                                                        pendingRequest?.requestedById ?? pendingRequest?.requestedBy?.id;
+                                                                    const isOpponent =
+                                                                        Boolean(pendingRequest && user?.id && requesterId && requesterId !== user.id);
 
                                                                     if (pendingRequest) {
                                                                         return (

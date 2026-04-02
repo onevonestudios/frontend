@@ -1,9 +1,50 @@
-import { apiSlice, transformResponse } from "../../api/apiSlice";
+import { apiSlice, transformResponse, transformResponseAllowNull } from "../../api/apiSlice";
+
+export type TrustLevel = "NONE" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+
+export type RoomStreamPhase =
+  | "WAITING_FOR_ACTIVATION"
+  | "WAITING_FOR_STREAM"
+  | "STREAM_DETECTED"
+  | "READY_TO_START"
+  | "IN_PROGRESS"
+  | "COMPLETED";
+
+export interface StreamGateSnapshotDto {
+  verificationCode: string;
+  bothActivated: boolean;
+  atLeastOneLive: boolean;
+  streamStable: boolean;
+  liveCount: number;
+  streamSetupExpired: boolean;
+  streamSetupDeadlineAt: string | null;
+  trustLevel: TrustLevel;
+  confidence: number;
+  roomStreamPhase: RoomStreamPhase;
+  player1: {
+    activated: boolean;
+    platform: string | null;
+    subject: string | null;
+    isLive: boolean;
+  };
+  player2: {
+    activated: boolean;
+    platform: string | null;
+    subject: string | null;
+    isLive: boolean;
+  };
+  featuredEmbed: {
+    type: "twitch" | "youtube" | null;
+    twitchChannel: string | null;
+    youtubeVideoId: string | null;
+  };
+}
 
 export interface MatchRoomDto {
   id: string;
   matchId: string;
   roomCode: string;
+  verificationCode?: string;
   status: "WAITING" | "ACTIVE" | "EXPIRED" | "COMPLETED";
   expiresAt: string;
   playerAJoinedAt: string | null;
@@ -11,6 +52,13 @@ export interface MatchRoomDto {
   matchStartedAt: string | null;
   matchEndedAt: string | null;
   proofDeadline: string | null;
+  streamSetupDeadlineAt?: string | null;
+  player1StreamPlatform?: string | null;
+  player1StreamSubject?: string | null;
+  player1StreamActivatedAt?: string | null;
+  player2StreamPlatform?: string | null;
+  player2StreamSubject?: string | null;
+  player2StreamActivatedAt?: string | null;
   match: {
     id: string;
     leagueId?: string;
@@ -107,9 +155,32 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Matches"],
     }),
 
+    getStreamGate: builder.query<StreamGateSnapshotDto, string>({
+      query: (roomCode) => `/match-rooms/${roomCode}/stream-gate`,
+      transformResponse: transformResponse<StreamGateSnapshotDto>,
+      providesTags: ["Matches"],
+    }),
+
+    activateStream: builder.mutation<
+      { activated: boolean; platform: string; subject: string },
+      { roomCode: string; platform: "TWITCH" | "YOUTUBE" }
+    >({
+      query: ({ roomCode, platform }) => ({
+        url: `/match-rooms/${roomCode}/stream-activation`,
+        method: "POST",
+        body: { platform },
+      }),
+      transformResponse: transformResponse<{
+        activated: boolean;
+        platform: string;
+        subject: string;
+      }>,
+      invalidatesTags: ["Matches"],
+    }),
+
     getRoomByMatchId: builder.query<MatchRoomDto | null, string>({
       query: (matchId) => `/match-rooms/match/${matchId}`,
-      transformResponse: transformResponse<MatchRoomDto | null>,
+      transformResponse: transformResponseAllowNull<MatchRoomDto>,
       providesTags: ["Matches"],
     }),
 
@@ -145,6 +216,8 @@ export const {
   useStartMatchMutation,
   useEndMatchMutation,
   useGetRoomByCodeQuery,
+  useGetStreamGateQuery,
+  useActivateStreamMutation,
   useGetRoomByMatchIdQuery,
   useSubmitProofMutation,
   useGetProofsForRoomQuery,

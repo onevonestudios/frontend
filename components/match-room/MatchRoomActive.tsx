@@ -7,14 +7,16 @@ import {
   useStartMatchMutation,
   useEndMatchMutation,
   useGetRoomByCodeQuery,
+  useGetStreamGateQuery,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
+import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
+import { MatchRoomSidebar } from "./MatchRoomSidebar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
-  Play,
   StopCircle,
   Loader2,
   CheckCircle2,
@@ -32,6 +34,18 @@ interface MatchRoomActiveProps {
 
 type Phase = "ready" | "in_progress" | "submit_scores" | "proof_submission" | "grace_expired" | "verified";
 
+function parseStartMatchError(err: unknown): string {
+  const e = err as {
+    data?: { message?: string | { message?: string }; statusCode?: number };
+  };
+  const m = e?.data?.message;
+  if (typeof m === "string") return m;
+  if (m && typeof m === "object" && "message" in m && typeof m.message === "string") {
+    return m.message;
+  }
+  return "Failed to start match";
+}
+
 export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [p1Score, setP1Score] = useState("");
@@ -42,6 +56,15 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const { socket, connected } = useSocket();
   const { data: room, refetch } = useGetRoomByCodeQuery(roomCode, {
     pollingInterval: phase === "proof_submission" ? 3000 : 10000,
+  });
+
+  // Poll whenever we have room details; do not require status === ACTIVE (avoids missing
+  // polls if the client briefly has a stale WAITING payload after both players join).
+  const gateSkip = !roomCode || !room || room.status === "COMPLETED";
+
+  const { data: gate, isLoading: isGateLoading } = useGetStreamGateQuery(roomCode, {
+    pollingInterval: 5000,
+    skip: gateSkip,
   });
 
   const [startMatch, { isLoading: isStarting }] = useStartMatchMutation();
@@ -147,9 +170,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       setPhase("in_progress");
       toast.success("Match started");
     } catch (err) {
-      toast.error(
-        (err as { data?: { message?: string } })?.data?.message || "Failed to start"
-      );
+      toast.error(parseStartMatchError(err));
     }
   }, [roomCode, startMatch]);
 
@@ -177,210 +198,211 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     room?.match?.player2?.profile?.displayName || "Player 2";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
-            <Shield className="size-6 text-primary" />
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
+      {/* Left Column - Main Content */}
+      <div className="xl:col-span-8 flex flex-col gap-6">
+        <div className="flex items-center justify-between p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
+              <Shield className="size-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-black font-heading tracking-tight text-lg">
+                {player1Name} <span className="text-muted-foreground mx-1">vs</span> {player2Name}
+              </p>
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mt-1">Room: <span className="font-mono text-foreground">{roomCode}</span></p>
+            </div>
           </div>
-          <div>
-            <p className="font-black font-heading tracking-tight text-lg">
-              {player1Name} <span className="text-muted-foreground mx-1">vs</span> {player2Name}
-            </p>
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mt-1">Room: <span className="font-mono text-foreground">{roomCode}</span></p>
-          </div>
+          <Badge
+            variant={
+              phase === "verified"
+                ? "default"
+                : phase === "grace_expired"
+                  ? "destructive"
+                  : phase === "proof_submission"
+                    ? "secondary"
+                    : "outline"
+            }
+            className="px-4 py-1.5 text-xs font-black uppercase tracking-widest"
+          >
+            {phase === "ready" && "Ready"}
+            {phase === "in_progress" && `Live ${matchElapsed}`}
+            {phase === "submit_scores" && "Enter Scores"}
+            {phase === "proof_submission" && "Submit Proof"}
+            {phase === "grace_expired" && "Submit Result"}
+            {phase === "verified" && "Verified"}
+          </Badge>
         </div>
-        <Badge
-          variant={
-            phase === "verified"
-              ? "default"
-              : phase === "grace_expired"
-                ? "destructive"
-                : phase === "proof_submission"
-                  ? "secondary"
-                  : "outline"
-          }
-          className="px-4 py-1.5 text-xs font-black uppercase tracking-widest"
-        >
-          {phase === "ready" && "Ready"}
-          {phase === "in_progress" && `Live ${matchElapsed}`}
-          {phase === "submit_scores" && "Enter Scores"}
-          {phase === "proof_submission" && "Submit Proof"}
-          {phase === "grace_expired" && "Submit Result"}
-          {phase === "verified" && "Verified"}
-        </Badge>
+
+        {phase === "ready" && room && (
+          <MatchRoomStreamPrep
+            roomCode={roomCode}
+            room={room}
+            userId={userId}
+            onStartMatch={handleStart}
+            isStarting={isStarting}
+            gate={gate}
+            isGateLoading={isGateLoading}
+          />
+        )}
+
+        {phase === "in_progress" && (
+          <div className="flex flex-col gap-8 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-primary to-emerald-500 animate-pulse" />
+            
+            <div className="flex flex-col items-center justify-center gap-3">
+              <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-background border border-border/50 shadow-inner">
+                <Timer className="size-6 text-primary animate-pulse" />
+                <span className="text-4xl font-mono font-black tracking-widest">{matchElapsed}</span>
+              </div>
+              <p className="text-center font-bold text-muted-foreground uppercase tracking-widest text-xs mt-2">
+                Match in progress
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 max-w-md mx-auto w-full">
+              <div className="space-y-3 text-center">
+                <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player1Name}</label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={p1Score}
+                  onChange={(e) => handleP1ScoreChange(e.target.value)}
+                  placeholder="0"
+                  className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
+                />
+              </div>
+              <div className="space-y-3 text-center">
+                <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player2Name}</label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={p2Score}
+                  onChange={(e) => handleP2ScoreChange(e.target.value)}
+                  placeholder="0"
+                  className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-center mt-4">
+              <Button
+                onClick={handleEnd}
+                disabled={isEnding || !p1Score || !p2Score}
+                variant="destructive"
+                size="lg"
+                className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-rose-500/20 w-full max-w-md"
+              >
+                {isEnding ? (
+                  <Loader2 className="size-5 animate-spin mr-2" />
+                ) : (
+                  <StopCircle className="size-5 mr-2" />
+                )}
+                End Match & Submit Scores
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {phase === "proof_submission" && room && !proofSubmitted && (
+          <>
+            {isInfoRequested && room.review?.notes && (
+              <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+                <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
+                <div>
+                  <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
+                  <p className="text-sm text-muted-foreground mt-1">{room.review.notes}</p>
+                </div>
+              </div>
+            )}
+            {isInfoRequested && !room.review?.notes && (
+              <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+                <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
+                <div>
+                  <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
+                  <p className="text-sm text-muted-foreground mt-1">Please upload additional evidence for your match. You have 24 hours.</p>
+                </div>
+              </div>
+            )}
+            <ProofSubmission
+              matchRoomId={room.id}
+              proofDeadline={isInfoRequested && room.review?.additionalProofDeadline
+                ? room.review.additionalProofDeadline
+                : room.proofDeadline}
+              hardDeadline={!!isInfoRequested}
+              onSubmitted={() => {
+                setProofSubmitted(true);
+                refetch();
+              }}
+              onGraceExpired={() => setPhase("grace_expired")}
+            />
+          </>
+        )}
+
+        {proofSubmitted && (
+          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
+            <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
+              <CheckCircle2 className="size-10 text-emerald-500" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Submitted</h3>
+              <p className="text-muted-foreground font-medium max-w-sm">
+                Your proof is being verified. You'll be notified of the result shortly.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {phase === "grace_expired" && room && (
+          <div className="flex flex-col items-center gap-6 p-10 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm text-center">
+            <div className="size-20 rounded-full bg-amber-500/10 flex items-center justify-center mb-2">
+              <FileText className="size-10 text-amber-500" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Window Closed</h3>
+              <p className="text-muted-foreground font-medium max-w-sm">
+                The proof submission grace period has ended. You can still submit your match result manually on the league page — one player submits the score and the other confirms or disputes.
+              </p>
+            </div>
+            {room.match?.leagueId && (
+              <Link href={`/league/${room.match.leagueId}`}>
+                <Button
+                  size="lg"
+                  className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-amber-500/20 bg-amber-600 hover:bg-amber-500 gap-2"
+                >
+                  Go to League Page
+                  <ArrowRight className="size-5" />
+                </Button>
+              </Link>
+            )}
+          </div>
+        )}
+
+        {phase === "verified" && (
+          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
+            <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
+              <CheckCircle2 className="size-10 text-emerald-500" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Match Verified</h3>
+              <p className="text-muted-foreground font-medium max-w-sm">
+                This match has been verified successfully and standings have been updated.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
-      {phase === "ready" && (
-        <div className="flex flex-col items-center gap-6 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
-          <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
-            <Play className="size-10 text-emerald-500 ml-2" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Ready to Start</h3>
-            <p className="text-muted-foreground font-medium">Both players are ready. Start the match when you begin playing.</p>
-          </div>
-          <Button 
-            onClick={handleStart} 
-            disabled={isStarting} 
-            size="lg"
-            className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-500"
-          >
-            {isStarting ? (
-              <Loader2 className="size-5 animate-spin mr-2" />
-            ) : (
-              <Play className="size-5 mr-2" />
-            )}
-            Start Match
-          </Button>
-        </div>
-      )}
-
-      {phase === "in_progress" && (
-        <div className="flex flex-col gap-8 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-primary to-emerald-500 animate-pulse" />
-          
-          <div className="flex flex-col items-center justify-center gap-3">
-            <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-background border border-border/50 shadow-inner">
-              <Timer className="size-6 text-primary animate-pulse" />
-              <span className="text-4xl font-mono font-black tracking-widest">{matchElapsed}</span>
-            </div>
-            <p className="text-center font-bold text-muted-foreground uppercase tracking-widest text-xs mt-2">
-              Match in progress
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6 max-w-md mx-auto w-full">
-            <div className="space-y-3 text-center">
-              <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player1Name}</label>
-              <Input
-                type="number"
-                min={0}
-                value={p1Score}
-                onChange={(e) => handleP1ScoreChange(e.target.value)}
-                placeholder="0"
-                className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
-              />
-            </div>
-            <div className="space-y-3 text-center">
-              <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player2Name}</label>
-              <Input
-                type="number"
-                min={0}
-                value={p2Score}
-                onChange={(e) => handleP2ScoreChange(e.target.value)}
-                placeholder="0"
-                className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-center mt-4">
-            <Button
-              onClick={handleEnd}
-              disabled={isEnding || !p1Score || !p2Score}
-              variant="destructive"
-              size="lg"
-              className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-rose-500/20 w-full max-w-md"
-            >
-              {isEnding ? (
-                <Loader2 className="size-5 animate-spin mr-2" />
-              ) : (
-                <StopCircle className="size-5 mr-2" />
-              )}
-              End Match & Submit Scores
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {phase === "proof_submission" && room && !proofSubmitted && (
-        <>
-          {isInfoRequested && room.review?.notes && (
-            <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
-              <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
-              <div>
-                <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
-                <p className="text-sm text-muted-foreground mt-1">{room.review.notes}</p>
-              </div>
-            </div>
-          )}
-          {isInfoRequested && !room.review?.notes && (
-            <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
-              <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
-              <div>
-                <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
-                <p className="text-sm text-muted-foreground mt-1">Please upload additional evidence for your match. You have 24 hours.</p>
-              </div>
-            </div>
-          )}
-          <ProofSubmission
-            matchRoomId={room.id}
-            proofDeadline={isInfoRequested && room.review?.additionalProofDeadline
-              ? room.review.additionalProofDeadline
-              : room.proofDeadline}
-            hardDeadline={!!isInfoRequested}
-            onSubmitted={() => {
-              setProofSubmitted(true);
-              refetch();
-            }}
-            onGraceExpired={() => setPhase("grace_expired")}
+      {/* Right Column - Sidebar */}
+      <div className="xl:col-span-4 flex flex-col gap-6">
+        {room && (
+          <MatchRoomSidebar
+            room={room}
+            gate={gate}
+            isGateLoading={isGateLoading}
           />
-        </>
-      )}
-
-      {proofSubmitted && (
-        <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
-          <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
-            <CheckCircle2 className="size-10 text-emerald-500" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Submitted</h3>
-            <p className="text-muted-foreground font-medium max-w-sm">
-              Your proof is being verified. You'll be notified of the result shortly.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {phase === "grace_expired" && room && (
-        <div className="flex flex-col items-center gap-6 p-10 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm text-center">
-          <div className="size-20 rounded-full bg-amber-500/10 flex items-center justify-center mb-2">
-            <FileText className="size-10 text-amber-500" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Window Closed</h3>
-            <p className="text-muted-foreground font-medium max-w-sm">
-              The proof submission grace period has ended. You can still submit your match result manually on the league page — one player submits the score and the other confirms or disputes.
-            </p>
-          </div>
-          {room.match?.leagueId && (
-            <Link href={`/league/${room.match.leagueId}`}>
-              <Button
-                size="lg"
-                className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-amber-500/20 bg-amber-600 hover:bg-amber-500 gap-2"
-              >
-                Go to League Page
-                <ArrowRight className="size-5" />
-              </Button>
-            </Link>
-          )}
-        </div>
-      )}
-
-      {phase === "verified" && (
-        <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
-          <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
-            <CheckCircle2 className="size-10 text-emerald-500" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Match Verified</h3>
-            <p className="text-muted-foreground font-medium max-w-sm">
-              This match has been verified successfully and standings have been updated.
-            </p>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

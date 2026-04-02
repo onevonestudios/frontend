@@ -25,7 +25,12 @@ function MatchRoomContent() {
 
   const { data: roomByMatch, isLoading: isLoadingRoom } = useGetRoomByMatchIdQuery(
     matchIdFromUrl!,
-    { skip: !matchIdFromUrl || !!codeFromUrl }
+    {
+      skip: !matchIdFromUrl || !!codeFromUrl,
+      // Room is created on a cron up to ~10m before kickoff; poll until it exists.
+      pollingInterval:
+        matchIdFromUrl && !codeFromUrl && !roomByMatch ? 5000 : 0,
+    }
   );
 
   const resolvedCode = codeFromUrl || roomByMatch?.roomCode || undefined;
@@ -62,11 +67,22 @@ function MatchRoomContent() {
             </div>
           </div>
 
-          <div className="max-w-2xl mx-auto w-full">
+          <div className={`mx-auto w-full ${activeRoomCode && userId ? "max-w-[1400px]" : "max-w-2xl"}`}>
             {matchIdFromUrl && !codeFromUrl && isLoadingRoom ? (
               <div className="flex flex-col items-center justify-center py-32 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card to-card/50">
                 <Loader2 className="size-10 animate-spin text-primary mb-4" />
                 <p className="text-muted-foreground font-medium text-lg">Looking up match room...</p>
+              </div>
+            ) : matchIdFromUrl &&
+              !codeFromUrl &&
+              !isLoadingRoom &&
+              roomByMatch == null ? (
+              <div className="flex flex-col items-center justify-center py-24 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card to-card/50 px-8">
+                <Loader2 className="size-10 animate-spin text-primary mb-4" />
+                <p className="text-foreground font-bold text-lg font-heading">Setting up match room</p>
+                <p className="text-muted-foreground text-sm max-w-md mt-2 leading-relaxed">
+                  Match rooms open <span className="font-semibold text-foreground">10 minutes</span> before kickoff. This page refreshes automatically—keep it open or try again shortly.
+                </p>
               </div>
             ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(
               roomByMatch.matchStartedAt && !roomByMatch.matchEndedAt &&
