@@ -13,7 +13,7 @@ import { createPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = createPageMetadata({
   title: "1v1 Football Esports Platform | Win Rewards, Compete in Leagues & Tournaments",
   description:
-    "Compete in skill-based 1v1 football leagues and tournaments. Win rewards, climb leaderboards, track live match results, and prove your skills on oneVone Studios.",
+    "Join the next generation of EA Sports FC tournaments. Compete in skill-based 1v1 football leagues and tournaments, earn promotion to higher leagues, avoid relegation to lower leagues, win rewards, and stream live gameplay on Twitch and YouTube for extra revenue on oneVone Studios.",
   path: "/",
   keywords: [
     "1v1 football esports",
