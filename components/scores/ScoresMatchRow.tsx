@@ -175,7 +175,7 @@ export function ScoresMatchRow({
                                         {p2Score}
                                     </span>
                                 </div>
-                                {/* {match.result?.status === "FORFEIT" && (
+                                {match.result?.status === "FORFEIT" && (
                                     <Badge
                                         className={cn(
                                             "border-none px-1.5 py-0 text-[8px] sm:text-[9px] font-black uppercase tracking-widest shadow-none",
@@ -184,7 +184,7 @@ export function ScoresMatchRow({
                                     >
                                         Forfeit
                                     </Badge>
-                                )} */}
+                                )}
                             </div>
                         ) : isResultTBC ? (
                             <span className="text-xs font-black uppercase tracking-widest text-amber-500">TBC</span>
