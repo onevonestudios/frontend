@@ -69,10 +69,16 @@ const ChampionsLeague = () => {
     const { data: following } = useGetMyFollowingQuery(undefined, { skip: !user });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
-    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, {
+        skip: !user,
+        pollingInterval: 30_000,
+    });
     const clListForUser = useMemo(() => clList.filter((c) => c.status !== "DRAFT"), [clList]);
     const activeCl = clListForUser.find((c) => c.status === "OPEN" || c.status === "IN_PROGRESS") ?? clListForUser[0];
-    const { data: bracketData } = useGetChampionsLeagueByIdQuery(activeCl?.id ?? "", { skip: !activeCl?.id, pollingInterval: 30_000 });
+    const { data: bracketData } = useGetChampionsLeagueByIdQuery(activeCl?.id ?? "", {
+        skip: !user || !activeCl?.id,
+        pollingInterval: 30_000,
+    });
     const { data: myChampionsLeagues = [] } = useGetMyChampionsLeaguesQuery(undefined, { skip: !user, pollingInterval: 30_000 });
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });

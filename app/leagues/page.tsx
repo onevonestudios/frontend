@@ -380,7 +380,7 @@ const LeagueDiscovery = () => {
         pollingInterval: 30_000,
     });
     const { data: myLeagues } = useGetMyLeaguesQuery(undefined, { pollingInterval: 30_000 });
-    const { data: clList = [] } = useGetChampionsLeaguesQuery();
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { skip: !user });
     const { data: myEligibility } = useGetMyEligibilityQuery(undefined);
 
     // Default game version dropdown to user preference when set (once)

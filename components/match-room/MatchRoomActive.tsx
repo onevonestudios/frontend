@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useSocket } from "@/lib/socket/SocketProvider";
 import {
@@ -9,6 +9,7 @@ import {
   useSubmitRoomStreamMutation,
   useGetRoomByCodeQuery,
   useGetStreamGateQuery,
+  useRefreshStreamReplaysMutation,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
@@ -27,6 +28,7 @@ import {
   ArrowRight,
   AlertTriangle,
   Video,
+  ExternalLink,
 } from "lucide-react";
 
 interface MatchRoomActiveProps {
@@ -61,6 +63,28 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     pollingInterval: phase === "proof_submission" ? 3000 : 10000,
   });
 
+  const needsReplayPoll = useMemo(
+    () =>
+      !!room?.matchEndedAt &&
+      ((["TWITCH", "YOUTUBE"].includes(room.player1StreamPlatform ?? "") &&
+        !room.player1ReplayUrl) ||
+        (["TWITCH", "YOUTUBE"].includes(room.player2StreamPlatform ?? "") &&
+          !room.player2ReplayUrl)),
+    [
+      room?.matchEndedAt,
+      room?.player1StreamPlatform,
+      room?.player1ReplayUrl,
+      room?.player2StreamPlatform,
+      room?.player2ReplayUrl,
+    ],
+  );
+
+  useEffect(() => {
+    if (!needsReplayPoll) return;
+    const id = setInterval(() => void refetch(), 8000);
+    return () => clearInterval(id);
+  }, [needsReplayPoll, refetch]);
+
   // Poll whenever we have room details; do not require status === ACTIVE (avoids missing
   // polls if the client briefly has a stale WAITING payload after both players join).
   const gateSkip = !roomCode || !room || room.status === "COMPLETED";
@@ -74,6 +98,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const [endMatch, { isLoading: isEnding }] = useEndMatchMutation();
   const [submitRoomStream, { isLoading: isSubmittingStream }] =
     useSubmitRoomStreamMutation();
+  const [refreshStreamReplays, { isLoading: isRefreshingReplays }] =
+    useRefreshStreamReplaysMutation();
 
   useEffect(() => {
     if (!socket || !roomCode) return;
@@ -229,6 +255,22 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const player2Name =
     room?.match?.player2?.profile?.displayName || "Player 2";
 
+  const showStreamReplayCard =
+    !!room?.matchEndedAt &&
+    (room.player1StreamPlatform === "TWITCH" ||
+      room.player1StreamPlatform === "YOUTUBE" ||
+      room.player2StreamPlatform === "TWITCH" ||
+      room.player2StreamPlatform === "YOUTUBE");
+
+  const handleRefreshReplays = useCallback(async () => {
+    try {
+      await refreshStreamReplays(roomCode).unwrap();
+      toast.success("Replay links refreshed");
+    } catch {
+      toast.error("Could not refresh replay links");
+    }
+  }, [roomCode, refreshStreamReplays]);
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
       {/* Left Column - Main Content */}
@@ -265,6 +307,89 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             {phase === "verified" && "Verified"}
           </Badge>
         </div>
+
+        {showStreamReplayCard && room && (
+          <div className="p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
+                  <Video className="size-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-black font-heading tracking-tight">Stream replays</p>
+                  <p className="text-sm text-muted-foreground font-medium mt-1 max-w-lg">
+                    After the match, Twitch turns the broadcast into a VOD (if enabled on the channel).
+                    YouTube live streams usually stay on the same watch link as the archive.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 font-bold uppercase tracking-wider"
+                onClick={handleRefreshReplays}
+                disabled={isRefreshingReplays}
+              >
+                {isRefreshingReplays ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Refresh links"
+                )}
+              </Button>
+            </div>
+            <div className="mt-5 space-y-3 border-t border-border/40 pt-5">
+              {(room.player1StreamPlatform === "TWITCH" ||
+                room.player1StreamPlatform === "YOUTUBE") && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+                  <span className="font-bold">
+                    {player1Name}
+                    <span className="text-muted-foreground font-medium ml-2">
+                      ({room.player1StreamPlatform === "TWITCH" ? "Twitch" : "YouTube"})
+                    </span>
+                  </span>
+                  {room.player1ReplayUrl ? (
+                    <a
+                      href={room.player1ReplayUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+                    >
+                      Watch replay
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                  )}
+                </div>
+              )}
+              {(room.player2StreamPlatform === "TWITCH" ||
+                room.player2StreamPlatform === "YOUTUBE") && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+                  <span className="font-bold">
+                    {player2Name}
+                    <span className="text-muted-foreground font-medium ml-2">
+                      ({room.player2StreamPlatform === "TWITCH" ? "Twitch" : "YouTube"})
+                    </span>
+                  </span>
+                  {room.player2ReplayUrl ? (
+                    <a
+                      href={room.player2ReplayUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+                    >
+                      Watch replay
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {phase === "ready" && room && (
           <MatchRoomStreamPrep

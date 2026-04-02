@@ -59,6 +59,12 @@ export interface MatchRoomDto {
   player2StreamPlatform?: string | null;
   player2StreamSubject?: string | null;
   player2StreamActivatedAt?: string | null;
+  player1LiveTwitchStreamId?: string | null;
+  player2LiveTwitchStreamId?: string | null;
+  player1LiveYoutubeVideoId?: string | null;
+  player2LiveYoutubeVideoId?: string | null;
+  player1ReplayUrl?: string | null;
+  player2ReplayUrl?: string | null;
   match: {
     id: string;
     leagueId?: string;
@@ -166,6 +172,15 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["Matches"],
     }),
 
+    refreshStreamReplays: builder.mutation<MatchRoomDto, string>({
+      query: (roomCode) => ({
+        url: `/match-rooms/${roomCode}/refresh-replays`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<MatchRoomDto>,
+      invalidatesTags: ["Matches"],
+    }),
+
     submitRoomStream: builder.mutation<
       SubmitStreamResponse,
       { roomCode: string; streamUrl: string }
@@ -246,6 +261,7 @@ export const {
   useStartMatchMutation,
   useEndMatchMutation,
   useSubmitRoomStreamMutation,
+  useRefreshStreamReplaysMutation,
   useGetRoomByCodeQuery,
   useGetStreamGateQuery,
   useActivateStreamMutation,

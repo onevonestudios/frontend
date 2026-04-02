@@ -327,7 +327,10 @@ const ChampionsLeagueBracketContent = () => {
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !user });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !user });
-    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, { pollingInterval: 30_000 });
+    const { data: clList = [] } = useGetChampionsLeaguesQuery(undefined, {
+        skip: !user,
+        pollingInterval: 30_000,
+    });
     const clListForDisplay = useMemo(() => {
         const base = isAdmin ? clList : clList.filter((c) => c.status !== "DRAFT");
         if (isDummyDataEnabled() && base.length === 0) {
@@ -342,7 +345,7 @@ const ChampionsLeagueBracketContent = () => {
     const isUsingDummyCl = isDummyDataEnabled() && selectedClId === DUMMY_CHAMPIONS_LEAGUE_ID;
 
     const { data: clFromApi, isLoading: clLoading } = useGetChampionsLeagueByIdQuery(selectedClId ?? "", {
-        skip: !selectedClId || selectedClId === DUMMY_CHAMPIONS_LEAGUE_ID,
+        skip: !user || !selectedClId || selectedClId === DUMMY_CHAMPIONS_LEAGUE_ID,
         refetchOnMountOrArgChange: true,
         pollingInterval: 30_000,
     });

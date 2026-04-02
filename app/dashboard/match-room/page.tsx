@@ -28,8 +28,8 @@ function MatchRoomContent() {
     {
       skip: !matchIdFromUrl || !!codeFromUrl,
       // Room is created on a cron up to ~10m before kickoff; poll until it exists.
-      pollingInterval:
-        matchIdFromUrl && !codeFromUrl && !roomByMatch ? 5000 : 0,
+      // Do not reference `roomByMatch` here — it is this hook's return value (TS circular init).
+      pollingInterval: matchIdFromUrl && !codeFromUrl ? 5000 : 0,
     }
   );
 

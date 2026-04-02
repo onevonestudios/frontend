@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { MatchRoomDto, StreamGateSnapshotDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { MatchRoomEmbed } from "./MatchRoomEmbed";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,28 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
   const showEmbed =
     gate?.atLeastOneLive &&
     (gate.featuredEmbed.twitchChannel || gate.featuredEmbed.youtubeVideoId);
+
+  useEffect(() => {
+    if (!showEmbed) return;
+    const hrefs = [
+      "https://player.twitch.tv",
+      "https://www.youtube.com",
+    ] as const;
+    const created: HTMLLinkElement[] = [];
+    for (const href of hrefs) {
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = href;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+      created.push(link);
+    }
+    return () => {
+      for (const link of created) {
+        link.remove();
+      }
+    };
+  }, [showEmbed]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,6 +61,15 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
               youtubeVideoId={gate.featuredEmbed.youtubeVideoId}
             />
           </div>
+          <p className="px-4 py-3 text-[11px] leading-snug text-muted-foreground border-t border-border/50 bg-muted/10">
+            Stream delay is controlled by the platform, not this site. For lower latency, the
+            broadcaster can turn on{" "}
+            <span className="font-semibold text-foreground/80">low latency</span> in{" "}
+            {gate.featuredEmbed.type === "youtube"
+              ? "YouTube Live"
+              : "Twitch Creator"}{" "}
+            settings before going live.
+          </p>
         </div>
       ) : (
         <div className="rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[240px]">
