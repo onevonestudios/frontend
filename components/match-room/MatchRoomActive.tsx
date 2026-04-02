@@ -271,6 +271,66 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     }
   }, [roomCode, refreshStreamReplays]);
 
+  const serverMatchComplete =
+    room &&
+    room.match?.status === "COMPLETED" &&
+    room.match.result &&
+    room.status !== "COMPLETED";
+
+  if (serverMatchComplete && room) {
+    const r = room.match.result!;
+    const isForfeit = r.status === "FORFEIT";
+    return (
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
+        <div className="xl:col-span-8 flex flex-col gap-6">
+          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
+            <div
+              className={`size-20 rounded-full flex items-center justify-center mb-2 ${
+                isForfeit ? "bg-amber-500/10" : "bg-emerald-500/10"
+              }`}
+            >
+              {isForfeit ? (
+                <AlertTriangle className="size-10 text-amber-500" />
+              ) : (
+                <CheckCircle2 className="size-10 text-emerald-500" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">
+                {isForfeit ? "Match resolved (forfeit)" : "Match complete"}
+              </h3>
+              <p className="text-muted-foreground font-medium max-w-sm">
+                Final score:{" "}
+                <span className="font-black text-foreground">
+                  {r.player1Score} – {r.player2Score}
+                </span>
+                {isForfeit && (
+                  <span className="block mt-2 text-xs uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                    Forfeit — non-disputable
+                  </span>
+                )}
+              </p>
+            </div>
+            {room.match.leagueId && (
+              <Link href={`/league/${room.match.leagueId}`}>
+                <Button
+                  size="lg"
+                  className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl gap-2"
+                >
+                  Go to League Page
+                  <ArrowRight className="size-5" />
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="xl:col-span-4 flex flex-col gap-6">
+          <MatchRoomSidebar room={room} gate={gate} isGateLoading={isGateLoading} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
       {/* Left Column - Main Content */}

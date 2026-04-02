@@ -102,7 +102,7 @@ function MatchRoomContent() {
                   Polling for updates...
                 </div>
               </div>
-            ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(
+            ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "COMPLETED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(
               roomByMatch.matchStartedAt && !roomByMatch.matchEndedAt &&
               new Date(roomByMatch.expiresAt).getTime() + 10 * 60 * 1000 > Date.now()
             ) && !(

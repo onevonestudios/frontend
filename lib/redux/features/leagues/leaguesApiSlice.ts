@@ -52,7 +52,7 @@ export interface SeasonScoresMatch {
     };
     result: {
         id: string;
-        status: 'PENDING' | 'CONFIRMED' | 'DISPUTED' | 'ADMIN_OVERRIDE';
+        status: 'PENDING' | 'CONFIRMED' | 'DISPUTED' | 'ADMIN_OVERRIDE' | 'FORFEIT';
         player1Score: number;
         player2Score: number;
         submittedBy?: string | null;

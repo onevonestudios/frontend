@@ -30,7 +30,8 @@ import {
     useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyPromotionalCardsQuery } from "@/lib/redux/features/promotional-cards/promotionalCardsApiSlice";
-import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation, useLazyGetRoomForfeitDetailQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import type { RoomForfeitDetailDto } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
@@ -155,7 +156,15 @@ function isAdminOverridden(result?: MatchResultUiState | null): boolean {
 }
 
 function isFinalScoreOnFixtures(result?: MatchResultUiState | null): boolean {
-    return result?.status === "CONFIRMED" || result?.status === "ADMIN_OVERRIDE";
+    return (
+        result?.status === "CONFIRMED" ||
+        result?.status === "ADMIN_OVERRIDE" ||
+        result?.status === "FORFEIT"
+    );
+}
+
+function isResolvedFixtureResult(result?: MatchResultUiState | null): boolean {
+    return isFinalScoreOnFixtures(result);
 }
 
 function hasOcrDetails(result?: MatchResultUiState | null): boolean {
@@ -336,6 +345,7 @@ const LeagueDetails = () => {
     const [createRescheduleRequest, { isLoading: isCreatingReschedule }] = useCreateRescheduleRequestMutation();
     const [respondToRescheduleRequest, { isLoading: isRespondingReschedule }] = useRespondToRescheduleRequestMutation();
     const [recalculateLeagueStatistics, { isLoading: isRecalculatingStats }] = useRecalculateLeagueStatisticsMutation();
+    const [triggerForfeitDetail, { data: forfeitDetail, isFetching: isForfeitDetailLoading }] = useLazyGetRoomForfeitDetailQuery();
 
     const [confirmResultId, setConfirmResultId] = useState<string | null>(null);
     const [disputeResult, setDisputeResult] = useState<{ resultId: string; reportedScore: string } | null>(null);
@@ -391,6 +401,10 @@ const LeagueDetails = () => {
     const [submitScreenshot, setSubmitScreenshot] = useState<File | null>(null);
     const [ocrDetailsMatch, setOcrDetailsMatch] = useState<any>(null);
 
+    const [forfeitDetailMatchId, setForfeitDetailMatchId] = useState<string | null>(null);
+    useEffect(() => {
+        if (forfeitDetailMatchId) triggerForfeitDetail(forfeitDetailMatchId);
+    }, [forfeitDetailMatchId, triggerForfeitDetail]);
     const [rescheduleModalMatch, setRescheduleModalMatch] = useState<any>(null);
     const [rescheduleProposedAt, setRescheduleProposedAt] = useState<Date | undefined>(undefined);
     const [rescheduleReviewOpen, setRescheduleReviewOpen] = useState<{
@@ -1898,6 +1912,18 @@ const LeagueDetails = () => {
                                                                                     OFFICIAL
                                                                                 </Badge>
                                                                             )}
+                                                                            {match.result?.status === "FORFEIT" && (
+                                                                                <Badge
+                                                                                    variant="outline"
+                                                                                    className={cn(
+                                                                                        "text-[8px] py-0 h-4 border-orange-500/30 text-orange-500",
+                                                                                        isAdmin && "cursor-pointer hover:bg-orange-500/10 transition-colors",
+                                                                                    )}
+                                                                                    onClick={isAdmin ? () => setForfeitDetailMatchId(match.id) : undefined}
+                                                                                >
+                                                                                    FORFEIT
+                                                                                </Badge>
+                                                                            )}
                                                                         </div>
                                                                     ) : match.result?.status === "PENDING" ? (
                                                                         <div className="flex flex-col items-center gap-1">
@@ -2004,8 +2030,22 @@ const LeagueDetails = () => {
                                                             </div>
                                                             );
                                                         })()}
-                                                        {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
+                                                        {(canSubmitOrConfirm ||
+                                                            (isMyFixture && match.status === "SCHEDULED") ||
+                                                            (isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT")) && (
                                                             <div className="border-t border-border/10 bg-muted/30 p-3">
+                                                                {isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT" && (
+                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`} className="block mb-2">
+                                                                        <Button
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            className="w-full h-8 text-[10px] font-bold uppercase tracking-wider border-orange-500/30 text-orange-600 hover:bg-orange-500/10"
+                                                                        >
+                                                                            <Swords className="size-3 mr-1.5" />
+                                                                            View outcome
+                                                                        </Button>
+                                                                    </Link>
+                                                                )}
                                                                 {isMyFixture && match.status === "SCHEDULED" && (() => {
                                                                     const msUntilKickOff = matchDate.getTime() - Date.now();
                                                                     const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
@@ -2076,7 +2116,7 @@ const LeagueDetails = () => {
                                                                 })()}
 
                                                                 {canSubmitOrConfirm &&
-                                                                    !isFinalScoreOnFixtures(match.result) &&
+                                                                    !isResolvedFixtureResult(match.result) &&
                                                                     match.result?.status !== "DISPUTED" && (
                                                                     <div className="flex gap-2">
                                                                         {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
@@ -2803,11 +2843,74 @@ const LeagueDetails = () => {
                                 </DialogContent>
                             </Dialog>
                         </div>
+
+                        {/* Forfeit detail modal (admin) */}
+                        <Dialog open={!!forfeitDetailMatchId} onOpenChange={(open) => { if (!open) setForfeitDetailMatchId(null); }}>
+                            <DialogContent className="sm:max-w-lg">
+                                <DialogHeader>
+                                    <DialogTitle className="flex items-center gap-2 text-orange-500">
+                                        <AlertCircle className="size-5" />
+                                        Match Forfeit Details
+                                    </DialogTitle>
+                                </DialogHeader>
+                                {isForfeitDetailLoading ? (
+                                    <div className="flex justify-center py-10"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+                                ) : forfeitDetail ? (
+                                    <ForfeitDetailContent detail={forfeitDetail} timezone={userTimezone} />
+                                ) : (
+                                    <p className="text-sm text-muted-foreground py-6 text-center">No forfeit data found for this match.</p>
+                                )}
+                            </DialogContent>
+                        </Dialog>
                     </main>
                 </div>
             </div>
         </RouteGuard>
     );
 };
+
+const FORFEIT_DATETIME_FMT: Intl.DateTimeFormatOptions = {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+};
+
+function ForfeitDetailContent({ detail, timezone }: { detail: RoomForfeitDetailDto; timezone: string }) {
+    const fmtTs = (iso: string | null) => {
+        if (!iso) return "—";
+        try { return formatInTimezone(iso, timezone, FORFEIT_DATETIME_FMT); } catch { return iso; }
+    };
+
+    const p1Name = detail.match.player1.profile?.displayName ?? "Player 1";
+    const p2Name = detail.match.player2.profile?.displayName ?? "Player 2";
+    const typeLabel = detail.forfeitType === "OPPONENT_NO_SHOW" ? "Opponent No-Show" : detail.forfeitType === "MUTUAL_NO_SHOW" ? "Mutual No-Show" : "None";
+    const winnerName = detail.forfeitWinnerId
+        ? detail.forfeitWinnerId === detail.match.player1.id ? p1Name : p2Name
+        : "—";
+
+    const rows: { label: string; value: string }[] = [
+        { label: "League", value: detail.match.league.name },
+        { label: "Season", value: detail.match.season.name },
+        { label: "Room code", value: detail.roomCode },
+        { label: "Scheduled kick-off", value: fmtTs(detail.match.scheduledDate) },
+        { label: "Room created", value: fmtTs(detail.createdAt) },
+        { label: `${p1Name} joined`, value: fmtTs(detail.playerAJoinedAt) },
+        { label: `${p2Name} joined`, value: fmtTs(detail.playerBJoinedAt) },
+        { label: "Forfeit type", value: typeLabel },
+        { label: "Winner", value: winnerName },
+        { label: "Score", value: detail.match.result ? `${detail.match.result.player1Score} - ${detail.match.result.player2Score}` : "—" },
+        { label: "Resolved at", value: fmtTs(detail.forfeitResolvedAt) },
+    ];
+
+    return (
+        <div className="space-y-1 text-sm">
+            {rows.map((r) => (
+                <div key={r.label} className="flex justify-between py-1.5 border-b border-border/30 last:border-0">
+                    <span className="text-muted-foreground font-medium">{r.label}</span>
+                    <span className="font-semibold text-foreground text-right">{r.value}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export default LeagueDetails;

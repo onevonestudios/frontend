@@ -139,6 +139,11 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['Leagues', 'Matches'],
         }),
+
+        getRoomForfeitDetail: builder.query<RoomForfeitDetailDto, string>({
+            query: (matchId) => `/matches/admin/${matchId}/room-forfeit`,
+            transformResponse: transformResponse<RoomForfeitDetailDto>,
+        }),
     }),
 });
 
@@ -219,6 +224,37 @@ export interface DisputeDto {
     resolver?: { id: string; profile: { displayName: string | null } | null };
 }
 
+export interface RoomForfeitDetailDto {
+    id: string;
+    roomCode: string;
+    status: string;
+    createdAt: string;
+    expiresAt: string;
+    playerAJoinedAt: string | null;
+    playerBJoinedAt: string | null;
+    matchStartedAt: string | null;
+    forfeitType: 'NONE' | 'OPPONENT_NO_SHOW' | 'MUTUAL_NO_SHOW';
+    forfeitResolvedAt: string | null;
+    forfeitWinnerId: string | null;
+    match: {
+        id: string;
+        scheduledDate: string;
+        status: string;
+        leagueId: string;
+        seasonId: string;
+        player1: { id: string; profile: { displayName: string | null } | null };
+        player2: { id: string; profile: { displayName: string | null } | null };
+        result: {
+            player1Score: number;
+            player2Score: number;
+            status: string;
+            confirmedAt: string | null;
+        } | null;
+        league: { name: string };
+        season: { name: string };
+    };
+}
+
 export const {
     useSubmitResultMutation,
     useConfirmResultMutation,
@@ -229,4 +265,5 @@ export const {
     useResolveDisputeMutation,
     useCreateRescheduleRequestMutation,
     useRespondToRescheduleRequestMutation,
+    useLazyGetRoomForfeitDetailQuery,
 } = matchesApiSlice;

@@ -35,7 +35,11 @@ function getInitials(name: string) {
 
 function isFinalResult(result: SeasonScoresMatch["result"]): boolean {
     if (!result) return false;
-    return result.status === "CONFIRMED" || result.status === "ADMIN_OVERRIDE";
+    return (
+        result.status === "CONFIRMED" ||
+        result.status === "ADMIN_OVERRIDE" ||
+        result.status === "FORFEIT"
+    );
 }
 
 export function ScoresMatchRow({
@@ -161,15 +165,27 @@ export function ScoresMatchRow({
                                 </span>
                             </>
                         ) : hasFinalResult ? (
-                            <>
-                                <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p1Won && "text-emerald-500")}>
-                                    {p1Score}
-                                </span>
-                                <span className={cn("text-xs font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>-</span>
-                                <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p2Won && "text-emerald-500")}>
-                                    {p2Score}
-                                </span>
-                            </>
+                            <div className="flex flex-col items-center gap-1">
+                                <div className="flex items-center gap-1 sm:gap-3">
+                                    <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p1Won && "text-emerald-500")}>
+                                        {p1Score}
+                                    </span>
+                                    <span className={cn("text-xs font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>-</span>
+                                    <span className={cn("text-base sm:text-xl font-black tabular-nums leading-none", isLight ? "text-slate-900" : "text-white", p2Won && "text-emerald-500")}>
+                                        {p2Score}
+                                    </span>
+                                </div>
+                                {/* {match.result?.status === "FORFEIT" && (
+                                    <Badge
+                                        className={cn(
+                                            "border-none px-1.5 py-0 text-[8px] sm:text-[9px] font-black uppercase tracking-widest shadow-none",
+                                            isLight ? "bg-orange-100 text-orange-800" : "bg-orange-500/15 text-orange-400",
+                                        )}
+                                    >
+                                        Forfeit
+                                    </Badge>
+                                )} */}
+                            </div>
                         ) : isResultTBC ? (
                             <span className="text-xs font-black uppercase tracking-widest text-amber-500">TBC</span>
                         ) : (
