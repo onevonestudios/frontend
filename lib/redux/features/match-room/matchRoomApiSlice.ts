@@ -247,6 +247,15 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["Matches"],
     }),
 
+    submitReplayAsProof: builder.mutation<ProofSubmitResponse, string>({
+      query: (matchRoomId) => ({
+        url: `/match-proofs/${matchRoomId}/submit-replay-proof`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<ProofSubmitResponse>,
+      invalidatesTags: ["Matches"],
+    }),
+
     getProofsForRoom: builder.query<MatchProofDto[], string>({
       query: (matchRoomId) => `/match-proofs/${matchRoomId}`,
       transformResponse: transformResponse<MatchProofDto[]>,
@@ -267,5 +276,6 @@ export const {
   useActivateStreamMutation,
   useGetRoomByMatchIdQuery,
   useSubmitProofMutation,
+  useSubmitReplayAsProofMutation,
   useGetProofsForRoomQuery,
 } = matchRoomApiSlice;

@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useSubmitProofMutation } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import {
+  useSubmitProofMutation,
+  useSubmitReplayAsProofMutation,
+} from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import type { MatchProofDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -21,23 +25,33 @@ const GRACE_PERIOD_MS = 20 * 60 * 1000;
 
 interface ProofSubmissionProps {
   matchRoomId: string;
+  userId: string;
   proofDeadline: string | null;
   onSubmitted: () => void;
   onGraceExpired?: () => void;
   allowedTypes?: ("SCREENSHOT" | "VIDEO" | "STREAM")[];
   /** When true, deadline is treated as a hard cutoff with no grace period */
   hardDeadline?: boolean;
+  /** Resolved Twitch VOD / YouTube archive for this player (from match room). */
+  myReplayUrl?: string | null;
+  proofs?: MatchProofDto[];
+  /** When admin requested more proof, replay can be submitted again */
+  isInfoRequested?: boolean;
 }
 
 type DeadlineState = "on_time" | "grace" | "expired";
 
 export function ProofSubmission({
   matchRoomId,
+  userId,
   proofDeadline,
   onSubmitted,
   onGraceExpired,
   allowedTypes = ["SCREENSHOT", "VIDEO"],
   hardDeadline = false,
+  myReplayUrl,
+  proofs = [],
+  isInfoRequested = false,
 }: ProofSubmissionProps) {
   const [selectedType, setSelectedType] = useState<"SCREENSHOT" | "VIDEO" | "STREAM">("SCREENSHOT");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -47,6 +61,12 @@ export function ProofSubmission({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [submitProof, { isLoading }] = useSubmitProofMutation();
+  const [submitReplayAsProof, { isLoading: isSubmittingReplay }] =
+    useSubmitReplayAsProofMutation();
+
+  const myProof = proofs.find((p) => p.playerId === userId);
+  const showReplayAsProof =
+    !!myReplayUrl?.trim() && (!myProof || !!isInfoRequested);
 
   useEffect(() => {
     if (!proofDeadline) return;
@@ -146,6 +166,25 @@ export function ProofSubmission({
     }
   }, [selectedFile, matchRoomId, selectedType, submitProof, onSubmitted, deadlineState]);
 
+  const handleSubmitReplayProof = useCallback(async () => {
+    try {
+      const result = await submitReplayAsProof(matchRoomId).unwrap();
+      if (result.validationErrors.length > 0) {
+        toast.warning("Replay submitted but did not pass automatic checks", {
+          description: result.validationErrors.join(", "),
+        });
+      } else {
+        toast.success("Stream replay submitted as proof");
+      }
+      onSubmitted();
+    } catch (err) {
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Could not submit replay proof";
+      toast.error(msg);
+    }
+  }, [matchRoomId, submitReplayAsProof, onSubmitted]);
+
   const typeOptions = [
     {
       type: "SCREENSHOT" as const,
@@ -210,8 +249,51 @@ export function ProofSubmission({
         </div>
       )}
 
+      {!isBlocked && showReplayAsProof && (
+        <div className="flex flex-col gap-3 p-5 rounded-2xl border border-primary/25 bg-primary/5">
+          <div className="flex items-start gap-3">
+            <Video className="size-5 shrink-0 text-primary mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-black font-heading tracking-tight">
+                Use your stream replay as proof
+              </p>
+              <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                We can submit your Twitch VOD or YouTube archive as{" "}
+                <span className="font-semibold text-foreground/80">stream proof</span> after the
+                system resolves the link. No file upload needed. You can still upload a screenshot
+                or video instead if you prefer.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="default"
+            className="w-full h-12 rounded-xl font-black uppercase tracking-wider"
+            onClick={handleSubmitReplayProof}
+            disabled={isSubmittingReplay}
+          >
+            {isSubmittingReplay ? (
+              <>
+                <Loader2 className="size-4 animate-spin mr-2" />
+                Submitting…
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="size-4 mr-2" />
+                Submit replay as proof
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
       {!isBlocked && (
         <>
+          {showReplayAsProof && (
+            <p className="text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Or upload a file
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-4">
             {typeOptions.map((opt) => (
               <button

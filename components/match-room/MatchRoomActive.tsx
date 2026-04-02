@@ -483,10 +483,18 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             )}
             <ProofSubmission
               matchRoomId={room.id}
+              userId={userId}
               proofDeadline={isInfoRequested && room.review?.additionalProofDeadline
                 ? room.review.additionalProofDeadline
                 : room.proofDeadline}
               hardDeadline={!!isInfoRequested}
+              myReplayUrl={
+                room.match.player1Id === userId
+                  ? room.player1ReplayUrl
+                  : room.player2ReplayUrl
+              }
+              proofs={room.proofs}
+              isInfoRequested={isInfoRequested}
               onSubmitted={() => {
                 setProofSubmitted(true);
                 refetch();
