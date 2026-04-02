@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { EXTERNAL_LINKS, SITE_CONFIG } from "@/lib/constants/site";
 
 const DEFAULT_SITE_URL = "https://onevonestudios.com";
-const DEFAULT_OG_IMAGE_PATH = "/opengraph-image";
-const DEFAULT_TWITTER_IMAGE_PATH = "/twitter-image";
+const DEFAULT_OG_IMAGE_PATH = "/homepage-social.png";
+const DEFAULT_TWITTER_IMAGE_PATH = "/homepage-social.png";
 
 export const SEO_KEYWORDS = [
   "oneVoneStudios",
