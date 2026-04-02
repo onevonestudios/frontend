@@ -192,6 +192,11 @@ const STATUS_LABELS: Record<string, string> = {
     ENDED: "Ended",
 };
 
+/** Top-level season: only DRAFT may be deleted (ACTIVE = in progress, ENDED = finished). */
+function seasonAllowsDelete(status: SeasonPeriodStatus): boolean {
+    return status === "DRAFT";
+}
+
 function formatDate(d: string) {
     try {
         return new Date(d).toLocaleDateString(undefined, {
@@ -353,8 +358,12 @@ export default function AdminSeasonsPage() {
             await deleteSeason(seasonToDelete.id).unwrap();
             setSeasonToDelete(null);
             toast.success("Season deleted");
-        } catch {
-            toast.error("Failed to delete season");
+        } catch (e: unknown) {
+            const message =
+                e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
+                    ? (e.data as { message: string }).message
+                    : "Failed to delete season";
+            toast.error(message);
         } finally {
             setDeletingSeasonId(null);
         }
@@ -677,16 +686,39 @@ export default function AdminSeasonsPage() {
                                                                     <TooltipProvider delayDuration={0}>
                                                                         <Tooltip>
                                                                             <TooltipTrigger asChild>
-                                                                                <Button 
-                                                                                    variant="outline" 
-                                                                                    size="icon" 
-                                                                                    className="size-9 rounded-lg border-gray-200 hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive transition-colors ml-2"
-                                                                                    onClick={() => setSeasonToDelete({ id: season.id, name: season.name })}
-                                                                                >
-                                                                                    <Trash2 className="size-4" />
-                                                                                </Button>
+                                                                                <span className="inline-flex ml-2">
+                                                                                    <Button
+                                                                                        variant="outline"
+                                                                                        size="icon"
+                                                                                        className={cn(
+                                                                                            "size-9 rounded-lg border-gray-200 transition-colors",
+                                                                                            seasonAllowsDelete(season.status)
+                                                                                                ? "hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                                                                                                : "opacity-40 cursor-not-allowed",
+                                                                                        )}
+                                                                                        disabled={!seasonAllowsDelete(season.status)}
+                                                                                        onClick={() => {
+                                                                                            if (seasonAllowsDelete(season.status)) {
+                                                                                                setSeasonToDelete({ id: season.id, name: season.name });
+                                                                                            }
+                                                                                        }}
+                                                                                    >
+                                                                                        <Trash2 className="size-4" />
+                                                                                    </Button>
+                                                                                </span>
                                                                             </TooltipTrigger>
-                                                                            <TooltipContent className="font-bold text-xs bg-destructive text-white">Delete Season</TooltipContent>
+                                                                            <TooltipContent
+                                                                                className={cn(
+                                                                                    "font-bold text-xs max-w-xs text-center",
+                                                                                    seasonAllowsDelete(season.status)
+                                                                                        ? "bg-destructive text-white"
+                                                                                        : "",
+                                                                                )}
+                                                                            >
+                                                                                {seasonAllowsDelete(season.status)
+                                                                                    ? "Delete Season"
+                                                                                    : "Cannot delete a season that is active (in progress) or ended. Only draft seasons can be deleted."}
+                                                                            </TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>
                                                                 </div>

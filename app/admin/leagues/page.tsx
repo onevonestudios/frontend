@@ -64,6 +64,13 @@ const LEAGUE_STATUS_OPTIONS: LeagueStatus[] = [
 /** Single request: no pagination UI on admin league management */
 const ADMIN_LEAGUES_FETCH_LIMIT = 10_000;
 
+const ADMIN_LEAGUES_POLL_MS = 30_000;
+
+const adminLeaguesPollOptions = {
+    pollingInterval: ADMIN_LEAGUES_POLL_MS,
+    skipPollingIfUnfocused: true,
+} as const;
+
 function AdminLeagueRow({
     league,
     selected,
@@ -220,7 +227,7 @@ function AdminLeaguesContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: seasons = [] } = useGetSeasonsQuery();
+    const { data: seasons = [] } = useGetSeasonsQuery(undefined, adminLeaguesPollOptions);
     const latestId = useMemo(() => latestSeasonId(seasons), [seasons]);
 
     const [selectedTier, setSelectedTier] = useState<SkillTier | null>(null);
@@ -253,7 +260,10 @@ function AdminLeaguesContent() {
         replaceCache: true,
     }), [selectedTier, selectedStatus, selectedSeasonId]);
 
-    const { data: leaguesResponse, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetLeaguesQuery(queryParams);
+    const { data: leaguesResponse, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetLeaguesQuery(
+        queryParams,
+        adminLeaguesPollOptions,
+    );
     const [updateLeague] = useUpdateLeagueMutation();
     const [updateLeaguesStatusBulk, { isLoading: isBulkUpdating }] = useUpdateLeaguesStatusBulkMutation();
     const [updateLeaguesBulk, { isLoading: isBulkEditUpdating }] = useUpdateLeaguesBulkMutation();
@@ -683,7 +693,7 @@ function AdminLeaguesContent() {
                                             "flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap border",
                                             selectedTier === tier.value
                                                 ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
-                                                : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white border-white/5 hover:border-white/10"
+                                                : "bg-white/5 text-muted-foreground hover:bg-primary/80 hover:text-white border-white/5 hover:border-white/10"
                                         )}
                                     >
                                         <tier.icon className="size-3.5" />
