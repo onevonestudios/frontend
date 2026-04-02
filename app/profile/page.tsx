@@ -82,6 +82,14 @@ const linkedAccountsConfig = [
         connected: false
     },
     {
+        id: 'youtube',
+        name: 'YouTube',
+        icon: Youtube,
+        color: 'text-[#FF0000] bg-[#FF0000]/10',
+        borderColor: 'hover:border-[#FF0000]',
+        connected: false
+    },
+    {
         id: 'discord',
         name: 'Discord',
         icon: MessageSquare, // Using MessageSquare as generic Discord icon if Brand icon missed
@@ -213,8 +221,16 @@ const ProfileContent = () => {
         const errorMsg = searchParams.get("error");
         const provider = searchParams.get("provider");
         if (linked === "success") {
+            const providerLabel =
+                provider === "youtube"
+                    ? "YouTube"
+                    : provider
+                      ? provider.charAt(0).toUpperCase() + provider.slice(1)
+                      : "";
             toast.success("Account linked", {
-                description: provider ? `${provider.charAt(0).toUpperCase() + provider.slice(1)} has been linked successfully.` : "Your account has been linked successfully.",
+                description: providerLabel
+                    ? `${providerLabel} has been linked successfully.`
+                    : "Your account has been linked successfully.",
             });
             refetchUser();
             router.replace("/profile");

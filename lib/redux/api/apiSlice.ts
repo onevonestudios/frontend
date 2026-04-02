@@ -24,6 +24,16 @@ const transformResponse = <T,>(response: BackendApiResponse<T>): T => {
     throw new Error(response.message || 'API request failed');
 };
 
+/** Like transformResponse but allows `data: null` on success (e.g. match room not created yet). */
+export const transformResponseAllowNull = <T,>(
+    response: BackendApiResponse<T | null>
+): T | null => {
+    if (response.status) {
+        return response.data ?? null;
+    }
+    throw new Error(response.message || 'API request failed');
+};
+
 // Helper to get token from localStorage (client-side only) – exported for session handler
 export const getToken = (key: string): string | null => {
     if (typeof window === 'undefined') return null;
@@ -204,6 +214,9 @@ export const apiSlice = createApi({
     tagTypes: ['User', 'Leagues', 'Matches', 'Stats', 'Seasons', 'Divisions', 'Wallet', 'WithdrawalRequests', 'AdminWithdrawals', 'Announcements', 'Notifications', 'Audit', 'GameVersions', 'ChampionsLeague', 'SkillVerification', 'Support', 'Ranking', 'Follows', 'Feed', 'Achievements', 'PromotionalCards', 'MarketplaceRates', 'Reputation'],
     // Refetch when navigating to a page if data is older than 60s so nav clicks show updated content
     refetchOnMountOrArgChange: 60,
+    // Requires setupListeners(store.dispatch) in StoreProvider. Opponents see cross-user updates (e.g. match reschedule) after refocus without relying on notification navigation.
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
     endpoints: (builder) => ({
         // Base endpoint that can be extended
     }),

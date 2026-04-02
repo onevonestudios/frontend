@@ -35,6 +35,7 @@ import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { isDummyDataEnabled } from "@/lib/dummy/dashboard";
+import { MATCH_ROOM_JOIN_WINDOW_MS } from "@/lib/constants/match-room";
 import {
     DUMMY_MY_LEAGUES,
     DUMMY_MY_CHAMPIONS_LEAGUES,
@@ -469,7 +470,9 @@ const MyLeaguesPage = () => {
                                                                                     ? "More info requested"
                                                                                     : match.status === "PENDING_PROOF"
                                                                                       ? (match.matchRoom?.userProofSubmitted ? "Proof submitted" : "Awaiting proof")
-                                                                                      : `Started ${formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}`}
+                                                                                      : match.status === "SCHEDULED"
+                                                                                        ? "Room open — match starting soon"
+                                                                                        : `Started ${formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}`}
                                                                             </p>
                                                                         </div>
                                                                     </div>
@@ -497,6 +500,14 @@ const MyLeaguesPage = () => {
                                                                         <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
                                                                             <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
                                                                                 <Swords className="size-3" /> Join Room
+                                                                            </Button>
+                                                                        </Link>
+                                                                    ) : match.status === "SCHEDULED" &&
+                                                                      new Date(match.scheduledDate).getTime() - Date.now() <=
+                                                                        MATCH_ROOM_JOIN_WINDOW_MS ? (
+                                                                        <Link href={`/dashboard/match-room?matchId=${match.id}`}>
+                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
+                                                                                <Swords className="size-3" /> Join Match Room
                                                                             </Button>
                                                                         </Link>
                                                                     ) : (
