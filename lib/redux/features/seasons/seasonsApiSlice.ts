@@ -49,6 +49,8 @@ export interface CreateSeasonBody {
     startDate: string;
     endDate: string;
     maxPlayersPerLeague?: number;
+    /** Omit to create leagues for every active game version; set to restrict to one. */
+    gameVersionCode?: string;
     tierEntryFees?: Partial<Record<SkillTier, TierFeeInput>>;
 }
 

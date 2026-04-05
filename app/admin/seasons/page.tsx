@@ -20,6 +20,7 @@ import {
     type CreateSeasonBody,
     type SeasonPeriodStatus,
 } from "@/lib/redux/features/seasons/seasonsApiSlice";
+import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { useRecalculateSeasonStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -51,6 +52,10 @@ import { toast } from "sonner";
 import type { SkillTier } from "@/types/league";
 
 const SKILL_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"];
+
+/** Light `color-scheme` + WebKit picker sizing so the calendar control stays visible in modals (esp. when the app uses dark scheme). */
+const ADMIN_DATETIME_LOCAL_INPUT_CLASS =
+    "h-12 rounded-xl border-gray-200 bg-white pr-10 text-gray-900 [color-scheme:light] focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100";
 
 function formatCentsToDisplay(cents: number, isEntryFee: boolean): string {
     if (isEntryFee && cents === 0) return "FREE";
@@ -213,6 +218,7 @@ export default function AdminSeasonsPage() {
     const router = useRouter();
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: seasons = [], isLoading: isSeasonsLoading, refetch } = useGetSeasonsQuery();
+    const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
     const [expandedSeasonId, setExpandedSeasonId] = useState<string | null>(null);
     const { data: expandedTiers } = useGetSeasonTiersQuery(expandedSeasonId ?? "", { skip: !expandedSeasonId });
     
@@ -251,6 +257,8 @@ export default function AdminSeasonsPage() {
         maxPlayersPerLeague: 20,
     });
     const [tierPricingDollars, setTierPricingDollars] = useState<Partial<Record<SkillTier, { entryFee: number; grandPrize: number }>>>({});
+    const [seasonGameVersionScope, setSeasonGameVersionScope] = useState<"all" | "single">("all");
+    const [singleSeasonGameVersionCode, setSingleSeasonGameVersionCode] = useState("");
 
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
@@ -258,9 +266,28 @@ export default function AdminSeasonsPage() {
     const draftSeasonsCount = seasons.filter(s => s.status === "DRAFT").length;
     const endedSeasonsCount = seasons.filter(s => s.status === "ENDED").length;
 
+    const openCreateSeasonModal = () => {
+        setSeasonGameVersionScope("all");
+        const first = activeGameVersions[0]?.code ?? "";
+        setSingleSeasonGameVersionCode(first);
+        setShowCreateForm(true);
+    };
+
+    useEffect(() => {
+        if (!showCreateForm || activeGameVersions.length === 0) return;
+        setSingleSeasonGameVersionCode((prev) =>
+            prev && activeGameVersions.some((g) => g.code === prev) ? prev : activeGameVersions[0].code,
+        );
+    }, [showCreateForm, activeGameVersions]);
+
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!form.name || !form.startDate || !form.endDate) return;
+        const maxPlayers = form.maxPlayersPerLeague ?? 20;
+        if (maxPlayers < 10 || maxPlayers > 30) {
+            toast.error("Max players per league must be between 10 and 30");
+            return;
+        }
         const tierEntryFees: CreateSeasonBody["tierEntryFees"] = {};
         for (const tier of SKILL_TIERS) {
             const d = tierPricingDollars[tier];
@@ -272,10 +299,27 @@ export default function AdminSeasonsPage() {
                 };
             }
         }
+        if (seasonGameVersionScope === "single") {
+            const code = singleSeasonGameVersionCode.trim();
+            if (!code) {
+                toast.error("Select a game version");
+                return;
+            }
+        }
+
         try {
-            await createSeason({ ...form, ...(Object.keys(tierEntryFees).length > 0 ? { tierEntryFees } : {}) }).unwrap();
+            await createSeason({
+                ...form,
+                maxPlayersPerLeague: maxPlayers,
+                ...(seasonGameVersionScope === "single" && singleSeasonGameVersionCode.trim()
+                    ? { gameVersionCode: singleSeasonGameVersionCode.trim() }
+                    : {}),
+                ...(Object.keys(tierEntryFees).length > 0 ? { tierEntryFees } : {}),
+            }).unwrap();
             setShowCreateForm(false);
             setForm({ name: "", year: new Date().getFullYear(), quarter: 1, startDate: "", endDate: "", maxPlayersPerLeague: 20 });
+            setSeasonGameVersionScope("all");
+            setSingleSeasonGameVersionCode(activeGameVersions[0]?.code ?? "");
             setTierPricingDollars({});
             toast.success("Season created successfully");
         } catch {
@@ -426,7 +470,7 @@ export default function AdminSeasonsPage() {
                                 </p>
                             </div>
                             <Button
-                                onClick={() => setShowCreateForm(true)}
+                                onClick={openCreateSeasonModal}
                                 className="shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all hover:scale-[1.02] active:scale-[0.98] font-bold h-14 px-8 rounded-xl uppercase tracking-widest"
                             >
                                 <Plus className="mr-2 h-5 w-5" />
@@ -507,7 +551,7 @@ export default function AdminSeasonsPage() {
                                     <p className="text-gray-500 font-medium mb-8 max-w-md leading-relaxed">
                                         Create a season to generate all division leagues (DRAFT). Then open registration per league when ready.
                                     </p>
-                                    <Button onClick={() => setShowCreateForm(true)} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
+                                    <Button onClick={openCreateSeasonModal} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
                                         Create First Season
                                     </Button>
                                 </div>
@@ -754,12 +798,12 @@ export default function AdminSeasonsPage() {
 
             {/* Create Season Modal */}
             <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
-                <DialogContent className="sm:max-w-xl bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                <DialogContent className="sm:max-w-xl max-h-[90dvh] flex flex-col bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none gap-0">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
                     <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/5 blur-[60px] rounded-full pointer-events-none" />
-                    
-                    <div className="p-8 sm:p-10 relative z-10">
-                        <DialogHeader className="mb-6 space-y-3">
+
+                    <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+                        <DialogHeader className="shrink-0 space-y-3 px-8 pt-8 text-left sm:px-10 sm:pt-10">
                             <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
                                 <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
                                     <Plus className="size-5 text-primary" />
@@ -767,123 +811,219 @@ export default function AdminSeasonsPage() {
                                 Create New Season
                             </DialogTitle>
                             <DialogDescription className="text-gray-500 font-medium leading-relaxed">
-                                Set up a new competitive season. This will automatically generate leagues for all divisions.
+                                Set up a new competitive season. Leagues are generated for all divisions; choose all active game versions or a single one.
                             </DialogDescription>
                         </DialogHeader>
-                        
-                        <form onSubmit={handleCreate} className="space-y-6">
-                            <div className="space-y-5">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Name</label>
-                                    <Input
-                                        value={form.name}
-                                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                                        placeholder="e.g. 2026 Q1 Championship"
-                                        required
-                                        className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-5">
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Year</label>
-                                        <Input
-                                            type="number"
-                                            min={2020}
-                                            max={2100}
-                                            value={form.year}
-                                            onChange={(e) => setForm((f) => ({ ...f, year: parseInt(e.target.value, 10) || f.year }))}
-                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Quarter</label>
-                                        <div className="relative group/select">
-                                            <select
-                                                value={form.quarter}
-                                                onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
-                                                className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm"
-                                            >
-                                                {Array.from({ length: 12 }, (_, index) => index + 1).map((q) => (
-                                                    <option key={q} value={q}>Q{q}</option>
-                                                ))}
-                                            </select>
-                                            <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none group-hover/select:text-primary transition-colors" />
+
+                        <form onSubmit={handleCreate} className="flex min-h-0 flex-1 flex-col">
+                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 pb-2 sm:px-10">
+                                <div className="space-y-6 pb-4">
+                                    <div className="space-y-5">
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Name</label>
+                                            <Input
+                                                value={form.name}
+                                                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                                                placeholder="e.g. 2026 Q1 Championship"
+                                                required
+                                                className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-5">
+                                            <div className="space-y-2">
+                                                <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Year</label>
+                                                <Input
+                                                    type="number"
+                                                    min={2020}
+                                                    max={2100}
+                                                    value={form.year}
+                                                    onChange={(e) => setForm((f) => ({ ...f, year: parseInt(e.target.value, 10) || f.year }))}
+                                                    className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Quarter</label>
+                                                <div className="relative group/select">
+                                                    <select
+                                                        value={form.quarter}
+                                                        onChange={(e) => setForm((f) => ({ ...f, quarter: parseInt(e.target.value, 10) }))}
+                                                        className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm"
+                                                    >
+                                                        {Array.from({ length: 12 }, (_, index) => index + 1).map((q) => (
+                                                            <option key={q} value={q}>Q{q}</option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none group-hover/select:text-primary transition-colors" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-5">
+                                            <div className="space-y-2">
+                                                <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Start Date</label>
+                                                <Input
+                                                    type="datetime-local"
+                                                    value={form.startDate ? form.startDate.slice(0, 16) : ""}
+                                                    onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
+                                                    required
+                                                    className={ADMIN_DATETIME_LOCAL_INPUT_CLASS}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">End Date</label>
+                                                <Input
+                                                    type="datetime-local"
+                                                    value={form.endDate ? form.endDate.slice(0, 16) : ""}
+                                                    onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
+                                                    required
+                                                    className={ADMIN_DATETIME_LOCAL_INPUT_CLASS}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+                                                Max players per league
+                                            </label>
+                                            <Input
+                                                type="number"
+                                                min={10}
+                                                max={30}
+                                                value={form.maxPlayersPerLeague ?? 20}
+                                                onChange={(e) => {
+                                                    const raw = parseInt(e.target.value, 10);
+                                                    setForm((f) => ({
+                                                        ...f,
+                                                        maxPlayersPerLeague: Number.isFinite(raw) ? raw : f.maxPlayersPerLeague ?? 20,
+                                                    }));
+                                                }}
+                                                className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold"
+                                            />
+                                            <p className="text-xs text-muted-foreground ml-1 leading-relaxed">
+                                                Capacity for each league created with this season (10–30).
+                                            </p>
+                                        </div>
+                                        <div className="space-y-3">
+                                            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+                                                Game versions
+                                            </label>
+                                            <div className="space-y-3 rounded-xl border border-gray-200 p-4 bg-gray-50/80">
+                                                <label className="flex items-start gap-3 cursor-pointer">
+                                                    <input
+                                                        type="radio"
+                                                        name="season-game-version-scope"
+                                                        checked={seasonGameVersionScope === "all"}
+                                                        onChange={() => setSeasonGameVersionScope("all")}
+                                                        className="mt-1 size-4 shrink-0 accent-primary"
+                                                    />
+                                                    <span>
+                                                        <span className="text-sm font-semibold text-gray-900 block">All active game versions</span>
+                                                        <span className="text-xs text-muted-foreground leading-relaxed">
+                                                            Creates leagues for each version (e.g. one set per FC title).
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                                <label className="flex items-start gap-3 cursor-pointer">
+                                                    <input
+                                                        type="radio"
+                                                        name="season-game-version-scope"
+                                                        checked={seasonGameVersionScope === "single"}
+                                                        onChange={() => setSeasonGameVersionScope("single")}
+                                                        className="mt-1 size-4 shrink-0 accent-primary"
+                                                    />
+                                                    <span className="flex-1 min-w-0">
+                                                        <span className="text-sm font-semibold text-gray-900 block">Single game version</span>
+                                                        <span className="text-xs text-muted-foreground leading-relaxed block mb-2">
+                                                            Only leagues for the selected version.
+                                                        </span>
+                                                        {seasonGameVersionScope === "single" && (
+                                                            <div className="relative">
+                                                                <select
+                                                                    value={singleSeasonGameVersionCode}
+                                                                    onChange={(e) => setSingleSeasonGameVersionCode(e.target.value)}
+                                                                    disabled={activeGameVersions.length === 0}
+                                                                    className="w-full h-11 pl-4 pr-10 rounded-xl border border-gray-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer transition-all appearance-none shadow-sm disabled:opacity-60"
+                                                                >
+                                                                    {activeGameVersions.length === 0 ? (
+                                                                        <option value="">No active versions</option>
+                                                                    ) : (
+                                                                        activeGameVersions.map((gv) => (
+                                                                            <option key={gv.id} value={gv.code}>
+                                                                                {gv.name} ({gv.code})
+                                                                            </option>
+                                                                        ))
+                                                                    )}
+                                                                </select>
+                                                                <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none" />
+                                                            </div>
+                                                        )}
+                                                        {seasonGameVersionScope === "single" && activeGameVersions.length === 0 && (
+                                                            <p className="text-xs text-amber-600 mt-2 font-medium">
+                                                                Add active game versions under admin before creating a single-version season.
+                                                            </p>
+                                                        )}
+                                                    </span>
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-5">
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Start Date</label>
-                                        <Input
-                                            type="datetime-local"
-                                            value={form.startDate ? form.startDate.slice(0, 16) : ""}
-                                            onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
-                                            required
-                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">End Date</label>
-                                        <Input
-                                            type="datetime-local"
-                                            value={form.endDate ? form.endDate.slice(0, 16) : ""}
-                                            onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value ? new Date(e.target.value).toISOString() : "" }))}
-                                            required
-                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
-                                        />
+
+                                    <div className="border-t border-gray-200 pt-6">
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <DollarSign className="size-5 text-emerald-500" />
+                                            <span className="text-sm font-bold uppercase tracking-widest text-gray-900">Tier Pricing (Optional)</span>
+                                        </div>
+                                        <div className="space-y-3 bg-gray-50/80 p-5 rounded-2xl border border-gray-200 shadow-inner">
+                                            {SKILL_TIERS.map((tier) => (
+                                                <div key={tier} className="grid grid-cols-3 gap-4 items-center">
+                                                    <Badge variant="outline" className="justify-center text-[10px] font-bold py-1.5 px-2 bg-white shadow-sm">{tier}</Badge>
+                                                    <div className="relative group/input">
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-emerald-500 transition-colors">$</span>
+                                                        <Input
+                                                            type="number"
+                                                            min={0}
+                                                            step={0.01}
+                                                            placeholder="Entry"
+                                                            value={tierPricingDollars[tier]?.entryFee ?? ""}
+                                                            onChange={(e) => setTierPricingDollars((prev) => ({
+                                                                ...prev,
+                                                                [tier]: { ...(prev[tier] ?? {}), entryFee: parseFloat(e.target.value) || 0 },
+                                                            }))}
+                                                            className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-emerald-500 focus:ring-emerald-500/20 transition-all"
+                                                        />
+                                                    </div>
+                                                    <div className="relative group/input">
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-primary transition-colors">$</span>
+                                                        <Input
+                                                            type="number"
+                                                            min={0}
+                                                            step={0.01}
+                                                            placeholder="Prize"
+                                                            value={tierPricingDollars[tier]?.grandPrize ?? ""}
+                                                            onChange={(e) => setTierPricingDollars((prev) => ({
+                                                                ...prev,
+                                                                [tier]: { ...(prev[tier] ?? {}), grandPrize: parseFloat(e.target.value) || 0 },
+                                                            }))}
+                                                            className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="border-t border-gray-200 pt-6">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <DollarSign className="size-5 text-emerald-500" />
-                                    <span className="text-sm font-bold uppercase tracking-widest text-gray-900">Tier Pricing (Optional)</span>
-                                </div>
-                                <div className="space-y-3 bg-gray-50/80 p-5 rounded-2xl border border-gray-200 shadow-inner">
-                                    {SKILL_TIERS.map((tier) => (
-                                        <div key={tier} className="grid grid-cols-3 gap-4 items-center">
-                                            <Badge variant="outline" className="justify-center text-[10px] font-bold py-1.5 px-2 bg-white shadow-sm">{tier}</Badge>
-                                            <div className="relative group/input">
-                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-emerald-500 transition-colors">$</span>
-                                                <Input
-                                                    type="number"
-                                                    min={0}
-                                                    step={0.01}
-                                                    placeholder="Entry"
-                                                    value={tierPricingDollars[tier]?.entryFee ?? ""}
-                                                    onChange={(e) => setTierPricingDollars((prev) => ({
-                                                        ...prev,
-                                                        [tier]: { ...(prev[tier] ?? {}), entryFee: parseFloat(e.target.value) || 0 },
-                                                    }))}
-                                                    className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-emerald-500 focus:ring-emerald-500/20 transition-all"
-                                                />
-                                            </div>
-                                            <div className="relative group/input">
-                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-primary transition-colors">$</span>
-                                                <Input
-                                                    type="number"
-                                                    min={0}
-                                                    step={0.01}
-                                                    placeholder="Prize"
-                                                    value={tierPricingDollars[tier]?.grandPrize ?? ""}
-                                                    onChange={(e) => setTierPricingDollars((prev) => ({
-                                                        ...prev,
-                                                        [tier]: { ...(prev[tier] ?? {}), grandPrize: parseFloat(e.target.value) || 0 },
-                                                    }))}
-                                                    className="h-10 pl-7 text-sm font-semibold rounded-lg bg-white border-gray-200 focus:border-primary focus:ring-primary/20 transition-all"
-                                                />
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <DialogFooter className="pt-4 border-t border-gray-100">
+                            <DialogFooter className="shrink-0 gap-3 border-t border-gray-100 bg-white/95 px-8 py-4 backdrop-blur-sm sm:px-10 sm:py-5">
                                 <Button type="button" variant="ghost" onClick={() => setShowCreateForm(false)} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900">
                                     Cancel
                                 </Button>
-                                <Button type="submit" disabled={isCreating} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        isCreating ||
+                                        (seasonGameVersionScope === "single" && activeGameVersions.length === 0)
+                                    }
+                                    className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                >
                                     {isCreating ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                                     Create Season
                                 </Button>
@@ -927,7 +1067,7 @@ export default function AdminSeasonsPage() {
                                             value={editForm.startDate}
                                             onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value }))}
                                             required
-                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                            className={ADMIN_DATETIME_LOCAL_INPUT_CLASS}
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -937,7 +1077,7 @@ export default function AdminSeasonsPage() {
                                             value={editForm.endDate}
                                             onChange={(e) => setEditForm((f) => ({ ...f, endDate: e.target.value }))}
                                             required
-                                            className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm"
+                                            className={ADMIN_DATETIME_LOCAL_INPUT_CLASS}
                                         />
                                     </div>
                                 </div>
@@ -1051,11 +1191,12 @@ export default function AdminSeasonsPage() {
                                 Delete Season
                             </DialogTitle>
                             <DialogDescription className="text-gray-500 font-medium text-base text-center leading-relaxed">
-                                Are you sure you want to delete <span className="font-bold text-gray-900">{seasonToDelete?.name}</span>?
-                                <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 font-semibold text-sm">
-                                    This will permanently delete all leagues, fixtures, standings, and match data. This action cannot be undone.
-                                </div>
+                                Are you sure you want to delete{" "}
+                                <span className="font-bold text-gray-900">{seasonToDelete?.name}</span>?
                             </DialogDescription>
+                            <div className="mt-4 w-full rounded-xl border border-red-100 bg-red-50 p-4 text-left text-sm font-semibold text-red-600">
+                                This will permanently delete all leagues, fixtures, standings, and match data. This action cannot be undone.
+                            </div>
                         </DialogHeader>
                         <DialogFooter className="w-full flex-col sm:flex-col space-y-3 sm:space-y-3 sm:space-x-0 pt-2 border-none">
                             <Button variant="destructive" onClick={handleConfirmDelete} disabled={deletingSeasonId !== null} className="w-full h-14 rounded-xl font-bold text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-red-500/20 m-0">
