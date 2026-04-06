@@ -179,7 +179,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         endedAt: string;
         proofDeadline: string;
       }>,
-      invalidatesTags: ["Matches"],
+      invalidatesTags: ["Matches", "Leagues"],
     }),
 
     refreshStreamReplays: builder.mutation<MatchRoomDto, string>({
@@ -263,7 +263,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         };
       },
       transformResponse: transformResponse<ProofSubmitResponse>,
-      invalidatesTags: ["Matches"],
+      invalidatesTags: ["Matches", "Leagues"],
     }),
 
     submitReplayAsProof: builder.mutation<ProofSubmitResponse, string>({
@@ -272,7 +272,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         method: "POST",
       }),
       transformResponse: transformResponse<ProofSubmitResponse>,
-      invalidatesTags: ["Matches"],
+      invalidatesTags: ["Matches", "Leagues"],
     }),
 
     getProofsForRoom: builder.query<MatchProofDto[], string>({
