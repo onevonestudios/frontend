@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/lib/hooks/useAuth";
 import { AuthLayout, AuthLogo, AuthCard } from "@/components/auth";
+import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
 
 type CallbackState = "loading" | "success" | "error";
 
@@ -39,6 +40,11 @@ function AuthCallbackContent() {
             toast.success("Welcome!", {
                 description: "You have successfully signed in.",
             });
+
+            const twitchLogin = searchParams.get("twitchLogin");
+            if (twitchLogin) {
+                showTwitchVodSetupToast(twitchLogin);
+            }
 
             // Redirect immediately; respect stored redirect from OAuth flow
             const redirectUrl = typeof window !== "undefined"

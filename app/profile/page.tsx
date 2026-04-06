@@ -10,7 +10,7 @@ import {
     Gamepad2, BarChart3, User,
     Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
     Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
-    BookOpen, Check, ChevronsUpDown,
+    BookOpen, Check, ChevronsUpDown, ExternalLink,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -60,6 +60,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { AvatarEditorDialog } from "@/components/profile/AvatarEditorDialog";
+import { twitchDashboardStreamSettingsUrl } from "@/lib/twitch";
+import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
 
 
 const recentForm = ["W", "W", "L", "W", "W"];
@@ -239,6 +241,10 @@ const ProfileContent = () => {
                     ? `${providerLabel} has been linked successfully.`
                     : "Your account has been linked successfully.",
             });
+            const twitchLogin = searchParams.get("twitchLogin");
+            if (provider === "twitch" && twitchLogin) {
+                showTwitchVodSetupToast(twitchLogin);
+            }
             refetchUser();
             router.replace("/profile");
             return;
@@ -730,6 +736,21 @@ const ProfileContent = () => {
                                                                 <p className="text-xs font-medium text-muted-foreground mt-0.5">
                                                                     {isConnected && connectedAccount ? (connectedAccount.username || connectedAccount.displayName) : "Not connected"}
                                                                 </p>
+                                                                {isConnected &&
+                                                                    connectedAccount?.username &&
+                                                                    account.id === "twitch" && (
+                                                                        <a
+                                                                            href={twitchDashboardStreamSettingsUrl(
+                                                                                connectedAccount.username,
+                                                                            )}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            className="inline-flex items-center gap-1 mt-1.5 text-xs font-bold text-primary hover:underline"
+                                                                        >
+                                                                            <ExternalLink className="size-3 shrink-0" />
+                                                                            Stream & VOD settings
+                                                                        </a>
+                                                                    )}
                                                             </div>
                                                         </div>
                                                         {isConnected ? (

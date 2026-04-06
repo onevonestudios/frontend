@@ -61,6 +61,12 @@ export interface SeasonScoresMatch {
         player1Score: number;
         player2Score: number;
     } | null;
+    /** Public spectator embed when at least one player activated streaming and gate probe is fresh */
+    liveStream?: {
+        type: "twitch" | "youtube";
+        twitchChannel: string | null;
+        youtubeVideoId: string | null;
+    } | null;
 }
 
 export interface SeasonScoresGroup {

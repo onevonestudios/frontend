@@ -1,0 +1,183 @@
+"use client";
+
+import { useEffect } from "react";
+import { Video } from "lucide-react";
+import { MatchRoomEmbed } from "@/components/match-room/MatchRoomEmbed";
+import { Badge } from "@/components/ui/badge";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import type { ScoresTheme } from "@/components/scores/theme";
+import { cn } from "@/lib/utils";
+
+export interface ScoresLiveStreamPayload {
+    type: "twitch" | "youtube";
+    twitchChannel: string | null;
+    youtubeVideoId: string | null;
+}
+
+function useStreamPreconnect(show: boolean) {
+    useEffect(() => {
+        if (!show) return;
+        const hrefs = ["https://player.twitch.tv", "https://www.youtube.com"] as const;
+        const created: HTMLLinkElement[] = [];
+        for (const href of hrefs) {
+            const link = document.createElement("link");
+            link.rel = "preconnect";
+            link.href = href;
+            link.crossOrigin = "anonymous";
+            document.head.appendChild(link);
+            created.push(link);
+        }
+        return () => {
+            for (const link of created) {
+                link.remove();
+            }
+        };
+    }, [show]);
+}
+
+interface ScoresLiveStreamPanelProps {
+    liveStream: ScoresLiveStreamPayload;
+    theme?: ScoresTheme;
+    /** When false, omit the top “Live broadcast” bar (e.g. modal supplies DialogHeader). */
+    showToolbar?: boolean;
+    className?: string;
+}
+
+export function ScoresLiveStreamPanel({
+    liveStream,
+    theme = "dark",
+    showToolbar = true,
+    className,
+}: ScoresLiveStreamPanelProps) {
+    const showEmbed = !!(liveStream.twitchChannel || liveStream.youtubeVideoId);
+    useStreamPreconnect(showEmbed);
+
+    if (!showEmbed) return null;
+
+    const isLight = theme === "light";
+
+    return (
+        <div className={cn("w-full space-y-3", className)}>
+            {showToolbar ? (
+                <div
+                    className={cn(
+                        "flex items-center justify-between rounded-xl border px-3 py-2",
+                        isLight ? "border-slate-200 bg-white" : "border-white/10 bg-white/[0.04]",
+                    )}
+                >
+                    <div className="flex items-center gap-2">
+                        <Video className={cn("size-4", isLight ? "text-primary" : "text-emerald-400")} />
+                        <span
+                            className={cn(
+                                "text-[10px] font-black uppercase tracking-widest",
+                                isLight ? "text-slate-600" : "text-white/70",
+                            )}
+                        >
+                            Live broadcast
+                        </span>
+                    </div>
+                    <Badge
+                        variant="outline"
+                        className={cn(
+                            "border text-[9px] font-black uppercase tracking-widest",
+                            isLight
+                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
+                        )}
+                    >
+                        Live
+                    </Badge>
+                </div>
+            ) : null}
+            <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
+                <MatchRoomEmbed
+                    twitchChannel={liveStream.twitchChannel}
+                    youtubeVideoId={liveStream.youtubeVideoId}
+                />
+            </div>
+            <p
+                className={cn(
+                    "text-[11px] leading-snug",
+                    isLight ? "text-slate-500" : "text-white/55",
+                )}
+            >
+                Stream delay is controlled by the platform, not this site. For lower latency, the broadcaster can
+                turn on{" "}
+                <span className={cn("font-semibold", isLight ? "text-slate-700" : "text-white/80")}>
+                    low latency
+                </span>{" "}
+                in {liveStream.type === "youtube" ? "YouTube Live" : "Twitch Creator"} settings before going live.
+            </p>
+        </div>
+    );
+}
+
+interface ScoresLiveStreamDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    liveStream: ScoresLiveStreamPayload | null;
+    player1Name: string;
+    player2Name: string;
+    theme?: ScoresTheme;
+}
+
+export function ScoresLiveStreamDialog({
+    open,
+    onOpenChange,
+    liveStream,
+    player1Name,
+    player2Name,
+    theme = "dark",
+}: ScoresLiveStreamDialogProps) {
+    const isLight = theme === "light";
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                className={cn(
+                    "w-[98vw] max-w-full sm:max-w-[1200px] md:max-w-[1400px] h-[94vh] p-0 gap-0 overflow-hidden border-0 shadow-2xl bg-transparent",
+                )}
+            >
+                <div
+                    className={cn(
+                        "flex h-full w-full flex-col overflow-hidden rounded-2xl",
+                        isLight ? "bg-white text-slate-900" : "bg-[#06080c] text-white",
+                    )}
+                >
+                    <DialogHeader
+                        className={cn(
+                            "shrink-0 space-y-1 border-b px-6 py-6 text-left sm:px-6 sm:py-4",
+                            isLight ? "border-slate-200 bg-slate-50" : "border-white/5 bg-[#0b0f19]",
+                        )}
+                    >
+                        <DialogTitle
+                            className={cn(
+                                "flex items-center gap-2 text-lg font-black tracking-tight sm:text-xl",
+                                isLight ? "text-slate-900" : "text-white",
+                            )}
+                        >
+                            <Video className="size-5 shrink-0 text-emerald-500" />
+                            Live broadcast
+                        </DialogTitle>
+                        <DialogDescription
+                            className={cn("text-sm font-semibold", isLight ? "text-slate-600" : "text-white/65")}
+                        >
+                            {player1Name} vs {player2Name}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 sm:p-10">
+                        {liveStream ? (
+                            <ScoresLiveStreamPanel liveStream={liveStream} theme={theme} showToolbar={false} />
+                        ) : null}
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

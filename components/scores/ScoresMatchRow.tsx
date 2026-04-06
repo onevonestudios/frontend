@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Swords } from "lucide-react";
+import { Swords, Video } from "lucide-react";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiS
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
+import { ScoresLiveStreamDialog } from "@/components/scores/ScoresLiveStreamDialog";
 
 interface ScoresMatchRowProps {
     match: SeasonScoresMatch;
@@ -74,10 +76,19 @@ export function ScoresMatchRow({
     const liveP1Leading = isLive && liveP1 > liveP2;
     const liveP2Leading = isLive && liveP2 > liveP1;
 
+    const showLiveStream = isLive && match.liveStream;
+    const [liveStreamOpen, setLiveStreamOpen] = useState(false);
+
     return (
+        <div
+            className={cn(
+                "w-full border-b last:border-b-0",
+                isLight ? "border-slate-100" : "border-white/5",
+            )}
+        >
         <div className={cn(
-            "group grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[minmax(5rem,max-content)_3.25rem_minmax(0,1fr)_2.5rem] items-center gap-2 sm:gap-3 border-b px-3 sm:px-4 py-3 sm:py-4 text-sm last:border-b-0 transition-colors",
-            isLight ? "border-slate-100 hover:bg-slate-50/50" : "border-white/5 hover:bg-white/[0.02]",
+            "group grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(5rem,max-content)_3.25rem_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-4 text-sm transition-colors",
+            isLight ? "hover:bg-slate-50/50" : "hover:bg-white/[0.02]",
         )}>
             <div className="flex shrink-0 items-center gap-2 min-w-[3.25rem] sm:min-w-0 sm:contents">
                 <div
@@ -219,7 +230,24 @@ export function ScoresMatchRow({
                 </div>
             </div>
 
-            <div className="flex items-center justify-end">
+            <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
+                {showLiveStream && match.liveStream ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                            "size-6 sm:size-8 rounded-xl",
+                            isLight
+                                ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                        )}
+                        onClick={() => setLiveStreamOpen(true)}
+                        title="Watch live stream"
+                    >
+                        <Video className="size-4" />
+                    </Button>
+                ) : null}
                 <Button
                     type="button"
                     variant="ghost"
@@ -241,6 +269,17 @@ export function ScoresMatchRow({
                     <Swords className="size-4" />
                 </Button>
             </div>
+        </div>
+        {showLiveStream && match.liveStream ? (
+            <ScoresLiveStreamDialog
+                open={liveStreamOpen}
+                onOpenChange={setLiveStreamOpen}
+                liveStream={match.liveStream}
+                player1Name={player1Name}
+                player2Name={player2Name}
+                theme={theme}
+            />
+        ) : null}
         </div>
     );
 }
