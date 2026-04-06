@@ -30,7 +30,8 @@ import {
     useRegenerateFixturesMutation,
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyPromotionalCardsQuery } from "@/lib/redux/features/promotional-cards/promotionalCardsApiSlice";
-import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation, useLazyGetRoomForfeitDetailQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import type { RoomForfeitDetailDto } from "@/lib/redux/features/matches/matchesApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
@@ -54,7 +55,6 @@ import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -156,7 +156,15 @@ function isAdminOverridden(result?: MatchResultUiState | null): boolean {
 }
 
 function isFinalScoreOnFixtures(result?: MatchResultUiState | null): boolean {
-    return result?.status === "CONFIRMED" || result?.status === "ADMIN_OVERRIDE";
+    return (
+        result?.status === "CONFIRMED" ||
+        result?.status === "ADMIN_OVERRIDE" ||
+        result?.status === "FORFEIT"
+    );
+}
+
+function isResolvedFixtureResult(result?: MatchResultUiState | null): boolean {
+    return isFinalScoreOnFixtures(result);
 }
 
 function hasOcrDetails(result?: MatchResultUiState | null): boolean {
@@ -337,6 +345,7 @@ const LeagueDetails = () => {
     const [createRescheduleRequest, { isLoading: isCreatingReschedule }] = useCreateRescheduleRequestMutation();
     const [respondToRescheduleRequest, { isLoading: isRespondingReschedule }] = useRespondToRescheduleRequestMutation();
     const [recalculateLeagueStatistics, { isLoading: isRecalculatingStats }] = useRecalculateLeagueStatisticsMutation();
+    const [triggerForfeitDetail, { data: forfeitDetail, isFetching: isForfeitDetailLoading }] = useLazyGetRoomForfeitDetailQuery();
 
     const [confirmResultId, setConfirmResultId] = useState<string | null>(null);
     const [disputeResult, setDisputeResult] = useState<{ resultId: string; reportedScore: string } | null>(null);
@@ -392,8 +401,18 @@ const LeagueDetails = () => {
     const [submitScreenshot, setSubmitScreenshot] = useState<File | null>(null);
     const [ocrDetailsMatch, setOcrDetailsMatch] = useState<any>(null);
 
+    const [forfeitDetailMatchId, setForfeitDetailMatchId] = useState<string | null>(null);
+    useEffect(() => {
+        if (forfeitDetailMatchId) triggerForfeitDetail(forfeitDetailMatchId);
+    }, [forfeitDetailMatchId, triggerForfeitDetail]);
     const [rescheduleModalMatch, setRescheduleModalMatch] = useState<any>(null);
-    const [rescheduleProposedDateTime, setRescheduleProposedDateTime] = useState("");
+    const [rescheduleProposedAt, setRescheduleProposedAt] = useState<Date | undefined>(undefined);
+    const [rescheduleReviewOpen, setRescheduleReviewOpen] = useState<{
+        requestId: string;
+        currentScheduledIso: string;
+        proposedScheduledIso: string;
+        requesterName: string;
+    } | null>(null);
 
     // Admin edit form state (initialized from league)
     const [editStatus, setEditStatus] = useState<string>("");
@@ -667,19 +686,23 @@ const LeagueDetails = () => {
     const openRescheduleModal = (match: any) => {
         setRescheduleModalMatch(match);
         const d = match.scheduledDate ? new Date(match.scheduledDate) : new Date();
-        setRescheduleProposedDateTime(format(d, "yyyy-MM-dd'T'HH:mm"));
+        setRescheduleProposedAt(d);
     };
     const closeRescheduleModal = () => {
         setRescheduleModalMatch(null);
-        setRescheduleProposedDateTime("");
+        setRescheduleProposedAt(undefined);
     };
 
     const handleCreateRescheduleRequest = async () => {
-        if (!rescheduleModalMatch || !rescheduleProposedDateTime) return;
+        if (!rescheduleModalMatch || !rescheduleProposedAt) return;
+        if (rescheduleProposedAt.getTime() < Date.now()) {
+            toast.error("Choose a date and time in the future.");
+            return;
+        }
         try {
             await createRescheduleRequest({
                 matchId: rescheduleModalMatch.id,
-                proposedScheduledDate: new Date(rescheduleProposedDateTime).toISOString(),
+                proposedScheduledDate: rescheduleProposedAt.toISOString(),
             }).unwrap();
             toast.success("Reschedule request sent. Your opponent will be notified.");
             closeRescheduleModal();
@@ -692,6 +715,7 @@ const LeagueDetails = () => {
     const handleRespondToReschedule = async (requestId: string, action: "APPROVE" | "REJECT", rejectionReason?: string) => {
         try {
             await respondToRescheduleRequest({ requestId, action, rejectionReason }).unwrap();
+            setRescheduleReviewOpen(null);
             toast.success(action === "APPROVE" ? "Match rescheduled." : "Reschedule declined.");
             refetch();
         } catch (err: any) {
@@ -1888,6 +1912,18 @@ const LeagueDetails = () => {
                                                                                     OFFICIAL
                                                                                 </Badge>
                                                                             )}
+                                                                            {match.result?.status === "FORFEIT" && (
+                                                                                <Badge
+                                                                                    variant="outline"
+                                                                                    className={cn(
+                                                                                        "text-[8px] py-0 h-4 border-orange-500/30 text-orange-500",
+                                                                                        isAdmin && "cursor-pointer hover:bg-orange-500/10 transition-colors",
+                                                                                    )}
+                                                                                    onClick={isAdmin ? () => setForfeitDetailMatchId(match.id) : undefined}
+                                                                                >
+                                                                                    FORFEIT
+                                                                                </Badge>
+                                                                            )}
                                                                         </div>
                                                                     ) : match.result?.status === "PENDING" ? (
                                                                         <div className="flex flex-col items-center gap-1">
@@ -1994,8 +2030,22 @@ const LeagueDetails = () => {
                                                             </div>
                                                             );
                                                         })()}
-                                                        {(canSubmitOrConfirm || (isMyFixture && match.status === "SCHEDULED")) && (
+                                                        {(canSubmitOrConfirm ||
+                                                            (isMyFixture && match.status === "SCHEDULED") ||
+                                                            (isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT")) && (
                                                             <div className="border-t border-border/10 bg-muted/30 p-3">
+                                                                {isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT" && (
+                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`} className="block mb-2">
+                                                                        <Button
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            className="w-full h-8 text-[10px] font-bold uppercase tracking-wider border-orange-500/30 text-orange-600 hover:bg-orange-500/10"
+                                                                        >
+                                                                            <Swords className="size-3 mr-1.5" />
+                                                                            View outcome
+                                                                        </Button>
+                                                                    </Link>
+                                                                )}
                                                                 {isMyFixture && match.status === "SCHEDULED" && (() => {
                                                                     const msUntilKickOff = matchDate.getTime() - Date.now();
                                                                     const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
@@ -2006,14 +2056,51 @@ const LeagueDetails = () => {
                                                                         Boolean(pendingRequest && user?.id && requesterId && requesterId !== user.id);
 
                                                                     if (pendingRequest) {
+                                                                        const requesterLabel =
+                                                                            pendingRequest.requestedBy?.profile?.displayName?.trim() ||
+                                                                            "Your opponent";
+                                                                        const proposedWhen = pendingRequest.proposedScheduledDate
+                                                                            ? formatInTimezone(
+                                                                                  new Date(pendingRequest.proposedScheduledDate),
+                                                                                  userTimezone,
+                                                                                  LEAGUE_SCHEDULE_DATETIME_FMT,
+                                                                              )
+                                                                            : "—";
                                                                         return (
                                                                             <div className="space-y-2">
-                                                                                <p className="text-[10px] text-center text-muted-foreground font-medium">Reschedule requested</p>
-                                                                                {isOpponent && (
-                                                                                    <div className="flex gap-2">
-                                                                                        <Button size="sm" onClick={() => handleRespondToReschedule(pendingRequest.id, "APPROVE")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px] bg-emerald-600 hover:bg-emerald-500">Approve</Button>
-                                                                                        <Button size="sm" variant="destructive" onClick={() => handleRespondToReschedule(pendingRequest.id, "REJECT")} disabled={isRespondingReschedule} className="flex-1 h-7 text-[10px]">Reject</Button>
-                                                                                    </div>
+                                                                                <p className="text-[10px] text-center text-muted-foreground font-medium uppercase tracking-wider">
+                                                                                    Reschedule requested
+                                                                                </p>
+                                                                                {isOpponent ? (
+                                                                                    <>
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="sm"
+                                                                                            variant="outline"
+                                                                                            className="w-full h-8 text-[10px] font-bold uppercase tracking-wider border-amber-500/30 text-amber-700 hover:bg-amber-500/10"
+                                                                                            onClick={() =>
+                                                                                                setRescheduleReviewOpen({
+                                                                                                    requestId: pendingRequest.id,
+                                                                                                    currentScheduledIso: String(
+                                                                                                        match.scheduledDate ?? match.scheduledAt ?? "",
+                                                                                                    ),
+                                                                                                    proposedScheduledIso: String(
+                                                                                                        pendingRequest.proposedScheduledDate ?? "",
+                                                                                                    ),
+                                                                                                    requesterName: requesterLabel,
+                                                                                                })
+                                                                                            }
+                                                                                        >
+                                                                                            <CalendarClock className="mr-2 size-3" />
+                                                                                            View request
+                                                                                        </Button>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <p className="text-[10px] text-center text-foreground/90 leading-snug px-1">
+                                                                                        You proposed{" "}
+                                                                                        <span className="font-semibold text-foreground">{proposedWhen}</span>.
+                                                                                        Your opponent must approve or decline.
+                                                                                    </p>
                                                                                 )}
                                                                             </div>
                                                                         );
@@ -2029,7 +2116,7 @@ const LeagueDetails = () => {
                                                                 })()}
 
                                                                 {canSubmitOrConfirm &&
-                                                                    !isFinalScoreOnFixtures(match.result) &&
+                                                                    !isResolvedFixtureResult(match.result) &&
                                                                     match.result?.status !== "DISPUTED" && (
                                                                     <div className="flex gap-2">
                                                                         {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
@@ -2344,7 +2431,7 @@ const LeagueDetails = () => {
                             </Dialog>
 
                             <Dialog open={!!rescheduleModalMatch} onOpenChange={(open) => !open && closeRescheduleModal()}>
-                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-visible font-display outline-none">
                                     <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
 
                                     <div className="p-8 sm:p-10 relative z-10">
@@ -2364,13 +2451,14 @@ const LeagueDetails = () => {
                                             <div className="space-y-6 py-2">
                                                 <div className="space-y-2">
                                                     <Label htmlFor="reschedule-datetime" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Proposed date & time</Label>
-                                                    <Input
-                                                        id="reschedule-datetime"
-                                                        type="datetime-local"
-                                                        value={rescheduleProposedDateTime}
-                                                        onChange={(e) => setRescheduleProposedDateTime(e.target.value)}
-                                                        min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
-                                                        className="h-14 rounded-xl border-gray-200 focus:border-amber-500 focus:ring-amber-500/20 transition-all font-semibold text-base px-4"
+                                                    <DatePicker
+                                                        triggerId="reschedule-datetime"
+                                                        date={rescheduleProposedAt}
+                                                        setDate={setRescheduleProposedAt}
+                                                        showTime
+                                                        disablePastCalendarDays
+                                                        placeholder="Select date and time"
+                                                        className="h-14 rounded-xl border-gray-200 shadow-none hover:border-amber-500/40 focus-within:border-amber-500 focus-within:ring-amber-500/20 [&_button]:h-14 [&_button]:text-base [&_button]:font-semibold"
                                                     />
                                                 </div>
                                             </div>
@@ -2379,9 +2467,99 @@ const LeagueDetails = () => {
                                             <Button variant="ghost" onClick={closeRescheduleModal} className="h-12 px-6 rounded-xl font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 border border-gray-200">
                                                 Cancel
                                             </Button>
-                                            <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedDateTime} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white">
+                                            <Button onClick={handleCreateRescheduleRequest} disabled={isCreatingReschedule || !rescheduleProposedAt} className="h-12 px-8 rounded-xl font-bold uppercase tracking-widest shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-amber-500 hover:bg-amber-600 text-white">
                                                 {isCreatingReschedule ? <Loader2 className="size-4 animate-spin mr-2" /> : <CalendarClock className="size-4 mr-2" />}
                                                 Send request
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
+                            <Dialog open={!!rescheduleReviewOpen} onOpenChange={(open) => !open && setRescheduleReviewOpen(null)}>
+                                <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-2xl shadow-primary/10 sm:rounded-[2rem] p-0 overflow-hidden font-display outline-none">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[60px] rounded-full pointer-events-none" />
+                                    <div className="p-8 sm:p-10 relative z-10">
+                                        <DialogHeader className="mb-6 space-y-3">
+                                            <DialogTitle className="text-2xl font-black font-heading tracking-tight text-gray-900 flex items-center gap-3">
+                                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                                    <CalendarClock className="size-5 text-amber-500" />
+                                                </div>
+                                                Reschedule request
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-500 font-medium leading-relaxed">
+                                                {rescheduleReviewOpen ? (
+                                                    <>
+                                                        <span className="font-semibold text-gray-800">{rescheduleReviewOpen.requesterName}</span>{" "}
+                                                        proposed a new kickoff time. Compare the times below, then approve or decline.
+                                                    </>
+                                                ) : null}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        {rescheduleReviewOpen ? (
+                                            <div className="space-y-4 py-1">
+                                                {(() => {
+                                                    const formatKickoff = (iso: string) => {
+                                                        if (!iso) return "—";
+                                                        const d = new Date(iso);
+                                                        return Number.isNaN(d.getTime())
+                                                            ? "—"
+                                                            : formatInTimezone(d, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT);
+                                                    };
+                                                    const currentLabel = formatKickoff(rescheduleReviewOpen.currentScheduledIso);
+                                                    const proposedLabel = formatKickoff(rescheduleReviewOpen.proposedScheduledIso);
+                                                    return (
+                                                        <div className="rounded-2xl border border-gray-200 bg-gray-50/80 divide-y divide-gray-200/80 overflow-hidden">
+                                                            <div className="px-4 py-3">
+                                                                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
+                                                                    Current kickoff
+                                                                </p>
+                                                                <p className="text-sm font-semibold text-gray-900">{currentLabel}</p>
+                                                            </div>
+                                                            <div className="px-4 py-3 bg-amber-500/5">
+                                                                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-800/80 mb-1">
+                                                                    Proposed kickoff
+                                                                </p>
+                                                                <p className="text-sm font-semibold text-gray-900">{proposedLabel}</p>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })()}
+                                            </div>
+                                        ) : null}
+                                        <DialogFooter className="pt-6 mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-gray-100">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="h-12 rounded-xl font-bold uppercase tracking-widest border-gray-300 text-gray-700 hover:bg-gray-100"
+                                                disabled={isRespondingReschedule || !rescheduleReviewOpen}
+                                                onClick={() =>
+                                                    rescheduleReviewOpen &&
+                                                    handleRespondToReschedule(rescheduleReviewOpen.requestId, "REJECT")
+                                                }
+                                            >
+                                                {isRespondingReschedule ? (
+                                                    <Loader2 className="size-4 animate-spin mr-2" />
+                                                ) : (
+                                                    <XCircle className="size-4 mr-2" />
+                                                )}
+                                                Decline
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                className="h-12 rounded-xl font-bold uppercase tracking-widest bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
+                                                disabled={isRespondingReschedule || !rescheduleReviewOpen}
+                                                onClick={() =>
+                                                    rescheduleReviewOpen &&
+                                                    handleRespondToReschedule(rescheduleReviewOpen.requestId, "APPROVE")
+                                                }
+                                            >
+                                                {isRespondingReschedule ? (
+                                                    <Loader2 className="size-4 animate-spin mr-2" />
+                                                ) : (
+                                                    <Check className="size-4 mr-2" />
+                                                )}
+                                                Approve
                                             </Button>
                                         </DialogFooter>
                                     </div>
@@ -2665,11 +2843,74 @@ const LeagueDetails = () => {
                                 </DialogContent>
                             </Dialog>
                         </div>
+
+                        {/* Forfeit detail modal (admin) */}
+                        <Dialog open={!!forfeitDetailMatchId} onOpenChange={(open) => { if (!open) setForfeitDetailMatchId(null); }}>
+                            <DialogContent className="sm:max-w-lg">
+                                <DialogHeader>
+                                    <DialogTitle className="flex items-center gap-2 text-orange-500">
+                                        <AlertCircle className="size-5" />
+                                        Match Forfeit Details
+                                    </DialogTitle>
+                                </DialogHeader>
+                                {isForfeitDetailLoading ? (
+                                    <div className="flex justify-center py-10"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+                                ) : forfeitDetail ? (
+                                    <ForfeitDetailContent detail={forfeitDetail} timezone={userTimezone} />
+                                ) : (
+                                    <p className="text-sm text-muted-foreground py-6 text-center">No forfeit data found for this match.</p>
+                                )}
+                            </DialogContent>
+                        </Dialog>
                     </main>
                 </div>
             </div>
         </RouteGuard>
     );
 };
+
+const FORFEIT_DATETIME_FMT: Intl.DateTimeFormatOptions = {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+};
+
+function ForfeitDetailContent({ detail, timezone }: { detail: RoomForfeitDetailDto; timezone: string }) {
+    const fmtTs = (iso: string | null) => {
+        if (!iso) return "—";
+        try { return formatInTimezone(iso, timezone, FORFEIT_DATETIME_FMT); } catch { return iso; }
+    };
+
+    const p1Name = detail.match.player1.profile?.displayName ?? "Player 1";
+    const p2Name = detail.match.player2.profile?.displayName ?? "Player 2";
+    const typeLabel = detail.forfeitType === "OPPONENT_NO_SHOW" ? "Opponent No-Show" : detail.forfeitType === "MUTUAL_NO_SHOW" ? "Mutual No-Show" : "None";
+    const winnerName = detail.forfeitWinnerId
+        ? detail.forfeitWinnerId === detail.match.player1.id ? p1Name : p2Name
+        : "—";
+
+    const rows: { label: string; value: string }[] = [
+        { label: "League", value: detail.match.league.name },
+        { label: "Season", value: detail.match.season.name },
+        { label: "Room code", value: detail.roomCode },
+        { label: "Scheduled kick-off", value: fmtTs(detail.match.scheduledDate) },
+        { label: "Room created", value: fmtTs(detail.createdAt) },
+        { label: `${p1Name} joined`, value: fmtTs(detail.playerAJoinedAt) },
+        { label: `${p2Name} joined`, value: fmtTs(detail.playerBJoinedAt) },
+        { label: "Forfeit type", value: typeLabel },
+        { label: "Winner", value: winnerName },
+        { label: "Score", value: detail.match.result ? `${detail.match.result.player1Score} - ${detail.match.result.player2Score}` : "—" },
+        { label: "Resolved at", value: fmtTs(detail.forfeitResolvedAt) },
+    ];
+
+    return (
+        <div className="space-y-1 text-sm">
+            {rows.map((r) => (
+                <div key={r.label} className="flex justify-between py-1.5 border-b border-border/30 last:border-0">
+                    <span className="text-muted-foreground font-medium">{r.label}</span>
+                    <span className="font-semibold text-foreground text-right">{r.value}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export default LeagueDetails;

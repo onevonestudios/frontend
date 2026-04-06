@@ -42,7 +42,11 @@ export function ScoreMatchCard({
 }: ScoreMatchCardProps) {
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
-    const hasFinalResult = match.result && (match.result.status === "CONFIRMED" || match.result.status === "ADMIN_OVERRIDE");
+    const hasFinalResult =
+        match.result &&
+        (match.result.status === "CONFIRMED" ||
+            match.result.status === "ADMIN_OVERRIDE" ||
+            match.result.status === "FORFEIT");
     const isCompleted = match.status === "COMPLETED" && !!hasFinalResult;
     const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
     const isTBC = !hasFinalResult && (match.status === "PENDING_PROOF" || (match.status === "COMPLETED" && !hasFinalResult));
@@ -98,9 +102,23 @@ export function ScoreMatchCard({
                             {match.liveScores?.player2Score ?? 0}
                         </div>
                     ) : isCompleted ? (
-                        <div className={cn("text-lg font-black tracking-tight", isLight ? "text-slate-900" : "text-white")}>
-                            {match.result?.player1Score} <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
-                            {match.result?.player2Score}
+                        <div className="flex flex-col items-center gap-1">
+                            <div className={cn("text-lg font-black tracking-tight", isLight ? "text-slate-900" : "text-white")}>
+                                {match.result?.player1Score}{" "}
+                                <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
+                                {match.result?.player2Score}
+                            </div>
+                            {match.result?.status === "FORFEIT" && (
+                                <Badge
+                                    variant="secondary"
+                                    className={cn(
+                                        "border-none px-2 py-0.5 text-[9px] font-black uppercase tracking-widest",
+                                        isLight ? "bg-orange-100 text-orange-800" : "bg-orange-500/20 text-orange-300",
+                                    )}
+                                >
+                                    Forfeit
+                                </Badge>
+                            )}
                         </div>
                     ) : isTBC ? (
                         <div className="text-sm font-black uppercase tracking-widest text-amber-500">TBC</div>

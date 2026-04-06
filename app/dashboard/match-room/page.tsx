@@ -8,7 +8,7 @@ import { MatchRoomActive } from "@/components/match-room/MatchRoomActive";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetRoomByMatchIdQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
-import { Loader2, Swords, AlertTriangle } from "lucide-react";
+import { Loader2, Swords, AlertTriangle, Clock, RefreshCw } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 
@@ -23,13 +23,13 @@ function MatchRoomContent() {
   const isNewUser = !user?.profile?.displayName;
   const userId = user?.id;
 
+  // GET endpoint now auto-creates the room when within the join window,
+  // so polling alone is sufficient — no separate "ensure" call needed.
   const { data: roomByMatch, isLoading: isLoadingRoom } = useGetRoomByMatchIdQuery(
     matchIdFromUrl!,
     {
       skip: !matchIdFromUrl || !!codeFromUrl,
-      // Room is created on a cron up to ~10m before kickoff; poll until it exists.
-      // Do not reference `roomByMatch` here — it is this hook's return value (TS circular init).
-      pollingInterval: matchIdFromUrl && !codeFromUrl ? 5000 : 0,
+      pollingInterval: matchIdFromUrl && !codeFromUrl ? 3000 : 0,
     }
   );
 
@@ -77,14 +77,32 @@ function MatchRoomContent() {
               !codeFromUrl &&
               !isLoadingRoom &&
               roomByMatch == null ? (
-              <div className="flex flex-col items-center justify-center py-24 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card to-card/50 px-8">
-                <Loader2 className="size-10 animate-spin text-primary mb-4" />
-                <p className="text-foreground font-bold text-lg font-heading">Setting up match room</p>
-                <p className="text-muted-foreground text-sm max-w-md mt-2 leading-relaxed">
-                  Match rooms open <span className="font-semibold text-foreground">10 minutes</span> before kickoff. This page refreshes automatically—keep it open or try again shortly.
+              <div className="relative overflow-hidden flex flex-col items-center justify-center py-24 text-center rounded-[2.5rem] border border-primary/20 bg-card/40 backdrop-blur-xl px-8 shadow-2xl shadow-primary/5">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+                
+                <div className="relative z-10 size-20 rounded-[1.5rem] bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 shadow-inner">
+                  <div className="relative flex items-center justify-center">
+                    <Loader2 className="size-10 animate-spin text-primary opacity-30 absolute" />
+                    <Clock className="size-5 text-primary animate-pulse" />
+                  </div>
+                </div>
+                
+                <h3 className="relative z-10 text-2xl md:text-3xl font-black font-heading tracking-tight text-foreground mb-3">
+                  Preparing Match Room
+                </h3>
+                <p className="relative z-10 text-muted-foreground text-sm md:text-base max-w-md leading-relaxed font-medium">
+                  Match rooms open <span className="font-black text-foreground">10 minutes</span> before kickoff. 
+                  <br className="hidden sm:block" />
+                  This page refreshes automatically.
                 </p>
+                
+                <div className="relative z-10 mt-8 flex items-center gap-2 px-4 py-2 rounded-full bg-background/50 border border-border/50 text-xs font-bold text-muted-foreground uppercase tracking-widest shadow-sm">
+                  <RefreshCw className="size-3 animate-[spin_3s_linear_infinite] text-primary" />
+                  Polling for updates...
+                </div>
               </div>
-            ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(
+            ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "COMPLETED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(
               roomByMatch.matchStartedAt && !roomByMatch.matchEndedAt &&
               new Date(roomByMatch.expiresAt).getTime() + 10 * 60 * 1000 > Date.now()
             ) && !(
@@ -92,13 +110,19 @@ function MatchRoomContent() {
               roomByMatch.review?.additionalProofDeadline &&
               new Date(roomByMatch.review.additionalProofDeadline) > new Date()
             ) ? (
-              <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl shadow-sm">
-                <div className="size-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
-                  <AlertTriangle className="size-8 text-destructive" />
+              <div className="relative overflow-hidden flex flex-col items-center justify-center py-20 text-center rounded-[2.5rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl px-8 shadow-2xl shadow-destructive/5">
+                <div className="absolute inset-0 bg-gradient-to-br from-destructive/10 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-destructive/10 blur-[80px] rounded-full pointer-events-none" />
+                
+                <div className="relative z-10 size-20 rounded-[1.5rem] bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-6 shadow-inner">
+                  <AlertTriangle className="size-10 text-destructive" />
                 </div>
-                <h3 className="text-xl font-black font-heading tracking-tight">Room Expired</h3>
-                <p className="text-muted-foreground text-sm font-medium text-center max-w-xs">
-                  The match room for this match has expired. A new room will be created if needed.
+                
+                <h3 className="relative z-10 text-2xl md:text-3xl font-black font-heading tracking-tight text-foreground mb-3">
+                  Room Expired
+                </h3>
+                <p className="relative z-10 text-muted-foreground text-sm md:text-base max-w-md leading-relaxed font-medium">
+                  The match room for this fixture has expired. If the match is still scheduled or ongoing, a new room will be created automatically.
                 </p>
               </div>
             ) : !activeRoomCode ? (

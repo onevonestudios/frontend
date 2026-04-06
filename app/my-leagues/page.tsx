@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, ChevronDown, ChevronUp, Radio, LogOut, CalendarPlus, Medal, Activity, Swords, Upload
+    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, Radio, LogOut, CalendarPlus, Medal, Activity,
 } from "lucide-react";
 import { getToken, API_BASE_URL } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -11,17 +11,10 @@ import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { LEAGUE_STATUS_LABELS, getLeaguePath, type LeagueStatus } from "@/types/league";
+import { getMyLeagueTierSortRank } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import {
     Dialog,
     DialogContent,
@@ -35,19 +28,18 @@ import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { isDummyDataEnabled } from "@/lib/dummy/dashboard";
-import { MATCH_ROOM_JOIN_WINDOW_MS } from "@/lib/constants/match-room";
 import {
     DUMMY_MY_LEAGUES,
     DUMMY_MY_CHAMPIONS_LEAGUES,
 } from "@/lib/dummy/my-leagues";
 import { DUMMY_RECENT_FORM, DUMMY_PERSONAL_STATS } from "@/lib/dummy/dashboard";
+import { MyLeaguesAllSection } from "@/components/my-leagues/MyLeaguesAllSection";
 
 const INITIAL_MATCHES = 2;
-const INITIAL_LEAGUES_TO_SHOW = 3;
 
 const MyLeaguesPage = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
-    const { data: myLeagues, isLoading: isLeaguesLoading, error: leaguesError, refetch } = useGetMyLeaguesQuery(undefined, {
+    const { data: myLeagues, isLoading: isLeaguesLoading, refetch } = useGetMyLeaguesQuery(undefined, {
         pollingInterval: 30_000, 
     });
     const { data: myChampionsLeagues = [], isLoading: isChampionsLeaguesLoading } = useGetMyChampionsLeaguesQuery(
@@ -58,9 +50,6 @@ const MyLeaguesPage = () => {
 
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
-    const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set());
-    const [statusFilter, setStatusFilter] = useState<"" | LeagueStatus>("");
-    const [visibleLeaguesCount, setVisibleLeaguesCount] = useState(INITIAL_LEAGUES_TO_SHOW);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
     const [leaveConfirm, setLeaveConfirm] = useState<{ registrationId: string; leagueName: string } | null>(null);
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
@@ -96,18 +85,6 @@ const MyLeaguesPage = () => {
         return isDummyDataEnabled() ? DUMMY_PERSONAL_STATS : null;
     }, [combinedStats]);
 
-    const toggleLeagueMatches = (leagueId: string) => {
-        setExpandedLeagues((prev) => {
-            const next = new Set(prev);
-            if (next.has(leagueId)) {
-                next.delete(leagueId);
-            } else {
-                next.add(leagueId);
-            }
-            return next;
-        });
-    };
-
     const handleLeaveLeague = async (registrationId: string) => {
         try {
             await withdrawRegistration(registrationId).unwrap();
@@ -135,10 +112,20 @@ const MyLeaguesPage = () => {
             : (myLeagues ?? []);
         if (!source.length) return source;
         return [...source].sort((a, b) => {
-            const aStart = a.league.season?.startDate ? new Date(a.league.season.startDate).getTime() : 0;
-            const bStart = b.league.season?.startDate ? new Date(b.league.season.startDate).getTime() : 0;
-            if (bStart !== aStart) {
-                return bStart - aStart;
+            const aSeason = a.league.season?.startDate ? new Date(a.league.season.startDate).getTime() : 0;
+            const bSeason = b.league.season?.startDate ? new Date(b.league.season.startDate).getTime() : 0;
+            if (bSeason !== aSeason) {
+                return bSeason - aSeason;
+            }
+            const ta = getMyLeagueTierSortRank(a.league);
+            const tb = getMyLeagueTierSortRank(b.league);
+            if (ta !== tb) {
+                return ta - tb;
+            }
+            const aDiv = typeof a.league.division?.order === "number" ? a.league.division.order : 999;
+            const bDiv = typeof b.league.division?.order === "number" ? b.league.division.order : 999;
+            if (aDiv !== bDiv) {
+                return aDiv - bDiv;
             }
             const aRank = statusOrder[a.league.status] ?? 99;
             const bRank = statusOrder[b.league.status] ?? 99;
@@ -149,26 +136,6 @@ const MyLeaguesPage = () => {
     const visibleMyLeagues = useMemo(
         () => sortedMyLeagues.filter(({ league }) => league.status !== "DRAFT"),
         [sortedMyLeagues]
-    );
-
-    const filteredMyLeagues = useMemo(() => {
-        if (!statusFilter) {
-            return visibleMyLeagues;
-        }
-        return visibleMyLeagues.filter(({ league }) => league.status === statusFilter);
-    }, [visibleMyLeagues, statusFilter]);
-
-    const displayedLeagues = useMemo(() => {
-        return filteredMyLeagues.slice(0, visibleLeaguesCount);
-    }, [filteredMyLeagues, visibleLeaguesCount]);
-
-    const handleLoadMoreLeagues = () => {
-        setVisibleLeaguesCount((prev) => prev + 3);
-    };
-
-    const statusFilterOptions = useMemo(
-        () => (Object.keys(LEAGUE_STATUS_LABELS) as LeagueStatus[]).filter((s) => s !== "DRAFT"),
-        []
     );
 
     const displayChampionsLeagues = isDummyDataEnabled() && myChampionsLeagues.length === 0
@@ -339,271 +306,15 @@ const MyLeaguesPage = () => {
                             </section>
                         )}
 
-                        {/* Regular Leagues */}
-                        <section className="space-y-6">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-6 relative">
-                                <div className="absolute bottom-0 left-0 w-1/3 h-px bg-gradient-to-r from-primary/50 to-transparent" />
-                                <div className="flex items-center gap-3">
-                                    <div className="h-8 w-1 bg-gradient-to-b from-primary to-emerald-500 rounded-full" />
-                                    <h3 className="text-2xl font-black font-heading uppercase tracking-tight text-foreground">
-                                        All Leagues
-                                    </h3>
-                                </div>
-                                {visibleMyLeagues.length > 0 && (
-                                    <Select
-                                        value={statusFilter || "all"}
-                                        onValueChange={(v) => setStatusFilter(v === "all" ? "" : (v as LeagueStatus))}
-                                    >
-                                        <SelectTrigger className="w-[180px] rounded-xl border-border/50 h-12 font-bold text-sm bg-card/50 backdrop-blur-sm hover:bg-card transition-colors">
-                                            <SelectValue placeholder="All statuses" />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-xl border-border/50 bg-card/95 backdrop-blur-xl">
-                                            <SelectItem value="all" className="font-bold">All statuses</SelectItem>
-                                            {statusFilterOptions.map((status) => (
-                                                <SelectItem key={status} value={status} className="font-medium">
-                                                    {LEAGUE_STATUS_LABELS[status]}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                )}
-                            </div>
-
-                            {isLeaguesLoading ? (
-                                <div className="flex justify-center py-20">
-                                    <Loader2 className="size-10 animate-spin text-primary" />
-                                </div>
-                            ) : visibleMyLeagues.length === 0 ? (
-                                <div className="relative overflow-hidden flex flex-col items-center justify-center py-32 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card to-card/50">
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
-                                    <div className="relative z-10 size-24 rounded-3xl bg-primary/10 flex items-center justify-center mb-8 ring-1 ring-primary/20">
-                                        <Trophy className="size-12 text-primary" />
-                                    </div>
-                                    <h3 className="text-3xl font-black font-heading mb-3 relative z-10">No active leagues</h3>
-                                    <p className="text-muted-foreground font-medium mb-10 max-w-md relative z-10 text-lg leading-relaxed">
-                                        Your competitive journey awaits. Find a league that matches your skill level and start climbing the ranks.
-                                    </p>
-                                    <Link href="/leagues" className="relative z-10">
-                                        <Button className="h-14 px-10 rounded-[1rem] font-black uppercase tracking-wider text-sm bg-primary hover:bg-primary/90 hover:-translate-y-1 transition-all duration-300">
-                                            Discover Leagues
-                                        </Button>
-                                    </Link>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {displayedLeagues.map(({ league, registrationId, liveMatches: rawLiveMatches = [], upcomingMatches }) => {
-                                        const GRACE_MS = 20 * 60 * 1000;
-                                        const ROOM_GRACE_MS = 10 * 60 * 1000;
-                                        const isRoomEffectivelyExpired = (mr: NonNullable<(typeof rawLiveMatches)[number]["matchRoom"]>) => {
-                                            const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
-                                            if (!expired) return false;
-                                            if (mr.matchStartedAt && !mr.matchEndedAt) {
-                                                return new Date(mr.expiresAt).getTime() + ROOM_GRACE_MS < Date.now();
-                                            }
-                                            return true;
-                                        };
-                                        const liveMatches = rawLiveMatches.filter((m) => {
-                                            if (m.status !== "PENDING_PROOF") return true;
-                                            if (m.matchRoom?.reviewDecision === "INFO_REQUESTED") return true;
-                                            if (m.matchRoom?.userProofSubmitted) return false;
-                                            const pd = m.matchRoom?.proofDeadline;
-                                            if (!pd) return true;
-                                            return (new Date(pd).getTime() + GRACE_MS) > Date.now();
-                                        });
-
-                                        return (
-                                        <div
-                                            key={league.id}
-                                            className="bg-card border border-border/50 rounded-2xl p-5 hover:border-border transition-all flex flex-col gap-4 shadow-sm group"
-                                        >
-                                            <div className="flex justify-between items-start gap-4">
-                                                <div className="flex gap-3 items-center">
-                                                    <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                                                        <Trophy className="size-5" />
-                                                    </div>
-                                                    <div>
-                                                        <h3 className="font-black text-lg leading-tight group-hover:text-primary transition-colors">{league.name}</h3>
-                                                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">
-                                                            {league.division.name} • {league.gameVersion}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div className="p-6 md:p-10 flex-1 lg:max-w-[400px] xl:max-w-[500px] bg-card/40 relative z-10 flex flex-col">
-                                                {liveMatches.length > 0 ? (
-                                                    <div className="space-y-4 flex-1">
-                                                        <div className="flex items-center gap-2 text-emerald-500 mb-2">
-                                                            <div className="relative flex size-3">
-                                                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-emerald-400"></span>
-                                                              <span className="relative inline-flex rounded-full size-3 bg-emerald-500"></span>
-                                                            </div>
-                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Live Now</h4>
-                                                        </div>
-                                                        <div className="space-y-3">
-                                                            {liveMatches.map((match) => (
-                                                                <div
-                                                                    key={match.id}
-                                                                    className={`flex items-center justify-between p-4 rounded-[1.25rem] border group/live ${
-                                                                        match.matchRoom?.reviewDecision === "INFO_REQUESTED"
-                                                                            ? "border-rose-500/30 bg-gradient-to-r from-rose-500/10 to-rose-500/5"
-                                                                            : match.status === "PENDING_PROOF" && !match.matchRoom?.userProofSubmitted
-                                                                              ? "border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-amber-500/5"
-                                                                              : match.status === "PENDING_PROOF" && match.matchRoom?.userProofSubmitted
-                                                                                ? "border-sky-500/30 bg-gradient-to-r from-sky-500/10 to-sky-500/5"
-                                                                                : "border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5"
-                                                                    }`}
-                                                                >
-                                                                    <div className="flex items-center gap-4">
-                                                                        <div className="size-10 shrink-0 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/30 shadow-sm">
-                                                                            <User className="size-4 text-emerald-600/70 dark:text-emerald-400/70" />
-                                                                        </div>
-                                                                        <div>
-                                                                            <p className="font-black font-heading text-sm">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
-                                                                            <p className={`text-[11px] font-bold uppercase tracking-wider mt-1 flex items-center gap-1.5 ${
-                                                                                match.matchRoom?.reviewDecision === "INFO_REQUESTED" ? "text-rose-600/80 dark:text-rose-400/80"
-                                                                                    : match.status === "PENDING_PROOF" ? "text-amber-600/80 dark:text-amber-400/80"
-                                                                                    : "text-emerald-600/80 dark:text-emerald-400/80"
-                                                                            }`}>
-                                                                                <Activity className="size-3" />
-                                                                                {match.matchRoom?.reviewDecision === "INFO_REQUESTED"
-                                                                                    ? "More info requested"
-                                                                                    : match.status === "PENDING_PROOF"
-                                                                                      ? (match.matchRoom?.userProofSubmitted ? "Proof submitted" : "Awaiting proof")
-                                                                                      : match.status === "SCHEDULED"
-                                                                                        ? "Room open — match starting soon"
-                                                                                        : `Started ${formatInTimezone(match.scheduledDate, userTimezone, { hour: "2-digit", minute: "2-digit" })}`}
-                                                                            </p>
-                                                                        </div>
-                                                                    </div>
-                                                                    {match.matchRoom?.reviewDecision === "INFO_REQUESTED" && match.matchRoom?.roomCode ? (
-                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
-                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-rose-600 hover:bg-rose-500">
-                                                                                <Upload className="size-3" /> Upload More Proof
-                                                                            </Button>
-                                                                        </Link>
-                                                                    ) : match.status === "PENDING_PROOF" && match.matchRoom?.userProofSubmitted ? (
-                                                                        <Button size="sm" disabled className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-70 bg-emerald-600/50">
-                                                                            <Swords className="size-3" /> Proof Sent
-                                                                        </Button>
-                                                                    ) : match.status === "PENDING_PROOF" && match.matchRoom?.roomCode ? (
-                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
-                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-amber-600 hover:bg-amber-500">
-                                                                                <Swords className="size-3" /> Submit Proof
-                                                                            </Button>
-                                                                        </Link>
-                                                                    ) : match.matchRoom?.roomCode && match.matchRoom && isRoomEffectivelyExpired(match.matchRoom) ? (
-                                                                        <Button size="sm" disabled className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
-                                                                            <Clock className="size-3" /> Room Expired
-                                                                        </Button>
-                                                                    ) : match.matchRoom?.roomCode ? (
-                                                                        <Link href={`/dashboard/match-room?code=${match.matchRoom.roomCode}`}>
-                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
-                                                                                <Swords className="size-3" /> Join Room
-                                                                            </Button>
-                                                                        </Link>
-                                                                    ) : match.status === "SCHEDULED" &&
-                                                                      new Date(match.scheduledDate).getTime() - Date.now() <=
-                                                                        MATCH_ROOM_JOIN_WINDOW_MS ? (
-                                                                        <Link href={`/dashboard/match-room?matchId=${match.id}`}>
-                                                                            <Button size="sm" className="h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
-                                                                                <Swords className="size-3" /> Join Match Room
-                                                                            </Button>
-                                                                        </Link>
-                                                                    ) : (
-                                                                        <Link href={getLeaguePath(league.id, {
-                                                                            seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                                            division: league.division,
-                                                                            gameVersion: league.gameVersion,
-                                                                        })}>
-                                                                            <div className="size-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center hover:scale-110 transition-transform">
-                                                                                <ChevronRight className="size-4" />
-                                                                            </div>
-                                                                        </Link>
-                                                                    )}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : upcomingMatches.length > 0 ? (
-                                                    <div className="space-y-4 flex-1">
-                                                        <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                                                            <div className="p-1.5 bg-muted/50 rounded-lg">
-                                                                <Calendar className="size-4" />
-                                                            </div>
-                                                            <h4 className="text-[11px] font-black uppercase tracking-widest">Next Matches</h4>
-                                                        </div>
-                                                        <div className="space-y-3">
-                                                            {upcomingMatches.slice(0, 2).map((match) => (
-                                                                <div key={match.id} className="flex items-center gap-4 p-4 rounded-[1.25rem] border border-border/50 bg-background/50 hover:bg-background/80 transition-colors group/match">
-                                                                    <div className="size-12 shrink-0 rounded-xl bg-muted flex items-center justify-center border border-border/50 group-hover/match:border-primary/20 transition-colors shadow-sm">
-                                                                        <User className="size-5 text-muted-foreground group-hover/match:text-primary/70 transition-colors" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className="font-black font-heading text-sm group-hover/match:text-primary transition-colors">vs {match.opponent?.profile?.displayName ?? "TBD"}</p>
-                                                                        <p className="text-[11px] text-muted-foreground mt-1 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                                                            <Clock className="size-3" />
-                                                                            {formatInTimezone(match.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="h-full flex flex-col items-center justify-center text-center py-8 bg-muted/5 rounded-[1.5rem] border border-dashed border-border/50">
-                                                        <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-                                                            <Clock className="size-5 text-muted-foreground/50" />
-                                                        </div>
-                                                        <p className="text-sm font-bold text-muted-foreground">No upcoming fixtures</p>
-                                                        <p className="text-xs text-muted-foreground/70 mt-1 max-w-[200px]">Your schedule is currently clear.</p>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div className="flex items-center gap-2 mt-auto pt-2">
-                                                <Link
-                                                    href={getLeaguePath(league.id, {
-                                                        seasonTier: league.season ? { season: { name: league.season.name } } : undefined,
-                                                        division: league.division,
-                                                        gameVersion: league.gameVersion,
-                                                    })}
-                                                    className="flex-1"
-                                                >
-                                                    <Button variant="ghost" className="w-full h-8 text-xs font-bold text-muted-foreground hover:text-primary">
-                                                        League Hub
-                                                    </Button>
-                                                </Link>
-                                                {league.status === "REGISTRATION_OPEN" && registrationId && (
-                                                    <Button
-                                                        variant="ghost"
-                                                        className="flex-1 h-8 text-xs font-bold text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
-                                                        onClick={() => setLeaveConfirm({ registrationId, leagueName: league.name })}
-                                                        disabled={isWithdrawing}
-                                                    >
-                                                        {isWithdrawing ? <Loader2 className="size-3 animate-spin mr-2" /> : <LogOut className="size-3 mr-2" />}
-                                                        Leave
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                        );
-                                    })}
-
-                                    {visibleLeaguesCount < filteredMyLeagues.length && (
-                                        <div className="flex justify-center pt-8 pb-4">
-                                            <Button
-                                                variant="outline"
-                                                onClick={handleLoadMoreLeagues}
-                                                className="h-14 px-10 rounded-[1rem] font-black uppercase tracking-wider text-sm border-border/50 hover:bg-muted/50 hover:border-primary/50 hover:text-primary transition-all"
-                                            >
-                                                Load More Leagues
-                                            </Button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </section>
+                        <MyLeaguesAllSection
+                            leagues={visibleMyLeagues}
+                            isLoading={isLeaguesLoading}
+                            userTimezone={userTimezone}
+                            onLeaveRequest={(registrationId, leagueName) =>
+                                setLeaveConfirm({ registrationId, leagueName })
+                            }
+                            isWithdrawing={isWithdrawing}
+                        />
                     </div>
                 </main>
             </div>

@@ -730,57 +730,74 @@ const Dashboard = () => {
 
       {/* Announcement Modal */}
       <Dialog open={!!selectedAnnouncement} onOpenChange={(open) => !open && setSelectedAnnouncement(null)}>
-        <DialogContent className="max-w-2xl bg-card/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-8">
+        <DialogContent className="max-w-2xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl">
           {selectedAnnouncement && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center gap-2 mb-2 text-orange-500">
-                  <Megaphone className="size-5" />
-                  <span className="text-xs font-bold uppercase tracking-widest">Announcement</span>
+            <div className="relative flex flex-col flex-1 overflow-hidden">
+              <div className="relative p-8 sm:p-10 pb-8 border-b border-border/50 bg-orange-500/5 shrink-0 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute -top-24 -right-24 w-64 h-64 bg-orange-500/10 blur-[80px] rounded-full pointer-events-none" />
+                
+                <div className="relative z-10 flex flex-col gap-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-600 dark:text-orange-400 text-xs font-bold uppercase tracking-wider w-fit">
+                    <Megaphone className="size-4" />
+                    Announcement
+                  </div>
+                  <DialogTitle className="text-3xl sm:text-4xl font-black font-heading tracking-tight text-foreground">
+                    {selectedAnnouncement.title}
+                  </DialogTitle>
+                  <DialogDescription className="text-orange-600/80 dark:text-orange-400/80 font-bold uppercase tracking-widest text-xs">
+                    {format(new Date(selectedAnnouncement.createdAt), "MMMM do, yyyy")}
+                  </DialogDescription>
                 </div>
-                <DialogTitle className="text-3xl font-black font-heading">{selectedAnnouncement.title}</DialogTitle>
-                <DialogDescription>{format(new Date(selectedAnnouncement.createdAt), "MMMM do, yyyy")}</DialogDescription>
-              </DialogHeader>
-              <div className="prose prose-sm dark:prose-invert max-w-none mt-4">
-                <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{selectedAnnouncement.body}</p>
               </div>
-              <div className="mt-8 flex justify-end">
-                <Button onClick={() => setSelectedAnnouncement(null)} className="rounded-xl font-bold">Dismiss</Button>
+
+              <div className="p-8 sm:p-10 bg-background/50 relative z-10">
+                <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none">
+                  <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{selectedAnnouncement.body}</p>
+                </div>
+                
+                <div className="mt-10 flex justify-end">
+                  <Button 
+                    onClick={() => setSelectedAnnouncement(null)} 
+                    className="rounded-xl font-bold px-8 h-12 bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20 transition-all hover:scale-[1.02]"
+                  >
+                    Dismiss
+                  </Button>
+                </div>
               </div>
-            </>
+            </div>
           )}
         </DialogContent>
       </Dialog>
 
       {/* Onboarding checklist */}
       <Dialog open={showChecklist} onOpenChange={() => {}}>
-        <DialogContent className="w-[95vw] max-w-2xl sm:max-w-2xl md:max-w-3xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl max-h-[90vh] flex flex-col gap-0">
+        <DialogContent className="w-[95vw] max-w-5xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl max-h-[90vh] flex flex-col gap-0">
           <div className="relative flex flex-col flex-1 overflow-hidden">
             {/* Header Section */}
             <div className="relative p-8 sm:p-10 pb-8 border-b border-border/50 bg-muted/10 shrink-0 overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent pointer-events-none" />
               <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-emerald-500/10 blur-[80px] rounded-full pointer-events-none" />
               
-              <div className="relative z-10 flex flex-col gap-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-4">
-                      <Zap className="size-4" />
-                      Getting Started
-                    </div>
-                    <DialogTitle className="text-3xl sm:text-4xl font-black font-heading tracking-tight text-foreground">
-                      Welcome to the Arena
-                    </DialogTitle>
-                    <DialogDescription className="text-muted-foreground mt-2 text-base font-medium max-w-md leading-relaxed">
-                      Complete your profile setup to unlock the full competitive experience and start climbing the ranks.
-                    </DialogDescription>
-                  </div>
+              <div className="relative z-10 flex flex-col items-center text-center gap-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-2 shadow-sm">
+                  <Zap className="size-4" />
+                  Getting Started
+                </div>
+                <div>
+                  <DialogTitle className="text-3xl sm:text-4xl lg:text-5xl font-black font-heading tracking-tight text-foreground leading-tight">
+                    Welcome to the Arena
+                  </DialogTitle>
+                  <DialogDescription className="text-muted-foreground mt-4 text-base font-medium max-w-lg mx-auto leading-relaxed">
+                    Complete your profile setup to unlock the full competitive experience and start climbing the ranks.
+                  </DialogDescription>
                 </div>
 
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between text-sm font-black">
-                    <span className="text-foreground uppercase tracking-widest">Setup Progress</span>
-                    <span className="text-primary">{completedChecklistCount} of 4 completed</span>
+                <div className="w-full max-w-md mx-auto mt-4">
+                  <div className="flex items-center justify-between text-sm font-black mb-3">
+                    <span className="text-foreground uppercase tracking-widest text-[10px]">Setup Progress</span>
+                    <span className="text-primary text-xs">{completedChecklistCount} of 4 completed</span>
                   </div>
                   <div className="h-3 bg-muted/80 rounded-full overflow-hidden relative shadow-inner">
                     <div
@@ -794,54 +811,62 @@ const Dashboard = () => {
               </div>
             </div>
 
-            {/* Checklist Items */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-4 relative z-10 bg-background/50">
-              {checklist.map((item, index) => {
-                const isCompleted = item.isCompleted;
-                const isNext = !isCompleted && (index === 0 || checklist[index - 1].isCompleted);
-                const isLocked = !isCompleted && !isNext;
+            {/* Checklist Grid */}
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 relative z-10 bg-background/50 subtle-scrollbar">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                {checklist.map((item, index) => {
+                  const isCompleted = item.isCompleted;
+                  const isNext = !isCompleted && (index === 0 || checklist[index - 1].isCompleted);
+                  const isLocked = !isCompleted && !isNext;
 
-                return (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      "group flex flex-col sm:flex-row gap-5 items-start sm:items-center p-5 rounded-[1.5rem] border transition-all duration-500 relative overflow-hidden animate-in fade-in slide-in-from-bottom-4 fill-mode-both",
-                      isCompleted
-                        ? "bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10"
-                        : isNext
-                          ? "bg-card border-primary/50 shadow-lg shadow-primary/5 hover:border-primary hover:shadow-primary/10 hover:-translate-y-0.5"
-                          : "bg-muted/20 border-border/50 opacity-60 grayscale-[0.8]",
-                    )}
-                    style={{ animationDelay: `${index * 150}ms` }}
-                  >
-                    {isNext && (
-                      <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    )}
-
+                  return (
                     <div
+                      key={item.id}
                       className={cn(
-                        "size-14 rounded-2xl flex items-center justify-center shrink-0 border-2 transition-all duration-500 relative z-10",
+                        "group flex flex-col p-6 rounded-[2rem] border transition-all duration-500 relative overflow-hidden animate-in fade-in slide-in-from-bottom-4 fill-mode-both h-full",
                         isCompleted
-                          ? "bg-emerald-500 border-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]"
+                          ? "bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10"
                           : isNext
-                            ? "bg-primary/10 border-primary text-primary shadow-[0_0_15px_rgba(var(--primary),0.2)]"
-                            : "bg-muted border-muted text-muted-foreground",
+                            ? "bg-card border-primary/50 shadow-lg shadow-primary/5 hover:border-primary hover:shadow-primary/10 hover:-translate-y-1"
+                            : "bg-muted/20 border-border/50 opacity-60 grayscale-[0.8]",
                       )}
+                      style={{ animationDelay: `${index * 150}ms` }}
                     >
-                      {isCompleted ? (
-                        <CheckCircle className="size-6 animate-in zoom-in duration-300" />
-                      ) : isLocked ? (
-                        <Lock className="size-6" />
-                      ) : (
-                        <item.icon className="size-6" />
+                      {isNext && (
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                       )}
-                    </div>
 
-                    <div className="flex-1 min-w-0 relative z-10 w-full">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex items-start justify-between mb-6 relative z-10">
+                        <div
+                          className={cn(
+                            "size-14 rounded-2xl flex items-center justify-center shrink-0 border-2 transition-all duration-500",
+                            isCompleted
+                              ? "bg-emerald-500 border-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]"
+                              : isNext
+                                ? "bg-primary/10 border-primary text-primary shadow-[0_0_15px_rgba(var(--primary),0.2)]"
+                                : "bg-muted border-muted text-muted-foreground",
+                          )}
+                        >
+                          {isCompleted ? (
+                            <CheckCircle className="size-6 animate-in zoom-in duration-300" />
+                          ) : isLocked ? (
+                            <Lock className="size-6" />
+                          ) : (
+                            <item.icon className="size-6" />
+                          )}
+                        </div>
+
+                        {isNext && (
+                          <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest animate-pulse">
+                            Next Step
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 relative z-10 mb-8">
                         <h3
                           className={cn(
-                            "font-black text-lg",
+                            "font-black text-xl mb-2",
                             isCompleted
                               ? "text-emerald-600 dark:text-emerald-400"
                               : isNext
@@ -851,75 +876,70 @@ const Dashboard = () => {
                         >
                           {item.title}
                         </h3>
-                        {isNext && (
-                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest animate-pulse">
-                            Next
-                          </span>
-                        )}
+                        <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
                       </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
-                    </div>
 
-                    <div className="shrink-0 w-full sm:w-auto mt-2 sm:mt-0 relative z-10">
-                      {"href" in item && item.href ? (
-                        "onClick" in item && item.onClick ? (
-                          <Button
-                            variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
-                            className={cn(
-                              "w-full sm:w-auto rounded-xl font-bold px-6 h-11 transition-all duration-300",
-                              isNext &&
-                                "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 hover:shadow-primary/30",
-                              isCompleted &&
-                                "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
-                            )}
-                            disabled={isLocked && !isCompleted}
-                            onClick={() => {
-                              item.onClick!();
-                              router.push(item.href as string);
-                            }}
-                          >
-                            {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
-                          </Button>
+                      <div className="mt-auto relative z-10 w-full">
+                        {"href" in item && item.href ? (
+                          "onClick" in item && item.onClick ? (
+                            <Button
+                              variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
+                              className={cn(
+                                "w-full rounded-xl font-bold h-12 transition-all duration-300",
+                                isNext &&
+                                  "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 hover:shadow-primary/30",
+                                isCompleted &&
+                                  "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
+                              )}
+                              disabled={isLocked && !isCompleted}
+                              onClick={() => {
+                                item.onClick!();
+                                router.push(item.href as string);
+                              }}
+                            >
+                              {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
+                              className={cn(
+                                "w-full rounded-xl font-bold h-12 transition-all duration-300",
+                                isNext &&
+                                  "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 hover:shadow-primary/30",
+                                isCompleted &&
+                                  "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
+                              )}
+                              disabled={isLocked && !isCompleted}
+                              asChild={!isLocked || isCompleted}
+                            >
+                              {isLocked && !isCompleted ? (
+                                <span>Locked</span>
+                              ) : (
+                                <Link href={item.href}>{isCompleted ? "Review" : item.action}</Link>
+                              )}
+                            </Button>
+                          )
                         ) : (
                           <Button
                             variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
                             className={cn(
-                              "w-full sm:w-auto rounded-xl font-bold px-6 h-11 transition-all duration-300",
+                              "w-full rounded-xl font-bold h-12 transition-all duration-300",
                               isNext &&
                                 "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 hover:shadow-primary/30",
                               isCompleted &&
                                 "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
                             )}
                             disabled={isLocked && !isCompleted}
-                            asChild={!isLocked || isCompleted}
+                            onClick={item.onClick}
                           >
-                            {isLocked && !isCompleted ? (
-                              <span>Locked</span>
-                            ) : (
-                              <Link href={item.href}>{isCompleted ? "Review" : item.action}</Link>
-                            )}
+                            {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
                           </Button>
-                        )
-                      ) : (
-                        <Button
-                          variant={isNext ? "default" : isCompleted ? "ghost" : "secondary"}
-                          className={cn(
-                            "w-full sm:w-auto rounded-xl font-bold px-6 h-11 transition-all duration-300",
-                            isNext &&
-                              "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 hover:shadow-primary/30",
-                            isCompleted &&
-                              "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10",
-                          )}
-                          disabled={isLocked && !isCompleted}
-                          onClick={item.onClick}
-                        >
-                          {isLocked && !isCompleted ? "Locked" : isCompleted ? "Review" : item.action}
-                        </Button>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </DialogContent>

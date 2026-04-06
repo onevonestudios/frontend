@@ -47,6 +47,9 @@ export interface MatchRoomDto {
   verificationCode?: string;
   status: "WAITING" | "ACTIVE" | "EXPIRED" | "COMPLETED";
   expiresAt: string;
+  forfeitType?: "NONE" | "OPPONENT_NO_SHOW" | "MUTUAL_NO_SHOW";
+  forfeitWinnerId?: string | null;
+  forfeitResolvedAt?: string | null;
   playerAJoinedAt: string | null;
   playerBJoinedAt: string | null;
   matchStartedAt: string | null;
@@ -71,8 +74,15 @@ export interface MatchRoomDto {
     player1Id: string;
     player2Id: string;
     status: string;
+    scheduledDate?: string;
     player1?: { id: string; profile?: { displayName: string | null } | null };
     player2?: { id: string; profile?: { displayName: string | null } | null };
+    result?: {
+      id: string;
+      status: string;
+      player1Score: number;
+      player2Score: number;
+    } | null;
   };
   proofs: MatchProofDto[];
   review?: {
@@ -229,6 +239,15 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Matches"],
     }),
 
+    ensureRoomForMatch: builder.mutation<MatchRoomDto | null, string>({
+      query: (matchId) => ({
+        url: `/match-rooms/ensure/${matchId}`,
+        method: "POST",
+      }),
+      transformResponse: transformResponseAllowNull<MatchRoomDto>,
+      invalidatesTags: ["Matches"],
+    }),
+
     submitProof: builder.mutation<
       ProofSubmitResponse,
       { matchRoomId: string; proofType: string; file: File }
@@ -243,6 +262,15 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
           body: formData,
         };
       },
+      transformResponse: transformResponse<ProofSubmitResponse>,
+      invalidatesTags: ["Matches"],
+    }),
+
+    submitReplayAsProof: builder.mutation<ProofSubmitResponse, string>({
+      query: (matchRoomId) => ({
+        url: `/match-proofs/${matchRoomId}/submit-replay-proof`,
+        method: "POST",
+      }),
       transformResponse: transformResponse<ProofSubmitResponse>,
       invalidatesTags: ["Matches"],
     }),
@@ -266,6 +294,8 @@ export const {
   useGetStreamGateQuery,
   useActivateStreamMutation,
   useGetRoomByMatchIdQuery,
+  useEnsureRoomForMatchMutation,
   useSubmitProofMutation,
+  useSubmitReplayAsProofMutation,
   useGetProofsForRoomQuery,
 } = matchRoomApiSlice;

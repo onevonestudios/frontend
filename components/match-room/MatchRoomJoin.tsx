@@ -1,17 +1,61 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSocket } from "@/lib/socket/SocketProvider";
-import { useJoinRoomMutation, useLeaveRoomMutation, useGetRoomByCodeQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import { useJoinRoomMutation, useLeaveRoomMutation, useGetRoomByCodeQuery, type MatchRoomDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Clock, Users, Loader2, CheckCircle2, AlertTriangle, LogOut } from "lucide-react";
+import { Clock, Users, Loader2, CheckCircle2, AlertTriangle, LogOut, ShieldAlert, Trophy } from "lucide-react";
 
 interface MatchRoomJoinProps {
   roomCode?: string;
   onBothReady: (roomCode: string) => void;
+}
+
+type ForfeitSnapshot = {
+  forfeitType: string;
+  forfeitWinnerId?: string;
+  player1Score: number;
+  player2Score: number;
+};
+
+function forfeitSnapshotFromRoom(room: MatchRoomDto | undefined): ForfeitSnapshot | null {
+  if (!room) return null;
+  const res = room.match?.result;
+  const ft = room.forfeitType;
+  if (res?.status === "FORFEIT") {
+    const inferredType =
+      ft === "MUTUAL_NO_SHOW" || ft === "OPPONENT_NO_SHOW"
+        ? ft
+        : res.player1Score === res.player2Score
+          ? "MUTUAL_NO_SHOW"
+          : "OPPONENT_NO_SHOW";
+    return {
+      forfeitType: inferredType,
+      forfeitWinnerId: room.forfeitWinnerId ?? undefined,
+      player1Score: res.player1Score,
+      player2Score: res.player2Score,
+    };
+  }
+  if (ft === "MUTUAL_NO_SHOW") {
+    return {
+      forfeitType: "MUTUAL_NO_SHOW",
+      player1Score: res?.player1Score ?? 0,
+      player2Score: res?.player2Score ?? 0,
+    };
+  }
+  if (ft === "OPPONENT_NO_SHOW") {
+    return {
+      forfeitType: "OPPONENT_NO_SHOW",
+      forfeitWinnerId: room.forfeitWinnerId ?? undefined,
+      player1Score: res?.player1Score ?? 0,
+      player2Score: res?.player2Score ?? 0,
+    };
+  }
+  return null;
 }
 
 export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJoinProps) {
@@ -19,9 +63,18 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   const [joined, setJoined] = useState(false);
   const [bothReady, setBothReady] = useState(false);
   const [countdown, setCountdown] = useState<string>("");
+  const [forfeitCountdown, setForfeitCountdown] = useState<string>("");
+  const [forfeitResult, setForfeitResult] = useState<{
+    forfeitType: string;
+    forfeitWinnerId?: string;
+    player1Score: number;
+    player2Score: number;
+  } | null>(null);
   const socketRoomJoined = useRef(false);
 
   const { socket, connected } = useSocket();
+  const { data: me } = useGetMeQuery();
+  const meId = me?.id;
   const [joinRoom, { isLoading: isJoining }] = useJoinRoomMutation();
   const [leaveRoom, { isLoading: isLeaving }] = useLeaveRoomMutation();
   const { data: room } = useGetRoomByCodeQuery(roomCode, {
@@ -75,6 +128,36 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   }, [room]);
 
   useEffect(() => {
+    if (!room || !joined || bothReady || room.matchStartedAt) {
+      setForfeitCountdown("");
+      return;
+    }
+
+    const opponentJoined = room.playerAJoinedAt && room.playerBJoinedAt;
+    if (opponentJoined) {
+      setForfeitCountdown("");
+      return;
+    }
+
+    const forfeitDeadline = new Date(room.expiresAt).getTime();
+    if (forfeitDeadline <= 0) return;
+
+    const interval = setInterval(() => {
+      const remaining = forfeitDeadline - Date.now();
+      if (remaining <= 0) {
+        setForfeitCountdown("0:00");
+        clearInterval(interval);
+        return;
+      }
+      const mins = Math.floor(remaining / 60000);
+      const secs = Math.floor((remaining % 60000) / 1000);
+      setForfeitCountdown(`${mins}:${secs.toString().padStart(2, "0")}`);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [room, joined, bothReady]);
+
+  useEffect(() => {
     if (!socket) return;
 
     const handlePlayerJoined = (data: { bothReady: boolean }) => {
@@ -108,12 +191,24 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       toast.info("A player left the room");
     };
 
+    const handleForfeit = (data: {
+      roomCode: string;
+      matchId: string;
+      forfeitType: string;
+      forfeitWinnerId?: string;
+      player1Score: number;
+      player2Score: number;
+    }) => {
+      setForfeitResult(data);
+    };
+
     socket.on("room:player-joined", handlePlayerJoined);
     socket.on("room:both-ready", handleBothReady);
     socket.on("room:match-started", handleMatchStarted);
     socket.on("room:expired", handleExpired);
     socket.on("room:assigned", handleRoomAssigned);
     socket.on("room:player-left", handlePlayerLeft);
+    socket.on("room:forfeit", handleForfeit);
 
     return () => {
       socket.off("room:player-joined", handlePlayerJoined);
@@ -122,6 +217,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       socket.off("room:expired", handleExpired);
       socket.off("room:assigned", handleRoomAssigned);
       socket.off("room:player-left", handlePlayerLeft);
+      socket.off("room:forfeit", handleForfeit);
     };
   }, [socket, onBothReady, joined, roomCode]);
 
@@ -158,6 +254,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       setJoined(false);
       setBothReady(false);
       setCountdown("");
+      setForfeitResult(null);
       socketRoomJoined.current = false;
       toast.success("Left room");
     } catch (err) {
@@ -165,6 +262,9 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       toast.error(msg);
     }
   }, [roomCode, leaveRoom]);
+
+  const forfeitFromPoll = useMemo(() => forfeitSnapshotFromRoom(room), [room]);
+  const displayForfeit = forfeitResult ?? forfeitFromPoll;
 
   // Auto-join when navigating with a room code from URL or notification
   useEffect(() => {
@@ -182,6 +282,49 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   const isInfoRequested = room?.review?.decision === "INFO_REQUESTED" &&
     room?.review?.additionalProofDeadline &&
     new Date(room.review.additionalProofDeadline) > new Date();
+
+  if (displayForfeit && joined) {
+    const isMutual = displayForfeit.forfeitType === "MUTUAL_NO_SHOW";
+    const iWon =
+      !isMutual &&
+      meId &&
+      displayForfeit.forfeitWinnerId &&
+      displayForfeit.forfeitWinnerId === meId;
+    const iLost =
+      !isMutual &&
+      meId &&
+      displayForfeit.forfeitWinnerId &&
+      displayForfeit.forfeitWinnerId !== meId;
+    return (
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+        <div className="size-16 rounded-2xl bg-amber-500/10 flex items-center justify-center">
+          {isMutual ? (
+            <ShieldAlert className="size-8 text-amber-500" />
+          ) : (
+            <Trophy className="size-8 text-amber-500" />
+          )}
+        </div>
+        <h3 className="text-xl font-black font-heading tracking-tight">
+          {isMutual ? "Mutual Forfeit" : iLost ? "You Forfeited" : "Opponent Forfeited"}
+        </h3>
+        <Badge variant="outline" className="text-lg px-6 py-2 font-mono tracking-widest border-amber-500/30 text-amber-500 bg-amber-500/5">
+          {displayForfeit.player1Score} – {displayForfeit.player2Score}
+        </Badge>
+        <p className="text-muted-foreground text-sm font-medium text-center max-w-xs">
+          {isMutual
+            ? "Neither player joined in time. Both players have forfeited this match."
+            : iLost
+              ? "You did not join within the allowed time. This match is recorded as a forfeit loss."
+              : iWon || !meId
+                ? "Your opponent did not join within the allowed time. You win by forfeit!"
+                : "This match was resolved by forfeit."}
+        </p>
+        <Badge variant="secondary" className="text-xs font-bold uppercase tracking-widest">
+          Forfeit — Non-disputable
+        </Badge>
+      </div>
+    );
+  }
 
   if (isExpired && joined && !isPendingProof && !isInfoRequested) {
     return (
@@ -264,6 +407,19 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
             <div className="size-2 bg-emerald-500 rounded-full animate-pulse" />
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">You're in</span>
           </div>
+
+          {forfeitCountdown && (
+            <div className="w-full mt-1 flex flex-col items-center gap-1.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-center">
+              <ShieldAlert className="size-5" />
+              <span className="text-xs font-bold uppercase tracking-wide">Forfeit warning</span>
+              <span className="text-xs leading-relaxed">
+                {forfeitCountdown === "0:00"
+                  ? "Time is up — your opponent has forfeited the match."
+                  : `If your opponent doesn't join within ${forfeitCountdown}, they will forfeit and you win 3–0.`}
+              </span>
+            </div>
+          )}
+
           <Button
             variant="ghost"
             size="sm"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { usePathname } from "next/navigation";
@@ -68,6 +68,10 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const [markRead] = useMarkNotificationReadMutation();
     const [markAllRead] = useMarkAllNotificationsReadMutation();
     const [detailNotification, setDetailNotification] = useState<Notification | null>(null);
+    const [hasMounted, setHasMounted] = useState(false);
+    useEffect(() => {
+        setHasMounted(true);
+    }, []);
 
     const openNotificationDetail = (n: Notification) => {
         setDetailNotification(n);
@@ -288,54 +292,86 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                 </DropdownMenu>
 
                 <Dialog open={!!detailNotification} onOpenChange={(open) => !open && setDetailNotification(null)}>
-                    <DialogContent className="sm:max-w-md rounded-[2rem] p-0 overflow-hidden border-border/50">
-                        <div className="p-8 bg-card relative z-0">
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none -z-10" />
-                            {detailNotification && (
-                                <>
-                                    <DialogHeader className="mb-6">
-                                        <div className="flex items-start gap-4 pr-8 text-left">
-                                            <div className={cn(
-                                                "mt-1 shrink-0 p-3 rounded-2xl",
-                                                detailNotification.readAt ? "bg-muted border border-border/50" : "bg-primary/10 border border-primary/20",
-                                            )}>
-                                                {getNotificationIcon(detailNotification.type)}
-                                            </div>
-                                            <div className="space-y-1.5 flex-1 min-w-0">
-                                                <DialogTitle className="text-xl md:text-2xl font-black font-heading leading-tight text-left">
-                                                    {detailNotification.title}
-                                                </DialogTitle>
-                                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest text-left">
-                                                    {formatDistanceToNow(new Date(detailNotification.createdAt), { addSuffix: true })}
-                                                </p>
-                                            </div>
+                    <DialogContent className="sm:max-w-md rounded-[2.5rem] p-0 border-border/50 shadow-2xl bg-card overflow-hidden outline-none">
+                        {detailNotification && (
+                            <div className="relative flex flex-col">
+                                {/* Decorative Background */}
+                                <div className={cn(
+                                    "absolute top-0 left-0 right-0 h-32 opacity-20 pointer-events-none",
+                                    detailNotification.readAt ? "bg-gradient-to-b from-muted to-transparent" : "bg-gradient-to-b from-primary to-transparent"
+                                )} />
+                                
+                                <div className="p-8 sm:p-10 flex flex-col items-center text-center relative z-10">
+                                    <div className={cn(
+                                        "size-20 rounded-[1.5rem] flex items-center justify-center mb-6 shadow-xl border-4 rotate-3 hover:rotate-0 transition-transform duration-300",
+                                        detailNotification.readAt 
+                                            ? "bg-muted border-card text-muted-foreground" 
+                                            : "bg-primary border-card text-primary-foreground shadow-primary/20"
+                                    )}>
+                                        <div className="scale-150">
+                                            {getNotificationIcon(detailNotification.type)}
                                         </div>
-                                    </DialogHeader>
+                                    </div>
+                                    
+                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted/50 text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-4">
+                                        <Clock className="size-3" />
+                                        {formatDistanceToNow(new Date(detailNotification.createdAt), { addSuffix: true })}
+                                    </div>
+
+                                    <DialogTitle className="text-2xl font-black font-heading tracking-tight text-foreground mb-3 leading-tight">
+                                        {detailNotification.title}
+                                    </DialogTitle>
+                                    
                                     <DialogDescription asChild>
-                                        <div className="mt-2 min-h-[60px] max-h-[40vh] overflow-y-auto text-sm md:text-base text-muted-foreground leading-relaxed whitespace-pre-wrap break-words pr-2 subtle-scrollbar">
+                                        <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-[40vh] overflow-y-auto subtle-scrollbar w-full px-2">
                                             {detailNotification.body?.trim() || "No additional details."}
                                         </div>
                                     </DialogDescription>
+                                </div>
+
+                                <div className="p-6 bg-muted/10 border-t border-border/50 flex flex-col sm:flex-row gap-3">
                                     {detailNotification.linkUrl && detailNotification.linkUrl !== "#" ? (
-                                        <DialogFooter className="mt-8 pt-0 gap-2 sm:gap-2 shrink-0">
-                                            <Button asChild size="lg" className="w-full rounded-2xl h-14 font-black tracking-wide text-base shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all">
+                                        <>
+                                            <Button variant="outline" className="flex-1 rounded-xl font-bold h-12 border-border/50 hover:bg-muted/50" onClick={() => setDetailNotification(null)}>
+                                                Dismiss
+                                            </Button>
+                                            <Button asChild className="flex-1 rounded-xl font-bold h-12 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5">
                                                 <Link href={detailNotification.linkUrl} onClick={() => setDetailNotification(null)}>
-                                                    Open related page
+                                                    View Details
                                                 </Link>
                                             </Button>
-                                        </DialogFooter>
-                                    ) : null}
-                                </>
-                            )}
-                        </div>
+                                        </>
+                                    ) : (
+                                        <Button className="w-full rounded-xl font-bold h-12 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5" onClick={() => setDetailNotification(null)}>
+                                            Got it, thanks
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </DialogContent>
                 </Dialog>
 
                 <div className="h-8 w-px bg-border/50 mx-1 md:mx-2 hidden sm:block" />
 
-                {user ? (
+                {!hasMounted ? (
+                    <div
+                        className="flex items-center gap-3 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 min-h-10 min-w-[8.5rem] border border-transparent"
+                        aria-hidden
+                    >
+                        <div className="size-9 rounded-full md:rounded-lg bg-muted/60 animate-pulse shrink-0" />
+                        <div className="hidden md:flex flex-col gap-1.5 flex-1 min-w-0">
+                            <div className="h-3.5 w-24 max-w-full bg-muted/60 rounded animate-pulse" />
+                            <div className="h-2.5 w-16 max-w-full bg-muted/50 rounded animate-pulse" />
+                        </div>
+                    </div>
+                ) : user ? (
                     <DropdownMenu>
-                        <DropdownMenuTrigger className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50">
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50"
+                            >
                             <div className="relative">
                                 <ProfileAvatar
                                     avatarUrl={user?.profile?.avatarUrl ?? null}
@@ -358,6 +394,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                 </p>
                             </div>
                             <ChevronDown className="size-4 text-muted-foreground hidden md:block group-data-[state=open]:rotate-180 transition-transform duration-300 ml-1" />
+                            </button>
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end" className="w-72 bg-card/95 backdrop-blur-xl border-border/50 rounded-[1.5rem] p-2 mt-2">
