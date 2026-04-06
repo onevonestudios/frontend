@@ -573,6 +573,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                                     match={match}
                                                     timezone={timezone}
                                                     theme={theme}
+                                                    scoresHubBasePath={basePath}
                                                     liveScoresOverride={liveScoresMap[match.id]}
                                                     playerBadgesById={playerBadgesById}
                                                     onOpenH2H={setHeadToHeadState}

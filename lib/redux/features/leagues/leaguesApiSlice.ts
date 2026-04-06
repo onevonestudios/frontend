@@ -79,6 +79,43 @@ export interface SeasonScoresGroup {
     };
 }
 
+export interface SpectatorLiveContextDto {
+    matchId: string;
+    status: string;
+    liveStream: {
+        type: 'twitch' | 'youtube';
+        twitchChannel: string | null;
+        youtubeVideoId: string | null;
+    };
+    liveScores: { player1Score: number; player2Score: number } | null;
+    player1: { id: string; displayName: string; avatarUrl: string | null };
+    player2: { id: string; displayName: string; avatarUrl: string | null };
+}
+
+export interface SpectatorChatMessageDto {
+    id: string;
+    kind: 'TEXT' | 'EMOJI';
+    text: string | null;
+    emoji: string | null;
+    displayLabel: string | null;
+    spectatorId: string;
+    createdAt: string;
+}
+
+export interface SpectatorChatListDto {
+    messages: SpectatorChatMessageDto[];
+    hasMore: boolean;
+}
+
+export interface SpectatorPollDto {
+    votesPlayer1: number;
+    votesPlayer2: number;
+    totalVotes: number;
+    percentPlayer1: number;
+    percentPlayer2: number;
+    myChoice: 'PLAYER1' | 'PLAYER2' | null;
+}
+
 export interface ActiveSeasonScoresResponse {
     season: {
         id: string;
@@ -390,6 +427,80 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
             }>,
             invalidatesTags: ['Leagues', 'Matches', 'Stats'],
         }),
+
+        getSpectatorLiveContext: builder.query<SpectatorLiveContextDto, string>({
+            query: (matchId) => `/leagues/scores/live/${matchId}`,
+            transformResponse: transformResponse<SpectatorLiveContextDto>,
+        }),
+
+        prepareSpectatorSession: builder.mutation<
+            { spectatorId: string },
+            { matchId: string; existingSpectatorId?: string | null }
+        >({
+            query: ({ matchId, existingSpectatorId }) => ({
+                url: `/leagues/scores/live/${matchId}/spectator`,
+                method: 'POST',
+                headers: existingSpectatorId
+                    ? { 'X-Spectator-Id': existingSpectatorId }
+                    : {},
+            }),
+            transformResponse: transformResponse<{ spectatorId: string }>,
+        }),
+
+        getSpectatorChat: builder.query<
+            SpectatorChatListDto,
+            { matchId: string; limit?: number; before?: string }
+        >({
+            query: ({ matchId, limit, before }) => {
+                const sp = new URLSearchParams();
+                if (limit != null) sp.set('limit', String(limit));
+                if (before) sp.set('before', before);
+                const q = sp.toString();
+                return `/leagues/scores/live/${matchId}/chat${q ? `?${q}` : ''}`;
+            },
+            transformResponse: transformResponse<SpectatorChatListDto>,
+        }),
+
+        getSpectatorPoll: builder.query<
+            SpectatorPollDto,
+            { matchId: string; spectatorId: string | null }
+        >({
+            query: ({ matchId, spectatorId }) => ({
+                url: `/leagues/scores/live/${matchId}/poll`,
+                headers: spectatorId ? { 'X-Spectator-Id': spectatorId } : {},
+            }),
+            transformResponse: transformResponse<SpectatorPollDto>,
+        }),
+
+        postSpectatorChat: builder.mutation<
+            SpectatorChatMessageDto,
+            {
+                matchId: string;
+                spectatorId: string;
+                body: { kind: 'TEXT' | 'EMOJI'; text?: string; emoji?: string };
+            }
+        >({
+            query: ({ matchId, spectatorId, body }) => ({
+                url: `/leagues/scores/live/${matchId}/chat`,
+                method: 'POST',
+                body,
+                headers: { 'X-Spectator-Id': spectatorId },
+            }),
+            transformResponse: transformResponse<SpectatorChatMessageDto>,
+        }),
+
+        postSpectatorPollVote: builder.mutation<
+            SpectatorPollDto,
+            { matchId: string; spectatorId: string; choice: 'PLAYER1' | 'PLAYER2' }
+        >({
+            query: ({ matchId, spectatorId, choice }) => ({
+                url: `/leagues/scores/live/${matchId}/poll/vote`,
+                method: 'POST',
+                body: { choice },
+                headers: { 'X-Spectator-Id': spectatorId },
+            }),
+            transformResponse: transformResponse<SpectatorPollDto>,
+        }),
     }),
 });
 
@@ -433,6 +544,12 @@ export const {
     useGetLeagueByIdQuery,
     useGetMyLeaguesQuery,
     useGetActiveSeasonScoresQuery,
+    useGetSpectatorLiveContextQuery,
+    usePrepareSpectatorSessionMutation,
+    useGetSpectatorChatQuery,
+    useGetSpectatorPollQuery,
+    usePostSpectatorChatMutation,
+    usePostSpectatorPollVoteMutation,
     useGetRegistrationsDueRefundQuery,
     useRegisterForLeagueMutation,
     useApproveRegistrationMutation,

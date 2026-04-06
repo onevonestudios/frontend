@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Swords, Video } from "lucide-react";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
@@ -11,12 +10,13 @@ import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiS
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
-import { ScoresLiveStreamDialog } from "@/components/scores/ScoresLiveStreamDialog";
 
 interface ScoresMatchRowProps {
     match: SeasonScoresMatch;
     timezone: string;
     theme?: ScoresTheme;
+    /** Used to deep-link back from the live watch page (e.g. `/dashboard/scores`). */
+    scoresHubBasePath?: string;
     playerBadgesById?: Record<string, Array<{ code: string; title: string; icon: string; unlockedAt: string }>>;
     liveScoresOverride?: { player1Score: number; player2Score: number };
     onOpenH2H: (args: {
@@ -48,6 +48,7 @@ export function ScoresMatchRow({
     match,
     timezone,
     theme = "dark",
+    scoresHubBasePath = "/scores",
     playerBadgesById = {},
     liveScoresOverride,
     onOpenH2H,
@@ -77,7 +78,10 @@ export function ScoresMatchRow({
     const liveP2Leading = isLive && liveP2 > liveP1;
 
     const showLiveStream = isLive && match.liveStream;
-    const [liveStreamOpen, setLiveStreamOpen] = useState(false);
+    const liveWatchHref =
+        scoresHubBasePath !== "/scores"
+            ? `/scores/live/${match.id}?returnTo=${encodeURIComponent(scoresHubBasePath)}`
+            : `/scores/live/${match.id}`;
 
     return (
         <div
@@ -236,16 +240,18 @@ export function ScoresMatchRow({
                         type="button"
                         variant="ghost"
                         size="icon"
+                        asChild
                         className={cn(
                             "size-6 sm:size-8 rounded-xl",
                             isLight
                                 ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
                                 : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
                         )}
-                        onClick={() => setLiveStreamOpen(true)}
                         title="Watch live stream"
                     >
-                        <Video className="size-4" />
+                        <Link href={liveWatchHref}>
+                            <Video className="size-4" />
+                        </Link>
                     </Button>
                 ) : null}
                 <Button
@@ -270,16 +276,6 @@ export function ScoresMatchRow({
                 </Button>
             </div>
         </div>
-        {showLiveStream && match.liveStream ? (
-            <ScoresLiveStreamDialog
-                open={liveStreamOpen}
-                onOpenChange={setLiveStreamOpen}
-                liveStream={match.liveStream}
-                player1Name={player1Name}
-                player2Name={player2Name}
-                theme={theme}
-            />
-        ) : null}
         </div>
     );
 }

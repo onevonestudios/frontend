@@ -75,7 +75,7 @@ export function ScoresLiveStreamPanel({
                         <Video className={cn("size-4", isLight ? "text-primary" : "text-emerald-400")} />
                         <span
                             className={cn(
-                                "text-[10px] font-black uppercase tracking-widest",
+                                "text-[9px] font-black uppercase tracking-widest",
                                 isLight ? "text-slate-600" : "text-white/70",
                             )}
                         >
@@ -85,7 +85,7 @@ export function ScoresLiveStreamPanel({
                     <Badge
                         variant="outline"
                         className={cn(
-                            "border text-[9px] font-black uppercase tracking-widest",
+                            "border text-[8px] font-black uppercase tracking-widest",
                             isLight
                                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
                                 : "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
@@ -103,7 +103,7 @@ export function ScoresLiveStreamPanel({
             </div>
             <p
                 className={cn(
-                    "text-[11px] leading-snug",
+                    "text-[10px] leading-snug",
                     isLight ? "text-slate-500" : "text-white/55",
                 )}
             >
