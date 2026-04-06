@@ -12,6 +12,8 @@ import { SpectatorEmojiPickerPanel } from "./SpectatorEmojiPicker";
 interface SpectatorChatProps {
     messages: SpectatorChatMessageDto[];
     currentSpectatorId: string | null;
+    /** When true, show history only (no composer). */
+    readOnly?: boolean;
     disabled: boolean;
     onSendText: (text: string) => void;
     onSendEmoji: (emoji: string) => void;
@@ -21,6 +23,7 @@ interface SpectatorChatProps {
 export function SpectatorChat({
     messages,
     currentSpectatorId,
+    readOnly = false,
     disabled,
     onSendText,
     onSendEmoji,
@@ -58,12 +61,21 @@ export function SpectatorChat({
             )}
         >
             <div className="shrink-0 border-b border-white/10 px-3 py-2 sm:px-4">
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400/90">Live</p>
+                <p
+                    className={cn(
+                        "text-[9px] font-black uppercase tracking-[0.2em]",
+                        readOnly ? "text-sky-400/90" : "text-emerald-400/90",
+                    )}
+                >
+                    {readOnly ? "Archive" : "Live"}
+                </p>
                 <h3 className="text-xs font-black uppercase tracking-tight text-white">Match chat</h3>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
                 {messages.length === 0 ? (
-                    <p className="py-8 text-center text-[11px] text-white/40">Be the first to react.</p>
+                    <p className="py-8 text-center text-[11px] text-white/40">
+                        {readOnly ? "No messages during this match." : "Be the first to react."}
+                    </p>
                 ) : (
                     messages.map((m) => {
                         const mine = isMine(m);
@@ -116,69 +128,71 @@ export function SpectatorChat({
                 )}
                 <div ref={bottomRef} />
             </div>
-            <div className="shrink-0 border-t border-white/10 p-2.5 sm:p-3">
-                <div className="flex items-center gap-1.5">
-                    <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                disabled={disabled || isSending}
+            {!readOnly ? (
+                <div className="shrink-0 border-t border-white/10 p-2.5 sm:p-3">
+                    <div className="flex items-center gap-1.5">
+                        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={disabled || isSending}
+                                    className={cn(
+                                        "h-9 w-9 shrink-0 rounded-lg text-white/60 hover:bg-white/10 hover:text-white",
+                                        emojiOpen && "bg-white/10 text-primary",
+                                    )}
+                                    aria-label="Open emoji picker"
+                                    aria-expanded={emojiOpen}
+                                >
+                                    <Smile className="size-[1.125rem]" strokeWidth={2} />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="start"
+                                side="top"
+                                sideOffset={10}
                                 className={cn(
-                                    "h-9 w-9 shrink-0 rounded-lg text-white/60 hover:bg-white/10 hover:text-white",
-                                    emojiOpen && "bg-white/10 text-primary",
+                                    "border-white/10 bg-[#141a24] p-0 shadow-xl",
+                                    "data-[state=open]:animate-in data-[state=closed]:animate-out",
                                 )}
-                                aria-label="Open emoji picker"
-                                aria-expanded={emojiOpen}
+                                onOpenAutoFocus={(ev) => ev.preventDefault()}
                             >
-                                <Smile className="size-[1.125rem]" strokeWidth={2} />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                            align="start"
-                            side="top"
-                            sideOffset={10}
-                            className={cn(
-                                "border-white/10 bg-[#141a24] p-0 shadow-xl",
-                                "data-[state=open]:animate-in data-[state=closed]:animate-out",
-                            )}
-                            onOpenAutoFocus={(ev) => ev.preventDefault()}
+                                <SpectatorEmojiPickerPanel
+                                    disabled={disabled}
+                                    isSending={isSending}
+                                    pickerOpen={emojiOpen}
+                                    onPick={pickEmoji}
+                                />
+                            </PopoverContent>
+                        </Popover>
+                        <Input
+                            value={draft}
+                            onChange={(ev) => setDraft(ev.target.value)}
+                            onKeyDown={(ev) => {
+                                if (ev.key === "Enter" && !ev.shiftKey) {
+                                    ev.preventDefault();
+                                    submitText();
+                                }
+                            }}
+                            placeholder="Message"
+                            maxLength={280}
+                            disabled={disabled || isSending}
+                            className="h-9 min-w-0 flex-1 border-white/10 bg-white/[0.06] text-xs text-white placeholder:text-white/35"
+                        />
+                        <Button
+                            type="button"
+                            size="icon"
+                            disabled={disabled || isSending || !draft.trim()}
+                            onClick={submitText}
+                            className="h-9 w-9 shrink-0 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+                            aria-label="Send message"
                         >
-                            <SpectatorEmojiPickerPanel
-                                disabled={disabled}
-                                isSending={isSending}
-                                pickerOpen={emojiOpen}
-                                onPick={pickEmoji}
-                            />
-                        </PopoverContent>
-                    </Popover>
-                    <Input
-                        value={draft}
-                        onChange={(ev) => setDraft(ev.target.value)}
-                        onKeyDown={(ev) => {
-                            if (ev.key === "Enter" && !ev.shiftKey) {
-                                ev.preventDefault();
-                                submitText();
-                            }
-                        }}
-                        placeholder="Message"
-                        maxLength={280}
-                        disabled={disabled || isSending}
-                        className="h-9 min-w-0 flex-1 border-white/10 bg-white/[0.06] text-xs text-white placeholder:text-white/35"
-                    />
-                    <Button
-                        type="button"
-                        size="icon"
-                        disabled={disabled || isSending || !draft.trim()}
-                        onClick={submitText}
-                        className="h-9 w-9 shrink-0 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
-                        aria-label="Send message"
-                    >
-                        <Send className="size-3.5" />
-                    </Button>
+                            <Send className="size-3.5" />
+                        </Button>
+                    </div>
                 </div>
-            </div>
+            ) : null}
         </div>
     );
 }

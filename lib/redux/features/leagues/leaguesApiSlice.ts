@@ -67,6 +67,8 @@ export interface SeasonScoresMatch {
         twitchChannel: string | null;
         youtubeVideoId: string | null;
     } | null;
+    /** Post-match: same watch page opens replay when stream was used and match ended. */
+    replayWatchAvailable?: boolean;
 }
 
 export interface SeasonScoresGroup {
@@ -82,10 +84,13 @@ export interface SeasonScoresGroup {
 export interface SpectatorLiveContextDto {
     matchId: string;
     status: string;
+    spectatorMode: 'live' | 'replay';
+    interactionsOpen: boolean;
     liveStream: {
         type: 'twitch' | 'youtube';
         twitchChannel: string | null;
         youtubeVideoId: string | null;
+        twitchVideoId?: string | null;
     };
     liveScores: { player1Score: number; player2Score: number } | null;
     player1: { id: string; displayName: string; avatarUrl: string | null };
@@ -105,6 +110,43 @@ export interface SpectatorChatMessageDto {
 export interface SpectatorChatListDto {
     messages: SpectatorChatMessageDto[];
     hasMore: boolean;
+}
+
+/** Unwrap nested `{ data: { messages } }` and normalize keys. */
+function unwrapSpectatorChatListPayload(data: unknown, depth = 0): SpectatorChatListDto {
+    if (depth > 4 || data == null) {
+        return { messages: [], hasMore: false };
+    }
+    if (Array.isArray(data)) {
+        return { messages: data as SpectatorChatMessageDto[], hasMore: false };
+    }
+    if (typeof data !== 'object') {
+        return { messages: [], hasMore: false };
+    }
+    const d = data as Record<string, unknown>;
+    const raw = d.messages ?? d.Messages;
+    if (Array.isArray(raw)) {
+        return {
+            messages: raw as SpectatorChatMessageDto[],
+            hasMore: Boolean(d.hasMore ?? d.HasMore),
+        };
+    }
+    const inner = d.data;
+    if (inner != null && typeof inner === 'object') {
+        return unwrapSpectatorChatListPayload(inner, depth + 1);
+    }
+    return { messages: [], hasMore: false };
+}
+
+function transformSpectatorChatListResponse(response: {
+    status: boolean;
+    message: string;
+    data: unknown;
+}): SpectatorChatListDto {
+    if (!response.status || response.data == null) {
+        throw new Error(response.message || 'API request failed');
+    }
+    return unwrapSpectatorChatListPayload(response.data);
 }
 
 export interface SpectatorPollDto {
@@ -458,7 +500,9 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 const q = sp.toString();
                 return `/leagues/scores/live/${matchId}/chat${q ? `?${q}` : ''}`;
             },
-            transformResponse: transformResponse<SpectatorChatListDto>,
+            transformResponse: transformSpectatorChatListResponse,
+            /** Avoid stale empty cache (e.g. from pre-replay API); watch page must show DB history. */
+            refetchOnMountOrArgChange: true,
         }),
 
         getSpectatorPoll: builder.query<

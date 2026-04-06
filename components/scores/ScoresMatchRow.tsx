@@ -78,6 +78,9 @@ export function ScoresMatchRow({
     const liveP2Leading = isLive && liveP2 > liveP1;
 
     const showLiveStream = isLive && match.liveStream;
+    const showReplayStream = isFinished && match.replayWatchAvailable;
+    const showWatchControl =
+        (showLiveStream && match.liveStream) || showReplayStream;
     const liveWatchHref =
         scoresHubBasePath !== "/scores"
             ? `/scores/live/${match.id}?returnTo=${encodeURIComponent(scoresHubBasePath)}`
@@ -235,7 +238,7 @@ export function ScoresMatchRow({
             </div>
 
             <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
-                {showLiveStream && match.liveStream ? (
+                {showWatchControl ? (
                     <Button
                         type="button"
                         variant="ghost"
@@ -243,11 +246,15 @@ export function ScoresMatchRow({
                         asChild
                         className={cn(
                             "size-6 sm:size-8 rounded-xl",
-                            isLight
-                                ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                            showReplayStream && !showLiveStream
+                                ? isLight
+                                    ? "text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+                                    : "text-sky-400 hover:bg-sky-500/15 hover:text-sky-300"
+                                : isLight
+                                  ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                  : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
                         )}
-                        title="Watch live stream"
+                        title={showReplayStream && !showLiveStream ? "Watch match replay" : "Watch live stream"}
                     >
                         <Link href={liveWatchHref}>
                             <Video className="size-4" />

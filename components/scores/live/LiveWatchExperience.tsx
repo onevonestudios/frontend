@@ -24,6 +24,10 @@ function storageKey(matchId: string) {
     return `onevone-spectator-${matchId}`;
 }
 
+function sortChatChrono(a: SpectatorChatMessageDto, b: SpectatorChatMessageDto) {
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+}
+
 interface LiveWatchExperienceProps {
     matchId: string;
     scoresHref?: string;
@@ -31,7 +35,8 @@ interface LiveWatchExperienceProps {
 
 export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWatchExperienceProps) {
     const [spectatorId, setSpectatorId] = useState<string | null>(null);
-    const [messages, setMessages] = useState<SpectatorChatMessageDto[]>([]);
+    /** Live-only: messages seen via socket / optimistic send before the next poll includes them. */
+    const [liveChatExtras, setLiveChatExtras] = useState<SpectatorChatMessageDto[]>([]);
     const [poll, setPoll] = useState<SpectatorPollDto | undefined>(undefined);
 
     const {
@@ -45,45 +50,78 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
         refetchOnReconnect: true,
     });
 
+    const isReplay = ctx?.spectatorMode === "replay";
+    const interactionsOpen =
+        !!ctx && !isReplay && (ctx.interactionsOpen ?? true);
+
+    /** Prefer server match id from context when present (must match chat rows in DB). */
+    const spectatorMatchId = useMemo(
+        () => (ctx?.matchId && ctx.matchId.length > 0 ? ctx.matchId : matchId),
+        [ctx?.matchId, matchId],
+    );
+
     const [prepareSession] = usePrepareSpectatorSessionMutation();
 
     useEffect(() => {
-        if (!ctx) return;
+        if (!ctx || !interactionsOpen) {
+            if (!interactionsOpen && ctx) {
+                setSpectatorId(null);
+            }
+            return;
+        }
         const run = async () => {
             try {
+                const sid = spectatorMatchId;
                 const existing =
-                    typeof window !== "undefined" ? localStorage.getItem(storageKey(matchId)) : null;
+                    typeof window !== "undefined" ? localStorage.getItem(storageKey(sid)) : null;
                 const res = await prepareSession({
-                    matchId,
+                    matchId: sid,
                     existingSpectatorId: existing,
                 }).unwrap();
-                localStorage.setItem(storageKey(matchId), res.spectatorId);
+                localStorage.setItem(storageKey(sid), res.spectatorId);
                 setSpectatorId(res.spectatorId);
             } catch {
                 setSpectatorId(null);
             }
         };
         void run();
-    }, [ctx, matchId, prepareSession]);
+    }, [ctx, spectatorMatchId, prepareSession, interactionsOpen]);
+
+    useEffect(() => {
+        setLiveChatExtras([]);
+    }, [matchId, isReplay]);
 
     const {
         data: chatData,
         refetch: refetchChat,
     } = useGetSpectatorChatQuery(
-        { matchId, limit: 80 },
-        { skip: !ctx, pollingInterval: 20_000 },
+        { matchId: spectatorMatchId, limit: 80 },
+        {
+            /** List endpoint only needs matchId (same as live context); do not wait on ctx — avoids skip/refetch races after stream ends. */
+            skip: !matchId,
+            pollingInterval: isReplay ? 60_000 : 20_000,
+        },
     );
 
-    const { data: pollRemote, refetch: refetchPoll } = useGetSpectatorPollQuery(
-        { matchId, spectatorId },
-        { skip: !ctx || !spectatorId },
-    );
-
-    useEffect(() => {
-        if (chatData?.messages) {
-            setMessages(chatData.messages);
-        }
+    const apiMessages = useMemo((): SpectatorChatMessageDto[] => {
+        const m = chatData?.messages;
+        return Array.isArray(m) ? m : [];
     }, [chatData]);
+
+    const messages = useMemo(() => {
+        if (isReplay) {
+            return [...apiMessages].sort(sortChatChrono);
+        }
+        const apiIds = new Set(apiMessages.map((x) => x.id));
+        const extras = liveChatExtras.filter((x) => !apiIds.has(x.id));
+        return [...apiMessages, ...extras].sort(sortChatChrono);
+    }, [isReplay, apiMessages, liveChatExtras]);
+
+    const pollSkip = !spectatorMatchId || (interactionsOpen && !spectatorId);
+    const { data: pollRemote, refetch: refetchPoll } = useGetSpectatorPollQuery(
+        { matchId: spectatorMatchId, spectatorId },
+        { skip: pollSkip, pollingInterval: isReplay ? 60_000 : 20_000 },
+    );
 
     useEffect(() => {
         if (pollRemote) {
@@ -92,7 +130,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
     }, [pollRemote]);
 
     const onChatSocket = useCallback((msg: SpectatorChatMessageDto) => {
-        setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+        setLiveChatExtras((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     }, []);
 
     const onPollSocket = useCallback(
@@ -115,7 +153,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
         [],
     );
 
-    useSpectatorSocket(matchId, ctx ? spectatorId : null, {
+    useSpectatorSocket(spectatorMatchId, ctx?.interactionsOpen ? spectatorId : null, {
         onChat: onChatSocket,
         onPoll: onPollSocket,
     });
@@ -125,18 +163,23 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
 
     const liveStreamPayload = useMemo(() => {
         if (!ctx?.liveStream) return null;
-        return ctx.liveStream;
+        return {
+            type: ctx.liveStream.type,
+            twitchChannel: ctx.liveStream.twitchChannel,
+            youtubeVideoId: ctx.liveStream.youtubeVideoId,
+            twitchVideoId: ctx.liveStream.twitchVideoId ?? null,
+        };
     }, [ctx]);
 
     const sendText = async (text: string) => {
         if (!spectatorId) return;
         try {
             const created = await postChat({
-                matchId,
+                matchId: spectatorMatchId,
                 spectatorId,
                 body: { kind: "TEXT", text },
             }).unwrap();
-            setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+            setLiveChatExtras((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
         } catch {
             await refetchLiveContext();
             await refetchChat();
@@ -147,11 +190,11 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
         if (!spectatorId) return;
         try {
             const created = await postChat({
-                matchId,
+                matchId: spectatorMatchId,
                 spectatorId,
                 body: { kind: "EMOJI", emoji },
             }).unwrap();
-            setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+            setLiveChatExtras((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
         } catch {
             await refetchLiveContext();
             await refetchChat();
@@ -161,7 +204,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
     const onVote = async (choice: "PLAYER1" | "PLAYER2") => {
         if (!spectatorId) return;
         try {
-            const next = await postVote({ matchId, spectatorId, choice }).unwrap();
+            const next = await postVote({ matchId: spectatorMatchId, spectatorId, choice }).unwrap();
             setPoll(next);
         } catch {
             await refetchLiveContext();
@@ -184,7 +227,8 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                     <Video className="mx-auto size-12 text-white/25" />
                     <h1 className="mt-4 text-base font-black uppercase tracking-tight">Stream unavailable</h1>
                     <p className="mt-2 text-xs text-white/55">
-                        This match is not live with an active broadcast right now, or the stream window has closed.
+                        There is no live broadcast or replay available for this match yet. If the match just ended, the
+                        archive may take a few minutes to appear.
                     </p>
                     <Link
                         href={scoresHref}
@@ -214,12 +258,18 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                 <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <Badge className="border-none bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-400">
-                                <span className="mr-1.5 inline-flex size-1.5 animate-pulse rounded-full bg-emerald-400" />
-                                Live
-                            </Badge>
+                            {isReplay ? (
+                                <Badge className="border-none bg-sky-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-sky-400">
+                                    Replay
+                                </Badge>
+                            ) : (
+                                <Badge className="border-none bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-400">
+                                    <span className="mr-1.5 inline-flex size-1.5 animate-pulse rounded-full bg-emerald-400" />
+                                    Live
+                                </Badge>
+                            )}
                             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40">
-                                Watch party
+                                {isReplay ? "Watch archive" : "Watch party"}
                             </span>
                         </div>
                         <h1 className="mt-2 text-xl font-black uppercase tracking-tight sm:text-2xl">
@@ -229,7 +279,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                         </h1>
                         {liveScores ? (
                             <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-white/70">
-                                <Radio className="size-3.5 text-emerald-400" />
+                                <Radio className={cn("size-3.5", isReplay ? "text-sky-400" : "text-emerald-400")} />
                                 Score{" "}
                                 <span className="tabular-nums text-white">
                                     {liveScores.player1Score} — {liveScores.player2Score}
@@ -241,7 +291,12 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start lg:gap-8">
                     <div className="flex min-w-0 flex-col gap-6">
-                        <ScoresLiveStreamPanel liveStream={liveStreamPayload} theme="dark" showToolbar />
+                        <ScoresLiveStreamPanel
+                            liveStream={liveStreamPayload}
+                            theme="dark"
+                            showToolbar
+                            streamToolbarMode={isReplay ? "replay" : "live"}
+                        />
                         <WinPollCard
                             player1Name={ctx.player1.displayName}
                             player2Name={ctx.player2.displayName}
@@ -251,6 +306,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                             disabled={!spectatorId}
                             onVote={onVote}
                             isVoting={votePosting}
+                            readOnly={isReplay}
                         />
                     </div>
 
@@ -258,6 +314,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                         <SpectatorChat
                             messages={messages}
                             currentSpectatorId={spectatorId}
+                            readOnly={isReplay}
                             disabled={!spectatorId}
                             onSendText={sendText}
                             onSendEmoji={sendEmoji}
@@ -271,7 +328,9 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                         "mt-6 text-center text-[9px] font-semibold uppercase tracking-wider text-white/35",
                     )}
                 >
-                    Spectator chat is public. Keep it respectful.
+                    {isReplay
+                        ? "Archived chat from the live broadcast. New messages are disabled after the match ends."
+                        : "Spectator chat is public. Keep it respectful."}
                 </p>
             </div>
         </main>
