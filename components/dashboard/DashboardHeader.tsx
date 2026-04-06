@@ -424,14 +424,16 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                     </Link>
                                 </DropdownMenuItem>
 
-                                <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors mt-1">
-                                    <Link href="/dashboard/promotional-cards" className="flex items-center gap-3">
-                                        <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
-                                            <Ticket className="size-4" />
-                                        </div>
-                                        <span className="font-bold text-sm">Promo Cards</span>
-                                    </Link>
-                                </DropdownMenuItem>
+                                {!isAdmin && (
+                                    <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors mt-1">
+                                        <Link href="/dashboard/promotional-cards" className="flex items-center gap-3">
+                                            <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
+                                                <Ticket className="size-4" />
+                                            </div>
+                                            <span className="font-bold text-sm">Promo Cards</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                             </div>
 
                             {!isAdmin && (
