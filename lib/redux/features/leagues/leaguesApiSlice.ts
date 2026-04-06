@@ -270,7 +270,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                     ...(promotionalCardInstanceId ? { promotionalCardInstanceId } : {}),
                 },
             }),
-            invalidatesTags: ['Leagues', 'Wallet', 'PromotionalCards'],
+            invalidatesTags: ['Leagues', 'Wallet', 'PromotionalCards', 'AdminActionQueue'],
         }),
 
         /**
@@ -281,7 +281,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/registrations/${registrationId}/approve`,
                 method: 'PUT',
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**
@@ -292,7 +292,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/registrations/${registrationId}/reject`,
                 method: 'PUT',
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**
@@ -303,7 +303,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/registrations/${registrationId}/withdraw`,
                 method: 'PUT',
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**
@@ -314,7 +314,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/registrations/${registrationId}/confirm-payment`,
                 method: 'POST',
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**
@@ -347,7 +347,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
             }),
             transformResponse: transformResponse<{ refundedCents: number }>,
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**
@@ -358,7 +358,7 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
                 url: `/leagues/${leagueId}/registrations/approve-all`,
                 method: 'POST',
             }),
-            invalidatesTags: ['Leagues'],
+            invalidatesTags: ['Leagues', 'AdminActionQueue'],
         }),
 
         /**

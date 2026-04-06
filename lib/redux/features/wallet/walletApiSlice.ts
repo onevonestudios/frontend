@@ -264,7 +264,7 @@ export const walletApiSlice = apiSlice.injectEndpoints({
                 body: status === 'REJECTED' ? { status, rejectionReason: rejectionReason?.trim() || null } : { status },
             }),
             transformResponse: transformResponse<{ success: boolean }>,
-            invalidatesTags: ['AdminWithdrawals', 'WithdrawalRequests'],
+            invalidatesTags: ['AdminWithdrawals', 'WithdrawalRequests', 'AdminActionQueue'],
         }),
 
         getAnalyticsOverview: builder.query<AnalyticsOverview, { seasonId?: string } | void>({

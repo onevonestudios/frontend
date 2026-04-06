@@ -41,6 +41,7 @@ import {
     PLATFORM_LABELS,
     canRegisterWithSeasonEligibility,
     getLeagueRegistrationSeasonId,
+    atMaxLeaguesForRegistrationTarget,
     LEAGUE_STATUS_LABELS,
     getLeaguePricing,
     buildLeagueSlug,
@@ -380,11 +381,6 @@ const LeagueDetails = () => {
     const isRegistrationClosed = league?.status === "REGISTRATION_CLOSED";
     const leaguesListHref = isAdmin ? "/admin/leagues" : "/leagues";
     const myLeaguesList = Array.isArray(myLeagues) ? myLeagues : [];
-    const activeLeagueCount = myLeaguesList.filter((m) => {
-        const status = m.league?.status;
-        return status != null && status !== "COMPLETED" && status !== "CANCELLED";
-    }).length;
-    const atMaxLeagues = activeLeagueCount >= 1;
 
     const [showAllParticipants, setShowAllParticipants] = useState(false);
     const [registrationListFilter, setRegistrationListFilter] = useState<"active" | "withdrawn" | "all">("all");
@@ -949,6 +945,8 @@ const LeagueDetails = () => {
         mySeasonEligibility ? (mySeasonEligibility as MySeasonEligibilityForRegistration) : null,
         user?.skillTier as SkillTier | null | undefined,
     );
+    /** Same scope as backend: one active registration per top-level season (not global across all seasons). */
+    const atMaxLeagues = atMaxLeaguesForRegistrationTarget(myLeaguesList, league);
     const isRegistrationOpen = league.status === "REGISTRATION_OPEN";
     const showRegistrationClosedAndSeason = ["REGISTRATION_CLOSED", "IN_PROGRESS", "COMPLETED"].includes(league.status);
     const isFull = league.spotsAvailable <= 0;
@@ -972,6 +970,14 @@ const LeagueDetails = () => {
     const canJoin = registerStatus.allowed && !atMaxLeagues && promoGateOk;
     const canCompletePendingPayment = hasPendingPayment && registerStatus.allowed;
     const canJoinOrCompletePayment = canJoin || canCompletePendingPayment;
+    const paidCtaBlockedLabel =
+        !registerStatus.allowed
+            ? "Not Eligible"
+            : atMaxLeagues
+                ? "Season limit reached"
+                : !promoGateOk
+                    ? "Select card"
+                    : "Not Eligible";
     const hasRegistrationPeriod =
         league.registrationStartDate != null || league.registrationEndDate != null;
 
@@ -1213,7 +1219,7 @@ const LeagueDetails = () => {
                                                             {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
                                                             {canJoinOrCompletePayment
                                                                 ? (hasPendingPayment ? "Pay with Wallet" : "Join w/ Wallet")
-                                                                : "Not Eligible"}
+                                                                : paidCtaBlockedLabel}
                                                         </Button>
                                                     )}
                                                     <Button
@@ -1228,7 +1234,7 @@ const LeagueDetails = () => {
                                                         {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
                                                         {canJoinOrCompletePayment
                                                             ? (hasPendingPayment ? "Pay with Card" : "Join w/ Card")
-                                                            : "Not Eligible"}
+                                                            : paidCtaBlockedLabel}
                                                     </Button>
                                                 </div>
                                             ) : (

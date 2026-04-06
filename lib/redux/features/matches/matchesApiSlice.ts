@@ -64,7 +64,7 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
                     body: formData,
                 };
             },
-            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+            invalidatesTags: ['Leagues', 'Matches', 'Stats', 'AdminActionQueue'],
         }),
 
         getLiveMatches: builder.query<LiveMatchDto[], void>({
@@ -113,7 +113,7 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
                     body: formData,
                 };
             },
-            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+            invalidatesTags: ['Leagues', 'Matches', 'Stats', 'AdminActionQueue'],
         }),
 
         createRescheduleRequest: builder.mutation<

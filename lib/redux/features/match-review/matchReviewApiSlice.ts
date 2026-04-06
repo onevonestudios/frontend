@@ -141,7 +141,7 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
         body,
       }),
       transformResponse: transformResponse<ReviewQueueItem>,
-      invalidatesTags: ["Matches"],
+      invalidatesTags: ["Matches", "AdminActionQueue"],
     }),
   }),
 });

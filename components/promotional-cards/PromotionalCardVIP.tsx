@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Trophy, Star, ShieldCheck, Ticket, Fingerprint, QrCode, Crown } from "lucide-react";
+import { Trophy, Star, ShieldCheck, Ticket, Fingerprint, QrCode, Crown, Info } from "lucide-react";
 import { useState, useRef } from "react";
 
 interface PromotionalCardVIPProps {
@@ -15,6 +15,7 @@ interface PromotionalCardVIPProps {
     verificationCode?: string;
     actionButton?: React.ReactNode;
     className?: string;
+    onInfoClick?: () => void;
 }
 
 const CHAMPIONS_LEAGUE_PASS_THEME = {
@@ -94,6 +95,7 @@ export function PromotionalCardVIP({
     verificationCode,
     actionButton,
     className,
+    onInfoClick,
 }: PromotionalCardVIPProps) {
     const isChampionsLeaguePass = tierType.toUpperCase() === "LEAGUE";
     const theme = isChampionsLeaguePass
@@ -158,6 +160,19 @@ export function PromotionalCardVIP({
                 boxShadow: isConsumed ? 'none' : `0 20px 40px -10px ${theme.primary}, inset 0 0 0 1px rgba(255,255,255,0.1)`,
             }}
         >
+            {onInfoClick && !actionButton && (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onInfoClick();
+                    }}
+                    className="absolute right-3 top-1/2 z-30 -translate-y-1/2 flex size-10 items-center justify-center rounded-xl border border-white/15 bg-black/45 text-white/80 shadow-lg backdrop-blur-md transition-colors hover:bg-black/60 hover:text-white"
+                    aria-label="Pass details"
+                >
+                    <Info className="size-4" />
+                </button>
+            )}
             {/* Background Textures & Patterns */}
             <div className="absolute inset-0 rounded-[2rem] overflow-hidden pointer-events-none">
                 {/* 1. Base Tier Gradient */}
@@ -284,8 +299,25 @@ export function PromotionalCardVIP({
                     </div>
 
                     {actionButton && (
-                        <div className="w-full shrink-0" style={{ transform: "translateZ(40px)" }} onClick={(e) => e.stopPropagation()}>
-                            {actionButton}
+                        <div
+                            className="flex w-full shrink-0 items-stretch gap-2"
+                            style={{ transform: "translateZ(40px)" }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={cn("min-w-0", onInfoClick && "flex-1")}>{actionButton}</div>
+                            {onInfoClick && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onInfoClick();
+                                    }}
+                                    className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 shadow-md backdrop-blur-md transition-all hover:bg-white/20 hover:text-white active:scale-[0.98]"
+                                    aria-label="Pass details"
+                                >
+                                    <Info className="size-4" />
+                                </button>
+                            )}
                         </div>
                     )}
                 </div>

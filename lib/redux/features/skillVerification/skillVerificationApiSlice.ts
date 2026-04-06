@@ -54,7 +54,7 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
                 };
             },
             transformResponse: transformResponse<SkillVerificationItem>,
-            invalidatesTags: ['User', 'SkillVerification'],
+            invalidatesTags: ['User', 'SkillVerification', 'AdminActionQueue'],
         }),
 
         getPendingVerifications: builder.query<PendingVerificationItem[], void>({
@@ -76,7 +76,7 @@ export const skillVerificationApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<SkillVerificationItem>,
-            invalidatesTags: ['User', 'SkillVerification'],
+            invalidatesTags: ['User', 'SkillVerification', 'AdminActionQueue'],
         }),
     }),
 });

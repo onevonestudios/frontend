@@ -55,7 +55,7 @@ export const supportApiSlice = apiSlice.injectEndpoints({
                 body,
             }),
             transformResponse: transformResponse<SupportConversation>,
-            invalidatesTags: ['Support'],
+            invalidatesTags: ['Support', 'AdminActionQueue'],
         }),
 
         getSupportConversations: builder.query<
@@ -92,6 +92,7 @@ export const supportApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<SupportConversation>,
             invalidatesTags: (_result, _error, arg) => [
                 'Support',
+                'AdminActionQueue',
                 { type: 'Support' as const, id: arg.conversationId },
             ],
             async onQueryStarted({ conversationId }, { dispatch, queryFulfilled }) {

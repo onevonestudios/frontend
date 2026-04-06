@@ -43,6 +43,8 @@ export interface PromotionHistoryEntry {
 export interface PromotionHistoryFilters {
     userId?: string;
     seasonId?: string;
+    /** Top-level competitive season (e.g. 2026 Q1); filters history for all leagues in that season */
+    topLevelSeasonId?: string;
     type?: string;
     leagueId?: string;
     dateFrom?: string;
@@ -97,6 +99,7 @@ export const promotionRelegationApiSlice = apiSlice.injectEndpoints({
                 const sp = new URLSearchParams();
                 if (params?.userId) sp.append('userId', params.userId);
                 if (params?.seasonId) sp.append('seasonId', params.seasonId);
+                if (params?.topLevelSeasonId) sp.append('topLevelSeasonId', params.topLevelSeasonId);
                 if (params?.type) sp.append('type', params.type);
                 if (params?.leagueId) sp.append('leagueId', params.leagueId);
                 if (params?.dateFrom) sp.append('dateFrom', params.dateFrom);
