@@ -17,9 +17,16 @@ const PROMPT_RESPONSE_MS = 60 * 1000; // if no response within 1 minute after po
 const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // refresh every 50 min (access token ~1h)
 const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // refresh if access token expires in < 5 min
 
-/** Inactivity prompt / auto-logout is paused while the user is on the match room page (long streams, low input). */
-function isMatchRoomRoute(pathname: string): boolean {
-    return pathname.startsWith("/dashboard/match-room");
+/**
+ * Inactivity prompt / auto-logout is paused on routes where users watch streams or scores
+ * with little keyboard/mouse activity (match room, public scores, live watch hub).
+ */
+function isInactivityExemptRoute(pathname: string): boolean {
+    if (pathname.startsWith("/dashboard/match-room")) return true;
+    if (pathname.startsWith("/scores")) return true;
+    if (pathname.startsWith("/dashboard/scores")) return true;
+    if (pathname === "/watch" || pathname.startsWith("/watch/")) return true;
+    return false;
 }
 
 interface BackendApiResponse<T> {
@@ -74,7 +81,7 @@ async function refreshAccessToken(): Promise<boolean> {
 
 /**
  * Hook to run when any user is authenticated (including admins). Sets up:
- * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in. While on `/dashboard/match-room`, the idle timer is effectively paused so long matches or streams do not trigger logout.
+ * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in. Paused on `/dashboard/match-room`, `/scores`, and `/watch` (passive viewing).
  * - Proactive token refresh: refreshes access token before it expires (on interval and when token is close to expiry).
  */
 export function useAuthSession() {
@@ -107,7 +114,7 @@ export function useAuthSession() {
     const startInactivityCheck = useCallback(() => {
         if (inactivityIntervalRef.current) return;
         inactivityIntervalRef.current = setInterval(() => {
-            if (isMatchRoomRoute(pathnameRef.current)) {
+            if (isInactivityExemptRoute(pathnameRef.current)) {
                 lastActivityRef.current = Date.now();
                 return;
             }
@@ -144,7 +151,7 @@ export function useAuthSession() {
         if (!showInactivityPrompt) return;
         promptTimeoutRef.current = setTimeout(() => {
             promptTimeoutRef.current = null;
-            if (isMatchRoomRoute(pathnameRef.current)) {
+            if (isInactivityExemptRoute(pathnameRef.current)) {
                 onStayLoggedIn();
                 return;
             }
@@ -159,7 +166,7 @@ export function useAuthSession() {
     }, [showInactivityPrompt, onLogOut, onStayLoggedIn]);
 
     useEffect(() => {
-        if (!showInactivityPrompt || !isMatchRoomRoute(pathname)) return;
+        if (!showInactivityPrompt || !isInactivityExemptRoute(pathname)) return;
         onStayLoggedIn();
     }, [pathname, showInactivityPrompt, onStayLoggedIn]);
 
