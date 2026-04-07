@@ -37,6 +37,7 @@ export interface StreamGateSnapshotDto {
     type: "twitch" | "youtube" | null;
     twitchChannel: string | null;
     youtubeVideoId: string | null;
+    youtubeChannelId: string | null;
   };
 }
 

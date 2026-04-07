@@ -167,6 +167,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
             type: ctx.liveStream.type,
             twitchChannel: ctx.liveStream.twitchChannel,
             youtubeVideoId: ctx.liveStream.youtubeVideoId,
+            youtubeChannelId: ctx.liveStream.youtubeChannelId ?? null,
             twitchVideoId: ctx.liveStream.twitchVideoId ?? null,
         };
     }, [ctx]);

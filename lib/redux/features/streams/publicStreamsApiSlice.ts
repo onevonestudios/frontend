@@ -4,6 +4,7 @@ export type PublicLiveStreamFeaturedEmbed = {
     type: "twitch" | "youtube" | null;
     twitchChannel: string | null;
     youtubeVideoId: string | null;
+    youtubeChannelId: string | null;
 };
 
 export type PublicLiveStreamItem = {

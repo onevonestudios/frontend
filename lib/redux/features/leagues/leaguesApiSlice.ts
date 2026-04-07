@@ -66,7 +66,10 @@ export interface SeasonScoresMatch {
         type: "twitch" | "youtube";
         twitchChannel: string | null;
         youtubeVideoId: string | null;
+        youtubeChannelId?: string | null;
     } | null;
+    /** YouTube live: open on YouTube when we only have channel id (no video id from API yet). */
+    publicSpectatorUrl?: string | null;
     /** Post-match: same watch page opens replay when stream was used and match ended. */
     replayWatchAvailable?: boolean;
 }
@@ -90,6 +93,7 @@ export interface SpectatorLiveContextDto {
         type: 'twitch' | 'youtube';
         twitchChannel: string | null;
         youtubeVideoId: string | null;
+        youtubeChannelId?: string | null;
         twitchVideoId?: string | null;
     };
     liveScores: { player1Score: number; player2Score: number } | null;

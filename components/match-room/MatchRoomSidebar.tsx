@@ -15,7 +15,9 @@ interface MatchRoomSidebarProps {
 export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebarProps) {
   const showEmbed =
     gate?.atLeastOneLive &&
-    (gate.featuredEmbed.twitchChannel || gate.featuredEmbed.youtubeVideoId);
+    (gate.featuredEmbed.twitchChannel ||
+      gate.featuredEmbed.youtubeVideoId ||
+      gate.featuredEmbed.youtubeChannelId);
 
   useEffect(() => {
     if (!showEmbed) return;
@@ -59,11 +61,46 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
             <MatchRoomEmbed
               twitchChannel={gate.featuredEmbed.twitchChannel}
               youtubeVideoId={gate.featuredEmbed.youtubeVideoId}
+              youtubeChannelId={gate.featuredEmbed.youtubeChannelId}
             />
           </div>
+          <div className="flex flex-wrap gap-2 px-4 pt-3 border-t border-border/50 bg-muted/10">
+            {gate.featuredEmbed.twitchChannel ? (
+              <a
+                href={`https://www.twitch.tv/${gate.featuredEmbed.twitchChannel.replace(/^#/, "").toLowerCase()}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center rounded-lg bg-[#9146FF] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+              >
+                Watch on Twitch
+              </a>
+            ) : null}
+            {gate.featuredEmbed.youtubeVideoId ? (
+              <a
+                href={`https://www.youtube.com/watch?v=${gate.featuredEmbed.youtubeVideoId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+              >
+                Watch on YouTube
+              </a>
+            ) : gate.featuredEmbed.youtubeChannelId ? (
+              <a
+                href={`https://www.youtube.com/channel/${gate.featuredEmbed.youtubeChannelId}/live`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+              >
+                Watch on YouTube
+              </a>
+            ) : null}
+          </div>
           <p className="px-4 py-3 text-[11px] leading-snug text-muted-foreground border-t border-border/50 bg-muted/10">
-            Stream delay is controlled by the platform, not this site. For lower latency, the
-            broadcaster can turn on{" "}
+            If you see <span className="font-semibold text-foreground/80">Error #1000</span> (“video download was cancelled”) inside the player, try{" "}
+            <span className="font-semibold text-foreground/80">Watch on Twitch</span> above, or disable ad blockers / Twitch-specific filters for this site — they often break the embedded player even though the stream is live.
+          </p>
+          <p className="px-4 pb-3 text-[11px] leading-snug text-muted-foreground bg-muted/10">
+            Stream delay is controlled by the platform, not this site. For lower latency, the broadcaster can turn on{" "}
             <span className="font-semibold text-foreground/80">low latency</span> in{" "}
             {gate.featuredEmbed.type === "youtube"
               ? "YouTube Live"

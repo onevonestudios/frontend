@@ -18,6 +18,7 @@ export interface ScoresLiveStreamPayload {
     type: "twitch" | "youtube";
     twitchChannel: string | null;
     youtubeVideoId: string | null;
+    youtubeChannelId?: string | null;
     /** Twitch VOD id for post-live replay embeds. */
     twitchVideoId?: string | null;
 }
@@ -63,6 +64,7 @@ export function ScoresLiveStreamPanel({
     const showEmbed = !!(
         liveStream.twitchChannel ||
         liveStream.youtubeVideoId ||
+        liveStream.youtubeChannelId ||
         liveStream.twitchVideoId
     );
     useStreamPreconnect(showEmbed);
@@ -114,8 +116,53 @@ export function ScoresLiveStreamPanel({
                     twitchChannel={liveStream.twitchChannel}
                     twitchVideoId={liveStream.twitchVideoId}
                     youtubeVideoId={liveStream.youtubeVideoId}
+                    youtubeChannelId={liveStream.youtubeChannelId}
                 />
             </div>
+            <div className="flex flex-wrap gap-2">
+                {!isReplay && liveStream.twitchChannel ? (
+                    <a
+                        href={`https://www.twitch.tv/${liveStream.twitchChannel.replace(/^#/, "").toLowerCase()}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                            "inline-flex items-center rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90",
+                            "bg-[#9146FF]",
+                        )}
+                    >
+                        Watch on Twitch
+                    </a>
+                ) : null}
+                {liveStream.youtubeVideoId ? (
+                    <a
+                        href={`https://www.youtube.com/watch?v=${liveStream.youtubeVideoId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+                    >
+                        Watch on YouTube
+                    </a>
+                ) : liveStream.youtubeChannelId ? (
+                    <a
+                        href={`https://www.youtube.com/channel/${liveStream.youtubeChannelId}/live`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+                    >
+                        Watch on YouTube
+                    </a>
+                ) : null}
+            </div>
+            {!isReplay ? (
+                <p
+                    className={cn(
+                        "text-[10px] leading-snug",
+                        isLight ? "text-slate-500" : "text-white/55",
+                    )}
+                >
+                    If the player shows <span className={cn("font-semibold", isLight ? "text-slate-700" : "text-white/80")}>Error #1000</span>, use the button above or disable ad blockers for this site — embedded Twitch is often blocked by extensions even when the stream is live.
+                </p>
+            ) : null}
             <p
                 className={cn(
                     "text-[10px] leading-snug",

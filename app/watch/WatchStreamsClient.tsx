@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { format, formatDistanceToNow } from "date-fns";
-import { ExternalLink, Radio, Video, Loader2, Trophy, Calendar, VideoOff, WifiOff, History, AlertCircle } from "lucide-react";
+import { ExternalLink, Radio, Video, Loader2, Calendar, VideoOff, WifiOff, History, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { MatchRoomEmbed } from "@/components/match-room/MatchRoomEmbed";
@@ -14,6 +15,100 @@ import {
     type PublicLiveStreamItem,
 } from "@/lib/redux/features/streams/publicStreamsApiSlice";
 import { cn } from "@/lib/utils";
+
+/** Rows × 3 columns before “load more” / infinite scroll. */
+const STREAMS_PAGE_SIZE = 6;
+const VOD_PAGE_SIZE = 9;
+const EMBED_ROOT_MARGIN = "160px";
+
+/** Title case for display (handles stored ALL CAPS); not for league labels. */
+function formatPlayerDisplayName(name: string): string {
+    const trimmed = name.trim();
+    if (!trimmed) return name;
+    return trimmed
+        .split(/\s+/)
+        .map((word) =>
+            word.length === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+        )
+        .join(" ");
+}
+
+function useIntersectLoadMore(
+    enabled: boolean,
+    hasMore: boolean,
+    onLoadMore: () => void,
+    /** Bumps when the list grows so the observer can fire again for the next page. */
+    pageKey: number,
+) {
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    const onLoadMoreRef = useRef(onLoadMore);
+    onLoadMoreRef.current = onLoadMore;
+
+    useEffect(() => {
+        if (!enabled || !hasMore) return;
+        const el = sentinelRef.current;
+        if (!el) return;
+
+        let cooldown = false;
+        const obs = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting || cooldown) return;
+                cooldown = true;
+                onLoadMoreRef.current();
+                window.setTimeout(() => {
+                    cooldown = false;
+                }, 500);
+            },
+            { root: null, rootMargin: "80px", threshold: 0 },
+        );
+        obs.observe(el);
+        return () => obs.disconnect();
+    }, [enabled, hasMore, pageKey]);
+
+    return sentinelRef;
+}
+
+function LazyStreamEmbed({
+    twitchChannel,
+    youtubeVideoId,
+    youtubeChannelId,
+}: {
+    twitchChannel: string | null;
+    youtubeVideoId: string | null;
+    youtubeChannelId: string | null;
+}) {
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [mountEmbed, setMountEmbed] = useState(false);
+
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (!el) return;
+        const obs = new IntersectionObserver(
+            ([entry]) => {
+                if (entry?.isIntersecting) setMountEmbed(true);
+            },
+            { rootMargin: EMBED_ROOT_MARGIN, threshold: 0.05 },
+        );
+        obs.observe(el);
+        return () => obs.disconnect();
+    }, []);
+
+    return (
+        <div ref={wrapRef} className="aspect-video w-full bg-slate-950">
+            {mountEmbed ? (
+                <MatchRoomEmbed
+                    twitchChannel={twitchChannel}
+                    youtubeVideoId={youtubeVideoId}
+                    youtubeChannelId={youtubeChannelId}
+                />
+            ) : (
+                <div className="flex h-full min-h-[180px] w-full items-center justify-center bg-gradient-to-b from-slate-900 to-black text-center">
+                    <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Stream loads when in view</p>
+                </div>
+            )}
+        </div>
+    );
+}
 
 function phaseLabel(phase: string): string {
     const map: Record<string, string> = {
@@ -30,7 +125,9 @@ function phaseLabel(phase: string): string {
 function LiveStreamCard({ item }: { item: PublicLiveStreamItem }) {
     const { featuredEmbed } = item;
     const showEmbed =
-        featuredEmbed.twitchChannel || featuredEmbed.youtubeVideoId;
+        featuredEmbed.twitchChannel ||
+        featuredEmbed.youtubeVideoId ||
+        featuredEmbed.youtubeChannelId;
     const scheduled = new Date(item.scheduledDate);
 
     return (
@@ -41,12 +138,11 @@ function LiveStreamCard({ item }: { item: PublicLiveStreamItem }) {
             )}
         >
             {showEmbed ? (
-                <div className="aspect-video w-full bg-black">
-                    <MatchRoomEmbed
-                        twitchChannel={featuredEmbed.twitchChannel}
-                        youtubeVideoId={featuredEmbed.youtubeVideoId}
-                    />
-                </div>
+                <LazyStreamEmbed
+                    twitchChannel={featuredEmbed.twitchChannel}
+                    youtubeVideoId={featuredEmbed.youtubeVideoId}
+                    youtubeChannelId={featuredEmbed.youtubeChannelId}
+                />
             ) : null}
 
             <div className="p-5 md:p-6 space-y-4">
@@ -71,13 +167,13 @@ function LiveStreamCard({ item }: { item: PublicLiveStreamItem }) {
                         {item.league.name}
                         {item.seasonName ? ` · ${item.seasonName}` : ""}
                     </Link>
-                    <h3 className="mt-2 text-xl md:text-2xl font-black font-heading tracking-tight text-slate-900">
+                    <h3 className="mt-2 text-lg md:text-xl font-black font-heading tracking-tight text-slate-900 normal-case">
                         <Link href={`/players/${item.player1.id}`} className="hover:text-primary transition-colors">
-                            {item.player1.displayName}
+                            {formatPlayerDisplayName(item.player1.displayName)}
                         </Link>
                         <span className="text-slate-400 mx-2">vs</span>
                         <Link href={`/players/${item.player2.id}`} className="hover:text-primary transition-colors">
-                            {item.player2.displayName}
+                            {formatPlayerDisplayName(item.player2.displayName)}
                         </Link>
                     </h3>
                 </div>
@@ -123,7 +219,38 @@ export default function WatchStreamsClient() {
         data: vodItems = [],
         isLoading: vodLoading,
         error: vodError,
-    } = useGetPublicVodStreamsQuery(40);
+    } = useGetPublicVodStreamsQuery(120);
+
+    const [livePage, setLivePage] = useState(1);
+    const [vodPage, setVodPage] = useState(1);
+
+    const liveSliceEnd = livePage * STREAMS_PAGE_SIZE;
+    const visibleLive = liveItems.slice(0, liveSliceEnd);
+    const liveHasMore = visibleLive.length < liveItems.length;
+
+    const vodSliceEnd = vodPage * VOD_PAGE_SIZE;
+    const visibleVod = vodItems.slice(0, vodSliceEnd);
+    const vodHasMore = visibleVod.length < vodItems.length;
+
+    const loadMoreLive = useCallback(() => {
+        setLivePage((p) => p + 1);
+    }, []);
+    const loadMoreVod = useCallback(() => {
+        setVodPage((p) => p + 1);
+    }, []);
+
+    const liveSentinelRef = useIntersectLoadMore(
+        !liveLoading && !liveError && liveItems.length > 0,
+        liveHasMore,
+        loadMoreLive,
+        livePage,
+    );
+    const vodSentinelRef = useIntersectLoadMore(
+        !vodLoading && !vodError && vodItems.length > 0,
+        vodHasMore,
+        loadMoreVod,
+        vodPage,
+    );
 
     return (
         <div className="min-h-screen bg-slate-50 selection:bg-primary selection:text-white font-display overflow-x-hidden">
@@ -133,7 +260,7 @@ export default function WatchStreamsClient() {
                 <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px]" />
             </div>
 
-            <main className="relative z-10 pt-24 pb-20 px-6 max-w-7xl mx-auto">
+            <main className="relative z-10 pt-24 pb-20 px-6 max-w-[90rem] mx-auto">
                 <header className="text-center max-w-3xl mx-auto mb-16 md:mb-20">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs tracking-widest uppercase mb-6">
                         <Radio className="size-3.5" />
@@ -207,10 +334,25 @@ export default function WatchStreamsClient() {
                             </div>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                            {liveItems.map((item) => (
-                                <LiveStreamCard key={item.matchId} item={item} />
-                            ))}
+                        <div className="space-y-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                                {visibleLive.map((item) => (
+                                    <LiveStreamCard key={item.matchId} item={item} />
+                                ))}
+                            </div>
+                            {liveHasMore ? (
+                                <div className="flex flex-col items-center gap-4">
+                                    <div ref={liveSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="rounded-xl font-bold"
+                                        onClick={loadMoreLive}
+                                    >
+                                        Load more live ({liveItems.length - visibleLive.length} remaining)
+                                    </Button>
+                                </div>
+                            ) : null}
                         </div>
                     )}
                 </section>
@@ -253,45 +395,61 @@ export default function WatchStreamsClient() {
                             </div>
                         </div>
                     ) : (
-                        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {vodItems.map((vod) => (
-                                <li
-                                    key={vod.id}
-                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-primary/25 hover:shadow-md transition-all flex flex-col gap-3"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-                                                {vod.league.name}
-                                                {vod.seasonName ? ` · ${vod.seasonName}` : ""}
-                                            </p>
-                                            <p className="font-bold text-slate-900 mt-1">
-                                                {vod.player1.displayName} vs {vod.player2.displayName}
-                                            </p>
-                                            {vod.broadcasterDisplayName ? (
-                                                <p className="text-xs text-muted-foreground mt-1">
-                                                    Stream: {vod.broadcasterDisplayName}
+                        <div className="space-y-6">
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {visibleVod.map((vod) => (
+                                    <li
+                                        key={vod.id}
+                                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-primary/25 hover:shadow-md transition-all flex flex-col gap-3"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+                                                    {vod.league.name}
+                                                    {vod.seasonName ? ` · ${vod.seasonName}` : ""}
                                                 </p>
+                                                <p className="font-bold text-slate-900 mt-1 normal-case">
+                                                    {formatPlayerDisplayName(vod.player1.displayName)} vs{" "}
+                                                    {formatPlayerDisplayName(vod.player2.displayName)}
+                                                </p>
+                                                {vod.broadcasterDisplayName ? (
+                                                    <p className="text-xs text-muted-foreground mt-1">
+                                                        Stream: {vod.broadcasterDisplayName}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+                                            <Badge variant="outline" className="shrink-0 text-[10px] font-bold uppercase">
+                                                {vod.platform}
+                                            </Badge>
+                                        </div>
+                                        <div className="text-xs text-muted-foreground space-y-1">
+                                            {vod.streamEndedAt ? (
+                                                <p>Ended {format(new Date(vod.streamEndedAt), "MMM d, yyyy · h:mm a")}</p>
                                             ) : null}
                                         </div>
-                                        <Badge variant="outline" className="shrink-0 text-[10px] font-bold uppercase">
-                                            {vod.platform}
-                                        </Badge>
-                                    </div>
-                                    <div className="text-xs text-muted-foreground space-y-1">
-                                        {vod.streamEndedAt ? (
-                                            <p>Ended {format(new Date(vod.streamEndedAt), "MMM d, yyyy · h:mm a")}</p>
-                                        ) : null}
-                                    </div>
-                                    <Button asChild variant="default" className="rounded-xl font-bold w-full sm:w-auto mt-auto">
-                                        <a href={vod.streamUrl} target="_blank" rel="noopener noreferrer">
-                                            <ExternalLink className="size-4 mr-2" />
-                                            Open VOD
-                                        </a>
+                                        <Button asChild variant="default" className="rounded-xl font-bold w-full mt-auto">
+                                            <a href={vod.streamUrl} target="_blank" rel="noopener noreferrer">
+                                                <ExternalLink className="size-4 mr-2" />
+                                                Open VOD
+                                            </a>
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                            {vodHasMore ? (
+                                <div className="flex flex-col items-center gap-4">
+                                    <div ref={vodSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="rounded-xl font-bold"
+                                        onClick={loadMoreVod}
+                                    >
+                                        Load more VODs ({vodItems.length - visibleVod.length} remaining)
                                     </Button>
-                                </li>
-                            ))}
-                        </ul>
+                                </div>
+                            ) : null}
+                        </div>
                     )}
                 </section>
             </main>

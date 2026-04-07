@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
     getToken,
     setTokens,
@@ -15,6 +16,11 @@ const INACTIVITY_CHECK_MS = 60 * 1000; // check every 1 minute
 const PROMPT_RESPONSE_MS = 60 * 1000; // if no response within 1 minute after popup, log out
 const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // refresh every 50 min (access token ~1h)
 const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // refresh if access token expires in < 5 min
+
+/** Inactivity prompt / auto-logout is paused while the user is on the match room page (long streams, low input). */
+function isMatchRoomRoute(pathname: string): boolean {
+    return pathname.startsWith("/dashboard/match-room");
+}
 
 interface BackendApiResponse<T> {
     status: boolean;
@@ -68,10 +74,14 @@ async function refreshAccessToken(): Promise<boolean> {
 
 /**
  * Hook to run when any user is authenticated (including admins). Sets up:
- * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in.
+ * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in. While on `/dashboard/match-room`, the idle timer is effectively paused so long matches or streams do not trigger logout.
  * - Proactive token refresh: refreshes access token before it expires (on interval and when token is close to expiry).
  */
 export function useAuthSession() {
+    const pathname = usePathname() ?? "";
+    const pathnameRef = useRef(pathname);
+    pathnameRef.current = pathname;
+
     const lastActivityRef = useRef<number>(Date.now());
     const refreshIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const inactivityIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -97,6 +107,10 @@ export function useAuthSession() {
     const startInactivityCheck = useCallback(() => {
         if (inactivityIntervalRef.current) return;
         inactivityIntervalRef.current = setInterval(() => {
+            if (isMatchRoomRoute(pathnameRef.current)) {
+                lastActivityRef.current = Date.now();
+                return;
+            }
             if (Date.now() - lastActivityRef.current >= INACTIVITY_MS) {
                 if (inactivityIntervalRef.current) {
                     clearInterval(inactivityIntervalRef.current);
@@ -130,6 +144,10 @@ export function useAuthSession() {
         if (!showInactivityPrompt) return;
         promptTimeoutRef.current = setTimeout(() => {
             promptTimeoutRef.current = null;
+            if (isMatchRoomRoute(pathnameRef.current)) {
+                onStayLoggedIn();
+                return;
+            }
             onLogOut();
         }, PROMPT_RESPONSE_MS);
         return () => {
@@ -138,7 +156,12 @@ export function useAuthSession() {
                 promptTimeoutRef.current = null;
             }
         };
-    }, [showInactivityPrompt, onLogOut]);
+    }, [showInactivityPrompt, onLogOut, onStayLoggedIn]);
+
+    useEffect(() => {
+        if (!showInactivityPrompt || !isMatchRoomRoute(pathname)) return;
+        onStayLoggedIn();
+    }, [pathname, showInactivityPrompt, onStayLoggedIn]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;

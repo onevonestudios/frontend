@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Swords, Video } from "lucide-react";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScoresLiveStreamDialog } from "@/components/scores/ScoresLiveStreamDialog";
 import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
@@ -53,6 +55,7 @@ export function ScoresMatchRow({
     liveScoresOverride,
     onOpenH2H,
 }: ScoresMatchRowProps) {
+    const [liveStreamOpen, setLiveStreamOpen] = useState(false);
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
     const p1Avatar = match.player1.profile?.avatarUrl;
@@ -77,14 +80,16 @@ export function ScoresMatchRow({
     const liveP1Leading = isLive && liveP1 > liveP2;
     const liveP2Leading = isLive && liveP2 > liveP1;
 
-    const showLiveStream = isLive && match.liveStream;
+    const hasLiveEmbed = isLive && !!match.liveStream;
+    const hasPublicSpectatorLink = isLive && !!match.publicSpectatorUrl;
     const showReplayStream = isFinished && match.replayWatchAvailable;
-    const showWatchControl =
-        (showLiveStream && match.liveStream) || showReplayStream;
+    const showWatchControl = hasLiveEmbed || hasPublicSpectatorLink || showReplayStream;
     const liveWatchHref =
         scoresHubBasePath !== "/scores"
             ? `/scores/live/${match.id}?returnTo=${encodeURIComponent(scoresHubBasePath)}`
             : `/scores/live/${match.id}`;
+
+    const openLiveInModal = hasLiveEmbed;
 
     return (
         <div
@@ -239,27 +244,73 @@ export function ScoresMatchRow({
 
             <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
                 {showWatchControl ? (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        asChild
-                        className={cn(
-                            "size-6 sm:size-8 rounded-xl",
-                            showReplayStream && !showLiveStream
-                                ? isLight
-                                    ? "text-sky-600 hover:bg-sky-50 hover:text-sky-700"
-                                    : "text-sky-400 hover:bg-sky-500/15 hover:text-sky-300"
-                                : isLight
-                                  ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                  : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
-                        )}
-                        title={showReplayStream && !showLiveStream ? "Watch match replay" : "Watch live stream"}
-                    >
-                        <Link href={liveWatchHref}>
-                            <Video className="size-4" />
-                        </Link>
-                    </Button>
+                    openLiveInModal ? (
+                        <>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setLiveStreamOpen(true)}
+                                className={cn(
+                                    "size-6 sm:size-8 rounded-xl",
+                                    isLight
+                                        ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                        : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                                )}
+                                title="Watch live stream"
+                            >
+                                <Video className="size-4" />
+                            </Button>
+                            <ScoresLiveStreamDialog
+                                open={liveStreamOpen}
+                                onOpenChange={setLiveStreamOpen}
+                                liveStream={match.liveStream!}
+                                player1Name={player1Name}
+                                player2Name={player2Name}
+                                theme={theme}
+                            />
+                        </>
+                    ) : hasPublicSpectatorLink && match.publicSpectatorUrl ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            asChild
+                            className={cn(
+                                "size-6 sm:size-8 rounded-xl",
+                                isLight
+                                    ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                    : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                            )}
+                            title="Watch live on YouTube (opens in a new tab)"
+                        >
+                            <a href={match.publicSpectatorUrl} target="_blank" rel="noopener noreferrer">
+                                <Video className="size-4" />
+                            </a>
+                        </Button>
+                    ) : (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            asChild
+                            className={cn(
+                                "size-6 sm:size-8 rounded-xl",
+                                showReplayStream
+                                    ? isLight
+                                        ? "text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+                                        : "text-sky-400 hover:bg-sky-500/15 hover:text-sky-300"
+                                    : isLight
+                                      ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                      : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                            )}
+                            title={showReplayStream ? "Watch match replay" : "Watch live stream"}
+                        >
+                            <Link href={liveWatchHref}>
+                                <Video className="size-4" />
+                            </Link>
+                        </Button>
+                    )
                 ) : null}
                 <Button
                     type="button"

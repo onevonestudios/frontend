@@ -7,6 +7,8 @@ interface MatchRoomEmbedProps {
   /** Twitch VOD numeric id (replay); takes precedence over channel when set. */
   twitchVideoId?: string | null;
   youtubeVideoId: string | null;
+  /** UC… channel id: uses YouTube’s live_stream embed when video id is unknown. */
+  youtubeChannelId?: string | null;
 }
 
 type TwitchPlayerInstance = {
@@ -109,15 +111,25 @@ export function MatchRoomEmbed({
   twitchChannel,
   twitchVideoId,
   youtubeVideoId,
+  youtubeChannelId,
 }: MatchRoomEmbedProps) {
   const rawId = useId();
   const embedId = useMemo(() => rawId.replace(/:/g, ""), [rawId]);
   const containerRef = useRef<HTMLDivElement>(null);
   const ytPlayerRef = useRef<YTPlayer | null>(null);
 
-  const parentHostname = useMemo(() => {
-    if (typeof window === "undefined") return "localhost";
-    return window.location.hostname;
+  /** Twitch requires every embedding hostname in the app’s Twitch Developer Console. Include common variants. */
+  const twitchParentDomains = useMemo(() => {
+    if (typeof window === "undefined") return ["localhost"];
+    const h = window.location.hostname.toLowerCase();
+    const parents = new Set<string>([h]);
+    if (h === "localhost") {
+      parents.add("127.0.0.1");
+    }
+    if (h !== "localhost" && !h.startsWith("www.") && h.includes(".")) {
+      parents.add(`www.${h}`);
+    }
+    return Array.from(parents);
   }, []);
 
   const vodId = twitchVideoId?.trim() || null;
@@ -145,7 +157,7 @@ export function MatchRoomEmbed({
         const base = {
           width: "100%",
           height: "100%",
-          parent: [parentHostname] as string[],
+          parent: twitchParentDomains,
           autoplay: true,
           muted: true,
         };
@@ -170,10 +182,12 @@ export function MatchRoomEmbed({
         if (cancelled || !container.isConnected) return;
         container.innerHTML = "";
         const params = new URLSearchParams({
-          parent: parentHostname,
           autoplay: "true",
           muted: "true",
         });
+        for (const p of twitchParentDomains) {
+          params.append("parent", p);
+        }
         if (vodId) {
           params.set("video", vodId);
         } else if (channel) {
@@ -194,7 +208,7 @@ export function MatchRoomEmbed({
       cancelled = true;
       container.innerHTML = "";
     };
-  }, [channel, vodId, embedId, parentHostname]);
+  }, [channel, vodId, embedId, twitchParentDomains]);
 
   useEffect(() => {
     if (!youtubeVideoId || !containerRef.current) return;
@@ -252,7 +266,37 @@ export function MatchRoomEmbed({
     };
   }, [youtubeVideoId, embedId]);
 
+  useEffect(() => {
+    if (youtubeVideoId || !youtubeChannelId?.trim() || !containerRef.current) {
+      return;
+    }
+    const container = containerRef.current;
+    container.innerHTML = "";
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(
+      youtubeChannelId.trim(),
+    )}`;
+    iframe.title = "YouTube Live";
+    iframe.className = "w-full h-full min-h-[300px]";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    container.appendChild(iframe);
+    return () => {
+      container.innerHTML = "";
+    };
+  }, [youtubeVideoId, youtubeChannelId]);
+
   if (youtubeVideoId) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full h-full min-h-[300px] bg-black"
+      />
+    );
+  }
+
+  if (youtubeChannelId?.trim()) {
     return (
       <div
         ref={containerRef}

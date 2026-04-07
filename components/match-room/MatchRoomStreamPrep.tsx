@@ -107,7 +107,9 @@ export function MatchRoomStreamPrep({
 
   const showEmbed =
     gate?.atLeastOneLive &&
-    (gate.featuredEmbed.twitchChannel || gate.featuredEmbed.youtubeVideoId);
+    (gate.featuredEmbed.twitchChannel ||
+      gate.featuredEmbed.youtubeVideoId ||
+      gate.featuredEmbed.youtubeChannelId);
 
   return (
     <div className="flex flex-col gap-8 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
