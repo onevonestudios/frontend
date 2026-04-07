@@ -1,59 +1,117 @@
 "use client";
 
+import Image from "next/image";
 import { ExternalLink, Twitch } from "lucide-react";
 import { toast } from "sonner";
 
 import { twitchDashboardStreamSettingsUrl } from "@/lib/twitch";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
-/** Rich toast prompting the user to enable VOD in Twitch Creator stream settings. */
+/** Interactive dialog prompting the user to enable VOD in Twitch Creator stream settings. */
 export function showTwitchVodSetupToast(twitchLogin: string): void {
   const vodUrl = twitchDashboardStreamSettingsUrl(twitchLogin);
 
   toast.custom(
-    (id) => (
-      <div
-        role="status"
-        className="flex w-full flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 text-card-foreground shadow-xl ring-1 ring-black/5 dark:ring-white/10"
-      >
-        <div className="flex gap-3">
-          <div
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#9146FF]/12 text-[#9146FF] dark:bg-[#9146FF]/20"
-            aria-hidden
-          >
-            <Twitch className="size-5" strokeWidth={2} />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1 pt-0.5">
-            <p className="text-sm font-bold leading-tight tracking-tight">
-              Save your broadcasts
-            </p>
-            <p className="text-xs font-medium leading-relaxed text-muted-foreground">
-              In Twitch{" "}
-              <span className="text-foreground/90">Stream settings</span>, turn
-              on storing past broadcasts so your streams become VODs.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#9146FF] text-sm font-bold text-white shadow-md transition hover:bg-[#772ce8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9146FF] active:scale-[0.99]"
-          onClick={() => {
-            window.open(vodUrl, "_blank", "noopener,noreferrer");
-            toast.dismiss(id);
+    (id) => {
+      const handleClose = () => toast.dismiss(id);
+
+      return (
+        <Dialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) handleClose();
           }}
         >
-          <ExternalLink className="size-4 opacity-95" aria-hidden />
-          Open Twitch stream settings
-        </button>
-      </div>
-    ),
+          <DialogContent className="max-w-2xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl">
+            <div className="relative flex flex-col flex-1 overflow-hidden">
+              {/* Header Section */}
+              <div className="relative p-8 sm:p-10 pb-8 border-b border-border/50 bg-[#9146FF]/5 shrink-0 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-[#9146FF]/10 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#9146FF]/10 blur-[80px] rounded-full pointer-events-none" />
+                
+                <div className="relative z-10 flex flex-col gap-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#9146FF]/10 border border-[#9146FF]/20 text-[#9146FF] text-xs font-bold uppercase tracking-wider w-fit">
+                    <Twitch className="size-4" />
+                    Twitch Setup
+                  </div>
+                  <DialogTitle className="text-3xl sm:text-4xl font-black font-heading tracking-tight text-foreground">
+                    Enable Twitch VODs
+                  </DialogTitle>
+                  <DialogDescription className="text-muted-foreground text-base max-w-lg leading-relaxed">
+                    To participate in matches with Twitch, you need to enable VOD storage and publishing in your Twitch settings so we can verify your gameplay.
+                  </DialogDescription>
+                </div>
+              </div>
+
+              {/* Body Section */}
+              <div className="p-8 sm:p-10 bg-background/50 relative z-10 space-y-8">
+                <div className="space-y-4 text-sm">
+                  <p className="font-bold text-foreground uppercase tracking-widest text-[10px]">Instructions</p>
+                  <ol className="ml-5 list-decimal space-y-3 text-muted-foreground">
+                    <li>
+                      Click the button below to open your <strong className="text-foreground font-semibold">Twitch Stream Settings</strong>.
+                    </li>
+                    <li>
+                      Scroll down to the <strong>VOD Settings</strong> section.
+                    </li>
+                    <li>
+                      Turn on <strong className="text-foreground font-semibold">Store past broadcasts</strong>.
+                    </li>
+                    <li>
+                      Turn on <strong className="text-foreground font-semibold">Always Publish VODs</strong>.
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-border/50 bg-muted/30 shadow-inner">
+                  <Image
+                    src="/images/twitch-vod.png"
+                    alt="Twitch VOD Settings Example"
+                    width={800}
+                    height={400}
+                    className="w-full object-cover"
+                    unoptimized
+                  />
+                </div>
+                
+                {/* Footer Section */}
+                <div className="pt-4 flex flex-col gap-3 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleClose}
+                    className="w-full sm:w-auto rounded-xl font-bold h-12 px-6"
+                  >
+                    I've done this
+                  </Button>
+                  <Button
+                    type="button"
+                    className="w-full gap-2 bg-[#9146FF] text-white hover:bg-[#772ce8] sm:w-auto rounded-xl font-bold h-12 px-8 shadow-lg shadow-[#9146FF]/20 transition-all hover:scale-[1.02]"
+                    onClick={() => {
+                      window.open(vodUrl, "_blank", "noopener,noreferrer");
+                    }}
+                  >
+                    <ExternalLink className="size-4" aria-hidden />
+                    Open Twitch Settings
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      );
+    },
     {
-      duration: 60_000,
+      duration: Number.POSITIVE_INFINITY,
       unstyled: true,
       classNames: {
-        toast:
-          "!w-[min(100vw-2rem,22rem)] !max-w-none !border-0 !bg-transparent !p-0 !shadow-none",
-        content: "!m-0 !w-full !flex-none !gap-0 !p-0",
-        title: "!m-0 !w-full !p-0 !text-left !font-normal !leading-none",
+        toast: "!hidden",
       },
     },
   );
