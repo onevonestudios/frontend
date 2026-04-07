@@ -13,6 +13,8 @@ export type RoomStreamPhase =
 export interface StreamGateSnapshotDto {
   verificationCode: string;
   bothActivated: boolean;
+  /** At least one player activated Twitch/YouTube — required to start. */
+  atLeastOneActivated: boolean;
   atLeastOneLive: boolean;
   streamStable: boolean;
   liveCount: number;

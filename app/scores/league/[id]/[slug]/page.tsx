@@ -7,7 +7,6 @@ import { ArrowLeft, CalendarDays, Trophy } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ScoresThemeToggle } from "@/components/scores/ScoresThemeToggle";
 import { ScoresTimezonePicker } from "@/components/scores/ScoresTimezonePicker";
 import { getScoresTheme } from "@/components/scores/theme";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -101,8 +100,19 @@ export default function ScoreLeagueHubPage() {
                 isLight ? "bg-slate-100 text-slate-900" : "bg-[#07111f] text-white",
             )}>
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                <Button asChild variant="ghost" className="mb-4 px-0 text-white/70 hover:bg-transparent hover:text-white">
-                    <Link href={`/scores?date=${selectedDate}${selectedTier ? `&tier=${selectedTier}` : ""}${selectedTimezone ? `&tz=${encodeURIComponent(selectedTimezone)}` : ""}&theme=${theme}`}>
+                <Button
+                    asChild
+                    variant="ghost"
+                    className={cn(
+                        "mb-4 px-0 hover:bg-transparent",
+                        isLight
+                            ? "text-slate-600 hover:text-slate-900"
+                            : "text-white/70 hover:text-white",
+                    )}
+                >
+                    <Link
+                        href={`/scores?date=${selectedDate}${selectedTier ? `&tier=${selectedTier}` : ""}${selectedTimezone ? `&tz=${encodeURIComponent(selectedTimezone)}` : ""}`}
+                    >
                         <ArrowLeft className="mr-2 size-4" />
                         Back to live scores
                     </Link>
@@ -162,10 +172,6 @@ export default function ScoreLeagueHubPage() {
                         </div>
 
                         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:justify-end">
-                            <ScoresThemeToggle
-                                value={theme}
-                                onChange={(nextTheme) => updateSearch({ theme: nextTheme })}
-                            />
                             <ScoresTimezonePicker
                                 value={timezone}
                                 theme={theme}

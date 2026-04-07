@@ -4,6 +4,8 @@ import { useState, useMemo } from "react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
   useGetReviewQueueQuery,
+  useGetReviewDetailQuery,
+  useRefreshAdminReplayLinksMutation,
   useMakeReviewDecisionMutation,
   type ReviewQueueItem,
   type MatchStreamReviewDto,
@@ -53,11 +55,67 @@ import {
   Calendar,
   ExternalLink,
   ChevronDown,
+  RefreshCw,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { format } from "date-fns";
+
+type ReviewMatchRoom = ReviewQueueItem["matchRoom"];
+
+function streamPlatformLabel(platform: string | null | undefined): string | null {
+  if (!platform) return null;
+  if (platform === "TWITCH") return "Twitch";
+  if (platform === "YOUTUBE") return "YouTube";
+  return platform;
+}
+
+/** Stream gate: platform + channel/handle from room, when the player used the gate. */
+function gateChannelDescription(room: ReviewMatchRoom, playerSlot: 1 | 2): string | null {
+  const platform =
+    playerSlot === 1 ? room.player1StreamPlatform : room.player2StreamPlatform;
+  const subject =
+    playerSlot === 1 ? room.player1StreamSubject : room.player2StreamSubject;
+  const pl = streamPlatformLabel(platform);
+  const ch = subject?.replace(/^#/, "").trim() ?? "";
+  if (pl && ch) return `${pl} · ${ch}`;
+  if (pl) return pl;
+  if (ch) return ch;
+  return null;
+}
+
+function gateChannelForPlayerId(room: ReviewMatchRoom, playerId: string): string | null {
+  if (playerId === room.match.player1Id) return gateChannelDescription(room, 1);
+  if (playerId === room.match.player2Id) return gateChannelDescription(room, 2);
+  return null;
+}
+
+function channelHintFromSubmittedStream(stream: MatchStreamReviewDto): string | null {
+  const url = stream.streamUrl?.trim() ?? "";
+  if (!url) return null;
+  try {
+    if (stream.platform === "TWITCH") {
+      const m = url.match(/twitch\.tv\/([^/?#]+)/i);
+      const login = m?.[1]?.toLowerCase();
+      return login && login !== "videos" ? login : null;
+    }
+    if (stream.platform === "YOUTUBE") {
+      const host = new URL(url.startsWith("http") ? url : `https://${url}`).hostname;
+      if (host.includes("youtu.be")) {
+        return null;
+      }
+      const ch = new URL(url.startsWith("http") ? url : `https://${url}`).pathname
+        .replace(/^\/(channel\/|c\/|user\/|@)?/i, "")
+        .split("/")
+        .filter(Boolean)[0];
+      return ch || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function decisionBadge(decision: string) {
   switch (decision) {
@@ -240,10 +298,29 @@ function ReviewDetailDialog({
   const [p2Score, setP2Score] = useState<string>("");
   const [showAllStreams, setShowAllStreams] = useState(false);
   const [makeDecision, { isLoading }] = useMakeReviewDecisionMutation();
+  const matchRoomId = item?.matchRoomId ?? "";
+  const { data: detail, isFetching: detailFetching } = useGetReviewDetailQuery(matchRoomId, {
+    skip: !open || !item,
+  });
+  const [refreshReplays, { isLoading: refreshReplayLoading }] =
+    useRefreshAdminReplayLinksMutation();
 
   if (!item) return null;
 
-  const canDecide = ["PENDING", "INFO_REQUESTED", "ESCALATED"].includes(item.decision);
+  const active = detail ?? item;
+  const canDecide = ["PENDING", "INFO_REQUESTED", "ESCALATED"].includes(active.decision);
+
+  const handleRefreshReplays = async () => {
+    try {
+      await refreshReplays(item.matchRoomId).unwrap();
+      toast.success("Replay links refreshed");
+    } catch (err) {
+      toast.error(
+        (err as { data?: { message?: string } })?.data?.message ||
+          "Failed to refresh replay links",
+      );
+    }
+  };
 
   const handleDecision = async () => {
     if (!decision) return;
@@ -268,7 +345,9 @@ function ReviewDetailDialog({
     }
   };
 
-  const room = item.matchRoom;
+  const room = active.matchRoom;
+  const p1GateLine = gateChannelDescription(room, 1);
+  const p2GateLine = gateChannelDescription(room, 2);
   const p1 = room.match.player1;
   const p2 = room.match.player2;
   const confirmedResult = room.match.result;
@@ -412,10 +491,121 @@ function ReviewDetailDialog({
             </div>
 
             <div>
-              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-                <Video className="size-5 text-primary" />
-                Stream links
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h4 className="font-bold text-lg flex items-center gap-2">
+                  <Video className="size-5 text-primary" />
+                  Stream links
+                </h4>
+                {room.matchEndedAt ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl shrink-0"
+                    disabled={refreshReplayLoading || detailFetching}
+                    onClick={handleRefreshReplays}
+                  >
+                    {refreshReplayLoading ? (
+                      <Loader2 className="size-4 animate-spin mr-2" />
+                    ) : (
+                      <RefreshCw className="size-4 mr-2" />
+                    )}
+                    Refresh replay links
+                  </Button>
+                ) : null}
+              </div>
+
+              {room.matchEndedAt ? (
+                <div className="mb-4 space-y-3 p-4 rounded-xl border border-border/50 bg-card/50">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Resolved replay links
+                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    Includes URLs from the stream gate when players did not paste a link. Use refresh
+                    to re-sync Twitch VODs after the broadcast ends.
+                  </p>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                      <div className="min-w-0 shrink-0">
+                        <span className="font-medium text-muted-foreground">
+                          {p1.profile?.displayName || "Player 1"}
+                        </span>
+                        {p1GateLine ? (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{p1GateLine}</p>
+                        ) : null}
+                      </div>
+                      {room.player1ReplayUrl ? (
+                        <a
+                          href={room.player1ReplayUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-mono text-primary hover:underline break-all inline-flex items-center gap-1 sm:text-right sm:max-w-[min(100%,28rem)]"
+                        >
+                          {room.player1ReplayUrl}
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                      <div className="min-w-0 shrink-0">
+                        <span className="font-medium text-muted-foreground">
+                          {p2.profile?.displayName || "Player 2"}
+                        </span>
+                        {p2GateLine ? (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{p2GateLine}</p>
+                        ) : null}
+                      </div>
+                      {room.player2ReplayUrl ? (
+                        <a
+                          href={room.player2ReplayUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-mono text-primary hover:underline break-all inline-flex items-center gap-1 sm:text-right sm:max-w-[min(100%,28rem)]"
+                        >
+                          {room.player2ReplayUrl}
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </div>
+                    {room.broadcastReplayUrl ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pt-2 border-t border-border/40">
+                        <span className="font-medium text-muted-foreground shrink-0">
+                          Featured broadcast (YouTube)
+                        </span>
+                        <a
+                          href={room.broadcastReplayUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-mono text-primary hover:underline break-all inline-flex items-center gap-1"
+                        >
+                          {room.broadcastReplayUrl}
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      </div>
+                    ) : null}
+                  </div>
+                  {!room.player1ReplayUrl &&
+                  !room.player2ReplayUrl &&
+                  !room.broadcastReplayUrl &&
+                  !detailFetching &&
+                  !refreshReplayLoading ? (
+                    <p className="text-xs text-muted-foreground italic pt-1">
+                      No replay URL resolved yet. If players used the Twitch stream gate, try Refresh
+                      replay links once the VOD is available.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {room.matchEndedAt ? (
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Submitted stream URLs
+                </p>
+              ) : null}
               <div className="space-y-3">
                 {room.streams.length === 0 ? (
                   <p className="text-sm text-muted-foreground italic">No stream URL submitted.</p>
@@ -427,7 +617,19 @@ function ReviewDetailDialog({
                           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
                       )
                       .slice(0, showAllStreams ? undefined : 4)
-                      .map((stream) => (
+                      .map((stream) => {
+                      const gateLine = gateChannelForPlayerId(room, stream.playerId);
+                      const twitchFromUrl = channelHintFromSubmittedStream(stream);
+                      const platformHuman = streamPlatformLabel(stream.platform);
+                      const channelSubtitle =
+                        gateLine?.includes(" · ")
+                          ? gateLine
+                          : twitchFromUrl && platformHuman
+                            ? `${platformHuman} · ${twitchFromUrl}`
+                            : gateLine && gateLine !== platformHuman
+                              ? gateLine
+                              : null;
+                      return (
                       <div
                         key={stream.id}
                         className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-border/50 bg-card/50"
@@ -441,7 +643,7 @@ function ReviewDetailDialog({
                               ? p1.profile?.displayName
                               : p2.profile?.displayName}
                             <Badge variant="outline" className="rounded-md text-[10px]">
-                              {stream.platform}
+                              {platformHuman ?? stream.platform}
                             </Badge>
                             <Badge
                               variant="outline"
@@ -456,6 +658,11 @@ function ReviewDetailDialog({
                               {stream.validationStatus}
                             </Badge>
                           </p>
+                          {channelSubtitle ? (
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              {channelSubtitle}
+                            </p>
+                          ) : null}
                           <a
                             href={stream.streamUrl}
                             target="_blank"
@@ -482,7 +689,8 @@ function ReviewDetailDialog({
                           />
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                     {!showAllStreams && room.streams.length > 4 && (
                       <Button
                         variant="outline"
@@ -528,18 +736,18 @@ function ReviewDetailDialog({
                 Timeline
               </h4>
               <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
-                <MatchTimeline item={item} />
+                <MatchTimeline item={active} />
               </div>
             </div>
 
             {canDecide && (
               <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm space-y-4">
                 <h4 className="font-bold text-lg">
-                  {item.decision === "PENDING" ? "Make Decision" : "Update Decision"}
+                  {active.decision === "PENDING" ? "Make Decision" : "Update Decision"}
                 </h4>
-                {item.decision !== "PENDING" && (
+                {active.decision !== "PENDING" && (
                   <p className="text-sm text-muted-foreground">
-                    Current decision: {decisionBadge(item.decision)}
+                    Current decision: {decisionBadge(active.decision)}
                   </p>
                 )}
                 <Select value={decision} onValueChange={(val) => {

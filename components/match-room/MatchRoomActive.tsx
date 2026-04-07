@@ -38,6 +38,17 @@ interface MatchRoomActiveProps {
 
 type Phase = "ready" | "in_progress" | "submit_scores" | "proof_submission" | "grace_expired" | "verified";
 
+function streamReplayPendingLabel(platform: string | undefined): string {
+  switch (platform) {
+    case "YOUTUBE":
+      return "Pending — YouTube may still be finalizing the archive";
+    case "TWITCH":
+      return "Pending — Twitch may still be processing the VOD";
+    default:
+      return "Pending — replay link not available yet";
+  }
+}
+
 function parseStartMatchError(err: unknown): string {
   const e = err as {
     data?: { message?: string | { message?: string }; statusCode?: number };
@@ -419,7 +430,9 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                       <ExternalLink className="size-3.5" />
                     </a>
                   ) : (
-                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                    <span className="text-muted-foreground font-medium">
+                      {streamReplayPendingLabel(room.player1StreamPlatform)}
+                    </span>
                   )}
                 </div>
               )}
@@ -443,7 +456,9 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                       <ExternalLink className="size-3.5" />
                     </a>
                   ) : (
-                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                    <span className="text-muted-foreground font-medium">
+                      {streamReplayPendingLabel(room.player2StreamPlatform)}
+                    </span>
                   )}
                 </div>
               )}

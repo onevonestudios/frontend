@@ -76,6 +76,12 @@ export interface PublicUserProfileResponse {
         gameVersion: string;
         verified: boolean;
     }>;
+    /** Sign-in linked accounts (Twitch, YouTube, PSN, Steam, etc.) — no tokens exposed. */
+    linkedOAuthProviders?: Array<{
+        provider: string;
+        username: string | null;
+        displayName: string | null;
+    }>;
     followersCount: number;
     followingPlayersCount: number;
     followingLeaguesCount: number;

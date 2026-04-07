@@ -122,8 +122,9 @@ export function MatchRoomStreamPrep({
           Verify & go live
         </h3>
         <p className="text-muted-foreground font-medium text-sm max-w-lg mx-auto leading-relaxed">
-          Both players choose Twitch or YouTube, stream from your console, and show this match code
-          on-screen (squad name, overlay, or title). Kick off unlocks once a stream is stable.
+          At least one player links Twitch or YouTube and goes live from that channel. Show this match
+          code on-screen (squad name, overlay, or title). Kick off unlocks once a stream is stable (~25s).
+          The other player can still activate if they broadcast too.
         </p>
       </div>
 
@@ -249,14 +250,16 @@ export function MatchRoomStreamPrep({
               )}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Waiting for activation…</p>
+            <p className="text-sm text-muted-foreground">
+              Not activated yet — optional if the other player is live.
+            </p>
           )}
         </div>
       </div>
 
-      {!gate?.atLeastOneLive && gate?.bothActivated && (
+      {!gate?.atLeastOneLive && gate?.atLeastOneActivated && (
         <p className="text-center text-sm font-medium text-muted-foreground">
-          Waiting for at least one live stream on an activated channel…
+          Waiting for a live stream on an activated channel…
         </p>
       )}
 
@@ -287,11 +290,12 @@ export function MatchRoomStreamPrep({
         </Button>
         {gate && !gate.streamStable && !gate.streamSetupExpired && (
           <p className="text-xs text-muted-foreground text-center max-w-md">
-            {!gate.bothActivated && "Both players must activate a platform. "}
-            {gate.bothActivated &&
+            {!gate.atLeastOneActivated &&
+              "At least one player must choose Twitch or YouTube (linked account). "}
+            {gate.atLeastOneActivated &&
               !gate.atLeastOneLive &&
-              "Go live on Twitch or YouTube from your console. "}
-            {gate.bothActivated &&
+              "Go live from your activated Twitch or YouTube channel. "}
+            {gate.atLeastOneActivated &&
               gate.atLeastOneLive &&
               !gate.streamStable &&
               "Keep the stream running until the stability check passes. "}

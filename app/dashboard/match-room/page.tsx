@@ -92,7 +92,7 @@ function MatchRoomContent() {
                   Preparing Match Room
                 </h3>
                 <p className="relative z-10 text-muted-foreground text-sm md:text-base max-w-md leading-relaxed font-medium">
-                  Match rooms open <span className="font-black text-foreground">10 minutes</span> before kickoff. 
+                  Match rooms open <span className="font-black text-foreground">20 minutes</span> before kickoff. 
                   <br className="hidden sm:block" />
                   This page refreshes automatically.
                 </p>

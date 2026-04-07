@@ -211,7 +211,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const apiSlice = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
-    tagTypes: ['User', 'Leagues', 'Matches', 'Stats', 'Seasons', 'Divisions', 'Wallet', 'WithdrawalRequests', 'AdminWithdrawals', 'Announcements', 'Notifications', 'Audit', 'GameVersions', 'ChampionsLeague', 'SkillVerification', 'Support', 'Ranking', 'Follows', 'Feed', 'Achievements', 'PromotionalCards', 'MarketplaceRates', 'Reputation', 'AdminActionQueue'],
+    tagTypes: ['User', 'Leagues', 'Matches', 'MatchReviewDetail', 'Stats', 'Seasons', 'Divisions', 'Wallet', 'WithdrawalRequests', 'AdminWithdrawals', 'Announcements', 'Notifications', 'Audit', 'GameVersions', 'ChampionsLeague', 'SkillVerification', 'Support', 'Ranking', 'Follows', 'Feed', 'Achievements', 'PromotionalCards', 'MarketplaceRates', 'Reputation', 'AdminActionQueue'],
     // Refetch when navigating to a page if data is older than 60s so nav clicks show updated content
     refetchOnMountOrArgChange: 60,
     // Requires setupListeners(store.dispatch) in StoreProvider. Opponents see cross-user updates (e.g. match reschedule) after refocus without relying on notification navigation.

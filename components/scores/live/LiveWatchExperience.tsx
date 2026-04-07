@@ -153,7 +153,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
         [],
     );
 
-    useSpectatorSocket(spectatorMatchId, ctx?.interactionsOpen ? spectatorId : null, {
+    useSpectatorSocket(spectatorMatchId, interactionsOpen ? spectatorId : null, {
         onChat: onChatSocket,
         onPoll: onPollSocket,
     });
@@ -215,19 +215,21 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
 
     if (ctxLoading) {
         return (
-            <main className="min-h-screen bg-[#07111f] pb-24 pt-8 text-white">
-                <div className="mx-auto max-w-6xl px-4 text-center text-xs text-white/60">Loading live watch…</div>
+            <main className="min-h-screen bg-slate-50 pb-24 pt-8 text-slate-900">
+                <div className="mx-auto max-w-6xl px-4 text-center text-xs text-slate-500">Loading live watch…</div>
             </main>
         );
     }
 
     if (ctxError || !ctx || !liveStreamPayload) {
         return (
-            <main className="min-h-screen bg-[#07111f] pb-24 pt-8 text-white">
+            <main className="min-h-screen bg-slate-50 pb-24 pt-8 text-slate-900">
                 <div className="mx-auto max-w-lg px-4 text-center">
-                    <Video className="mx-auto size-12 text-white/25" />
-                    <h1 className="mt-4 text-base font-black uppercase tracking-tight">Stream unavailable</h1>
-                    <p className="mt-2 text-xs text-white/55">
+                    <Video className="mx-auto size-12 text-slate-300" />
+                    <h1 className="mt-4 text-base font-black uppercase tracking-tight text-slate-900">
+                        Stream unavailable
+                    </h1>
+                    <p className="mt-2 text-xs text-slate-600">
                         There is no live broadcast or replay available for this match yet. If the match just ended, the
                         archive may take a few minutes to appear.
                     </p>
@@ -246,11 +248,11 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
     const liveScores = ctx.liveScores;
 
     return (
-        <main className="min-h-screen bg-[#07111f] pb-28 text-white sm:pb-24">
+        <main className="min-h-screen bg-slate-50 pb-28 text-slate-900 sm:pb-24">
             <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
                 <Link
                     href={scoresHref}
-                    className="mb-6 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/50 transition-colors hover:text-primary"
+                    className="mb-6 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-500 transition-colors hover:text-primary"
                 >
                     <ArrowLeft className="size-3.5" />
                     Scores
@@ -260,29 +262,31 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             {isReplay ? (
-                                <Badge className="border-none bg-sky-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-sky-400">
+                                <Badge className="border-none bg-sky-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-sky-700 dark:text-sky-400">
                                     Replay
                                 </Badge>
                             ) : (
-                                <Badge className="border-none bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-400">
-                                    <span className="mr-1.5 inline-flex size-1.5 animate-pulse rounded-full bg-emerald-400" />
+                                <Badge className="border-none bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                                    <span className="mr-1.5 inline-flex size-1.5 animate-pulse rounded-full bg-emerald-500 dark:bg-emerald-400" />
                                     Live
                                 </Badge>
                             )}
-                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40">
+                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
                                 {isReplay ? "Watch archive" : "Watch party"}
                             </span>
                         </div>
                         <h1 className="mt-2 text-xl font-black uppercase tracking-tight sm:text-2xl">
                             <span className="text-gradient-primary">{ctx.player1.displayName}</span>
-                            <span className="mx-2 text-white/30">vs</span>
-                            <span className="text-white">{ctx.player2.displayName}</span>
+                            <span className="mx-2 text-slate-400">vs</span>
+                            <span className="text-slate-900">{ctx.player2.displayName}</span>
                         </h1>
                         {liveScores ? (
-                            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-white/70">
-                                <Radio className={cn("size-3.5", isReplay ? "text-sky-400" : "text-emerald-400")} />
+                            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                                <Radio
+                                    className={cn("size-3.5", isReplay ? "text-sky-600" : "text-emerald-600")}
+                                />
                                 Score{" "}
-                                <span className="tabular-nums text-white">
+                                <span className="tabular-nums text-slate-900">
                                     {liveScores.player1Score} — {liveScores.player2Score}
                                 </span>
                             </p>
@@ -294,7 +298,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                     <div className="flex min-w-0 flex-col gap-6">
                         <ScoresLiveStreamPanel
                             liveStream={liveStreamPayload}
-                            theme="dark"
+                            theme="light"
                             showToolbar
                             streamToolbarMode={isReplay ? "replay" : "live"}
                         />
@@ -326,7 +330,7 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
 
                 <p
                     className={cn(
-                        "mt-6 text-center text-[9px] font-semibold uppercase tracking-wider text-white/35",
+                        "mt-6 text-center text-[9px] font-semibold uppercase tracking-wider text-slate-400",
                     )}
                 >
                     {isReplay

@@ -17,6 +17,12 @@ export interface MatchStreamReviewDto {
   createdAt: string;
 }
 
+export interface AdminMatchReplayLinksDto {
+  player1ReplayUrl: string | null;
+  player2ReplayUrl: string | null;
+  broadcastReplayUrl: string | null;
+}
+
 export interface ReviewQueueItem {
   id: string;
   matchRoomId: string;
@@ -85,6 +91,13 @@ export interface ReviewQueueItem {
       action: string;
     } | null;
     streams: MatchStreamReviewDto[];
+    player1StreamPlatform?: string | null;
+    player1StreamSubject?: string | null;
+    player2StreamPlatform?: string | null;
+    player2StreamSubject?: string | null;
+    player1ReplayUrl?: string | null;
+    player2ReplayUrl?: string | null;
+    broadcastReplayUrl?: string | null;
   };
   reviewer: {
     id: string;
@@ -128,7 +141,22 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
     getReviewDetail: builder.query<ReviewQueueItem, string>({
       query: (matchRoomId) => `/admin/match-reviews/${matchRoomId}`,
       transformResponse: transformResponse<ReviewQueueItem>,
-      providesTags: ["Matches"],
+      providesTags: (_result, _error, matchRoomId) => [
+        { type: "MatchReviewDetail" as const, id: matchRoomId },
+        "Matches",
+      ],
+    }),
+
+    refreshAdminReplayLinks: builder.mutation<AdminMatchReplayLinksDto, string>({
+      query: (matchRoomId) => ({
+        url: `/admin/match-reviews/${matchRoomId}/refresh-replay-links`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<AdminMatchReplayLinksDto>,
+      invalidatesTags: (_result, _error, matchRoomId) => [
+        { type: "MatchReviewDetail", id: matchRoomId },
+        "Matches",
+      ],
     }),
 
     makeReviewDecision: builder.mutation<
@@ -150,5 +178,6 @@ export const {
   useGetReviewQueueQuery,
   useGetPendingReviewCountQuery,
   useGetReviewDetailQuery,
+  useRefreshAdminReplayLinksMutation,
   useMakeReviewDecisionMutation,
 } = matchReviewApiSlice;
