@@ -16,6 +16,27 @@ import {
 } from "@/lib/redux/features/anti-cheat/antiCheatApiSlice";
 import { toast } from "sonner";
 
+/** Must match backend `DEFAULT_THRESHOLD.factorWeights` in risk-threshold.service.ts */
+const FACTOR_DEFAULTS: Record<string, number> = {
+    DURATION_TOO_SHORT: 30,
+    DURATION_TOO_LONG: 15,
+    PROOF_QUALITY_INSUFFICIENT: 25,
+    STREAM_INVALID: 40,
+    OPPONENT_PATTERN: 20,
+    SUBMISSION_DELAY: 15,
+    HISTORICAL_FLAGS: 25,
+    NEW_ACCOUNT: 10,
+    DUPLICATE_MEDIA: 50,
+    METADATA_MISMATCH: 35,
+    STREAM_TITLE_MISMATCH: 40,
+    SCORE_MONOTONICITY_VIOLATED: 80,
+    STREAM_CONTENT_MISMATCH: 35,
+    DUAL_STREAM_DIVERGENT: 75,
+    OVERHEAD_ID_MISMATCH: 100,
+    STREAM_VERIFICATION_MISSING: 30,
+    SIDE_UNSET: 12,
+};
+
 const FACTOR_KEYS_ORDER = [
     "DURATION_TOO_SHORT",
     "DURATION_TOO_LONG",
@@ -27,6 +48,13 @@ const FACTOR_KEYS_ORDER = [
     "NEW_ACCOUNT",
     "DUPLICATE_MEDIA",
     "METADATA_MISMATCH",
+    "STREAM_TITLE_MISMATCH",
+    "SCORE_MONOTONICITY_VIOLATED",
+    "STREAM_CONTENT_MISMATCH",
+    "DUAL_STREAM_DIVERGENT",
+    "OVERHEAD_ID_MISMATCH",
+    "STREAM_VERIFICATION_MISSING",
+    "SIDE_UNSET",
 ] as const;
 
 const FACTOR_LABELS: Record<(typeof FACTOR_KEYS_ORDER)[number], string> = {
@@ -40,6 +68,13 @@ const FACTOR_LABELS: Record<(typeof FACTOR_KEYS_ORDER)[number], string> = {
     NEW_ACCOUNT: "Account age < 7 days",
     DUPLICATE_MEDIA: "Duplicate proof file hash",
     METADATA_MISMATCH: "Proof metadata mismatch",
+    STREAM_TITLE_MISMATCH: "Stream title does not match expected match title",
+    SCORE_MONOTONICITY_VIOLATED: "Score progression not monotonic (suspicious)",
+    STREAM_CONTENT_MISMATCH: "Stream content does not align with match context",
+    DUAL_STREAM_DIVERGENT: "Dual-player streams materially disagree",
+    OVERHEAD_ID_MISMATCH: "Overhead / venue stream ID mismatch",
+    STREAM_VERIFICATION_MISSING: "VOD OK but room verification code not seen on broadcast",
+    SIDE_UNSET: "Neither player set home/away (weaker VOD score alignment)",
 };
 
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -74,7 +109,7 @@ export default function AdminRiskThresholdsPage() {
         );
         const next: Record<string, string> = {};
         for (const key of FACTOR_KEYS_ORDER) {
-            const v = config.factorWeights[key];
+            const v = config.factorWeights[key] ?? FACTOR_DEFAULTS[key];
             next[key] = v !== undefined && v !== null ? String(v) : "";
         }
         setWeights(next);

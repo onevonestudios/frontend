@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Swords, Video } from "lucide-react";
+import { Loader2, Swords, Video } from "lucide-react";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,9 +61,12 @@ export function ScoresMatchRow({
     const isLight = theme === "light";
     const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
     const isFinished = match.status === "COMPLETED" || match.status === "PENDING_PROOF";
-    const hasFinalResult = isFinalResult(match.result);
+    const hasFinalResult =
+        isFinalResult(match.result) && !match.pipelineProcessing;
 
-    const isResultTBC = isFinished && !hasFinalResult;
+    const isPipelineProcessing = Boolean(match.pipelineProcessing && !hasFinalResult);
+    const preview = match.pipelineScorePreview;
+    const isResultTBC = isFinished && !hasFinalResult && !isPipelineProcessing;
 
     const liveP1 = liveScoresOverride?.player1Score ?? match.liveScores?.player1Score ?? 0;
     const liveP2 = liveScoresOverride?.player2Score ?? match.liveScores?.player2Score ?? 0;
@@ -182,6 +185,44 @@ export function ScoresMatchRow({
                                     {liveP2}
                                 </span>
                             </>
+                        ) : isPipelineProcessing ? (
+                            <div className="flex flex-col items-center gap-0.5 py-0.5 max-w-[5.5rem] sm:max-w-none">
+                                <Loader2 className={cn("size-4 sm:size-5 animate-spin shrink-0", isLight ? "text-sky-600" : "text-sky-400")} />
+                                <span className={cn("text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-center", isLight ? "text-sky-800" : "text-sky-400")}>
+                                    Processing
+                                </span>
+                                {preview ? (
+                                    <>
+                                        <div className="flex items-center gap-1 sm:gap-2 pt-0.5">
+                                            <span
+                                                className={cn(
+                                                    "text-sm sm:text-lg font-black tabular-nums leading-none",
+                                                    isLight ? "text-slate-900" : "text-white",
+                                                )}
+                                            >
+                                                {preview.player1Score}
+                                            </span>
+                                            <span className={cn("text-[10px] font-bold opacity-30", isLight ? "text-slate-900" : "text-white")}>-</span>
+                                            <span
+                                                className={cn(
+                                                    "text-sm sm:text-lg font-black tabular-nums leading-none",
+                                                    isLight ? "text-slate-900" : "text-white",
+                                                )}
+                                            >
+                                                {preview.player2Score}
+                                            </span>
+                                        </div>
+                                        <span
+                                            className={cn(
+                                                "text-[7px] sm:text-[8px] font-bold uppercase tracking-wide text-center leading-tight px-0.5",
+                                                isLight ? "text-sky-900/80" : "text-sky-400/90",
+                                            )}
+                                        >
+                                            {preview.source === "vod" ? "Stream check" : "Room (provisional)"}
+                                        </span>
+                                    </>
+                                ) : null}
+                            </div>
                         ) : hasFinalResult ? (
                             <div className="flex flex-col items-center gap-1">
                                 <div className="flex items-center gap-1 sm:gap-3">
@@ -237,54 +278,69 @@ export function ScoresMatchRow({
                 </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
-                {showWatchControl ? (
+            {/* Fixed two-slot width so watch/replay rows don’t squeeze names + score vs rows with only H2H */}
+            <div
+                className={cn(
+                    "grid shrink-0 grid-cols-2 place-items-center gap-0.5 sm:gap-1",
+                    "w-[3.5rem] sm:w-[4.75rem]",
+                )}
+            >
+                <div className="flex h-full w-full items-center justify-center">
+                    {showWatchControl ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            asChild
+                            className={cn(
+                                "size-6 sm:size-8 rounded-xl",
+                                showReplayStream
+                                    ? isLight
+                                        ? "text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+                                        : "text-sky-400 hover:bg-sky-500/15 hover:text-sky-300"
+                                    : isLight
+                                      ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                      : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                            )}
+                            title={
+                                showReplayStream
+                                    ? "Watch match replay"
+                                    : "Watch live stream (chat & poll)"
+                            }
+                        >
+                            <Link href={liveWatchHref}>
+                                <Video className="size-4" />
+                            </Link>
+                        </Button>
+                    ) : (
+                        <span
+                            className="inline-block size-6 sm:size-8 shrink-0"
+                            aria-hidden
+                        />
+                    )}
+                </div>
+                <div className="flex h-full w-full items-center justify-center">
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        asChild
                         className={cn(
                             "size-6 sm:size-8 rounded-xl",
-                            showReplayStream
-                                ? isLight
-                                    ? "text-sky-600 hover:bg-sky-50 hover:text-sky-700"
-                                    : "text-sky-400 hover:bg-sky-500/15 hover:text-sky-300"
-                                : isLight
-                                  ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                  : "text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300",
+                            isLight ? "text-slate-400 hover:bg-slate-100 hover:text-primary" : "text-white/40 hover:bg-white/10 hover:text-primary",
                         )}
-                        title={
-                            showReplayStream
-                                ? "Watch match replay"
-                                : "Watch live stream (chat & poll)"
+                        onClick={() =>
+                            onOpenH2H({
+                                player1Id: match.player1Id,
+                                player2Id: match.player2Id,
+                                player1Name,
+                                player2Name,
+                            })
                         }
+                        title="View Head to Head"
                     >
-                        <Link href={liveWatchHref}>
-                            <Video className="size-4" />
-                        </Link>
+                        <Swords className="size-4" />
                     </Button>
-                ) : null}
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className={cn(
-                        "size-6 sm:size-8 rounded-xl",
-                        isLight ? "text-slate-400 hover:bg-slate-100 hover:text-primary" : "text-white/40 hover:bg-white/10 hover:text-primary",
-                    )}
-                    onClick={() =>
-                        onOpenH2H({
-                            player1Id: match.player1Id,
-                            player2Id: match.player2Id,
-                            player1Name,
-                            player2Name,
-                        })
-                    }
-                    title="View Head to Head"
-                >
-                    <Swords className="size-4" />
-                </Button>
+                </div>
             </div>
         </div>
         </div>

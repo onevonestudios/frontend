@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Clock3 } from "lucide-react";
+import { Clock3, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
 import { cn, getInitials } from "@/lib/utils";
+import { isFixtureAutoBadge } from "@/lib/utils/match-result-auto";
 
 interface ScoreMatchCardProps {
     match: SeasonScoresMatch;
@@ -43,13 +44,19 @@ export function ScoreMatchCard({
     const player1Name = getPlayerName(match.player1);
     const player2Name = getPlayerName(match.player2);
     const hasFinalResult =
-        match.result &&
-        (match.result.status === "CONFIRMED" ||
-            match.result.status === "ADMIN_OVERRIDE" ||
-            match.result.status === "FORFEIT");
+        Boolean(match.result) &&
+        !match.pipelineProcessing &&
+        (match.result!.status === "CONFIRMED" ||
+            match.result!.status === "ADMIN_OVERRIDE" ||
+            match.result!.status === "FORFEIT");
+    const isProcessing = Boolean(match.pipelineProcessing && !hasFinalResult);
+    const preview = match.pipelineScorePreview;
     const isCompleted = match.status === "COMPLETED" && !!hasFinalResult;
     const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
-    const isTBC = !hasFinalResult && (match.status === "PENDING_PROOF" || (match.status === "COMPLETED" && !hasFinalResult));
+    const isTBC =
+        !hasFinalResult &&
+        !isProcessing &&
+        (match.status === "PENDING_PROOF" || (match.status === "COMPLETED" && !hasFinalResult));
     const isLight = theme === "light";
     const cardClassName = cn(
         "block rounded-2xl border p-4 transition-all",
@@ -75,12 +82,13 @@ export function ScoreMatchCard({
                     className={cn(
                         "border-none px-2 py-1 text-[10px] font-black uppercase tracking-widest",
                         isLive && "bg-emerald-600/80 text-emerald-200 animate-pulse",
+                        isProcessing && (isLight ? "bg-sky-100 text-sky-800" : "bg-sky-500/25 text-sky-300 animate-pulse"),
                         isTBC && (isLight ? "bg-amber-100 text-amber-700" : "bg-amber-500/20 text-amber-400"),
-                        (match.status === "COMPLETED" && !isTBC) && (isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-200"),
+                        (match.status === "COMPLETED" && !isTBC && !isProcessing) && (isLight ? "bg-slate-200 text-slate-700" : "bg-slate-600/80 text-slate-200"),
                         match.status === "SCHEDULED" && (isLight ? "bg-slate-100 text-slate-600" : "bg-white/10 text-white/70"),
                     )}
                 >
-                    {getStatusLabel(match.status)}
+                    {isProcessing ? "Processing" : getStatusLabel(match.status)}
                 </Badge>
             </div>
 
@@ -101,6 +109,35 @@ export function ScoreMatchCard({
                             <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
                             {match.liveScores?.player2Score ?? 0}
                         </div>
+                    ) : isProcessing ? (
+                        <div className="flex flex-col items-center gap-1">
+                            <Loader2 className={cn("size-5 animate-spin", isLight ? "text-sky-600" : "text-sky-400")} />
+                            <span className={cn("text-[10px] font-black uppercase tracking-widest", isLight ? "text-sky-700" : "text-sky-400")}>
+                                Processing
+                            </span>
+                            {preview ? (
+                                <div className="flex flex-col items-center gap-0.5 pt-1">
+                                    <div
+                                        className={cn(
+                                            "text-base font-black tabular-nums leading-tight",
+                                            isLight ? "text-slate-800" : "text-white",
+                                        )}
+                                    >
+                                        {preview.player1Score}{" "}
+                                        <span className={isLight ? "text-slate-400" : "text-white/30"}>-</span>{" "}
+                                        {preview.player2Score}
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            "text-[8px] font-bold uppercase tracking-wider max-w-[7rem] text-center leading-tight",
+                                            isLight ? "text-sky-800/80" : "text-sky-400/90",
+                                        )}
+                                    >
+                                        {preview.source === "vod" ? "From stream check" : "Room score (provisional)"}
+                                    </span>
+                                </div>
+                            ) : null}
+                        </div>
                     ) : isCompleted ? (
                         <div className="flex flex-col items-center gap-1">
                             <div className={cn("text-lg font-black tracking-tight", isLight ? "text-slate-900" : "text-white")}>
@@ -117,6 +154,19 @@ export function ScoreMatchCard({
                                     )}
                                 >
                                     Forfeit
+                                </Badge>
+                            )}
+                            {match.result && !match.pipelineProcessing && isFixtureAutoBadge(match.result) && (
+                                <Badge
+                                    variant="outline"
+                                    className={cn(
+                                        "border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest",
+                                        isLight
+                                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                            : "border-emerald-500/30 text-emerald-400",
+                                    )}
+                                >
+                                    AUTO
                                 </Badge>
                             )}
                         </div>

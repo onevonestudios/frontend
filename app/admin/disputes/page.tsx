@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, AlertCircle, ShieldCheck, Scale, Check, X, BarChart3, ImageIcon, FileImage, RefreshCw } from "lucide-react";
+import { Loader2, AlertCircle, ShieldCheck, Shield, Scale, Check, X, BarChart3, ImageIcon, FileImage, RefreshCw } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetDisputesQuery, useResolveDisputeMutation, type DisputeDto } from "@/lib/redux/features/matches/matchesApiSlice";
@@ -338,7 +338,18 @@ export default function AdminDisputesPage() {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            <div className="flex items-center justify-end gap-2">
+                                                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                                                {match?.matchRoom?.id ? (
+                                                                    <Button size="sm" variant="secondary" className="h-8" asChild>
+                                                                        <Link
+                                                                            href={`/admin/match-review?matchRoom=${match.matchRoom.id}`}
+                                                                            title="Open match review pipeline for this fixture"
+                                                                        >
+                                                                            <Shield className="size-3.5 mr-1.5" />
+                                                                            Match review
+                                                                        </Link>
+                                                                    </Button>
+                                                                ) : null}
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"

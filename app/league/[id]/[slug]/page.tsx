@@ -96,6 +96,7 @@ import {
 import { FollowActionButton } from "@/components/social/FollowActionButton";
 import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { isFixtureAutoBadge } from "@/lib/utils/match-result-auto";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -136,22 +137,6 @@ function getResultScreenshotUrl(result?: MatchResultUiState | null): string | nu
     return `${apiUrl}${result.screenshotUrl.startsWith("/") ? "" : "/"}${result.screenshotUrl}`;
 }
 
-function isOcrAutoConfirmed(result?: MatchResultUiState | null): boolean {
-    if (!result || result.status !== "CONFIRMED" || !result.screenshotUrl) {
-        return false;
-    }
-
-    if (!result.submittedBy || !result.confirmedBy || result.submittedBy !== result.confirmedBy) {
-        return false;
-    }
-
-    if (typeof result.player1Score !== "number" || typeof result.player2Score !== "number") {
-        return false;
-    }
-
-    return result.ocrDetectedScore === `${result.player1Score}-${result.player2Score}`;
-}
-
 function isAdminOverridden(result?: MatchResultUiState | null): boolean {
     return result?.status === "ADMIN_OVERRIDE";
 }
@@ -162,6 +147,14 @@ function isFinalScoreOnFixtures(result?: MatchResultUiState | null): boolean {
         result?.status === "ADMIN_OVERRIDE" ||
         result?.status === "FORFEIT"
     );
+}
+
+/** Treat as final only after replay/VOD pipeline has settled (not while `pipelineProcessing`). */
+function isDisplayedFixtureFinal(match: {
+    result?: MatchResultUiState | null;
+    pipelineProcessing?: boolean;
+}): boolean {
+    return isFinalScoreOnFixtures(match.result) && !match.pipelineProcessing;
 }
 
 function isResolvedFixtureResult(result?: MatchResultUiState | null): boolean {
@@ -207,8 +200,9 @@ function resolveLeagueMainTabFromSearchParam(tab: string | null, isAdminUser: bo
     return "overview";
 }
 
-function canDisputeOcrAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
-    if (!userId || !result?.id || !isOcrAutoConfirmed(result) || !result.confirmedAt) {
+/** OCR self-confirm or match-room / VOD pipeline auto (see backend `isAutoConfirmedResultEligibleForDispute`). */
+function canDisputeAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
+    if (!userId || !result?.id || !isFixtureAutoBadge(result) || !result.confirmedAt) {
         return false;
     }
 
@@ -1801,8 +1795,11 @@ const LeagueDetails = () => {
                                                 const p1Name = getPlayerDisplayName(match.player1);
                                                 const p2Name = getPlayerDisplayName(match.player2);
                                                 const resultScreenshotUrl = getResultScreenshotUrl(match.result);
-                                                const ocrAutoConfirmed = isOcrAutoConfirmed(match.result);
-                                                const canDisputeOcrAutoConfirmed = canDisputeOcrAutoConfirmedResult(match.result, user?.id);
+                                                const ocrAutoConfirmed =
+                                                    isFixtureAutoBadge(match.result) && !match.pipelineProcessing;
+                                                const canDisputeAutoConfirmed =
+                                                    canDisputeAutoConfirmedResult(match.result, user?.id) &&
+                                                    !match.pipelineProcessing;
                                                 const showAdminOcrDetails = isAdmin && hasOcrDetails(match.result);
 
                                                 return (
@@ -1821,6 +1818,10 @@ const LeagueDetails = () => {
                                                                 {match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE" ? (
                                                                     <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
                                                                         LIVE
+                                                                    </Badge>
+                                                                ) : match.pipelineProcessing ? (
+                                                                    <Badge variant="default" className="bg-sky-600/85 text-sky-100 hover:bg-sky-600/90 border-none text-[9px] px-1.5 animate-pulse">
+                                                                        PROCESSING
                                                                     </Badge>
                                                                 ) : match.status === "PENDING_PROOF" && match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
                                                                     <Badge variant="default" className="bg-rose-600/80 text-rose-200 hover:bg-rose-600/90 border-none text-[9px] px-1.5">
@@ -1894,7 +1895,31 @@ const LeagueDetails = () => {
                                                                 </div>
 
                                                                 <div className="flex flex-col items-center">
-                                                                    {isFinalScoreOnFixtures(match.result) ? (
+                                                                    {match.pipelineProcessing ? (
+                                                                        <div className="flex flex-col items-center gap-1.5 py-0.5">
+                                                                            <Loader2 className="size-5 animate-spin text-sky-500" />
+                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-sky-500/40 text-sky-500 font-black uppercase tracking-wider">
+                                                                                PROCESSING
+                                                                            </Badge>
+                                                                            <span className="text-[9px] text-muted-foreground text-center max-w-[9rem] leading-tight">
+                                                                                Confirming stream / VOD checks…
+                                                                            </span>
+                                                                            {match.pipelineScorePreview ? (
+                                                                                <div className="flex flex-col items-center gap-0.5 pt-1">
+                                                                                    <div className="flex items-center gap-2 text-lg font-black font-heading tabular-nums">
+                                                                                        <span>{match.pipelineScorePreview.player1Score}</span>
+                                                                                        <span className="text-muted-foreground/40">-</span>
+                                                                                        <span>{match.pipelineScorePreview.player2Score}</span>
+                                                                                    </div>
+                                                                                    <span className="text-[8px] font-bold uppercase tracking-wide text-sky-600/90 dark:text-sky-400/90 text-center max-w-[10rem] leading-tight">
+                                                                                        {match.pipelineScorePreview.source === "vod"
+                                                                                            ? "From stream check (provisional)"
+                                                                                            : "Room score (provisional)"}
+                                                                                    </span>
+                                                                                </div>
+                                                                            ) : null}
+                                                                        </div>
+                                                                    ) : isDisplayedFixtureFinal(match) ? (
                                                                         <div className="flex flex-col items-center gap-1">
                                                                             <div className="flex items-center gap-2 text-xl font-black font-heading">
                                                                                 <span className={match.result.player1Score > match.result.player2Score ? "text-primary" : "text-muted-foreground"}>{match.result.player1Score}</span>
@@ -2142,9 +2167,9 @@ const LeagueDetails = () => {
                                                                     </div>
                                                                 )}
 
-                                                                {canSubmitOrConfirm && canDisputeOcrAutoConfirmed && match.result && (
+                                                                {canSubmitOrConfirm && canDisputeAutoConfirmed && match.result && (
                                                                     <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="w-full h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider mt-2">
-                                                                        Dispute Auto-Result
+                                                                        Dispute auto-confirmed result
                                                                     </Button>
                                                                 )}
                                                             </div>

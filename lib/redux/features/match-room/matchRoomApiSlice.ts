@@ -41,6 +41,8 @@ export interface StreamGateSnapshotDto {
     youtubeVideoId: string | null;
     youtubeChannelId: string | null;
   };
+  streamTitleTokenValid?: boolean;
+  streamTitleContainsRoomOrVerificationToken?: boolean;
 }
 
 export interface MatchRoomDto {
@@ -57,6 +59,9 @@ export interface MatchRoomDto {
   playerBJoinedAt: string | null;
   matchStartedAt: string | null;
   matchEndedAt: string | null;
+  /** Live scoreboard during the match (persisted on score updates). */
+  livePlayer1Score?: number;
+  livePlayer2Score?: number;
   proofDeadline: string | null;
   streamSetupDeadlineAt?: string | null;
   player1StreamPlatform?: string | null;
@@ -94,6 +99,15 @@ export interface MatchRoomDto {
     notes: string | null;
   } | null;
   streams?: MatchStreamSummaryDto[];
+  teamDetectionConfirmSuggestion?: {
+    detectedClubKey: string;
+    confidence: number;
+  } | null;
+  /** EA scoreboard: home = left, away = right (per player). */
+  player1Side?: "HOME" | "AWAY" | null;
+  player2Side?: "HOME" | "AWAY" | null;
+  player1KitColor?: string | null;
+  player2KitColor?: string | null;
 }
 
 export interface MatchStreamSummaryDto {
@@ -103,6 +117,8 @@ export interface MatchStreamSummaryDto {
   platform: string;
   validationStatus: "PENDING" | "VALID" | "INVALID";
   validationError: string | null;
+  streamVerified?: boolean;
+  contentAnalysisStatus?: string;
   createdAt: string;
 }
 
@@ -135,6 +151,8 @@ export interface JoinRoomResponse {
 export interface ProofSubmitResponse {
   proofId: string;
   fileUrl: string;
+  /** True when VOD/archive URL was not resolved yet; proof references the linked stream until then. */
+  replayPending?: boolean;
   validationStatus: string;
   validationErrors: string[];
 }
@@ -191,6 +209,46 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         method: "POST",
       }),
       transformResponse: transformResponse<MatchRoomDto>,
+      invalidatesTags: ["Matches"],
+    }),
+
+    issueOverlayToken: builder.mutation<
+      { token: string; expiresInSec: number },
+      string
+    >({
+      query: (roomCode) => ({
+        url: `/match-rooms/${roomCode}/overlay-token`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<{ token: string; expiresInSec: number }>,
+    }),
+
+    confirmTeamForRoom: builder.mutation<
+      { confirmed: boolean },
+      { roomCode: string; clubKey: string }
+    >({
+      query: ({ roomCode, clubKey }) => ({
+        url: `/match-rooms/${roomCode}/confirm-team`,
+        method: "POST",
+        body: { clubKey },
+      }),
+      transformResponse: transformResponse<{ confirmed: boolean }>,
+      invalidatesTags: ["Matches"],
+    }),
+
+    setStreamPresentation: builder.mutation<
+      { updated: boolean },
+      { roomCode: string; side?: "HOME" | "AWAY"; kitColor?: string }
+    >({
+      query: ({ roomCode, side, kitColor }) => ({
+        url: `/match-rooms/${roomCode}/stream-presentation`,
+        method: "PATCH",
+        body: {
+          ...(side !== undefined ? { side } : {}),
+          ...(kitColor !== undefined ? { kitColor } : {}),
+        },
+      }),
+      transformResponse: transformResponse<{ updated: boolean }>,
       invalidatesTags: ["Matches"],
     }),
 
@@ -296,6 +354,9 @@ export const {
   useGetRoomByCodeQuery,
   useGetStreamGateQuery,
   useActivateStreamMutation,
+  useIssueOverlayTokenMutation,
+  useConfirmTeamForRoomMutation,
+  useSetStreamPresentationMutation,
   useGetRoomByMatchIdQuery,
   useEnsureRoomForMatchMutation,
   useSubmitProofMutation,

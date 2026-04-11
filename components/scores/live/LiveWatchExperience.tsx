@@ -19,6 +19,9 @@ import { useSpectatorSocket } from "@/hooks/useSpectatorSocket";
 import { cn } from "@/lib/utils";
 import { WinPollCard } from "./WinPollCard";
 import { SpectatorChat } from "./SpectatorChat";
+import { kitSwatchStyle } from "@/components/match-room/kit-color-presets";
+import { sideAndKitLine } from "@/components/match-room/match-room-presentation-display";
+import { SKILL_TIER_CONFIG, type SkillTier } from "@/types";
 
 function storageKey(matchId: string) {
     return `onevone-spectator-${matchId}`;
@@ -247,6 +250,23 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
 
     const liveScores = ctx.liveScores;
 
+    const showStreamPresentation =
+        ctx.player1Side != null ||
+        ctx.player2Side != null ||
+        Boolean(ctx.player1KitColor?.trim()) ||
+        Boolean(ctx.player2KitColor?.trim());
+
+    const p1KitSwatch = kitSwatchStyle(ctx.player1KitColor ?? undefined);
+    const p2KitSwatch = kitSwatchStyle(ctx.player2KitColor ?? undefined);
+
+    const spectatorTierLabel = (() => {
+        const t = ctx.league?.primarySkillTier;
+        if (!t) return null;
+        const cfg = SKILL_TIER_CONFIG[t as SkillTier];
+        if (!cfg) return t.replace(/_/g, " ");
+        return cfg.label.replace(/\s*Tier\s*$/i, "").trim();
+    })();
+
     return (
         <main className="min-h-screen bg-slate-50 pb-28 text-slate-900 sm:pb-24">
             <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
@@ -275,11 +295,55 @@ export function LiveWatchExperience({ matchId, scoresHref = "/scores" }: LiveWat
                                 {isReplay ? "Watch archive" : "Watch party"}
                             </span>
                         </div>
+                        {ctx.league ? (
+                            <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                {spectatorTierLabel ? (
+                                    <>
+                                        <span className="text-slate-700">{spectatorTierLabel}</span>
+                                        <span className="mx-2 font-normal text-slate-300" aria-hidden>
+                                            ·
+                                        </span>
+                                    </>
+                                ) : null}
+                                <span>{ctx.league.name}</span>
+                            </p>
+                        ) : null}
                         <h1 className="mt-2 text-xl font-black uppercase tracking-tight sm:text-2xl">
                             <span className="text-gradient-primary">{ctx.player1.displayName}</span>
                             <span className="mx-2 text-slate-400">vs</span>
                             <span className="text-slate-900">{ctx.player2.displayName}</span>
                         </h1>
+                        {showStreamPresentation ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                                <div className="flex items-center gap-2">
+                                    {p1KitSwatch ? (
+                                        <span
+                                            className="size-5 shrink-0 rounded border border-slate-300 shadow-sm ring-1 ring-black/5"
+                                            style={p1KitSwatch}
+                                            aria-hidden
+                                        />
+                                    ) : null}
+                                    <span className="text-[11px] font-semibold text-slate-700">
+                                        {sideAndKitLine(ctx.player1Side, ctx.player1KitColor)}
+                                    </span>
+                                </div>
+                                <span className="hidden text-slate-300 sm:inline" aria-hidden>
+                                    ·
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    {p2KitSwatch ? (
+                                        <span
+                                            className="size-5 shrink-0 rounded border border-slate-300 shadow-sm ring-1 ring-black/5"
+                                            style={p2KitSwatch}
+                                            aria-hidden
+                                        />
+                                    ) : null}
+                                    <span className="text-[11px] font-semibold text-slate-700">
+                                        {sideAndKitLine(ctx.player2Side, ctx.player2KitColor)}
+                                    </span>
+                                </div>
+                            </div>
+                        ) : null}
                         {liveScores ? (
                             <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-600">
                                 <Radio

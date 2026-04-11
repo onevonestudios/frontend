@@ -11,6 +11,13 @@ import type {
     SkillTier,
 } from '@/types';
 
+/** Spectator live context: single tier label for display (highest when multiple). */
+export type SpectatorLeagueSummaryDto = {
+    id: string;
+    name: string;
+    primarySkillTier: SkillTier | null;
+};
+
 export interface SeasonScoresLeagueSummary {
     id: string;
     name: string;
@@ -56,6 +63,10 @@ export interface SeasonScoresMatch {
         player1Score: number;
         player2Score: number;
         submittedBy?: string | null;
+        confirmedBy?: string | null;
+        confirmedAt?: string | null;
+        screenshotUrl?: string | null;
+        ocrDetectedScore?: string | null;
     } | null;
     liveScores: {
         player1Score: number;
@@ -72,6 +83,14 @@ export interface SeasonScoresMatch {
     publicSpectatorUrl?: string | null;
     /** Post-match: same watch page opens replay when stream was used and match ended. */
     replayWatchAvailable?: boolean;
+    /** True while VOD/stream analysis is running or match completed without a result row yet (before CONFIRMED / AUTO). */
+    pipelineProcessing?: boolean;
+    /** Provisional P1/P2 while pipeline runs: from VOD summary when available, else room-entered live scores. */
+    pipelineScorePreview?: {
+        player1Score: number;
+        player2Score: number;
+        source: 'vod' | 'room';
+    } | null;
 }
 
 export interface SeasonScoresGroup {
@@ -99,6 +118,11 @@ export interface SpectatorLiveContextDto {
     liveScores: { player1Score: number; player2Score: number } | null;
     player1: { id: string; displayName: string; avatarUrl: string | null };
     player2: { id: string; displayName: string; avatarUrl: string | null };
+    player1Side?: 'HOME' | 'AWAY' | null;
+    player2Side?: 'HOME' | 'AWAY' | null;
+    player1KitColor?: string | null;
+    player2KitColor?: string | null;
+    league: SpectatorLeagueSummaryDto;
 }
 
 export interface SpectatorChatMessageDto {
