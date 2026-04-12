@@ -18,7 +18,6 @@ const protectedRoutes = [
   '/community',
   '/admin',
   '/onboarding',
-  '/pitch',
   '/presentation',
   '/champions-league/bracket',
 ];
@@ -74,7 +73,6 @@ export const config = {
     "/store/:path*",
     "/community/:path*",
     "/onboarding/:path*",
-    "/pitch/:path*",
     "/presentation/:path*",
     "/champions-league/bracket/:path*",
     "/champions-league/bracket",
