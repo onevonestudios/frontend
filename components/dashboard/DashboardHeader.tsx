@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { usePathname } from "next/navigation";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy, Ticket } from "lucide-react";
+import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy, Ticket, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import {
     DropdownMenu,
@@ -34,7 +35,14 @@ import {
     SheetTrigger,
     SheetTitle,
 } from "@/components/ui/sheet";
-import { navItems, adminNavGroups, hasAnyPermission } from "@/components/dashboard/DashboardSidebar";
+import {
+    navItems,
+    adminNavGroups,
+    hasAnyPermission,
+    filterUserNavItemsForChampionsLeague,
+} from "@/components/dashboard/DashboardSidebar";
+import { useGetAdminActionQueueQuery } from "@/lib/redux/features/adminActionQueue/adminActionQueueApiSlice";
+import { adminNavPendingCount } from "@/lib/admin/actionQueueNav";
 import {
     Dialog,
     DialogContent,
@@ -63,6 +71,27 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const isNewUser = user !== undefined ? (isNewUserProp ?? !user?.profile?.displayName) : !meData?.profile?.displayName;
     const { data: wallet } = useGetWalletQuery(undefined, { skip: !user || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN" });
     const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const { data: adminActionQueue } = useGetAdminActionQueueQuery(undefined, {
+        skip: !isAdmin,
+        pollingInterval: 45_000,
+    });
+    const adminQueueTotal = adminActionQueue?.total ?? 0;
+    const { data: championsLeagues = [] } = useGetChampionsLeaguesQuery(undefined, {
+        skip: !user || isAdmin,
+        pollingInterval: 60_000,
+    });
+    const hasActiveChampionsLeague = useMemo(
+        () =>
+            championsLeagues.some(
+                (cl) => cl.status === "OPEN" || cl.status === "IN_PROGRESS",
+            ),
+        [championsLeagues],
+    );
+    const visibleUserNavItems = useMemo(
+        () =>
+            filterUserNavItemsForChampionsLeague(navItems, hasActiveChampionsLeague),
+        [hasActiveChampionsLeague],
+    );
     const { data: notifications = [] } = useGetNotificationsQuery({ limit: 15 }, { skip: !user, pollingInterval: 60_000 });
     const { data: unreadCount = 0 } = useGetUnreadCountQuery(undefined, { skip: !user, pollingInterval: 60_000 });
     const [markRead] = useMarkNotificationReadMutation();
@@ -153,11 +182,17 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                                     <div className="space-y-1">
                                                         {group.visibleItems.map((item) => {
                                                             const isActive = pathname === item.href || (item.href === "/admin/dashboard" && pathname === "/dashboard");
+                                                            const navPending = adminNavPendingCount(item.href, adminActionQueue);
                                                             return (
                                                                 <Link key={item.label} href={item.href} className={cn("group flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden", isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium")}>
                                                                     {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />}
                                                                     <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "text-primary" : "group-hover:text-foreground group-hover:scale-110")} />
-                                                                    <p className="text-sm whitespace-nowrap">{item.label}</p>
+                                                                    <p className="text-sm whitespace-nowrap flex-1 min-w-0 truncate">{item.label}</p>
+                                                                    {navPending > 0 && (
+                                                                        <span className="shrink-0 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-[10px] font-black text-amber-950 flex items-center justify-center tabular-nums">
+                                                                            {navPending > 99 ? "99+" : navPending}
+                                                                        </span>
+                                                                    )}
                                                                 </Link>
                                                             );
                                                         })}
@@ -167,7 +202,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                     </div>
                                 ) : (
                                     <div className="space-y-1 w-full">
-                                        {navItems.map((item) => {
+                                        {visibleUserNavItems.map((item) => {
                                             const isActive = pathname === item.href;
                                             return (
                                                 <Link key={item.label} href={item.href} className={cn("group flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden", isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium")}>
@@ -193,15 +228,15 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
             </div>
 
             <div className="flex items-center gap-3 md:gap-4">
-                {!isAdmin && (
+                {isAdmin && adminQueueTotal > 0 && (
                     <Link
-                        href="/wallet"
-                        className="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors group"
+                        href="/admin/dashboard#action-center"
+                        className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3 md:px-4 md:py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 text-amber-900 dark:text-amber-100 font-bold text-[11px] sm:text-xs md:text-sm transition-colors"
+                        title="Open Action Center"
                     >
-                        <Wallet className="size-4 md:size-5 text-emerald-600 dark:text-emerald-500 group-hover:scale-110 transition-transform" />
-                        <span className="text-sm font-black text-emerald-700 dark:text-emerald-400">
-                            ${((wallet?.balanceCents ?? 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
+                        <ClipboardList className="size-3.5 sm:size-4 md:size-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span className="tabular-nums max-sm:sr-only">{adminQueueTotal} pending</span>
+                        <span className="tabular-nums sm:hidden">{adminQueueTotal}</span>
                     </Link>
                 )}
 
@@ -426,14 +461,28 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
 
                                 {!isAdmin && (
                                     <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors mt-1">
-                                        <Link href="/dashboard/promotional-cards" className="flex items-center gap-3">
-                                            <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
-                                                <Ticket className="size-4" />
+                                        <Link href="/wallet" className="flex items-center gap-3 min-w-0">
+                                            <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-500 shrink-0">
+                                                <Wallet className="size-4" />
                                             </div>
-                                            <span className="font-bold text-sm">Promo Cards</span>
+                                            <div className="flex flex-col min-w-0 text-left">
+                                                <span className="font-bold text-sm">Wallet</span>
+                                                <span className="text-xs text-muted-foreground font-semibold tabular-nums">
+                                                    ${((wallet?.balanceCents ?? 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </span>
+                                            </div>
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
+
+                                <DropdownMenuItem asChild className="rounded-xl p-3 focus:bg-muted cursor-pointer transition-colors mt-1">
+                                    <Link href="/dashboard/promotional-cards" className="flex items-center gap-3">
+                                        <div className="p-1.5 rounded-lg bg-background border border-border/50 text-foreground group-hover:text-primary transition-colors">
+                                            <Ticket className="size-4" />
+                                        </div>
+                                        <span className="font-bold text-sm">Promo Cards</span>
+                                    </Link>
+                                </DropdownMenuItem>
                             </div>
 
                             {!isAdmin && (

@@ -244,19 +244,55 @@ export function getLeagueRegistrationSeasonId(league: League): string | null {
     return league.seasonTier?.season?.id ?? league.seasonId ?? null;
 }
 
+/** Matches backend `DIVISION_ORDER_TO_TIER_TYPE` (promotional-cards.utils). */
+const DIVISION_ORDER_TO_TIER_TYPE: Record<number, TierTypeCode> = {
+    1: 'PREMIER',
+    2: 'CONFERENCE',
+    3: 'REGIONAL',
+    4: 'ACADEMY',
+};
+
+function tierTypeFromDivisionOrder(order: number | null | undefined): TierTypeCode | null {
+    if (order == null || !Number.isFinite(order)) return null;
+    return DIVISION_ORDER_TO_TIER_TYPE[order] ?? null;
+}
+
+/** Word-boundary match on division or league name (legacy data); mirrors backend `inferTierTypeFromLooseText`. */
+function inferTierTypeFromLooseText(text: string | null | undefined): TierTypeCode | null {
+    if (!text?.trim()) return null;
+    const t = text.toLowerCase();
+    if (/\bpremier\b/.test(t)) return 'PREMIER';
+    if (/\bconference\b/.test(t)) return 'CONFERENCE';
+    if (/\bregional\b/.test(t)) return 'REGIONAL';
+    if (/\bacademy\b/.test(t)) return 'ACADEMY';
+    return null;
+}
+
+/**
+ * Ladder tier type for registration UI — must stay aligned with backend `resolveLeagueTierType`
+ * (used in register + season eligibility checks).
+ */
 export function tierTypeFromLeague(league: League): TierTypeCode | null {
     const t = league.tierType;
     if (t === 'PREMIER' || t === 'CONFERENCE' || t === 'REGIONAL' || t === 'ACADEMY') {
         return t;
     }
-    const name = league.division?.name;
-    const map: Record<string, TierTypeCode> = {
+    const divisionName = league.division?.name;
+    const exactMap: Record<string, TierTypeCode> = {
         Premier: 'PREMIER',
         Conference: 'CONFERENCE',
         Regional: 'REGIONAL',
         Academy: 'ACADEMY',
     };
-    return name ? map[name] ?? null : null;
+    const trimmed = divisionName?.trim();
+    if (trimmed && exactMap[trimmed]) {
+        return exactMap[trimmed];
+    }
+    const fromOrder = tierTypeFromDivisionOrder(league.division?.order);
+    if (fromOrder) return fromOrder;
+    const fromDiv = inferTierTypeFromLooseText(divisionName);
+    if (fromDiv) return fromDiv;
+    return inferTierTypeFromLooseText(league.name);
 }
 
 /**
@@ -267,7 +303,9 @@ export function canRegisterWithSeasonEligibility(
     eligibility: MySeasonEligibilityForRegistration | null | undefined,
     userSkillTier: SkillTier | undefined | null,
 ): { allowed: boolean; reason?: string } {
+    
     const join = canJoinLeague(league);
+    console.log("join", join);
     if (!join.allowed) {
         return join;
     }
@@ -390,6 +428,36 @@ export interface MyLeagueWithUpcoming {
     payment?: RegistrationPayment | null;
     liveMatches: MyLeagueUpcomingMatch[];
     upcomingMatches: MyLeagueUpcomingMatch[];
+}
+
+/**
+ * Active registrations in the same season scope as {@link getLeagueRegistrationSeasonId} (matches POST /leagues/:id/register).
+ * Legacy leagues without a top-level season only count rows whose `league.season` is also null.
+ */
+export function activeLeagueRegistrationsInSeasonScope(
+    myLeagues: MyLeagueWithUpcoming[],
+    targetRegistrationSeasonId: string | null,
+): number {
+    return myLeagues.filter((m) => {
+        const status = m.league?.status;
+        if (status == null || status === "COMPLETED" || status === "CANCELLED") {
+            return false;
+        }
+        const rowSeasonId = m.league.season?.id ?? null;
+        if (targetRegistrationSeasonId == null) {
+            return rowSeasonId == null;
+        }
+        return rowSeasonId === targetRegistrationSeasonId;
+    }).length;
+}
+
+/** True when the user already has an active registration for this season scope (max one per season on the server). */
+export function atMaxLeaguesForRegistrationTarget(
+    myLeagues: MyLeagueWithUpcoming[],
+    targetLeague: League,
+): boolean {
+    const sid = getLeagueRegistrationSeasonId(targetLeague);
+    return activeLeagueRegistrationsInSeasonScope(myLeagues, sid) >= 1;
 }
 
 /**

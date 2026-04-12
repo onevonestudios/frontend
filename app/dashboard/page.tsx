@@ -63,6 +63,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getDisplayableLiveMatches } from "@/components/my-leagues/leagueLiveMatches";
 
 const Dashboard = () => {
   const router = useRouter();
@@ -161,8 +162,13 @@ const Dashboard = () => {
   const nextMatch = useMemo(() => {
     const list: { match: any; leagueName: string; leagueId: string; isLive?: boolean; isChampionsLeague?: boolean; championsLeagueId?: string }[] = [];
     (myLeagues ?? []).forEach((entry) => {
-      (entry.liveMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }));
-      (entry.upcomingMatches ?? []).forEach((m) => list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }));
+      const displayableLive = getDisplayableLiveMatches(entry.liveMatches ?? []);
+      displayableLive.forEach((m) =>
+        list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: true }),
+      );
+      (entry.upcomingMatches ?? []).forEach((m) =>
+        list.push({ match: m, leagueName: entry.league.name, leagueId: entry.league.id, isLive: false }),
+      );
     });
     (myChampionsLeagues ?? []).forEach((entry) => {
       if (entry.nextMatch?.scheduledDate) {
@@ -488,7 +494,9 @@ const Dashboard = () => {
 
                 {/* Active Leagues & Recent Form Strip */}
                 <div className="flex flex-col md:flex-row gap-4 shrink-0">
-                  {(myLeagues || []).slice(0, 2).map(({ league, liveMatches }) => (
+                  {(myLeagues || []).slice(0, 2).map(({ league, liveMatches }) => {
+                    const displayableLive = getDisplayableLiveMatches(liveMatches ?? []);
+                    return (
                     <Link
                       key={league.id}
                       href={getLeaguePath(league.id, { seasonTier: league.season ? { season: { name: league.season.name } } : undefined, division: league.division, gameVersion: league.gameVersion })}
@@ -503,7 +511,7 @@ const Dashboard = () => {
                           </div>
                           <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate max-w-[120px]">{league.division.name}</span>
                         </div>
-                        {liveMatches && liveMatches.length > 0 && (
+                        {displayableLive.length > 0 && (
                           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[9px] font-black uppercase tracking-wider animate-pulse shrink-0">
                             <span className="size-1.5 rounded-full bg-emerald-500" /> Live
                           </span>
@@ -517,7 +525,8 @@ const Dashboard = () => {
                         </div>
                       </div>
                     </Link>
-                  ))}
+                    );
+                  })}
 
                   {/* Recent Form */}
                   <div className="flex-1 relative p-6 rounded-[2rem] bg-gradient-to-br from-card to-card/50 border border-border/50 flex flex-col justify-center min-h-[120px] overflow-hidden min-w-0">

@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { apiSlice } from './api/apiSlice';
+import './features/adminActionQueue/adminActionQueueApiSlice';
 
 export const makeStore = () => {
     return configureStore({

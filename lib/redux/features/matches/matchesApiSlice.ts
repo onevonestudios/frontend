@@ -64,7 +64,7 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
                     body: formData,
                 };
             },
-            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+            invalidatesTags: ['Leagues', 'Matches', 'Stats', 'AdminActionQueue'],
         }),
 
         getLiveMatches: builder.query<LiveMatchDto[], void>({
@@ -113,7 +113,7 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
                     body: formData,
                 };
             },
-            invalidatesTags: ['Leagues', 'Matches', 'Stats'],
+            invalidatesTags: ['Leagues', 'Matches', 'Stats', 'AdminActionQueue'],
         }),
 
         createRescheduleRequest: builder.mutation<
@@ -212,6 +212,8 @@ export interface DisputeDto {
             league: { id: string; name: string };
             player1: { id: string; profile: { displayName: string | null } | null };
             player2: { id: string; profile: { displayName: string | null } | null };
+            /** Present when this fixture used a match room (stream/proof pipeline). */
+            matchRoom?: { id: string } | null;
         };
         player1Score: number;
         player2Score: number;

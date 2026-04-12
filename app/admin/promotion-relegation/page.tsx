@@ -15,6 +15,7 @@ import {
     type PromotionHistoryEntry,
     type PromotionHistoryFilters,
 } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
+import { useGetSeasonsQuery } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -78,6 +79,12 @@ export default function AdminPromotionRelegationPage() {
     const [historyFilters, setHistoryFilters] = useState<PromotionHistoryFilters>({ page: 1, limit: 20 });
     const historyQueryParams = useMemo(() => ({ ...historyFilters }), [historyFilters]);
     const { data: historyData, isLoading: isHistoryLoading, refetch: refetchHistory } = useGetPromotionHistoryQuery(historyQueryParams);
+    const { data: seasonsList = [] } = useGetSeasonsQuery();
+    const seasonsForHistoryFilter = useMemo(() => {
+        const list = [...seasonsList];
+        list.sort((a, b) => b.year - a.year || b.quarter - a.quarter);
+        return list;
+    }, [seasonsList]);
     const historyItems = historyData?.items ?? [];
     const historyTotal = historyData?.total ?? 0;
     const historyPage = historyData?.page ?? 1;
@@ -410,6 +417,28 @@ export default function AdminPromotionRelegationPage() {
                                             className="h-9 pl-8 text-xs"
                                         />
                                     </div>
+                                    <Select
+                                        value={historyFilters.topLevelSeasonId ?? "all"}
+                                        onValueChange={(v) =>
+                                            setHistoryFilters((f) => ({
+                                                ...f,
+                                                topLevelSeasonId: v === "all" ? undefined : v,
+                                                page: 1,
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger className="h-9 min-w-[10rem] max-w-[14rem] text-xs">
+                                            <SelectValue placeholder="All seasons" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All seasons</SelectItem>
+                                            {seasonsForHistoryFilter.map((s) => (
+                                                <SelectItem key={s.id} value={s.id}>
+                                                    {s.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                     <Select
                                         value={historyFilters.type ?? "all"}
                                         onValueChange={(v) => setHistoryFilters((f) => ({ ...f, type: v === "all" ? undefined : v, page: 1 }))}

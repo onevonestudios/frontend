@@ -18,6 +18,9 @@ export interface ScoresLiveStreamPayload {
     type: "twitch" | "youtube";
     twitchChannel: string | null;
     youtubeVideoId: string | null;
+    youtubeChannelId?: string | null;
+    /** Twitch VOD id for post-live replay embeds. */
+    twitchVideoId?: string | null;
 }
 
 function useStreamPreconnect(show: boolean) {
@@ -46,6 +49,8 @@ interface ScoresLiveStreamPanelProps {
     theme?: ScoresTheme;
     /** When false, omit the top “Live broadcast” bar (e.g. modal supplies DialogHeader). */
     showToolbar?: boolean;
+    /** Replay uses different labels (no “Live” pulse). */
+    streamToolbarMode?: "live" | "replay";
     className?: string;
 }
 
@@ -53,14 +58,21 @@ export function ScoresLiveStreamPanel({
     liveStream,
     theme = "dark",
     showToolbar = true,
+    streamToolbarMode = "live",
     className,
 }: ScoresLiveStreamPanelProps) {
-    const showEmbed = !!(liveStream.twitchChannel || liveStream.youtubeVideoId);
+    const showEmbed = !!(
+        liveStream.twitchChannel ||
+        liveStream.youtubeVideoId ||
+        liveStream.youtubeChannelId ||
+        liveStream.twitchVideoId
+    );
     useStreamPreconnect(showEmbed);
 
     if (!showEmbed) return null;
 
     const isLight = theme === "light";
+    const isReplay = streamToolbarMode === "replay";
 
     return (
         <div className={cn("w-full space-y-3", className)}>
@@ -72,47 +84,103 @@ export function ScoresLiveStreamPanel({
                     )}
                 >
                     <div className="flex items-center gap-2">
-                        <Video className={cn("size-4", isLight ? "text-primary" : "text-emerald-400")} />
+                        <Video className={cn("size-4", isLight ? "text-primary" : isReplay ? "text-sky-400" : "text-emerald-400")} />
                         <span
                             className={cn(
-                                "text-[10px] font-black uppercase tracking-widest",
+                                "text-[9px] font-black uppercase tracking-widest",
                                 isLight ? "text-slate-600" : "text-white/70",
                             )}
                         >
-                            Live broadcast
+                            {isReplay ? "Match replay" : "Live broadcast"}
                         </span>
                     </div>
                     <Badge
                         variant="outline"
                         className={cn(
-                            "border text-[9px] font-black uppercase tracking-widest",
+                            "border text-[8px] font-black uppercase tracking-widest",
                             isLight
-                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-                                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
+                                ? isReplay
+                                    ? "border-sky-500/30 bg-sky-500/10 text-sky-800"
+                                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                                : isReplay
+                                  ? "border-sky-500/25 bg-sky-500/10 text-sky-400"
+                                  : "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
                         )}
                     >
-                        Live
+                        {isReplay ? "Replay" : "Live"}
                     </Badge>
                 </div>
             ) : null}
             <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
                 <MatchRoomEmbed
                     twitchChannel={liveStream.twitchChannel}
+                    twitchVideoId={liveStream.twitchVideoId}
                     youtubeVideoId={liveStream.youtubeVideoId}
+                    youtubeChannelId={liveStream.youtubeChannelId}
                 />
             </div>
+            <div className="flex flex-wrap gap-2">
+                {!isReplay && liveStream.twitchChannel ? (
+                    <a
+                        href={`https://www.twitch.tv/${liveStream.twitchChannel.replace(/^#/, "").toLowerCase()}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                            "inline-flex items-center rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90",
+                            "bg-[#9146FF]",
+                        )}
+                    >
+                        Watch on Twitch
+                    </a>
+                ) : null}
+                {liveStream.youtubeVideoId ? (
+                    <a
+                        href={`https://www.youtube.com/watch?v=${liveStream.youtubeVideoId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+                    >
+                        Watch on YouTube
+                    </a>
+                ) : liveStream.youtubeChannelId ? (
+                    <a
+                        href={`https://www.youtube.com/channel/${liveStream.youtubeChannelId}/live`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+                    >
+                        Watch on YouTube
+                    </a>
+                ) : null}
+            </div>
+            {!isReplay ? (
+                <p
+                    className={cn(
+                        "text-[10px] leading-snug",
+                        isLight ? "text-slate-500" : "text-white/55",
+                    )}
+                >
+                    If the player shows <span className={cn("font-semibold", isLight ? "text-slate-700" : "text-white/80")}>Error #1000</span>, use the button above or disable ad blockers for this site — embedded Twitch is often blocked by extensions even when the stream is live.
+                </p>
+            ) : null}
             <p
                 className={cn(
-                    "text-[11px] leading-snug",
+                    "text-[10px] leading-snug",
                     isLight ? "text-slate-500" : "text-white/55",
                 )}
             >
-                Stream delay is controlled by the platform, not this site. For lower latency, the broadcaster can
-                turn on{" "}
-                <span className={cn("font-semibold", isLight ? "text-slate-700" : "text-white/80")}>
-                    low latency
-                </span>{" "}
-                in {liveStream.type === "youtube" ? "YouTube Live" : "Twitch Creator"} settings before going live.
+                {isReplay
+                    ? "This is an archive of the broadcast. Playback is controlled by Twitch or YouTube."
+                    : (
+                        <>
+                            Stream delay is controlled by the platform, not this site. For lower latency, the broadcaster can
+                            turn on{" "}
+                            <span className={cn("font-semibold", isLight ? "text-slate-700" : "text-white/80")}>
+                                low latency
+                            </span>{" "}
+                            in {liveStream.type === "youtube" ? "YouTube Live" : "Twitch Creator"} settings before going live.
+                        </>
+                    )}
             </p>
         </div>
     );

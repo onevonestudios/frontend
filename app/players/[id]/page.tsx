@@ -22,6 +22,25 @@ import { cn } from "@/lib/utils";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { getLeaguePath, PLATFORM_LABELS, SKILL_TIER_CONFIG } from "@/types/league";
 
+const OAUTH_PROVIDER_PUBLIC_LABELS: Record<string, string> = {
+    TWITCH: "Twitch",
+    YOUTUBE: "YouTube",
+    DISCORD: "Discord",
+    EA: "EA",
+    PSN: "PlayStation",
+    STEAM: "Steam",
+};
+
+function oauthProviderSubtitle(o: {
+    username: string | null;
+    displayName: string | null;
+}): string | null {
+    const u = o.username?.trim();
+    if (u) return u.startsWith("@") ? u : `@${u}`;
+    const d = o.displayName?.trim();
+    return d || null;
+}
+
 export default function PublicPlayerPage() {
     const params = useParams();
     const router = useRouter();
@@ -231,20 +250,52 @@ export default function PublicPlayerPage() {
                             <div className="rounded-[2.5rem] border border-border/50 bg-card p-8">
                                 <h2 className="text-2xl font-black font-heading text-foreground mb-6">Platforms</h2>
                                 <div className="flex flex-wrap gap-3">
-                                    {publicProfile.gamingPlatformLinks.length === 0 ? (
-                                        <p className="text-sm font-medium text-muted-foreground">No linked gaming platforms.</p>
-                                    ) : (
-                                        publicProfile.gamingPlatformLinks.map((link) => (
-                                            <Badge
-                                                key={`${link.platform}-${link.gameVersion}`}
-                                                variant="secondary"
-                                                className="px-4 py-2 text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted/80 border-border/50"
-                                            >
-                                                <Gamepad2 className="mr-2 size-4 text-primary" />
-                                                {PLATFORM_LABELS[link.platform]} {link.gameVersion}
-                                            </Badge>
-                                        ))
-                                    )}
+                                    {(() => {
+                                        const gameLinks = publicProfile.gamingPlatformLinks ?? [];
+                                        const oauth = publicProfile.linkedOAuthProviders ?? [];
+                                        const hasAny = gameLinks.length > 0 || oauth.length > 0;
+                                        if (!hasAny) {
+                                            return (
+                                                <p className="text-sm font-medium text-muted-foreground">
+                                                    No linked gaming platforms or connected accounts yet.
+                                                </p>
+                                            );
+                                        }
+                                        return (
+                                            <>
+                                                {gameLinks.map((link) => (
+                                                    <Badge
+                                                        key={`game-${link.platform}-${link.gameVersion}`}
+                                                        variant="secondary"
+                                                        className="px-4 py-2 text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted/80 border-border/50"
+                                                    >
+                                                        <Gamepad2 className="mr-2 size-4 text-primary" />
+                                                        {PLATFORM_LABELS[link.platform]} {link.gameVersion}
+                                                    </Badge>
+                                                ))}
+                                                {oauth.map((o) => {
+                                                    const label =
+                                                        OAUTH_PROVIDER_PUBLIC_LABELS[o.provider] ?? o.provider;
+                                                    const sub = oauthProviderSubtitle(o);
+                                                    return (
+                                                        <Badge
+                                                            key={`oauth-${o.provider}`}
+                                                            variant="secondary"
+                                                            className="px-4 py-2 text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted/80 border-border/50"
+                                                        >
+                                                            <Gamepad2 className="mr-2 size-4 text-primary" />
+                                                            {label}
+                                                            {sub ? (
+                                                                <span className="ml-1.5 font-mono font-bold normal-case tracking-normal text-muted-foreground">
+                                                                    {sub}
+                                                                </span>
+                                                            ) : null}
+                                                        </Badge>
+                                                    );
+                                                })}
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         </div>

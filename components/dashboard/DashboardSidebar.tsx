@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -38,6 +38,7 @@ import {
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import {
   Accordion,
   AccordionContent,
@@ -45,13 +46,27 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { SidebarToggle } from "./SidebarToggle";
+import { useGetAdminActionQueueQuery } from "@/lib/redux/features/adminActionQueue/adminActionQueueApiSlice";
+import { adminNavPendingCount } from "@/lib/admin/actionQueueNav";
 
-export const navItems = [
+export type UserNavItem = {
+  icon: typeof LayoutDashboard;
+  label: string;
+  href: string;
+  /** When true, link is hidden unless a CL is OPEN or IN_PROGRESS */
+  requiresActiveChampionsLeague?: boolean;
+};
+
+export const navItems: UserNavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
   { icon: Medal, label: "My Leagues", href: "/my-leagues" },
   { icon: Layers, label: "Discover Leagues", href: "/leagues" },
-  { icon: Trophy, label: "CL Bracket", href: "/champions-league/bracket" },
-  { icon: Wallet, label: "Wallet", href: "/wallet" },
+  {
+    icon: Trophy,
+    label: "CL Bracket",
+    href: "/champions-league/bracket",
+    requiresActiveChampionsLeague: true,
+  },
   { icon: TrendingUp, label: "My Stats", href: "/stats" },
   //  {icon: Calendar, label:"CL Overview", href:"/champions-league"},
   { icon: Users, label: "Community", href: "/community" },
@@ -244,6 +259,16 @@ interface DashboardSidebarProps {
   activePath?: string;
 }
 
+export function filterUserNavItemsForChampionsLeague(
+  items: UserNavItem[],
+  hasActiveChampionsLeague: boolean,
+): UserNavItem[] {
+  return items.filter(
+    (item) =>
+      !item.requiresActiveChampionsLeague || hasActiveChampionsLeague,
+  );
+}
+
 export function hasAnyPermission(
   permissions: string[] | undefined,
   required: string[],
@@ -273,6 +298,31 @@ export function DashboardSidebar({
 
   const effectiveIsAdmin = mounted ? isAdmin : false;
   const effectiveIsNewUser = mounted ? isNewUser : false;
+
+  const { data: adminActionQueue } = useGetAdminActionQueueQuery(undefined, {
+    skip: !effectiveIsAdmin,
+    pollingInterval: 45_000,
+  });
+
+  const { data: championsLeagues = [] } = useGetChampionsLeaguesQuery(
+    undefined,
+    {
+      skip: !user || effectiveIsAdmin,
+      pollingInterval: 60_000,
+    },
+  );
+  const hasActiveChampionsLeague = useMemo(
+    () =>
+      championsLeagues.some(
+        (cl) => cl.status === "OPEN" || cl.status === "IN_PROGRESS",
+      ),
+    [championsLeagues],
+  );
+  const visibleUserNavItems = useMemo(
+    () =>
+      filterUserNavItemsForChampionsLeague(navItems, hasActiveChampionsLeague),
+    [hasActiveChampionsLeague],
+  );
 
   const commonLinkClass =
     "group flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 relative overflow-hidden";
@@ -340,6 +390,7 @@ export function DashboardSidebar({
                       activePath === item.href ||
                       (item.href === "/admin/dashboard" &&
                         activePath === "/dashboard");
+                    const navPending = adminNavPendingCount(item.href, adminActionQueue);
                     return (
                       <Link
                         key={item.label}
@@ -360,6 +411,14 @@ export function DashboardSidebar({
                               : "group-hover:scale-110 transition-transform",
                           )}
                         />
+                        {navPending > 0 && (
+                          <span
+                            className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-0.5 rounded-full bg-amber-500 text-[9px] font-black text-amber-950 flex items-center justify-center border-2 border-card"
+                            aria-label={`${navPending} pending`}
+                          >
+                            {navPending > 9 ? "9+" : navPending}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}
@@ -387,6 +446,7 @@ export function DashboardSidebar({
                             activePath === item.href ||
                             (item.href === "/admin/dashboard" &&
                               activePath === "/dashboard");
+                          const navPending = adminNavPendingCount(item.href, adminActionQueue);
                           return (
                             <Link
                               key={item.label}
@@ -409,9 +469,14 @@ export function DashboardSidebar({
                                     : "group-hover:text-foreground group-hover:scale-110",
                                 )}
                               />
-                              <p className="text-sm whitespace-nowrap">
+                              <p className="text-sm whitespace-nowrap flex-1 min-w-0 truncate">
                                 {item.label}
                               </p>
+                              {navPending > 0 && (
+                                <span className="shrink-0 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-[10px] font-black text-amber-950 flex items-center justify-center tabular-nums">
+                                  {navPending > 99 ? "99+" : navPending}
+                                </span>
+                              )}
                             </Link>
                           );
                         })}
@@ -444,7 +509,7 @@ export function DashboardSidebar({
               </Link>
             )}
 
-            {navItems.map((item) => {
+            {visibleUserNavItems.map((item) => {
               const isActive = activePath === item.href;
               return (
                 <Link

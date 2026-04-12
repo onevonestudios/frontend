@@ -58,6 +58,7 @@ const Footer = () => {
           <h4 className="font-black uppercase text-lg tracking-wider font-heading">Platform</h4>
           <div className="flex flex-col gap-4 font-display text-sm">
             <Link href="/leagues" className="text-muted-foreground hover:text-primary font-medium transition-colors">Find Leagues</Link>
+            <Link href="/watch" className="text-muted-foreground hover:text-primary font-medium transition-colors">Live streams &amp; VOD</Link>
             <Link href="/champions-league" className="text-muted-foreground hover:text-primary font-medium transition-colors">Champions League</Link>
             <Link href="/rules" className="text-muted-foreground hover:text-primary font-medium transition-colors">Tournament Rules</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms</Link>

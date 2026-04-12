@@ -32,8 +32,10 @@ interface ProofSubmissionProps {
   allowedTypes?: ("SCREENSHOT" | "VIDEO" | "STREAM")[];
   /** When true, deadline is treated as a hard cutoff with no grace period */
   hardDeadline?: boolean;
-  /** Resolved Twitch VOD / YouTube archive for this player (from match room). */
+  /** Resolved Twitch VOD / YouTube archive for this player (from match room), when available. */
   myReplayUrl?: string | null;
+  /** When true, player has a Twitch/YouTube stream linked — they may submit stream proof even before a VOD URL exists. */
+  hasLinkedStreamReplay?: boolean;
   proofs?: MatchProofDto[];
   /** When admin requested more proof, replay can be submitted again */
   isInfoRequested?: boolean;
@@ -50,6 +52,7 @@ export function ProofSubmission({
   allowedTypes = ["SCREENSHOT", "VIDEO"],
   hardDeadline = false,
   myReplayUrl,
+  hasLinkedStreamReplay = false,
   proofs = [],
   isInfoRequested = false,
 }: ProofSubmissionProps) {
@@ -66,7 +69,8 @@ export function ProofSubmission({
 
   const myProof = proofs.find((p) => p.playerId === userId);
   const showReplayAsProof =
-    !!myReplayUrl?.trim() && (!myProof || !!isInfoRequested);
+    (!!myReplayUrl?.trim() || hasLinkedStreamReplay) &&
+    (!myProof || !!isInfoRequested);
 
   useEffect(() => {
     if (!proofDeadline) return;
@@ -173,6 +177,11 @@ export function ProofSubmission({
         toast.warning("Replay submitted but did not pass automatic checks", {
           description: result.validationErrors.join(", "),
         });
+      } else if (result.replayPending) {
+        toast.success("Stream proof submitted", {
+          description:
+            "Your VOD link will be resolved in the background — you do not need to wait here.",
+        });
       } else {
         toast.success("Stream replay submitted as proof");
       }
@@ -258,10 +267,11 @@ export function ProofSubmission({
                 Use your stream replay as proof
               </p>
               <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-                We can submit your Twitch VOD or YouTube archive as{" "}
-                <span className="font-semibold text-foreground/80">stream proof</span> after the
-                system resolves the link. No file upload needed. You can still upload a screenshot
-                or video instead if you prefer.
+                We submit your broadcast as{" "}
+                <span className="font-semibold text-foreground/80">stream proof</span>. If the VOD
+                is still processing, you can submit anyway — the archive is linked automatically
+                when ready. No file upload needed. You can still upload a screenshot or video
+                instead if you prefer.
               </p>
             </div>
           </div>

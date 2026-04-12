@@ -16,12 +16,18 @@ import {
     Flame,
     Clock,
     Filter,
-    ShoppingCart
+    ShoppingCart,
+    Info,
+    Trophy,
+    Star,
+    Ticket,
+    Crown
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +37,7 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
+    DialogFooter,
 } from "@/components/ui/dialog";
 import {
     // useGetPromotionalCardCatalogQuery,
@@ -68,6 +75,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
     return fallback;
 }
+
 
 /** Countdown for listings with a listing window; open-ended when `endsAt` is null. */
 function ListingWindowEndsAtBadge({ endsAt }: { endsAt: string | null }) {
@@ -228,6 +236,7 @@ export default function StorePage() {
     }>(null);
     const [marketplaceNow, setMarketplaceNow] = useState(() => Date.now());
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
+    const [infoDialog, setInfoDialog] = useState<MarketplaceListingDto | null>(null);
 
     useEffect(() => {
         if (!marketplaceBuy?.otpExpiresAt || marketplaceBuy.step !== "otp") return;
@@ -663,6 +672,7 @@ export default function StorePage() {
                                                         valueCents={l.priceCents}
                                                         currency={l.currency}
                                                         verificationCode={l.cardInstance.verificationCode}
+                                                        onInfoClick={() => setInfoDialog(l)}
                                                         actionButton={
                                                             <Button
                                                                 size="sm"
@@ -696,6 +706,78 @@ export default function StorePage() {
                         </div>
                     </div>
                 </main>
+
+                {/* Info Dialog */}
+                <Dialog open={!!infoDialog} onOpenChange={(o) => { if (!o) setInfoDialog(null); }}>
+                    <DialogContent className="max-w-md rounded-[2rem] border-border/50 p-0 overflow-hidden bg-card text-foreground shadow-2xl">
+                        {infoDialog && (
+                            <div className="flex flex-col">
+                                {/* Header Banner */}
+                                <div className="bg-muted/30 p-6 md:p-8 border-b border-border/50 flex flex-col items-center text-center space-y-4">
+                                    <div className="p-4 bg-primary/10 rounded-2xl border border-primary/20 text-primary">
+                                        <Ticket className="size-8" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-2xl font-black font-heading tracking-tight text-foreground">
+                                            {infoDialog.cardInstance.catalog?.label ?? `${infoDialog.cardInstance.skillTier} · ${infoDialog.cardInstance.tierType}`}
+                                        </h2>
+                                        <p className="text-sm text-muted-foreground mt-1">Official Promotional Pass</p>
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
+                                            {infoDialog.cardInstance.skillTier}
+                                        </span>
+                                        <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-border bg-background text-foreground">
+                                            {infoDialog.cardInstance.tierType}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Details Section */}
+                                <div className="p-6 md:p-8 space-y-6">
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <div className="space-y-2">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Seller</p>
+                                            <div className="flex items-center gap-2">
+                                                <ProfileAvatar
+                                                    url={infoDialog.seller.profile?.avatarUrl}
+                                                    name={infoDialog.seller.profile?.displayName || infoDialog.seller.email || "Unknown"}
+                                                    size="sm"
+                                                />
+                                                <p className="font-bold text-sm text-foreground truncate">
+                                                    {infoDialog.seller.profile?.displayName || infoDialog.seller.email || "Unknown Player"}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Listed On</p>
+                                            <p className="font-bold text-sm text-foreground">
+                                                {new Date(infoDialog.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                                            </p>
+                                        </div>
+                                        <div className="space-y-2 col-span-2">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Listing Ends</p>
+                                            <div>
+                                                <ListingWindowEndsAtBadge endsAt={infoDialog.listingEndsAt} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Footer */}
+                                <div className="p-4 md:p-6 border-t border-border/50 bg-muted/10">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setInfoDialog(null)}
+                                        className="w-full h-12 rounded-xl font-bold"
+                                    >
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </DialogContent>
+                </Dialog>
 
                 {/* Marketplace OTP + pay */}
                 <Dialog

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useSocket } from "@/lib/socket/SocketProvider";
 import {
@@ -10,6 +10,7 @@ import {
   useGetRoomByCodeQuery,
   useGetStreamGateQuery,
   useRefreshStreamReplaysMutation,
+  useConfirmTeamForRoomMutation,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
@@ -30,13 +31,45 @@ import {
   Video,
   ExternalLink,
 } from "lucide-react";
+import { kitSwatchStyle } from "./kit-color-presets";
+import { sideAndKitLine } from "./match-room-presentation-display";
 
 interface MatchRoomActiveProps {
   roomCode: string;
   userId: string;
 }
 
-type Phase = "ready" | "in_progress" | "submit_scores" | "proof_submission" | "grace_expired" | "verified";
+type Phase = "ready" | "in_progress" | "submit_scores" | "proof_submission" | "grace_expired" | "processing_vod" | "verified";
+
+function canSubmitEndMatchScores(p1: string, p2: string): boolean {
+  const s1 = parseInt(String(p1).trim(), 10);
+  const s2 = parseInt(String(p2).trim(), 10);
+  return (
+    String(p1).trim() !== "" &&
+    String(p2).trim() !== "" &&
+    !Number.isNaN(s1) &&
+    !Number.isNaN(s2) &&
+    s1 >= 0 &&
+    s2 >= 0
+  );
+}
+
+function streamReplayPendingLabel(platform: string | undefined): string {
+  switch (platform) {
+    case "YOUTUBE":
+      return "Pending — YouTube may still be finalizing the archive";
+    case "TWITCH":
+      return "Pending — Twitch may still be processing the VOD";
+    default:
+      return "Pending — replay link not available yet";
+  }
+}
+
+function parseConfirmTeamError(err: unknown): string {
+  const e = err as { data?: { message?: string } };
+  if (typeof e?.data?.message === "string") return e.data.message;
+  return "Could not save team";
+}
 
 function parseStartMatchError(err: unknown): string {
   const e = err as {
@@ -52,15 +85,17 @@ function parseStartMatchError(err: unknown): string {
 
 export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const [phase, setPhase] = useState<Phase>("ready");
-  const [p1Score, setP1Score] = useState("");
-  const [p2Score, setP2Score] = useState("");
+  const [p1Score, setP1Score] = useState("0");
+  const [p2Score, setP2Score] = useState("0");
+  const lastSyncedMatchStartedAtRef = useRef<string | null>(null);
   const [matchElapsed, setMatchElapsed] = useState("0:00");
   const [proofSubmitted, setProofSubmitted] = useState(false);
   const [streamUrlDraft, setStreamUrlDraft] = useState("");
+  const [teamClubKey, setTeamClubKey] = useState("");
 
   const { socket, connected } = useSocket();
   const { data: room, refetch } = useGetRoomByCodeQuery(roomCode, {
-    pollingInterval: phase === "proof_submission" ? 3000 : 10000,
+    pollingInterval: phase === "proof_submission" || phase === "processing_vod" ? 3000 : 10000,
   });
 
   const needsReplayPoll = useMemo(
@@ -85,9 +120,30 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     return () => clearInterval(id);
   }, [needsReplayPoll, refetch]);
 
+  const hasLinkedStreamReplay = useMemo(() => {
+    const streams = room?.streams;
+    if (streams?.length) {
+      const fromRows = streams.some(
+        (s) =>
+          s.playerId === userId &&
+          (s.platform === "TWITCH" || s.platform === "YOUTUBE"),
+      );
+      if (fromRows) return true;
+    }
+    const isP1 = room?.match?.player1Id === userId;
+    const platform = isP1 ? room?.player1StreamPlatform : room?.player2StreamPlatform;
+    return platform === "TWITCH" || platform === "YOUTUBE";
+  }, [
+    room?.streams,
+    room?.match?.player1Id,
+    room?.player1StreamPlatform,
+    room?.player2StreamPlatform,
+    userId,
+  ]);
+
   // Poll whenever we have room details; do not require status === ACTIVE (avoids missing
   // polls if the client briefly has a stale WAITING payload after both players join).
-  const gateSkip = !roomCode || !room || room.status === "COMPLETED";
+  const gateSkip = !roomCode || !room || room.status === "COMPLETED" || phase === "processing_vod";
 
   const { data: gate, isLoading: isGateLoading } = useGetStreamGateQuery(roomCode, {
     pollingInterval: 5000,
@@ -100,6 +156,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     useSubmitRoomStreamMutation();
   const [refreshStreamReplays, { isLoading: isRefreshingReplays }] =
     useRefreshStreamReplaysMutation();
+  const [confirmTeam, { isLoading: isConfirmingTeam }] =
+    useConfirmTeamForRoomMutation();
 
   useEffect(() => {
     if (!socket || !roomCode) return;
@@ -109,9 +167,31 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const isInfoRequested = room?.review?.decision === "INFO_REQUESTED";
 
   useEffect(() => {
+    const started = room?.matchStartedAt ?? null;
+    const ended = !!room?.matchEndedAt;
+    if (!started || ended) {
+      lastSyncedMatchStartedAtRef.current = null;
+      return;
+    }
+    if (lastSyncedMatchStartedAtRef.current === started) return;
+    lastSyncedMatchStartedAtRef.current = started;
+    const lp1 = room?.livePlayer1Score;
+    const lp2 = room?.livePlayer2Score;
+    if (typeof lp1 === "number" && typeof lp2 === "number") {
+      setP1Score(String(lp1));
+      setP2Score(String(lp2));
+    }
+  }, [room?.matchStartedAt, room?.matchEndedAt, room?.livePlayer1Score, room?.livePlayer2Score]);
+
+  useEffect(() => {
     if (!room) return;
     if (room.status === "COMPLETED") {
-      setPhase("verified");
+      const hasUnsettledStreams = room.streams?.some(
+        (s) =>
+          (s.platform === "TWITCH" || s.platform === "YOUTUBE") &&
+          (s.contentAnalysisStatus === "PENDING" || s.contentAnalysisStatus === "RUNNING"),
+      );
+      setPhase(hasUnsettledStreams ? "processing_vod" : "verified");
     } else if (isInfoRequested && room.review?.additionalProofDeadline) {
       const deadline = new Date(room.review.additionalProofDeadline).getTime();
       if (Date.now() > deadline) {
@@ -175,13 +255,21 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   );
 
   useEffect(() => {
+    const hint = room?.teamDetectionConfirmSuggestion?.detectedClubKey;
+    if (hint) setTeamClubKey(hint);
+  }, [room?.teamDetectionConfirmSuggestion?.detectedClubKey]);
+
+  useEffect(() => {
     if (!socket) return;
 
     const handleMatchStarted = () => setPhase("in_progress");
     const handleMatchEnded = () => setPhase("proof_submission");
-    const handleScoreUpdate = (data: { player1Score: string; player2Score: string }) => {
-      setP1Score(data.player1Score);
-      setP2Score(data.player2Score);
+    const handleScoreUpdate = (data: {
+      player1Score: string | number;
+      player2Score: string | number;
+    }) => {
+      setP1Score(String(data.player1Score ?? ""));
+      setP2Score(String(data.player2Score ?? ""));
     };
 
     socket.on("room:match-started", handleMatchStarted);
@@ -195,7 +283,34 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     };
   }, [socket]);
 
+  const handleConfirmDetectedTeam = useCallback(async () => {
+    const k = teamClubKey.trim().toLowerCase();
+    if (k.length < 2) {
+      toast.error("Enter a club key (slug, e.g. real_madrid)");
+      return;
+    }
+    try {
+      await confirmTeam({ roomCode, clubKey: k }).unwrap();
+      toast.success("Team selection saved for this season");
+      void refetch();
+    } catch (err) {
+      toast.error(parseConfirmTeamError(err));
+    }
+  }, [confirmTeam, roomCode, teamClubKey, refetch]);
+
   const handleStart = useCallback(async () => {
+    const r = room;
+    if (
+      !r?.player1Side ||
+      !r?.player2Side ||
+      !r.player1KitColor?.trim() ||
+      !r.player2KitColor?.trim()
+    ) {
+      toast.error(
+        "Both players must set home/away side and jersey colour before starting the match.",
+      );
+      return;
+    }
     try {
       await startMatch(roomCode).unwrap();
       setPhase("in_progress");
@@ -203,7 +318,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     } catch (err) {
       toast.error(parseStartMatchError(err));
     }
-  }, [roomCode, startMatch]);
+  }, [roomCode, room, startMatch]);
 
   const handleEnd = useCallback(async () => {
     const s1 = parseInt(p1Score, 10);
@@ -254,6 +369,9 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     room?.match?.player1?.profile?.displayName || "Player 1";
   const player2Name =
     room?.match?.player2?.profile?.displayName || "Player 2";
+
+  const inProgressP1KitSwatch = kitSwatchStyle(room?.player1KitColor ?? undefined);
+  const inProgressP2KitSwatch = kitSwatchStyle(room?.player2KitColor ?? undefined);
 
   const showStreamReplayCard =
     !!room?.matchEndedAt &&
@@ -353,7 +471,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 ? "default"
                 : phase === "grace_expired"
                   ? "destructive"
-                  : phase === "proof_submission"
+                  : phase === "proof_submission" || phase === "processing_vod"
                     ? "secondary"
                     : "outline"
             }
@@ -364,6 +482,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             {phase === "submit_scores" && "Enter Scores"}
             {phase === "proof_submission" && "Submit Proof"}
             {phase === "grace_expired" && "Submit Result"}
+            {phase === "processing_vod" && "Verifying"}
             {phase === "verified" && "Verified"}
           </Badge>
         </div>
@@ -419,7 +538,9 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                       <ExternalLink className="size-3.5" />
                     </a>
                   ) : (
-                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                    <span className="text-muted-foreground font-medium">
+                      {streamReplayPendingLabel(room.player1StreamPlatform)}
+                    </span>
                   )}
                 </div>
               )}
@@ -443,10 +564,53 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                       <ExternalLink className="size-3.5" />
                     </a>
                   ) : (
-                    <span className="text-muted-foreground font-medium">Pending — Twitch may still be processing</span>
+                    <span className="text-muted-foreground font-medium">
+                      {streamReplayPendingLabel(room.player2StreamPlatform)}
+                    </span>
                   )}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {room?.teamDetectionConfirmSuggestion && room.matchEndedAt && (
+          <div className="p-6 rounded-[2rem] border border-cyan-500/30 bg-cyan-500/5 backdrop-blur-xl shadow-sm space-y-4">
+            <div className="flex items-start gap-3">
+              <Shield className="size-5 text-cyan-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-black font-heading tracking-tight text-sm">
+                  Confirm your club
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  We detected{" "}
+                  <span className="font-mono font-bold text-foreground">
+                    {room.teamDetectionConfirmSuggestion.detectedClubKey}
+                  </span>{" "}
+                  from stream frames. Confirm or correct the slug so future matches map scores
+                  correctly.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <Input
+                value={teamClubKey}
+                onChange={(e) => setTeamClubKey(e.target.value)}
+                placeholder="club_key"
+                className="font-mono sm:max-w-xs"
+              />
+              <Button
+                type="button"
+                onClick={() => void handleConfirmDetectedTeam()}
+                disabled={isConfirmingTeam}
+                className="font-bold shrink-0"
+              >
+                {isConfirmingTeam ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Save club"
+                )}
+              </Button>
             </div>
           </div>
         )}
@@ -480,6 +644,18 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             <div className="grid grid-cols-2 gap-6 max-w-md mx-auto w-full">
               <div className="space-y-3 text-center">
                 <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player1Name}</label>
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/40 bg-background/60 px-3 py-2 min-h-10">
+                  {inProgressP1KitSwatch ? (
+                    <span
+                      className="size-6 rounded-md border border-border/60 shadow-sm shrink-0 ring-1 ring-black/5"
+                      style={inProgressP1KitSwatch}
+                      aria-hidden
+                    />
+                  ) : null}
+                  <p className="text-[11px] font-semibold text-foreground/90 leading-snug text-center">
+                    {sideAndKitLine(room?.player1Side, room?.player1KitColor)}
+                  </p>
+                </div>
                 <Input
                   type="number"
                   min={0}
@@ -491,6 +667,18 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               </div>
               <div className="space-y-3 text-center">
                 <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player2Name}</label>
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/40 bg-background/60 px-3 py-2 min-h-10">
+                  {inProgressP2KitSwatch ? (
+                    <span
+                      className="size-6 rounded-md border border-border/60 shadow-sm shrink-0 ring-1 ring-black/5"
+                      style={inProgressP2KitSwatch}
+                      aria-hidden
+                    />
+                  ) : null}
+                  <p className="text-[11px] font-semibold text-foreground/90 leading-snug text-center">
+                    {sideAndKitLine(room?.player2Side, room?.player2KitColor)}
+                  </p>
+                </div>
                 <Input
                   type="number"
                   min={0}
@@ -505,7 +693,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             <div className="flex justify-center mt-4">
               <Button
                 onClick={handleEnd}
-                disabled={isEnding || !p1Score || !p2Score}
+                disabled={isEnding || !canSubmitEndMatchScores(p1Score, p2Score)}
                 variant="destructive"
                 size="lg"
                 className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-rose-500/20 w-full max-w-md"
@@ -553,6 +741,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   ? room.player1ReplayUrl
                   : room.player2ReplayUrl
               }
+              hasLinkedStreamReplay={hasLinkedStreamReplay}
               proofs={room.proofs}
               isInfoRequested={isInfoRequested}
               onSubmitted={() => {
@@ -600,6 +789,30 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 </Button>
               </Link>
             )}
+          </div>
+        )}
+
+        {phase === "processing_vod" && room && (
+          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-primary/30 bg-primary/5 backdrop-blur-xl shadow-sm text-center">
+            <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-2">
+              <Loader2 className="size-10 text-primary animate-spin" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Verifying Stream Replay</h3>
+              <p className="text-muted-foreground font-medium max-w-sm">
+                The match result has been submitted. Stream VOD analysis is running &mdash; the result will be confirmed shortly.
+              </p>
+              {(room.livePlayer1Score != null || room.match?.result) && (
+                <p className="mt-3 text-lg font-black text-foreground">
+                  {room.match?.result
+                    ? `${room.match.result.player1Score} – ${room.match.result.player2Score}`
+                    : `${room.livePlayer1Score ?? 0} – ${room.livePlayer2Score ?? 0}`}
+                  <span className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                    Provisional score
+                  </span>
+                </p>
+              )}
+            </div>
           </div>
         )}
 
