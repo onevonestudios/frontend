@@ -108,6 +108,15 @@ export interface MatchRoomDto {
   player2Side?: "HOME" | "AWAY" | null;
   player1KitColor?: string | null;
   player2KitColor?: string | null;
+  /** Score confirmation (mutual agreement). */
+  player1ConfirmedP1Score?: number | null;
+  player1ConfirmedP2Score?: number | null;
+  player1ScoreConfirmedAt?: string | null;
+  player2ConfirmedP1Score?: number | null;
+  player2ConfirmedP2Score?: number | null;
+  player2ScoreConfirmedAt?: string | null;
+  scoreAgreementStatus?: "PENDING" | "AGREED" | "DISPUTED";
+  scoreConfirmationDeadline?: string | null;
 }
 
 export interface MatchStreamSummaryDto {
@@ -188,7 +197,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
     }),
 
     endMatch: builder.mutation<
-      { endedAt: string; proofDeadline: string },
+      { endedAt: string; proofDeadline: string; scoreConfirmationDeadline: string },
       { roomCode: string; player1Score: number; player2Score: number }
     >({
       query: (body) => ({
@@ -199,8 +208,27 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       transformResponse: transformResponse<{
         endedAt: string;
         proofDeadline: string;
+        scoreConfirmationDeadline: string;
       }>,
       invalidatesTags: ["Matches", "Leagues"],
+    }),
+
+    confirmScore: builder.mutation<
+      { status: string; player1Score?: number; player2Score?: number; message?: string },
+      { roomCode: string; player1Score: number; player2Score: number }
+    >({
+      query: ({ roomCode, ...body }) => ({
+        url: `/match-rooms/${roomCode}/confirm-score`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: transformResponse<{
+        status: string;
+        player1Score?: number;
+        player2Score?: number;
+        message?: string;
+      }>,
+      invalidatesTags: ["Matches"],
     }),
 
     refreshStreamReplays: builder.mutation<MatchRoomDto, string>({
@@ -349,6 +377,7 @@ export const {
   useLeaveRoomMutation,
   useStartMatchMutation,
   useEndMatchMutation,
+  useConfirmScoreMutation,
   useSubmitRoomStreamMutation,
   useRefreshStreamReplaysMutation,
   useGetRoomByCodeQuery,

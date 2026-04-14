@@ -28,6 +28,12 @@ export interface StreamContentAnalysisSummaryDto {
   dualStreamDetails?: string;
   monotonicityOk?: boolean;
   timelineSampleCount?: number;
+  /** Per-sample OCR on the VOD timeline (match-relative seconds from kickoff). */
+  scoreTimelineSamples?: Array<{
+    matchRelativeSec: number;
+    homeScore: number;
+    awayScore: number;
+  }>;
   finalHomeScore?: number;
   finalAwayScore?: number;
   resolvedPlayer1Score?: number;
@@ -58,10 +64,17 @@ export interface MatchStreamReviewDto {
   validationError: string | null;
   validatedAt: string | null;
   createdAt: string;
+  /** When set, next VOD run uses this kickoff offset (seconds from VOD t=0) instead of scan/API. */
+  vodKickoffOffsetOverrideSec?: number | null;
   streamVerified?: boolean;
   contentAnalysisStatus?: string | null;
   contentAnalysisError?: string | null;
   contentAnalysisSummary?: StreamContentAnalysisSummaryDto | null;
+}
+
+export interface UpdateStreamVodKickoffResponse {
+  streamId: string;
+  vodKickoffOffsetOverrideSec: number | null;
 }
 
 export interface ReviewProofDto {
@@ -121,7 +134,21 @@ export interface AdminMatchSearchItem {
   player2DisplayName: string | null;
   reviewDecision: string | null;
   leagueName: string | null;
+  /** At least one player activated a stream gate or a stream row exists on the room. */
+  hasStream?: boolean;
 }
+
+/** Query params for GET /admin/match-rooms/search */
+export type AdminMatchRoomSearchQuery = {
+  q: string;
+  page?: number;
+  limit?: number;
+  hasStream?: boolean;
+  matchEnded?: boolean;
+  matchStatus?: string;
+  roomStatus?: string;
+  reviewDecision?: string;
+};
 
 export interface AdminMatchSearchResponse {
   items: AdminMatchSearchItem[];
@@ -183,6 +210,10 @@ export interface ReviewQueueItem {
         player1Score: number;
         player2Score: number;
         status: string;
+        submittedBy: string | null;
+        confirmedBy: string | null;
+        confirmedBySystem: boolean;
+        confirmedAt: string | null;
       } | null;
     };
     proofs: ReviewProofDto[];
@@ -203,6 +234,11 @@ export interface ReviewQueueItem {
     player1ReplayUrl?: string | null;
     player2ReplayUrl?: string | null;
     broadcastReplayUrl?: string | null;
+    /** Kickoff broadcast setup: each player’s home/away and jersey colour. */
+    player1Side?: "HOME" | "AWAY" | null;
+    player2Side?: "HOME" | "AWAY" | null;
+    player1KitColor?: string | null;
+    player2KitColor?: string | null;
   };
   reviewer: {
     id: string;
@@ -259,12 +295,28 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
 
     searchAdminMatchRooms: builder.query<
       AdminMatchSearchResponse,
-      { q: string; page?: number; limit?: number }
+      AdminMatchRoomSearchQuery
     >({
-      query: ({ q, page = 1, limit = 20 }) => {
-        const p = new URLSearchParams({ q });
+      query: (args) => {
+        const {
+          q,
+          page = 1,
+          limit = 20,
+          hasStream,
+          matchEnded,
+          matchStatus,
+          roomStatus,
+          reviewDecision,
+        } = args;
+        const p = new URLSearchParams();
+        p.set("q", q);
         p.set("page", String(page));
         p.set("limit", String(limit));
+        if (hasStream) p.set("hasStream", "true");
+        if (matchEnded) p.set("matchEnded", "true");
+        if (matchStatus) p.set("matchStatus", matchStatus);
+        if (roomStatus) p.set("roomStatus", roomStatus);
+        if (reviewDecision) p.set("reviewDecision", reviewDecision);
         return `/admin/match-rooms/search?${p.toString()}`;
       },
       transformResponse: transformResponse<AdminMatchSearchResponse>,
@@ -299,6 +351,22 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
       }),
       transformResponse: transformResponse<AdminVodReanalyzeResponse>,
       invalidatesTags: (_result, _error, matchRoomId) => [
+        { type: "MatchReviewDetail", id: matchRoomId },
+        "Matches",
+      ],
+    }),
+
+    updateStreamVodKickoffOffset: builder.mutation<
+      UpdateStreamVodKickoffResponse,
+      { matchRoomId: string; streamId: string; vodKickoffOffsetOverrideSec: number | null }
+    >({
+      query: ({ matchRoomId, streamId, vodKickoffOffsetOverrideSec }) => ({
+        url: `/admin/match-reviews/${matchRoomId}/streams/${streamId}/vod-kickoff-offset`,
+        method: "PATCH",
+        body: { vodKickoffOffsetOverrideSec },
+      }),
+      transformResponse: transformResponse<UpdateStreamVodKickoffResponse>,
+      invalidatesTags: (_result, _error, { matchRoomId }) => [
         { type: "MatchReviewDetail", id: matchRoomId },
         "Matches",
       ],
@@ -340,6 +408,7 @@ export const {
   useGetAdminMatchRoomPipelineQuery,
   useRefreshAdminReplayLinksMutation,
   useRerunAdminVodAnalysisMutation,
+  useUpdateStreamVodKickoffOffsetMutation,
   useMakeReviewDecisionMutation,
   useReassessMatchRiskMutation,
 } = matchReviewApiSlice;

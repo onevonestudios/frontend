@@ -9,6 +9,7 @@ import {
   useSearchAdminMatchRoomsQuery,
   useRefreshAdminReplayLinksMutation,
   useRerunAdminVodAnalysisMutation,
+  useUpdateStreamVodKickoffOffsetMutation,
   useMakeReviewDecisionMutation,
   useReassessMatchRiskMutation,
   useGetMatchReviewPipelineConfigQuery,
@@ -17,6 +18,8 @@ import {
   type MatchStreamReviewDto,
   type RiskFactorDto,
 } from "@/lib/redux/features/match-review/matchReviewApiSlice";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -35,6 +38,16 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -69,8 +82,37 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { format } from "date-fns";
+import { kitSwatchStyle } from "@/components/match-room/kit-color-presets";
+import { sideAndKitLine } from "@/components/match-room/match-room-presentation-display";
 
 type ReviewMatchRoom = ReviewQueueItem["matchRoom"];
+
+const LOOKUP_MATCH_STATUS_OPTIONS = [
+  "SCHEDULED",
+  "ROOM_ACTIVE",
+  "IN_PROGRESS",
+  "PENDING_PROOF",
+  "COMPLETED",
+  "CANCELLED",
+  "POSTPONED",
+] as const;
+
+const LOOKUP_ROOM_STATUS_OPTIONS = [
+  "WAITING",
+  "ACTIVE",
+  "EXPIRED",
+  "COMPLETED",
+] as const;
+
+const LOOKUP_REVIEW_OPTIONS = [
+  { value: "", label: "Any review" },
+  { value: "NONE", label: "No review row" },
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "ESCALATED", label: "Escalated" },
+  { value: "INFO_REQUESTED", label: "Info requested" },
+] as const;
 
 type PipelineActionLogEntry = {
   id: string;
@@ -255,6 +297,7 @@ type VodStreamLogRow = {
   contentStatus: string;
   hudLine: string;
   mappedLine: string;
+  usedAgentFallback: boolean;
   verificationCode: string;
   matchesLiveLine: string;
   validationError: string | null;
@@ -284,6 +327,26 @@ function sameFixture(
   return a.p1 === b.p1 && a.p2 === b.p2;
 }
 
+function mapHudToFixture(
+  room: ReviewMatchRoom,
+  homeScore: number,
+  awayScore: number,
+): { p1: number; p2: number } | null {
+  if (room.player1Side === "HOME") {
+    return { p1: homeScore, p2: awayScore };
+  }
+  if (room.player1Side === "AWAY") {
+    return { p1: awayScore, p2: homeScore };
+  }
+  if (room.player2Side === "HOME") {
+    return { p1: awayScore, p2: homeScore };
+  }
+  if (room.player2Side === "AWAY") {
+    return { p1: homeScore, p2: awayScore };
+  }
+  return null;
+}
+
 /** Aggregate VOD timeline / validation across streams for the review modal. */
 function rollupVodAnalysisForRoom(
   room: ReviewMatchRoom,
@@ -311,6 +374,11 @@ function rollupVodAnalysisForRoom(
     const fa = sum ? summaryNum(sum.finalAwayScore) : null;
     const rp1 = sum ? summaryNum(sum.resolvedPlayer1Score) : null;
     const rp2 = sum ? summaryNum(sum.resolvedPlayer2Score) : null;
+    const ah = sum ? summaryNum(sum.agentFinalHomeScore) : null;
+    const aa = sum ? summaryNum(sum.agentFinalAwayScore) : null;
+    const agentConf = sum ? summaryNum(sum.agentConfidence) : null;
+    const agentMapped =
+      ah != null && aa != null ? mapHudToFixture(room, ah, aa) : null;
 
     const completed = stream.contentAnalysisStatus === "COMPLETED";
     if (completed && fh != null && fa != null) {
@@ -320,11 +388,18 @@ function rollupVodAnalysisForRoom(
       fixtureFromCompleted.push({ p1: rp1, p2: rp2 });
     }
 
+    const usedAgentFallback = fh == null && fa == null && ah != null && aa != null;
     const hudLine =
-      fh != null && fa != null ? `${fh} – ${fa}` : "—";
+      fh != null && fa != null
+        ? `${fh} – ${fa}`
+        : usedAgentFallback
+          ? `${ah} – ${aa} (agent${agentConf != null ? ` ${Math.round(agentConf * 100)}%` : ""})`
+          : "—";
     let mappedLine = "—";
     if (rp1 != null && rp2 != null) {
       mappedLine = `${rp1} – ${rp2}`;
+    } else if (usedAgentFallback && agentMapped) {
+      mappedLine = `${agentMapped.p1} – ${agentMapped.p2} (agent)`;
     } else if (fh != null && fa != null) {
       mappedLine = "Unmapped (need both sides)";
     }
@@ -350,6 +425,7 @@ function rollupVodAnalysisForRoom(
       contentStatus: stream.contentAnalysisStatus ?? "—",
       hudLine,
       mappedLine,
+      usedAgentFallback,
       verificationCode: vc,
       matchesLiveLine: vm,
       validationError: stream.validationError ?? null,
@@ -510,8 +586,12 @@ function VodStreamValidationSummaryPanel({
                   </TableCell>
                   <TableCell className="text-xs font-mono whitespace-nowrap">{row.urlValidation}</TableCell>
                   <TableCell className="text-xs font-mono whitespace-nowrap">{row.contentStatus}</TableCell>
-                  <TableCell className="text-xs font-mono whitespace-nowrap">{row.hudLine}</TableCell>
-                  <TableCell className="text-xs font-mono whitespace-nowrap">{row.mappedLine}</TableCell>
+                  <TableCell className="text-xs font-mono whitespace-nowrap">
+                    {row.hudLine}
+                  </TableCell>
+                  <TableCell className="text-xs font-mono whitespace-nowrap">
+                    {row.mappedLine}
+                  </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{row.verificationCode}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{row.matchesLiveLine}</TableCell>
                 </TableRow>
@@ -546,18 +626,63 @@ function VodStreamValidationSummaryPanel({
   );
 }
 
+function parseScoreTimelineSamples(
+  summary: unknown,
+): Array<{ matchRelativeSec: number; homeScore: number; awayScore: number }> | null {
+  if (!summary || typeof summary !== "object") return null;
+  const raw = (summary as Record<string, unknown>).scoreTimelineSamples;
+  if (!Array.isArray(raw)) return null;
+  const out: Array<{ matchRelativeSec: number; homeScore: number; awayScore: number }> = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as Record<string, unknown>;
+    const t =
+      typeof o.matchRelativeSec === "number" ? o.matchRelativeSec : Number(o.matchRelativeSec);
+    const h = typeof o.homeScore === "number" ? o.homeScore : Number(o.homeScore);
+    const a = typeof o.awayScore === "number" ? o.awayScore : Number(o.awayScore);
+    if (!Number.isFinite(t) || !Number.isFinite(h) || !Number.isFinite(a)) continue;
+    out.push({ matchRelativeSec: t, homeScore: h, awayScore: a });
+  }
+  return out.length > 0 ? out : null;
+}
+
+/** Match clock from seconds since kickoff (e.g. 125 → 2:05). */
+function formatMatchClockFromKickoffSec(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${r.toString().padStart(2, "0")}`;
+}
+
 /** Platform URL validation + VOD content analysis + raw worker response (collapsible). */
 function StreamAndVodMetadataCollapsible({
   stream,
+  matchRoomId,
   matchStartedAt,
   matchEndedAt,
 }: {
   stream: MatchStreamReviewDto;
+  matchRoomId: string;
   matchStartedAt: string | null;
   matchEndedAt: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [rawJsonOpen, setRawJsonOpen] = useState(false);
+  const [kickoffOverrideInput, setKickoffOverrideInput] = useState("");
+  const [updateKickoff, { isLoading: kickoffSaving }] =
+    useUpdateStreamVodKickoffOffsetMutation();
+
+  const syncKickoffInputFromStream = useCallback(() => {
+    setKickoffOverrideInput(
+      stream.vodKickoffOffsetOverrideSec != null
+        ? String(stream.vodKickoffOffsetOverrideSec)
+        : "",
+    );
+  }, [stream.vodKickoffOffsetOverrideSec]);
+
+  useEffect(() => {
+    if (open) syncKickoffInputFromStream();
+  }, [open, stream.id, syncKickoffInputFromStream]);
 
   const validationRows: { label: string; value: string }[] = [
     { label: "Match started (room)", value: formatStreamDate(matchStartedAt) },
@@ -587,7 +712,9 @@ function StreamAndVodMetadataCollapsible({
     add("resolvedPlayer2Score", "Derived P2 score (VOD + sides)");
     add("finalHomeScore", "Final home score (HUD timeline)");
     add("finalAwayScore", "Final away score (HUD timeline)");
-    add("verificationCodeFound", "Verification code on VOD");
+    add("verificationCodeFound", "Verification / room token on VOD or title");
+    add("verificationCodeFromFrames", "Verification code from VOD frames (early window)");
+    add("verificationCodeFromTitle", "Room or verification code in stream title");
     add("vodScoreMatchesLive", "VOD final vs room (side-mapped)");
     add("vodScoreMatchMode", "VOD vs room comparison mode");
     add("expectedHudHome", "Expected HUD home (from room + sides)");
@@ -597,7 +724,15 @@ function StreamAndVodMetadataCollapsible({
     add("monotonicityOk", "Score monotonicity OK");
     add("monotonicityViolations", "Monotonicity violations");
     add("timelineSampleCount", "Timeline samples");
-    add("vodKickoffOffsetSec", "VOD seek offset to match kickoff (s)");
+    // scoreTimelineSamples: shown as table below (avoid huge JSON in grid)
+    add("vodKickoffOffsetSec", "VOD kickoff offset used (effective, s)");
+    add("vodKickoffOffsetApiSec", "VOD kickoff from API clocks (s)");
+    add("vodKickoffAnchorSource", "Kickoff anchor (override | scan | api)");
+    add("vodKickoffAnchorScanHitSec", "On-VOD code scan hit (s)");
+    add("vodKickoffAnchorScanMatchedToken", "On-VOD scan token");
+    add("vodKickoffAnchorScanProbesUsed", "On-VOD scan probes");
+    add("titleMatchVerification", "Title contains verification code");
+    add("titleMatchRoomCode", "Title contains room code");
     add("dualStreamAligned", "Dual stream aligned");
     add("dualStreamDivergent", "Dual stream divergent");
     add("dualStreamDetails", "Dual-stream fusion details");
@@ -679,6 +814,82 @@ function StreamAndVodMetadataCollapsible({
                 Temporal checks passed for this submission.
               </p>
             )}
+            <div className="mt-3 rounded-md border border-border/40 bg-background/40 p-2 space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                VOD kickoff override (admin)
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                Seconds from start of the VOD file to match kickoff. When set, the next VOD analysis
+                skips automatic scan/API kickoff for this stream. Clear to restore automatic
+                behavior, then rerun VOD analysis.
+              </p>
+              <p className="text-xs font-mono text-foreground">
+                Stored override:{" "}
+                {stream.vodKickoffOffsetOverrideSec != null
+                  ? `${stream.vodKickoffOffsetOverrideSec}s`
+                  : "—"}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  placeholder="e.g. 420"
+                  className="h-8 w-32 text-xs font-mono"
+                  value={kickoffOverrideInput}
+                  onChange={(e) => setKickoffOverrideInput(e.target.value)}
+                  disabled={kickoffSaving}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs"
+                  disabled={kickoffSaving}
+                  onClick={async () => {
+                    const n = parseInt(kickoffOverrideInput.trim(), 10);
+                    if (!Number.isFinite(n) || n < 0) {
+                      toast.error("Enter a non-negative integer (seconds).");
+                      return;
+                    }
+                    try {
+                      await updateKickoff({
+                        matchRoomId,
+                        streamId: stream.id,
+                        vodKickoffOffsetOverrideSec: n,
+                      }).unwrap();
+                      toast.success("Kickoff override saved. Rerun VOD analysis to apply.");
+                    } catch {
+                      toast.error("Could not save kickoff override.");
+                    }
+                  }}
+                >
+                  Save override
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  disabled={kickoffSaving}
+                  onClick={async () => {
+                    try {
+                      await updateKickoff({
+                        matchRoomId,
+                        streamId: stream.id,
+                        vodKickoffOffsetOverrideSec: null,
+                      }).unwrap();
+                      setKickoffOverrideInput("");
+                      toast.success("Override cleared. Rerun VOD analysis to apply.");
+                    } catch {
+                      toast.error("Could not clear override.");
+                    }
+                  }}
+                >
+                  Clear
+                </Button>
+              </div>
+            </div>
           </div>
 
           {stream.contentAnalysisError ? (
@@ -705,6 +916,46 @@ function StreamAndVodMetadataCollapsible({
               </dl>
             </div>
           ) : null}
+
+          {(() => {
+            const samples = parseScoreTimelineSamples(summary);
+            if (!samples?.length) return null;
+            return (
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">
+                  VOD timeline score samples (HUD OCR)
+                </p>
+                <p className="text-[11px] text-muted-foreground mb-2 leading-snug">
+                  One row per sampled frame on the VOD timeline. Match time is seconds from kickoff
+                  using the effective anchor (API, on-VOD code scan, or admin override). Rerun VOD
+                  analysis to refresh.
+                </p>
+                <div className="rounded-md border border-border/40 overflow-hidden max-h-56 overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-[10px] uppercase h-8">Match t</TableHead>
+                        <TableHead className="text-[10px] uppercase h-8">HUD home</TableHead>
+                        <TableHead className="text-[10px] uppercase h-8">HUD away</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {samples.map((r, idx) => (
+                        <TableRow key={`${r.matchRelativeSec}-${idx}`}>
+                          <TableCell className="text-xs font-mono py-1 whitespace-nowrap">
+                            {formatMatchClockFromKickoffSec(r.matchRelativeSec)}
+                            <span className="text-muted-foreground ml-1">({r.matchRelativeSec}s)</span>
+                          </TableCell>
+                          <TableCell className="text-xs font-mono py-1">{r.homeScore}</TableCell>
+                          <TableCell className="text-xs font-mono py-1">{r.awayScore}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            );
+          })()}
 
           {rawSummaryJson ? (
             <div className="rounded-md border border-border/50 bg-muted/30 overflow-hidden">
@@ -1051,6 +1302,7 @@ function ReviewDetailDialog({
   const [p2Score, setP2Score] = useState<string>("");
   const [showAllStreams, setShowAllStreams] = useState(false);
   const [pipelineLog, setPipelineLog] = useState<PipelineActionLogEntry[]>([]);
+  const [showRerunConfirm, setShowRerunConfirm] = useState(false);
   const [makeDecision, { isLoading }] = useMakeReviewDecisionMutation();
   const { data: detail, isFetching: detailFetching } = useGetAdminMatchRoomPipelineQuery(
     matchRoomId ?? "",
@@ -1096,8 +1348,9 @@ function ReviewDetailDialog({
     }
   }, [matchRoomId, refreshReplays, appendPipelineLog]);
 
-  const handleRerunVod = useCallback(async () => {
+  const executeRerunVod = useCallback(async () => {
     if (!matchRoomId) return;
+    setShowRerunConfirm(false);
     try {
       const data = await rerunVod(matchRoomId).unwrap();
       appendPipelineLog({
@@ -1118,6 +1371,23 @@ function ReviewDetailDialog({
       );
     }
   }, [matchRoomId, rerunVod, appendPipelineLog]);
+
+  const handleRerunVod = useCallback(() => {
+    if (!matchRoomId) return;
+    const vodJob = detail?.matchRoom?.vodAnalysisJobs?.[0];
+    const vodAlreadyConfirmed = vodJob?.status === "COMPLETED" &&
+      detail?.matchRoom?.streams?.some(
+        (s) =>
+          s.contentAnalysisStatus === "COMPLETED" &&
+          (s.contentAnalysisSummary?.agentFinalHomeScore != null ||
+            s.contentAnalysisSummary?.finalHomeScore != null),
+      );
+    if (vodAlreadyConfirmed) {
+      setShowRerunConfirm(true);
+    } else {
+      void executeRerunVod();
+    }
+  }, [matchRoomId, detail, executeRerunVod]);
 
   if (!matchRoomId) return null;
 
@@ -1206,14 +1476,68 @@ function ReviewDetailDialog({
   };
 
   return (
+    <>
+    <AlertDialog open={showRerunConfirm} onOpenChange={setShowRerunConfirm}>
+      <AlertDialogContent className="rounded-2xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Re-run VOD analysis?</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-2">
+            <span className="block">
+              VOD analysis has already completed and confirmed a score for this match. Re-running will
+              overwrite the existing result with a fresh analysis pass.
+            </span>
+            <span className="block font-semibold text-foreground">
+              Are you sure you want to discard the current VOD-confirmed score and re-analyze?
+            </span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={() => void executeRerunVod()}
+          >
+            Yes, re-run analysis
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-[min(72rem,calc(100vw-2rem))] max-w-[min(72rem,calc(100vw-2rem))] sm:max-w-[min(72rem,calc(100vw-2rem))] max-h-[85vh] flex flex-col bg-background/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-0 overflow-hidden">
         <DialogHeader className="p-6 pb-4 border-b border-border/50 bg-muted/10 shrink-0">
-          <DialogTitle className="flex items-center gap-3 text-2xl font-black font-heading tracking-tight">
+          <DialogTitle className="flex flex-wrap items-center gap-3 text-2xl font-black font-heading tracking-tight">
             <div className="p-2 bg-primary/10 rounded-xl text-primary border border-primary/20">
               <Shield className="h-6 w-6" />
             </div>
-            Match Review <span className="text-muted-foreground font-mono ml-2 text-lg">{room.roomCode}</span>
+            <span>Match Review</span>
+            <span className="text-muted-foreground font-mono text-lg">{room.roomCode}</span>
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
+              {decisionBadge(active.decision)}
+              <Badge variant="outline" className="rounded-md font-mono text-[10px]">
+                {room.match.status}
+              </Badge>
+              {confirmedResult?.status && (
+                <Badge
+                  variant="outline"
+                  className={`rounded-md font-mono text-[10px] ${
+                    confirmedResult.status === "CONFIRMED"
+                      ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                      : confirmedResult.status === "DISPUTED"
+                        ? "border-destructive/30 text-destructive"
+                        : ""
+                  }`}
+                >
+                  {confirmedResult.status}
+                </Badge>
+              )}
+              {room.vodAnalysisJobs?.[0]?.status === "PROCESSING" ||
+              room.vodAnalysisJobs?.[0]?.status === "PENDING" ? (
+                <Badge className="gap-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 rounded-md">
+                  <Loader2 className="size-3 animate-spin" />
+                  VOD running
+                </Badge>
+              ) : null}
+            </div>
           </DialogTitle>
         </DialogHeader>
 
@@ -1256,46 +1580,318 @@ function ReviewDetailDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Player 1</p>
-              <p className="font-bold text-lg">
-                {p1.profile?.displayName || p1.id}
-              </p>
-              <Badge variant="outline" className="mt-2 rounded-md">{p1.skillTier}</Badge>
-            </div>
-            <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Player 2</p>
-              <p className="font-bold text-lg">
-                {p2.profile?.displayName || p2.id}
-              </p>
-              <Badge variant="outline" className="mt-2 rounded-md">{p2.skillTier}</Badge>
-            </div>
+          <div className="grid grid-cols-2 gap-4">
+            {/* Player 1 card */}
+            {(() => {
+              const p1IsSubmitter = confirmedResult?.submittedBy === p1.id;
+              const p1IsConfirmer = confirmedResult?.confirmedBy === p1.id;
+              const p1Proofs = room.proofs.filter((pr) => pr.playerId === p1.id);
+              const p1Stream = room.streams.find((s) => s.playerId === p1.id);
+              return (
+                <div className="p-4 rounded-2xl border border-border/50 bg-card/50 space-y-3">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Player 1</p>
+                    <p className="font-bold text-base mt-0.5 leading-tight">
+                      {p1.profile?.displayName || p1.id}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      <Badge variant="outline" className="rounded-md text-[10px]">{p1.skillTier}</Badge>
+                      {p1IsSubmitter && (
+                        <Badge className="rounded-md text-[10px] bg-primary/10 text-primary border-primary/20">Submitted result</Badge>
+                      )}
+                      {p1IsConfirmer && (
+                        <Badge className="rounded-md text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">Confirmed result</Badge>
+                      )}
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border/40 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Side & kit</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {kitSwatchStyle(room.player1KitColor ?? undefined) ? (
+                        <span
+                          title={room.player1KitColor ?? undefined}
+                          className="inline-block size-4 rounded border border-border/60 shrink-0 shadow-sm"
+                          style={kitSwatchStyle(room.player1KitColor ?? undefined)!}
+                        />
+                      ) : null}
+                      <p className="text-xs font-semibold text-foreground/90">
+                        {sideAndKitLine(room.player1Side, room.player1KitColor)}
+                      </p>
+                    </div>
+                  </div>
+                  {(p1Proofs.length > 0 || p1Stream) && (
+                    <div className="pt-2 border-t border-border/40 space-y-1">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Submissions</p>
+                      {p1Proofs.map((pr) => (
+                        <div key={pr.id} className="flex items-center gap-1.5 text-[11px]">
+                          {proofIcon(pr.proofType)}
+                          <span className="font-mono">{pr.proofType}</span>
+                          <Badge variant="outline" className={`rounded text-[9px] ${pr.validationStatus === "VALID" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : pr.validationStatus === "INVALID" ? "border-destructive/30 text-destructive" : ""}`}>{pr.validationStatus}</Badge>
+                          {pr.isLate && <Badge className="rounded text-[9px] bg-amber-500/10 text-amber-600 border-amber-500/20">LATE</Badge>}
+                        </div>
+                      ))}
+                      {p1Stream && (
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <Video className="size-3 shrink-0" />
+                          <span className="font-mono">{p1Stream.platform}</span>
+                          <Badge variant="outline" className={`rounded text-[9px] ${p1Stream.validationStatus === "VALID" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : p1Stream.validationStatus === "INVALID" ? "border-destructive/30 text-destructive" : ""}`}>{p1Stream.validationStatus}</Badge>
+                          {p1Stream.contentAnalysisStatus && (
+                            <Badge variant="secondary" className="rounded text-[9px] font-mono">{p1Stream.contentAnalysisStatus}</Badge>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            {/* Player 2 card */}
+            {(() => {
+              const p2IsSubmitter = confirmedResult?.submittedBy === p2.id;
+              const p2IsConfirmer = confirmedResult?.confirmedBy === p2.id;
+              const p2Proofs = room.proofs.filter((pr) => pr.playerId === p2.id);
+              const p2Stream = room.streams.find((s) => s.playerId === p2.id);
+              return (
+                <div className="p-4 rounded-2xl border border-border/50 bg-card/50 space-y-3">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Player 2</p>
+                    <p className="font-bold text-base mt-0.5 leading-tight">
+                      {p2.profile?.displayName || p2.id}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      <Badge variant="outline" className="rounded-md text-[10px]">{p2.skillTier}</Badge>
+                      {p2IsSubmitter && (
+                        <Badge className="rounded-md text-[10px] bg-primary/10 text-primary border-primary/20">Submitted result</Badge>
+                      )}
+                      {p2IsConfirmer && (
+                        <Badge className="rounded-md text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">Confirmed result</Badge>
+                      )}
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border/40 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Side & kit</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {kitSwatchStyle(room.player2KitColor ?? undefined) ? (
+                        <span
+                          title={room.player2KitColor ?? undefined}
+                          className="inline-block size-4 rounded border border-border/60 shrink-0 shadow-sm"
+                          style={kitSwatchStyle(room.player2KitColor ?? undefined)!}
+                        />
+                      ) : null}
+                      <p className="text-xs font-semibold text-foreground/90">
+                        {sideAndKitLine(room.player2Side, room.player2KitColor)}
+                      </p>
+                    </div>
+                  </div>
+                  {(p2Proofs.length > 0 || p2Stream) && (
+                    <div className="pt-2 border-t border-border/40 space-y-1">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Submissions</p>
+                      {p2Proofs.map((pr) => (
+                        <div key={pr.id} className="flex items-center gap-1.5 text-[11px]">
+                          {proofIcon(pr.proofType)}
+                          <span className="font-mono">{pr.proofType}</span>
+                          <Badge variant="outline" className={`rounded text-[9px] ${pr.validationStatus === "VALID" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : pr.validationStatus === "INVALID" ? "border-destructive/30 text-destructive" : ""}`}>{pr.validationStatus}</Badge>
+                          {pr.isLate && <Badge className="rounded text-[9px] bg-amber-500/10 text-amber-600 border-amber-500/20">LATE</Badge>}
+                        </div>
+                      ))}
+                      {p2Stream && (
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <Video className="size-3 shrink-0" />
+                          <span className="font-mono">{p2Stream.platform}</span>
+                          <Badge variant="outline" className={`rounded text-[9px] ${p2Stream.validationStatus === "VALID" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : p2Stream.validationStatus === "INVALID" ? "border-destructive/30 text-destructive" : ""}`}>{p2Stream.validationStatus}</Badge>
+                          {p2Stream.contentAnalysisStatus && (
+                            <Badge variant="secondary" className="rounded text-[9px] font-mono">{p2Stream.contentAnalysisStatus}</Badge>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
             {/* Scores Summary */}
-            <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm">
-              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-                <Activity className="size-5 text-primary" />
-                Scores
-              </h4>
-              <div className="grid grid-cols-2 gap-4 text-center">
-                <div className="space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Live Scores</p>
-                  <p className="text-2xl font-black font-heading">
-                    {room.livePlayer1Score} - {room.livePlayer2Score}
-                  </p>
+            {(() => {
+              const rollupForScores = rollupVodAnalysisForRoom(
+                room,
+                p1.profile?.displayName || p1.id,
+                p2.profile?.displayName || p2.id,
+              );
+              const vodJob = room.vodAnalysisJobs?.[0];
+              const vodIsProcessing = vodJob?.status === "PENDING" || vodJob?.status === "PROCESSING";
+              const vodCompleted = vodJob?.status === "COMPLETED";
+              const vodFailed = vodJob?.status === "FAILED";
+
+              const vodScore = rollupForScores.consensusFixture;
+              const vodHud = rollupForScores.consensusHud;
+
+              const liveMatchesConfirmed =
+                confirmedResult &&
+                confirmedResult.player1Score === room.livePlayer1Score &&
+                confirmedResult.player2Score === room.livePlayer2Score;
+              const vodMatchesLive =
+                vodScore != null &&
+                vodScore.p1 === room.livePlayer1Score &&
+                vodScore.p2 === room.livePlayer2Score;
+              const vodMatchesConfirmed =
+                vodScore != null &&
+                confirmedResult != null &&
+                vodScore.p1 === confirmedResult.player1Score &&
+                vodScore.p2 === confirmedResult.player2Score;
+
+              const resultStatus = confirmedResult?.status;
+              const resultStatusColor =
+                resultStatus === "CONFIRMED"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : resultStatus === "DISPUTED"
+                    ? "text-destructive"
+                    : resultStatus === "ADMIN_OVERRIDE"
+                      ? "text-violet-600 dark:text-violet-400"
+                      : "text-amber-600 dark:text-amber-400";
+
+              return (
+                <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="font-bold text-lg flex items-center gap-2">
+                      <Activity className="size-5 text-primary" />
+                      Scores
+                    </h4>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {vodIsProcessing && (
+                        <Badge className="gap-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 rounded-md">
+                          <Loader2 className="size-3 animate-spin" />
+                          VOD analyzing…
+                        </Badge>
+                      )}
+                      {vodCompleted && !vodIsProcessing && (
+                        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 rounded-md">
+                          VOD complete
+                        </Badge>
+                      )}
+                      {vodFailed && (
+                        <Badge variant="destructive" className="rounded-md">
+                          VOD failed
+                        </Badge>
+                      )}
+                      {!vodJob && (
+                        <Badge variant="outline" className="rounded-md text-muted-foreground">
+                          No VOD job
+                        </Badge>
+                      )}
+                      {resultStatus && (
+                        <Badge variant="outline" className={`rounded-md font-mono text-[10px] ${resultStatusColor}`}>
+                          Result: {resultStatus}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                    {/* Player-submitted (room live) */}
+                    <div className={`rounded-xl border p-3 ${
+                      !liveMatchesConfirmed && confirmedResult
+                        ? "border-amber-500/30 bg-amber-500/5"
+                        : "border-border/50 bg-background/80"
+                    }`}>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                        Player submitted
+                      </p>
+                      <p className="text-2xl font-black font-heading mt-1 tabular-nums">
+                        {room.livePlayer1Score} – {room.livePlayer2Score}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        {p1.profile?.displayName ?? "P1"} – {p2.profile?.displayName ?? "P2"}
+                      </p>
+                    </div>
+
+                    {/* VOD score */}
+                    <div className={`rounded-xl border p-3 ${
+                      vodScore
+                        ? vodMatchesLive && vodMatchesConfirmed
+                          ? "border-emerald-500/30 bg-emerald-500/5"
+                          : "border-violet-500/30 bg-violet-500/5"
+                        : "border-border/50 bg-background/80"
+                    }`}>
+                      <p className={`text-[10px] font-black uppercase tracking-wider ${
+                        vodScore ? "text-violet-700 dark:text-violet-300" : "text-muted-foreground"
+                      }`}>
+                        VOD analysis
+                      </p>
+                      <p className={`text-2xl font-black font-heading mt-1 tabular-nums ${
+                        vodScore ? "text-violet-900 dark:text-violet-100" : "text-muted-foreground"
+                      }`}>
+                        {vodIsProcessing
+                          ? "…"
+                          : vodScore
+                            ? `${vodScore.p1} – ${vodScore.p2}`
+                            : vodHud
+                              ? `${vodHud.home} – ${vodHud.away}`
+                              : "—"}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        {vodIsProcessing ? "In progress" : vodScore ? "P1 – P2 mapped" : vodHud ? "Home – Away (sides unknown)" : vodCompleted ? "No score detected" : "Not run"}
+                      </p>
+                    </div>
+
+                    {/* Confirmed result */}
+                    <div className={`rounded-xl border p-3 ${
+                      resultStatus === "CONFIRMED"
+                        ? "border-emerald-500/30 bg-emerald-500/5"
+                        : resultStatus === "DISPUTED"
+                          ? "border-destructive/30 bg-destructive/5"
+                          : "border-border/50 bg-background/80"
+                    }`}>
+                      <p className={`text-[10px] font-black uppercase tracking-wider ${resultStatusColor}`}>
+                        {resultStatus === "CONFIRMED"
+                          ? "Confirmed result"
+                          : resultStatus === "DISPUTED"
+                            ? "Disputed result"
+                            : resultStatus === "ADMIN_OVERRIDE"
+                              ? "Admin override"
+                              : "Pending result"}
+                      </p>
+                      <p className={`text-2xl font-black font-heading mt-1 tabular-nums ${resultStatusColor}`}>
+                        {confirmedResult
+                          ? `${confirmedResult.player1Score} – ${confirmedResult.player2Score}`
+                          : <span className="text-muted-foreground">TBC</span>}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        {confirmedResult?.confirmedBySystem ? "System confirmed" : confirmedResult?.confirmedBy ? "Opponent confirmed" : confirmedResult ? "Awaiting confirmation" : "Not submitted"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Divergence warnings */}
+                  {resultStatus === "DISPUTED" && (
+                    <div className="rounded-lg border border-destructive/35 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
+                      Score disputed — players submitted conflicting results. Admin review required.
+                    </div>
+                  )}
+                  {!liveMatchesConfirmed && confirmedResult && (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                      Room live scores differ from the confirmed result — opponent may have corrected the score at confirmation.
+                    </div>
+                  )}
+                  {vodScore && !vodMatchesConfirmed && confirmedResult && (
+                    <div className="rounded-lg border border-violet-500/30 bg-violet-500/8 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-400">
+                      VOD-derived score ({vodScore.p1}–{vodScore.p2}) differs from confirmed result ({confirmedResult.player1Score}–{confirmedResult.player2Score}).
+                      System confirmation favours VOD when it passes quality thresholds.
+                    </div>
+                  )}
+                  {vodScore && !vodMatchesLive && !confirmedResult && (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                      VOD-derived score ({vodScore.p1}–{vodScore.p2}) differs from player-submitted ({room.livePlayer1Score}–{room.livePlayer2Score}).
+                    </div>
+                  )}
+                  {vodIsProcessing && (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                      VOD analysis is running — match result finalization is held until analysis completes or the fallback timer expires.
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Confirmed Result</p>
-                  <p className="text-2xl font-black font-heading">
-                    {confirmedResult
-                      ? `${confirmedResult.player1Score} - ${confirmedResult.player2Score}`
-                      : <span className="text-muted-foreground">TBC</span>}
-                  </p>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             <VodStreamValidationSummaryPanel
               room={room}
@@ -1579,6 +2175,7 @@ function ReviewDetailDialog({
                           ) : null}
                           <StreamAndVodMetadataCollapsible
                             stream={stream}
+                            matchRoomId={room.id}
                             matchStartedAt={room.matchStartedAt}
                             matchEndedAt={room.matchEndedAt}
                           />
@@ -1747,6 +2344,7 @@ function ReviewDetailDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
@@ -1760,6 +2358,11 @@ function AdminMatchReviewContent() {
   const [lookupInput, setLookupInput] = useState("");
   const [debouncedLookup, setDebouncedLookup] = useState("");
   const [searchPage, setSearchPage] = useState(1);
+  const [lookupHasStream, setLookupHasStream] = useState(false);
+  const [lookupMatchEnded, setLookupMatchEnded] = useState(false);
+  const [lookupMatchStatus, setLookupMatchStatus] = useState<string>("");
+  const [lookupRoomStatus, setLookupRoomStatus] = useState<string>("");
+  const [lookupReviewDecision, setLookupReviewDecision] = useState<string>("");
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
   const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -1772,8 +2375,35 @@ function AdminMatchReviewContent() {
   }, [lookupInput]);
 
   useEffect(() => {
-    setSearchPage(1);
-  }, [debouncedLookup]);
+    queueMicrotask(() => {
+      setSearchPage(1);
+    });
+  }, [
+    debouncedLookup,
+    lookupHasStream,
+    lookupMatchEnded,
+    lookupMatchStatus,
+    lookupRoomStatus,
+    lookupReviewDecision,
+  ]);
+
+  const lookupCanQuery = useMemo(() => {
+    const hasText = debouncedLookup.length >= 2;
+    const hasFilters =
+      lookupHasStream ||
+      lookupMatchEnded ||
+      Boolean(lookupMatchStatus) ||
+      Boolean(lookupRoomStatus) ||
+      Boolean(lookupReviewDecision);
+    return hasText || hasFilters;
+  }, [
+    debouncedLookup,
+    lookupHasStream,
+    lookupMatchEnded,
+    lookupMatchStatus,
+    lookupRoomStatus,
+    lookupReviewDecision,
+  ]);
 
   const paramRoomId = searchParams.get("matchRoom")?.trim();
   const paramRoomValid =
@@ -1788,8 +2418,17 @@ function AdminMatchReviewContent() {
 
   const searchLimit = 20;
   const { data: searchData, isFetching: searchFetching } = useSearchAdminMatchRoomsQuery(
-    { q: debouncedLookup, page: searchPage, limit: searchLimit },
-    { skip: debouncedLookup.length < 2 }
+    {
+      q: debouncedLookup,
+      page: searchPage,
+      limit: searchLimit,
+      hasStream: lookupHasStream || undefined,
+      matchEnded: lookupMatchEnded || undefined,
+      matchStatus: lookupMatchStatus || undefined,
+      roomStatus: lookupRoomStatus || undefined,
+      reviewDecision: lookupReviewDecision || undefined,
+    },
+    { skip: !lookupCanQuery }
   );
 
   const searchItems = useMemo(() => searchData?.items ?? [], [searchData]);
@@ -1894,8 +2533,9 @@ function AdminMatchReviewContent() {
                   </p>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                     Search by room code, verification code, match or room id (CUID), or player display
-                    name (partial). Opens the same detail view; decisions only when a review row
-                    exists.
+                    name (partial). Use filters to narrow results or browse recent rooms (last ~6
+                    months) without a text query. Opens the same detail view; decisions only when a
+                    review row exists.
                   </p>
                 </div>
                 <Input
@@ -1904,9 +2544,86 @@ function AdminMatchReviewContent() {
                   placeholder="e.g. ABC12D, clxxxxxxxx…, or player name"
                   className="max-w-xl h-11 rounded-xl bg-background border-border/50"
                 />
+                <div className="flex flex-col gap-3 pt-2 border-t border-border/30 mt-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Narrow results
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="lookup-has-stream"
+                        checked={lookupHasStream}
+                        onCheckedChange={(v) => setLookupHasStream(v === true)}
+                      />
+                      <Label htmlFor="lookup-has-stream" className="text-sm font-medium cursor-pointer">
+                        Has stream
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="lookup-match-ended"
+                        checked={lookupMatchEnded}
+                        onCheckedChange={(v) => setLookupMatchEnded(v === true)}
+                      />
+                      <Label htmlFor="lookup-match-ended" className="text-sm font-medium cursor-pointer">
+                        Match ended
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2 min-w-[140px]">
+                      <Label className="text-xs text-muted-foreground shrink-0">Match</Label>
+                      <Select value={lookupMatchStatus || "__all__"} onValueChange={(v) => setLookupMatchStatus(v === "__all__" ? "" : v)}>
+                        <SelectTrigger className="h-9 rounded-lg bg-background text-xs">
+                          <SelectValue placeholder="Any status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__all__">Any match status</SelectItem>
+                          {LOOKUP_MATCH_STATUS_OPTIONS.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {s.replace(/_/g, " ")}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center gap-2 min-w-[140px]">
+                      <Label className="text-xs text-muted-foreground shrink-0">Room</Label>
+                      <Select value={lookupRoomStatus || "__all__"} onValueChange={(v) => setLookupRoomStatus(v === "__all__" ? "" : v)}>
+                        <SelectTrigger className="h-9 rounded-lg bg-background text-xs">
+                          <SelectValue placeholder="Any room status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__all__">Any room status</SelectItem>
+                          {LOOKUP_ROOM_STATUS_OPTIONS.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {s}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center gap-2 min-w-[180px]">
+                      <Label className="text-xs text-muted-foreground shrink-0">Review</Label>
+                      <Select
+                        value={lookupReviewDecision || "__any__"}
+                        onValueChange={(v) => setLookupReviewDecision(v === "__any__" ? "" : v)}
+                      >
+                        <SelectTrigger className="h-9 rounded-lg bg-background text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LOOKUP_REVIEW_OPTIONS.map((o) => (
+                            <SelectItem key={o.value || "any"} value={o.value || "__any__"}>
+                              {o.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            {debouncedLookup.length >= 2 ? (
+            {lookupCanQuery ? (
               <div className="border border-border/40 rounded-xl overflow-hidden bg-background/50">
                 {searchFetching ? (
                   <div className="flex items-center justify-center py-10 gap-3 text-muted-foreground text-sm">
@@ -1915,7 +2632,9 @@ function AdminMatchReviewContent() {
                   </div>
                 ) : searchData && searchData.total === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-8 px-4">
-                    No match rooms found for “{debouncedLookup}”.
+                    No match rooms found
+                    {debouncedLookup.length >= 2 ? ` for “${debouncedLookup}”` : ""}
+                    {debouncedLookup.length < 2 ? " for the selected filters." : "."}
                   </p>
                 ) : (
                   <Table>
@@ -1924,6 +2643,7 @@ function AdminMatchReviewContent() {
                         <TableHead className="font-bold text-xs uppercase tracking-wider">Room</TableHead>
                         <TableHead className="font-bold text-xs uppercase tracking-wider">League</TableHead>
                         <TableHead className="font-bold text-xs uppercase tracking-wider">Players</TableHead>
+                        <TableHead className="font-bold text-xs uppercase tracking-wider">Stream</TableHead>
                         <TableHead className="font-bold text-xs uppercase tracking-wider">Scheduled</TableHead>
                         <TableHead className="font-bold text-xs uppercase tracking-wider">Review</TableHead>
                         <TableHead className="w-[100px]" />
@@ -1945,6 +2665,15 @@ function AdminMatchReviewContent() {
                             <span className="block">{row.player1DisplayName ?? "—"}</span>
                             <span className="text-xs text-muted-foreground">vs</span>
                             <span className="block">{row.player2DisplayName ?? "—"}</span>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.hasStream ? (
+                              <Badge variant="outline" className="rounded-md text-[10px] border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                                Yes
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {format(new Date(row.scheduledDate), "MMM d, yyyy HH:mm")}
@@ -1976,7 +2705,7 @@ function AdminMatchReviewContent() {
                         ? ` · Page ${searchData.page} of ${searchData.totalPages}`
                         : null}
                       <span className="text-xs block sm:inline sm:ml-1 mt-1 sm:mt-0">
-                        (latest scheduled match first)
+                        (latest scheduled first; last ~6 months when using filters only)
                       </span>
                     </span>
                     {searchData.totalPages > 1 ? (
@@ -2008,7 +2737,11 @@ function AdminMatchReviewContent() {
                   </div>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground px-1 pb-1">
+                Enter at least 2 characters or turn on a filter to search.
+              </p>
+            )}
           </div>
 
           <div className="border border-border/50 rounded-2xl bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden">

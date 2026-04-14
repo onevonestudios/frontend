@@ -6,6 +6,7 @@ import { useSocket } from "@/lib/socket/SocketProvider";
 import {
   useStartMatchMutation,
   useEndMatchMutation,
+  useConfirmScoreMutation,
   useSubmitRoomStreamMutation,
   useGetRoomByCodeQuery,
   useGetStreamGateQuery,
@@ -30,6 +31,7 @@ import {
   AlertTriangle,
   Video,
   ExternalLink,
+  Users,
 } from "lucide-react";
 import { kitSwatchStyle } from "./kit-color-presets";
 import { sideAndKitLine } from "./match-room-presentation-display";
@@ -39,7 +41,7 @@ interface MatchRoomActiveProps {
   userId: string;
 }
 
-type Phase = "ready" | "in_progress" | "submit_scores" | "proof_submission" | "grace_expired" | "processing_vod" | "verified";
+type Phase = "ready" | "in_progress" | "submit_scores" | "score_confirmation" | "proof_submission" | "grace_expired" | "processing_vod" | "verified";
 
 function canSubmitEndMatchScores(p1: string, p2: string): boolean {
   const s1 = parseInt(String(p1).trim(), 10);
@@ -83,6 +85,166 @@ function parseStartMatchError(err: unknown): string {
   return "Failed to start match";
 }
 
+function ScoreConfirmationCard({
+  room,
+  userId,
+  player1Name,
+  player2Name,
+  confirmP1Score,
+  confirmP2Score,
+  setConfirmP1Score,
+  setConfirmP2Score,
+  isConfirmingScore,
+  onConfirm,
+}: {
+  room: import("@/lib/redux/features/match-room/matchRoomApiSlice").MatchRoomDto;
+  userId: string;
+  player1Name: string;
+  player2Name: string;
+  confirmP1Score: string;
+  confirmP2Score: string;
+  setConfirmP1Score: (v: string) => void;
+  setConfirmP2Score: (v: string) => void;
+  isConfirmingScore: boolean;
+  onConfirm: () => void;
+}) {
+  const isPlayer1 = room.match?.player1Id === userId;
+  const myConfirmedAt = isPlayer1
+    ? room.player1ScoreConfirmedAt
+    : room.player2ScoreConfirmedAt;
+  const opponentConfirmedAt = isPlayer1
+    ? room.player2ScoreConfirmedAt
+    : room.player1ScoreConfirmedAt;
+
+  const deadline = room.scoreConfirmationDeadline
+    ? new Date(room.scoreConfirmationDeadline)
+    : null;
+
+  const [timeLeft, setTimeLeft] = useState("");
+  useEffect(() => {
+    if (!deadline) return;
+    const tick = () => {
+      const ms = deadline.getTime() - Date.now();
+      if (ms <= 0) {
+        setTimeLeft("0:00");
+        return;
+      }
+      const mins = Math.floor(ms / 60000);
+      const secs = Math.floor((ms % 60000) / 1000);
+      setTimeLeft(`${mins}:${secs.toString().padStart(2, "0")}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [deadline]);
+
+  return (
+    <div className="flex flex-col gap-6 p-8 lg:p-10 rounded-[2rem] border border-blue-500/30 bg-blue-500/5 backdrop-blur-xl shadow-sm relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-primary to-blue-500" />
+
+      <div className="flex flex-col items-center gap-3">
+        <div className="size-16 rounded-full bg-blue-500/10 flex items-center justify-center">
+          <Users className="size-8 text-blue-500" />
+        </div>
+        <h3 className="text-xl font-black font-heading tracking-tight text-center">
+          Confirm Final Score
+        </h3>
+        <p className="text-sm text-muted-foreground font-medium text-center max-w-md">
+          Both players must agree on the score. If you both confirm the same result, the match is
+          instantly verified — no VOD review needed.
+        </p>
+        {deadline && timeLeft && (
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+            Time remaining: <span className="font-mono text-foreground">{timeLeft}</span>
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-center gap-6">
+        <div className="flex items-center gap-2">
+          <span
+            className={`size-3 rounded-full ${myConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
+          />
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            You {myConfirmedAt ? "confirmed" : "pending"}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span
+            className={`size-3 rounded-full ${opponentConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
+          />
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            Opponent {opponentConfirmedAt ? "confirmed" : "pending"}
+          </span>
+        </div>
+      </div>
+
+      {!myConfirmedAt ? (
+        <>
+          <div className="grid grid-cols-2 gap-6 max-w-sm mx-auto w-full">
+            <div className="space-y-2 text-center">
+              <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                {player1Name}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={confirmP1Score}
+                onChange={(e) => setConfirmP1Score(e.target.value)}
+                placeholder="0"
+                className="h-16 text-center text-3xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
+              />
+            </div>
+            <div className="space-y-2 text-center">
+              <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                {player2Name}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={confirmP2Score}
+                onChange={(e) => setConfirmP2Score(e.target.value)}
+                placeholder="0"
+                className="h-16 text-center text-3xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-center">
+            <Button
+              onClick={onConfirm}
+              disabled={
+                isConfirmingScore ||
+                !canSubmitEndMatchScores(confirmP1Score, confirmP2Score)
+              }
+              size="lg"
+              className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-blue-500/20 w-full max-w-sm"
+            >
+              {isConfirmingScore ? (
+                <Loader2 className="size-5 animate-spin mr-2" />
+              ) : (
+                <CheckCircle2 className="size-5 mr-2" />
+              )}
+              Confirm Score
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col items-center gap-3 py-4">
+          <div className="size-14 rounded-full bg-emerald-500/10 flex items-center justify-center">
+            <CheckCircle2 className="size-7 text-emerald-500" />
+          </div>
+          <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+            You confirmed: {confirmP1Score} – {confirmP2Score}
+          </p>
+          <p className="text-xs text-muted-foreground">Waiting for your opponent to confirm...</p>
+          <Loader2 className="size-5 text-muted-foreground animate-spin" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [p1Score, setP1Score] = useState("0");
@@ -95,7 +257,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   const { socket, connected } = useSocket();
   const { data: room, refetch } = useGetRoomByCodeQuery(roomCode, {
-    pollingInterval: phase === "proof_submission" || phase === "processing_vod" ? 3000 : 10000,
+    pollingInterval: phase === "score_confirmation" || phase === "proof_submission" || phase === "processing_vod" ? 3000 : 10000,
   });
 
   const needsReplayPoll = useMemo(
@@ -152,12 +314,16 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   const [startMatch, { isLoading: isStarting }] = useStartMatchMutation();
   const [endMatch, { isLoading: isEnding }] = useEndMatchMutation();
+  const [confirmScore, { isLoading: isConfirmingScore }] =
+    useConfirmScoreMutation();
   const [submitRoomStream, { isLoading: isSubmittingStream }] =
     useSubmitRoomStreamMutation();
   const [refreshStreamReplays, { isLoading: isRefreshingReplays }] =
     useRefreshStreamReplaysMutation();
   const [confirmTeam, { isLoading: isConfirmingTeam }] =
     useConfirmTeamForRoomMutation();
+  const [confirmP1Score, setConfirmP1Score] = useState("");
+  const [confirmP2Score, setConfirmP2Score] = useState("");
 
   useEffect(() => {
     if (!socket || !roomCode) return;
@@ -206,11 +372,25 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       const graceEnd = new Date(room.proofDeadline).getTime() + 20 * 60 * 1000;
       if (Date.now() > graceEnd) {
         setPhase("grace_expired");
+      } else if (
+        room.scoreAgreementStatus === "PENDING" &&
+        room.scoreConfirmationDeadline &&
+        new Date(room.scoreConfirmationDeadline).getTime() > Date.now()
+      ) {
+        setPhase((prev) => {
+          if (prev !== "score_confirmation") {
+            setConfirmP1Score(String(room.livePlayer1Score ?? 0));
+            setConfirmP2Score(String(room.livePlayer2Score ?? 0));
+          }
+          return "score_confirmation";
+        });
+      } else if (room.scoreAgreementStatus === "AGREED") {
+        setPhase("verified");
       } else {
         setPhase("proof_submission");
       }
     }
-  }, [room, isInfoRequested]);
+  }, [room, isInfoRequested, userId]);
 
   useEffect(() => {
     if (phase !== "in_progress" || !room?.matchStartedAt) return;
@@ -263,7 +443,16 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     if (!socket) return;
 
     const handleMatchStarted = () => setPhase("in_progress");
-    const handleMatchEnded = () => setPhase("proof_submission");
+    const handleMatchEnded = (data: {
+      player1Score?: number;
+      player2Score?: number;
+      scoreConfirmationDeadline?: string;
+    }) => {
+      setPhase("score_confirmation");
+      if (data.player1Score != null) setConfirmP1Score(String(data.player1Score));
+      if (data.player2Score != null) setConfirmP2Score(String(data.player2Score));
+      refetch();
+    };
     const handleScoreUpdate = (data: {
       player1Score: string | number;
       player2Score: string | number;
@@ -271,17 +460,34 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       setP1Score(String(data.player1Score ?? ""));
       setP2Score(String(data.player2Score ?? ""));
     };
+    const handleScoreConfirmed = () => refetch();
+    const handleScoresAgreed = () => {
+      setPhase("verified");
+      refetch();
+      toast.success("Both players agree — match confirmed!");
+    };
+    const handleScoresDisputed = () => {
+      setPhase("proof_submission");
+      refetch();
+      toast.error("Scores don't match — VOD analysis will run.");
+    };
 
     socket.on("room:match-started", handleMatchStarted);
     socket.on("room:match-ended", handleMatchEnded);
     socket.on("room:score-update", handleScoreUpdate);
+    socket.on("room:score-confirmed", handleScoreConfirmed);
+    socket.on("room:scores-agreed", handleScoresAgreed);
+    socket.on("room:scores-disputed", handleScoresDisputed);
 
     return () => {
       socket.off("room:match-started", handleMatchStarted);
       socket.off("room:match-ended", handleMatchEnded);
       socket.off("room:score-update", handleScoreUpdate);
+      socket.off("room:score-confirmed", handleScoreConfirmed);
+      socket.off("room:scores-agreed", handleScoresAgreed);
+      socket.off("room:scores-disputed", handleScoresDisputed);
     };
-  }, [socket]);
+  }, [socket, refetch]);
 
   const handleConfirmDetectedTeam = useCallback(async () => {
     const k = teamClubKey.trim().toLowerCase();
@@ -329,14 +535,47 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     }
     try {
       await endMatch({ roomCode, player1Score: s1, player2Score: s2 }).unwrap();
-      setPhase("proof_submission");
-      toast.success("Match ended. Submit your proof.");
+      setPhase("score_confirmation");
+      setConfirmP1Score(String(s1));
+      setConfirmP2Score(String(s2));
+      toast.success("Match ended. Waiting for opponent to confirm the score.");
     } catch (err) {
       toast.error(
         (err as { data?: { message?: string } })?.data?.message || "Failed to end match"
       );
     }
   }, [roomCode, p1Score, p2Score, endMatch]);
+
+  const handleConfirmScore = useCallback(async () => {
+    const s1 = parseInt(confirmP1Score, 10);
+    const s2 = parseInt(confirmP2Score, 10);
+    if (isNaN(s1) || isNaN(s2) || s1 < 0 || s2 < 0) {
+      toast.error("Please enter valid scores");
+      return;
+    }
+    try {
+      const result = await confirmScore({
+        roomCode,
+        player1Score: s1,
+        player2Score: s2,
+      }).unwrap();
+      if (result.status === "agreed") {
+        setPhase("verified");
+        toast.success("Both players agree — match confirmed!");
+      } else if (result.status === "disputed") {
+        setPhase("proof_submission");
+        toast.error("Scores don't match — VOD analysis will run.");
+      } else {
+        toast.success("Score confirmed. Waiting for opponent.");
+      }
+      refetch();
+    } catch (err) {
+      toast.error(
+        (err as { data?: { message?: string } })?.data?.message ||
+          "Failed to confirm score",
+      );
+    }
+  }, [roomCode, confirmP1Score, confirmP2Score, confirmScore, refetch]);
 
   const handleSubmitStreamUrl = useCallback(async () => {
     const url = streamUrlDraft.trim();
@@ -471,15 +710,18 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 ? "default"
                 : phase === "grace_expired"
                   ? "destructive"
-                  : phase === "proof_submission" || phase === "processing_vod"
-                    ? "secondary"
-                    : "outline"
+                  : phase === "score_confirmation"
+                    ? "outline"
+                    : phase === "proof_submission" || phase === "processing_vod"
+                      ? "secondary"
+                      : "outline"
             }
             className="px-4 py-1.5 text-xs font-black uppercase tracking-widest"
           >
             {phase === "ready" && "Ready"}
             {phase === "in_progress" && `Live ${matchElapsed}`}
             {phase === "submit_scores" && "Enter Scores"}
+            {phase === "score_confirmation" && "Confirm Score"}
             {phase === "proof_submission" && "Submit Proof"}
             {phase === "grace_expired" && "Submit Result"}
             {phase === "processing_vod" && "Verifying"}
@@ -707,6 +949,21 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               </Button>
             </div>
           </div>
+        )}
+
+        {phase === "score_confirmation" && room && (
+          <ScoreConfirmationCard
+            room={room}
+            userId={userId}
+            player1Name={player1Name}
+            player2Name={player2Name}
+            confirmP1Score={confirmP1Score}
+            confirmP2Score={confirmP2Score}
+            setConfirmP1Score={setConfirmP1Score}
+            setConfirmP2Score={setConfirmP2Score}
+            isConfirmingScore={isConfirmingScore}
+            onConfirm={handleConfirmScore}
+          />
         )}
 
         {phase === "proof_submission" && room && !proofSubmitted && (
