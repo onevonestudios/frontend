@@ -300,9 +300,25 @@ type VodStreamLogRow = {
   usedAgentFallback: boolean;
   verificationCode: string;
   matchesLiveLine: string;
+  hudSelectionReason: string | null;
   validationError: string | null;
   contentError: string | null;
 };
+
+function formatHudSelectionReason(reason: string | null | undefined): string {
+  switch (reason) {
+    case "NONE": return "No HUD";
+    case "TIMELINE_ONLY": return "Timeline only";
+    case "AGENT_ONLY": return "Agent (fallback)";
+    case "BOTH_AGREE_USE_TIMELINE": return "Timeline ✓ agent";
+    case "DISAGREE_PREFER_AGENT_HIGH_CONFIDENCE": return "Agent (high conf)";
+    case "DISAGREE_PREFER_AGENT_TIMELINE_NOT_MONOTONIC": return "Agent (timeline bad)";
+    case "DISAGREE_PREFER_AGENT_TIMELINE_SPARSE": return "Agent (sparse)";
+    case "DISAGREE_PREFER_TIMELINE_MONOTONIC": return "Timeline (agent low)";
+    case "DISAGREE_UNRESOLVED_AGENT_WEAK": return "Unresolved";
+    default: return reason ?? "—";
+  }
+}
 
 type VodRoomRollup = {
   consensusHud: { home: number; away: number } | null;
@@ -416,6 +432,10 @@ function rollupVodAnalysisForRoom(
         : sum?.vodScoreMatchesLive === false
           ? "No"
           : "—";
+    const hudSelectionReason =
+      sum && typeof sum.finalHudSelectionReason === "string"
+        ? sum.finalHudSelectionReason
+        : null;
 
     streamRows.push({
       id: stream.id,
@@ -428,6 +448,7 @@ function rollupVodAnalysisForRoom(
       usedAgentFallback,
       verificationCode: vc,
       matchesLiveLine: vm,
+      hudSelectionReason,
       validationError: stream.validationError ?? null,
       contentError: stream.contentAnalysisError ?? null,
     });
@@ -574,6 +595,7 @@ function VodStreamValidationSummaryPanel({
                 <TableHead className="text-[10px] uppercase whitespace-nowrap">Content</TableHead>
                 <TableHead className="text-[10px] uppercase whitespace-nowrap">HUD final</TableHead>
                 <TableHead className="text-[10px] uppercase whitespace-nowrap">Mapped P1–P2</TableHead>
+                <TableHead className="text-[10px] uppercase whitespace-nowrap">HUD source</TableHead>
                 <TableHead className="text-[10px] uppercase whitespace-nowrap">Code</TableHead>
                 <TableHead className="text-[10px] uppercase whitespace-nowrap">Vs live</TableHead>
               </TableRow>
@@ -591,6 +613,19 @@ function VodStreamValidationSummaryPanel({
                   </TableCell>
                   <TableCell className="text-xs font-mono whitespace-nowrap">
                     {row.mappedLine}
+                  </TableCell>
+                  <TableCell className="text-xs whitespace-nowrap">
+                    <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
+                      row.hudSelectionReason?.startsWith("AGENT")
+                        ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                        : row.hudSelectionReason === "DISAGREE_UNRESOLVED_AGENT_WEAK"
+                          ? "bg-destructive/10 text-destructive"
+                          : row.hudSelectionReason === "NONE" || row.hudSelectionReason == null
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    }`}>
+                      {formatHudSelectionReason(row.hudSelectionReason)}
+                    </span>
                   </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{row.verificationCode}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{row.matchesLiveLine}</TableCell>
@@ -708,53 +743,44 @@ function StreamAndVodMetadataCollapsible({
         value: typeof v === "object" ? JSON.stringify(v) : String(v),
       });
     };
+    // Score derivation
     add("resolvedPlayer1Score", "Derived P1 score (VOD + sides)");
     add("resolvedPlayer2Score", "Derived P2 score (VOD + sides)");
-    add("finalHomeScore", "Final home score (HUD timeline)");
-    add("finalAwayScore", "Final away score (HUD timeline)");
-    add("verificationCodeFound", "Verification / room token on VOD or title");
-    add("verificationCodeFromFrames", "Verification code from VOD frames (early window)");
-    add("verificationCodeFromTitle", "Room or verification code in stream title");
+    add("finalHomeScore", "Final home score (HUD)");
+    add("finalAwayScore", "Final away score (HUD)");
+    add("finalHudSelectionReason", "HUD selection reason");
     add("vodScoreMatchesLive", "VOD final vs room (side-mapped)");
     add("vodScoreMatchMode", "VOD vs room comparison mode");
     add("expectedHudHome", "Expected HUD home (from room + sides)");
     add("expectedHudAway", "Expected HUD away (from room + sides)");
     add("roomLiveP1", "Room live P1 score");
     add("roomLiveP2", "Room live P2 score");
+
+    // Verification
+    add("verificationCodeFound", "Verification / room token on VOD or title");
+    add("verificationCodeFromFrames", "Verification code from VOD frames");
+    add("verificationCodeFromTitle", "Verification code in stream title");
+
+    // Timeline quality
     add("monotonicityOk", "Score monotonicity OK");
-    add("monotonicityViolations", "Monotonicity violations");
     add("timelineSampleCount", "Timeline samples");
     // scoreTimelineSamples: shown as table below (avoid huge JSON in grid)
+
+    // Kickoff anchor
     add("vodKickoffOffsetSec", "VOD kickoff offset used (effective, s)");
     add("vodKickoffOffsetApiSec", "VOD kickoff from API clocks (s)");
     add("vodKickoffAnchorSource", "Kickoff anchor (override | scan | api)");
-    add("vodKickoffAnchorScanHitSec", "On-VOD code scan hit (s)");
-    add("vodKickoffAnchorScanMatchedToken", "On-VOD scan token");
-    add("vodKickoffAnchorScanProbesUsed", "On-VOD scan probes");
-    add("titleMatchVerification", "Title contains verification code");
-    add("titleMatchRoomCode", "Title contains room code");
-    add("dualStreamAligned", "Dual stream aligned");
-    add("dualStreamDivergent", "Dual stream divergent");
-    add("dualStreamDetails", "Dual-stream fusion details");
-    add("nameplateOcrSnippet", "Stream title / nameplate (OCR)");
-    add("overheadNameplateForeign", "Overhead nameplate flag");
-    add("crestSamplesWritten", "Crest samples logged");
 
+    // Agent conclusion
     const agentConf = s["agentConfidence"];
     if (agentConf != null) {
       const confPct =
         typeof agentConf === "number" ? `${Math.round(agentConf * 100)}%` : String(agentConf);
-      const confColor =
-        typeof agentConf === "number" && agentConf >= 0.8
-          ? "text-emerald-600"
-          : typeof agentConf === "number" && agentConf >= 0.6
-            ? "text-amber-600"
-            : "text-rose-600";
       vodRows.push({ label: "Agent confidence", value: confPct });
-      void confColor; // used by inline badge below if we expand later
     }
     add("agentFinalHomeScore", "Agent final home score");
     add("agentFinalAwayScore", "Agent final away score");
+    add("agentReliableForSelection", "Agent reliable for selection");
     add("agentSource", "Agent score source");
     add("agentSamplesAttempted", "Agent samples attempted");
     add("agentSamplesSucceeded", "Agent samples succeeded");

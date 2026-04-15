@@ -36,6 +36,8 @@ export interface StreamContentAnalysisSummaryDto {
   }>;
   finalHomeScore?: number;
   finalAwayScore?: number;
+  /** Why this HUD value was selected (timeline vs agent, agreement, fallback). */
+  finalHudSelectionReason?: string;
   resolvedPlayer1Score?: number;
   resolvedPlayer2Score?: number;
   roomLiveP1?: number;
@@ -46,6 +48,7 @@ export interface StreamContentAnalysisSummaryDto {
   agentSource?: string;
   agentSamplesAttempted?: number;
   agentSamplesSucceeded?: number;
+  agentReliableForSelection?: boolean;
   [key: string]: unknown;
 }
 
