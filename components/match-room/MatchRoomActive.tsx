@@ -47,8 +47,14 @@ interface MatchRoomActiveProps {
 
 type Phase = "ready" | "in_progress" | "submit_scores" | "score_confirmation" | "proof_submission" | "grace_expired" | "processing_vod" | "verified";
 
-/** Payload from `room:score-confirmed` (server augments mutual confirmation UI). */
+/**
+ * Payload from `room:score-confirmed` (see MatchRoomService.confirmScoreForRoom).
+ * Includes the submitted line score for both players plus each side’s confirmation snapshot.
+ */
 type RoomScoreConfirmedSocket = {
+  roomCode?: string;
+  player1Score?: number;
+  player2Score?: number;
   player1ScoreConfirmedAt?: string | null;
   player2ScoreConfirmedAt?: string | null;
   player1ConfirmedP1Score?: number | null;
@@ -560,13 +566,23 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     };
     const handleScoreConfirmed = (payload: unknown) => {
       const data = payload as RoomScoreConfirmedSocket | undefined;
-      if (data && roomCode) {
+      if (
+        data &&
+        roomCode &&
+        (!data.roomCode || data.roomCode.toUpperCase() === roomCode.toUpperCase())
+      ) {
         dispatch(
           apiSlice.util.updateQueryData(
             "getRoomByCode",
             roomCode,
             (draft: MatchRoomDto | undefined) => {
               if (!draft) return;
+              if (typeof data.player1Score === "number") {
+                draft.livePlayer1Score = data.player1Score;
+              }
+              if (typeof data.player2Score === "number") {
+                draft.livePlayer2Score = data.player2Score;
+              }
               if (data.player1ScoreConfirmedAt !== undefined) {
                 draft.player1ScoreConfirmedAt = data.player1ScoreConfirmedAt ?? null;
               }
@@ -591,14 +607,50 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       }
       void refetch();
     };
-    const handleScoresAgreed = () => {
+    const handleScoresAgreed = (payload: unknown) => {
+      const data = payload as {
+        player1Score?: number;
+        player2Score?: number;
+      };
+      if (roomCode) {
+        dispatch(
+          apiSlice.util.updateQueryData(
+            "getRoomByCode",
+            roomCode,
+            (draft: MatchRoomDto | undefined) => {
+              if (!draft) return;
+              draft.scoreAgreementStatus = "AGREED";
+              draft.status = "COMPLETED";
+              draft.match = { ...draft.match, status: "COMPLETED" };
+              if (typeof data.player1Score === "number") {
+                draft.livePlayer1Score = data.player1Score;
+              }
+              if (typeof data.player2Score === "number") {
+                draft.livePlayer2Score = data.player2Score;
+              }
+            },
+          ),
+        );
+      }
       setPhase("verified");
-      refetch();
+      void refetch();
       toast.success("Both players agree — match confirmed!");
     };
     const handleScoresDisputed = () => {
+      if (roomCode) {
+        dispatch(
+          apiSlice.util.updateQueryData(
+            "getRoomByCode",
+            roomCode,
+            (draft: MatchRoomDto | undefined) => {
+              if (!draft) return;
+              draft.scoreAgreementStatus = "DISPUTED";
+            },
+          ),
+        );
+      }
       setPhase("proof_submission");
-      refetch();
+      void refetch();
       toast.error("Scores don't match — VOD analysis will run.");
     };
 
