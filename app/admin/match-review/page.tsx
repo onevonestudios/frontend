@@ -402,6 +402,11 @@ function rollupVodAnalysisForRoom(
     }
     if (completed && rp1 != null && rp2 != null) {
       fixtureFromCompleted.push({ p1: rp1, p2: rp2 });
+    } else if (completed && fh != null && fa != null) {
+      const mappedFromHud = mapHudToFixture(room, fh, fa);
+      if (mappedFromHud) fixtureFromCompleted.push(mappedFromHud);
+    } else if (completed && agentMapped) {
+      fixtureFromCompleted.push(agentMapped);
     }
 
     const usedAgentFallback = fh == null && fa == null && ah != null && aa != null;
@@ -1118,6 +1123,11 @@ function PipelineAutomationCard({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const room = active.matchRoom;
   const vodJob = room.vodAnalysisJobs?.[0];
+  const vodRollup = useMemo(() => {
+    const p1 = room.match.player1.profile?.displayName || room.match.player1.id;
+    const p2 = room.match.player2.profile?.displayName || room.match.player2.id;
+    return rollupVodAnalysisForRoom(room, p1, p2);
+  }, [room]);
   const risk = room.riskAssessment;
   const streamContentStatuses = (room.streams ?? [])
     .map((s) => s.contentAnalysisStatus)
@@ -1245,6 +1255,27 @@ function PipelineAutomationCard({
                     ? `${vodJob.lastError.slice(0, 400)}…`
                     : vodJob.lastError}
                 </p>
+              ) : null}
+              {vodJob.status === "COMPLETED" ? (
+                <div className="mt-2 pt-2 border-t border-border/50 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+                    VOD result (from stream analysis)
+                  </p>
+                  <p className="text-base font-black font-mono tabular-nums text-violet-900 dark:text-violet-100">
+                    {vodRollup.consensusFixture
+                      ? `${vodRollup.consensusFixture.p1} – ${vodRollup.consensusFixture.p2}`
+                      : vodRollup.consensusHud
+                        ? `${vodRollup.consensusHud.home} – ${vodRollup.consensusHud.away}`
+                        : "—"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground leading-snug">
+                    {vodRollup.consensusFixture
+                      ? "Player 1 – Player 2 (mapped from broadcast using room sides)."
+                      : vodRollup.consensusHud
+                        ? "Broadcast home – away. Full P1–P2 mapping appears in the Scores section when sides allow it."
+                        : "No finalized HUD or mapped score in stream summaries — expand per-stream rows in VOD & stream validation below."}
+                  </p>
+                </div>
               ) : null}
             </>
           ) : (
@@ -1856,7 +1887,15 @@ function ReviewDetailDialog({
                               : "—"}
                       </p>
                       <p className="text-[10px] text-muted-foreground mt-1">
-                        {vodIsProcessing ? "In progress" : vodScore ? "P1 – P2 mapped" : vodHud ? "Home – Away (sides unknown)" : vodCompleted ? "No score detected" : "Not run"}
+                        {vodIsProcessing
+                          ? "In progress"
+                          : vodScore
+                            ? "P1 – P2 mapped"
+                            : vodHud
+                              ? "Broadcast HUD (map to P1–P2 when sides are set)"
+                              : vodCompleted
+                                ? "No aggregate in summaries — see per-stream VOD panel below"
+                                : "Not run"}
                       </p>
                     </div>
 

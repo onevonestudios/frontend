@@ -716,7 +716,35 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       return;
     }
     try {
-      await endMatch({ roomCode, player1Score: s1, player2Score: s2 }).unwrap();
+      const result = await endMatch({ roomCode, player1Score: s1, player2Score: s2 }).unwrap();
+      // Keep RTK room in sync immediately so the phase sync effect does not reset to
+      // `in_progress` before refetch (same race as the opponent on `room:match-ended`).
+      dispatch(
+        apiSlice.util.updateQueryData(
+          "getRoomByCode",
+          roomCode,
+          (draft: MatchRoomDto | undefined) => {
+            if (!draft?.match) return;
+            draft.matchEndedAt = result.endedAt;
+            draft.proofDeadline = result.proofDeadline;
+            draft.scoreConfirmationDeadline = result.scoreConfirmationDeadline;
+            draft.livePlayer1Score = s1;
+            draft.livePlayer2Score = s2;
+            draft.scoreAgreementStatus = "PENDING";
+            draft.match = { ...draft.match, status: "PENDING_PROOF" };
+            const isPlayer1 = draft.match.player1Id === userId;
+            if (isPlayer1) {
+              draft.player1ConfirmedP1Score = s1;
+              draft.player1ConfirmedP2Score = s2;
+              draft.player1ScoreConfirmedAt = result.endedAt;
+            } else {
+              draft.player2ConfirmedP1Score = s1;
+              draft.player2ConfirmedP2Score = s2;
+              draft.player2ScoreConfirmedAt = result.endedAt;
+            }
+          },
+        ),
+      );
       setPhase("score_confirmation");
       setConfirmP1Score(String(s1));
       setConfirmP2Score(String(s2));
@@ -726,7 +754,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         (err as { data?: { message?: string } })?.data?.message || "Failed to end match"
       );
     }
-  }, [roomCode, p1Score, p2Score, endMatch]);
+  }, [roomCode, p1Score, p2Score, endMatch, dispatch, userId]);
 
   const handleConfirmScore = useCallback(async () => {
     const s1 = parseInt(confirmP1Score, 10);
