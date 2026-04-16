@@ -205,6 +205,12 @@ function ScoreConfirmationCard({
         </div>
       </div>
 
+      {!myConfirmedAt && opponentConfirmedAt && (
+        <p className="text-sm font-medium text-center text-foreground/90 max-w-md -mt-2">
+          Your opponent submitted this result. Confirm the score below or change it if you disagree.
+        </p>
+      )}
+
       {!myConfirmedAt ? (
         <>
           <div className="grid grid-cols-2 gap-6 max-w-sm mx-auto w-full">
@@ -487,11 +493,63 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       player1Score?: number;
       player2Score?: number;
       scoreConfirmationDeadline?: string;
+      proofDeadline?: string;
+      endedAt?: string;
+      player1ScoreConfirmedAt?: string | null;
+      player2ScoreConfirmedAt?: string | null;
+      player1ConfirmedP1Score?: number | null;
+      player1ConfirmedP2Score?: number | null;
+      player2ConfirmedP1Score?: number | null;
+      player2ConfirmedP2Score?: number | null;
     }) => {
+      // Merge into RTK cache immediately so the room→phase sync effect does not see a stale
+      // `!matchEndedAt` payload and clobber this with `in_progress` before refetch completes.
+      // (Invalidation from endMatch only runs on the ending player's client.)
+      if (roomCode) {
+        dispatch(
+          apiSlice.util.updateQueryData(
+            "getRoomByCode",
+            roomCode,
+            (draft: MatchRoomDto | undefined) => {
+              if (!draft) return;
+              if (data.endedAt) draft.matchEndedAt = data.endedAt;
+              if (data.proofDeadline != null) draft.proofDeadline = data.proofDeadline;
+              if (data.scoreConfirmationDeadline != null) {
+                draft.scoreConfirmationDeadline = data.scoreConfirmationDeadline;
+              }
+              if (data.player1Score != null) draft.livePlayer1Score = data.player1Score;
+              if (data.player2Score != null) draft.livePlayer2Score = data.player2Score;
+              draft.scoreAgreementStatus = "PENDING";
+              draft.match = {
+                ...draft.match,
+                status: "PENDING_PROOF",
+              };
+              if (data.player1ScoreConfirmedAt !== undefined) {
+                draft.player1ScoreConfirmedAt = data.player1ScoreConfirmedAt ?? null;
+              }
+              if (data.player2ScoreConfirmedAt !== undefined) {
+                draft.player2ScoreConfirmedAt = data.player2ScoreConfirmedAt ?? null;
+              }
+              if (data.player1ConfirmedP1Score !== undefined) {
+                draft.player1ConfirmedP1Score = data.player1ConfirmedP1Score;
+              }
+              if (data.player1ConfirmedP2Score !== undefined) {
+                draft.player1ConfirmedP2Score = data.player1ConfirmedP2Score;
+              }
+              if (data.player2ConfirmedP1Score !== undefined) {
+                draft.player2ConfirmedP1Score = data.player2ConfirmedP1Score;
+              }
+              if (data.player2ConfirmedP2Score !== undefined) {
+                draft.player2ConfirmedP2Score = data.player2ConfirmedP2Score;
+              }
+            },
+          ),
+        );
+      }
       setPhase("score_confirmation");
       if (data.player1Score != null) setConfirmP1Score(String(data.player1Score));
       if (data.player2Score != null) setConfirmP2Score(String(data.player2Score));
-      refetch();
+      void refetch();
     };
     const handleScoreUpdate = (data: {
       player1Score: string | number;
