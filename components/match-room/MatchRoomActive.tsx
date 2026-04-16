@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useDispatch } from "react-redux";
 import { useSocket } from "@/lib/socket/SocketProvider";
+import { apiSlice } from "@/lib/redux/api/apiSlice";
 import {
   useStartMatchMutation,
   useEndMatchMutation,
@@ -12,6 +14,8 @@ import {
   useGetStreamGateQuery,
   useRefreshStreamReplaysMutation,
   useConfirmTeamForRoomMutation,
+  type MatchRoomDto,
+  type MatchStreamSummaryDto,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
@@ -42,6 +46,28 @@ interface MatchRoomActiveProps {
 }
 
 type Phase = "ready" | "in_progress" | "submit_scores" | "score_confirmation" | "proof_submission" | "grace_expired" | "processing_vod" | "verified";
+
+/** Payload from `room:score-confirmed` (server augments mutual confirmation UI). */
+type RoomScoreConfirmedSocket = {
+  player1ScoreConfirmedAt?: string | null;
+  player2ScoreConfirmedAt?: string | null;
+  player1ConfirmedP1Score?: number | null;
+  player1ConfirmedP2Score?: number | null;
+  player2ConfirmedP1Score?: number | null;
+  player2ConfirmedP2Score?: number | null;
+};
+
+function latestMatchStreamForPlayer(
+  streams: MatchRoomDto["streams"] | undefined,
+  playerId: string,
+): MatchStreamSummaryDto | undefined {
+  if (!streams?.length) return undefined;
+  const mine = streams.filter((s) => s.playerId === playerId);
+  if (mine.length === 0) return undefined;
+  return mine.reduce((best, cur) =>
+    new Date(cur.createdAt).getTime() >= new Date(best.createdAt).getTime() ? cur : best,
+  );
+}
 
 function canSubmitEndMatchScores(p1: string, p2: string): boolean {
   const s1 = parseInt(String(p1).trim(), 10);
@@ -246,6 +272,7 @@ function ScoreConfirmationCard({
 }
 
 export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
+  const dispatch = useDispatch();
   const [phase, setPhase] = useState<Phase>("ready");
   const [p1Score, setP1Score] = useState("0");
   const [p2Score, setP2Score] = useState("0");
@@ -352,12 +379,17 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   useEffect(() => {
     if (!room) return;
     if (room.status === "COMPLETED") {
+      const rs = room.match?.result?.status;
+      const resultConfirmed =
+        rs === "CONFIRMED" || rs === "ADMIN_OVERRIDE" || rs === "FORFEIT";
       const hasUnsettledStreams = room.streams?.some(
         (s) =>
           (s.platform === "TWITCH" || s.platform === "YOUTUBE") &&
           (s.contentAnalysisStatus === "PENDING" || s.contentAnalysisStatus === "RUNNING"),
       );
-      setPhase(hasUnsettledStreams ? "processing_vod" : "verified");
+      setPhase(
+        hasUnsettledStreams && !resultConfirmed ? "processing_vod" : "verified",
+      );
     } else if (isInfoRequested && room.review?.additionalProofDeadline) {
       const deadline = new Date(room.review.additionalProofDeadline).getTime();
       if (Date.now() > deadline) {
@@ -460,7 +492,39 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       setP1Score(String(data.player1Score ?? ""));
       setP2Score(String(data.player2Score ?? ""));
     };
-    const handleScoreConfirmed = () => refetch();
+    const handleScoreConfirmed = (payload: unknown) => {
+      const data = payload as RoomScoreConfirmedSocket | undefined;
+      if (data && roomCode) {
+        dispatch(
+          apiSlice.util.updateQueryData(
+            "getRoomByCode",
+            roomCode,
+            (draft: MatchRoomDto | undefined) => {
+              if (!draft) return;
+              if (data.player1ScoreConfirmedAt !== undefined) {
+                draft.player1ScoreConfirmedAt = data.player1ScoreConfirmedAt ?? null;
+              }
+              if (data.player2ScoreConfirmedAt !== undefined) {
+                draft.player2ScoreConfirmedAt = data.player2ScoreConfirmedAt ?? null;
+              }
+              if (data.player1ConfirmedP1Score !== undefined) {
+                draft.player1ConfirmedP1Score = data.player1ConfirmedP1Score;
+              }
+              if (data.player1ConfirmedP2Score !== undefined) {
+                draft.player1ConfirmedP2Score = data.player1ConfirmedP2Score;
+              }
+              if (data.player2ConfirmedP1Score !== undefined) {
+                draft.player2ConfirmedP1Score = data.player2ConfirmedP1Score;
+              }
+              if (data.player2ConfirmedP2Score !== undefined) {
+                draft.player2ConfirmedP2Score = data.player2ConfirmedP2Score;
+              }
+            },
+          ),
+        );
+      }
+      void refetch();
+    };
     const handleScoresAgreed = () => {
       setPhase("verified");
       refetch();
@@ -487,7 +551,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       socket.off("room:scores-agreed", handleScoresAgreed);
       socket.off("room:scores-disputed", handleScoresDisputed);
     };
-  }, [socket, refetch]);
+  }, [socket, refetch, roomCode, dispatch]);
 
   const handleConfirmDetectedTeam = useCallback(async () => {
     const k = teamClubKey.trim().toLowerCase();
@@ -602,7 +666,16 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     }
   }, [roomCode, streamUrlDraft, submitRoomStream, refetch]);
 
-  const myLatestStream = room?.streams?.find((s) => s.playerId === userId);
+  const myLatestStream = latestMatchStreamForPlayer(room?.streams, userId);
+
+  const bothPlayersStreaming = useMemo(() => {
+    if (!room) return false;
+    const p1 =
+      room.player1StreamPlatform === "TWITCH" || room.player1StreamPlatform === "YOUTUBE";
+    const p2 =
+      room.player2StreamPlatform === "TWITCH" || room.player2StreamPlatform === "YOUTUBE";
+    return p1 && p2;
+  }, [room?.player1StreamPlatform, room?.player2StreamPlatform]);
 
   const player1Name =
     room?.match?.player1?.profile?.displayName || "Player 1";
@@ -984,6 +1057,16 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
                   <p className="text-sm text-muted-foreground mt-1">Please upload additional evidence for your match. You have 24 hours.</p>
                 </div>
+              </div>
+            )}
+            {bothPlayersStreaming && !isInfoRequested && (
+              <div className="flex items-start gap-3 p-4 rounded-2xl border border-primary/20 bg-primary/5 text-sm text-muted-foreground">
+                <Video className="size-5 shrink-0 text-primary mt-0.5" />
+                <p>
+                  <span className="font-semibold text-foreground">Both players are on Twitch or YouTube.</span> Each
+                  of you can submit your stream replay as proof — no upload required unless you prefer a screenshot or
+                  clip.
+                </p>
               </div>
             )}
             <ProofSubmission

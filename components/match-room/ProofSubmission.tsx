@@ -68,6 +68,8 @@ export function ProofSubmission({
     useSubmitReplayAsProofMutation();
 
   const myProof = proofs.find((p) => p.playerId === userId);
+  const hasStreamProofOnly =
+    !!myProof && myProof.proofType === "STREAM" && !isInfoRequested;
   const showReplayAsProof =
     (!!myReplayUrl?.trim() || hasLinkedStreamReplay) &&
     (!myProof || !!isInfoRequested);
@@ -270,8 +272,7 @@ export function ProofSubmission({
                 We submit your broadcast as{" "}
                 <span className="font-semibold text-foreground/80">stream proof</span>. If the VOD
                 is still processing, you can submit anyway — the archive is linked automatically
-                when ready. No file upload needed. You can still upload a screenshot or video
-                instead if you prefer.
+                when ready. That is enough for your proof — a screenshot or video is optional.
               </p>
             </div>
           </div>
@@ -297,7 +298,24 @@ export function ProofSubmission({
         </div>
       )}
 
-      {!isBlocked && (
+      {!isBlocked && hasStreamProofOnly && (
+        <div className="flex flex-col gap-3 p-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/5">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-black font-heading tracking-tight text-emerald-800 dark:text-emerald-300">
+                Stream proof on file
+              </p>
+              <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                Your broadcast replay counts as your proof. You do not need to upload a screenshot or
+                video unless an admin asks for more.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isBlocked && !hasStreamProofOnly && (
         <>
           {showReplayAsProof && (
             <p className="text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">
