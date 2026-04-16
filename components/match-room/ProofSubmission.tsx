@@ -67,9 +67,19 @@ export function ProofSubmission({
   const [submitReplayAsProof, { isLoading: isSubmittingReplay }] =
     useSubmitReplayAsProofMutation();
 
-  const myProof = proofs.find((p) => p.playerId === userId);
+  const myProof = (() => {
+    const mine = proofs.filter((p) => p.playerId === userId);
+    if (mine.length === 0) return undefined;
+    return mine.reduce((latest, p) =>
+      new Date(p.submittedAt).getTime() >= new Date(latest.submittedAt).getTime() ? p : latest,
+    );
+  })();
   const hasStreamProofOnly =
     !!myProof && myProof.proofType === "STREAM" && !isInfoRequested;
+  const hasFileProofOnFile =
+    !!myProof &&
+    (myProof.proofType === "SCREENSHOT" || myProof.proofType === "VIDEO") &&
+    !isInfoRequested;
   const showReplayAsProof =
     (!!myReplayUrl?.trim() || hasLinkedStreamReplay) &&
     (!myProof || !!isInfoRequested);
@@ -315,7 +325,24 @@ export function ProofSubmission({
         </div>
       )}
 
-      {!isBlocked && !hasStreamProofOnly && (
+      {!isBlocked && hasFileProofOnFile && (
+        <div className="flex flex-col gap-3 p-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/5">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-black font-heading tracking-tight text-emerald-800 dark:text-emerald-300">
+                Screenshot / video proof on file
+              </p>
+              <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                Your upload is saved. You do not need to submit again unless an admin requests more
+                evidence.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isBlocked && !hasStreamProofOnly && !hasFileProofOnFile && (
         <>
           {showReplayAsProof && (
             <p className="text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">

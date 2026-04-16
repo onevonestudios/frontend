@@ -359,6 +359,14 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   const isInfoRequested = room?.review?.decision === "INFO_REQUESTED";
 
+  const hasServerRecordedMyProof =
+    !!room?.proofs?.length &&
+    !isInfoRequested &&
+    room.proofs.some((p) => p.playerId === userId);
+
+  const showProofSubmittedSummary =
+    phase === "proof_submission" && (proofSubmitted || hasServerRecordedMyProof);
+
   useEffect(() => {
     const started = room?.matchStartedAt ?? null;
     const ended = !!room?.matchEndedAt;
@@ -785,9 +793,13 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   ? "destructive"
                   : phase === "score_confirmation"
                     ? "outline"
-                    : phase === "proof_submission" || phase === "processing_vod"
+                    : phase === "processing_vod"
                       ? "secondary"
-                      : "outline"
+                      : phase === "proof_submission"
+                        ? proofSubmitted || hasServerRecordedMyProof
+                          ? "default"
+                          : "secondary"
+                        : "outline"
             }
             className="px-4 py-1.5 text-xs font-black uppercase tracking-widest"
           >
@@ -795,7 +807,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             {phase === "in_progress" && `Live ${matchElapsed}`}
             {phase === "submit_scores" && "Enter Scores"}
             {phase === "score_confirmation" && "Confirm Score"}
-            {phase === "proof_submission" && "Submit Proof"}
+            {phase === "proof_submission" &&
+              (proofSubmitted || hasServerRecordedMyProof ? "Proof submitted" : "Submit Proof")}
             {phase === "grace_expired" && "Submit Result"}
             {phase === "processing_vod" && "Verifying"}
             {phase === "verified" && "Verified"}
@@ -1039,7 +1052,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
           />
         )}
 
-        {phase === "proof_submission" && room && !proofSubmitted && (
+        {phase === "proof_submission" && room && !proofSubmitted && !hasServerRecordedMyProof && (
           <>
             {isInfoRequested && room.review?.notes && (
               <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
@@ -1093,7 +1106,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
           </>
         )}
 
-        {proofSubmitted && (
+        {showProofSubmittedSummary && (
           <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
             <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
               <CheckCircle2 className="size-10 text-emerald-500" />
