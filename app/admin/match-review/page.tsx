@@ -1463,20 +1463,8 @@ function ReviewDetailDialog({
 
   const handleRerunVod = useCallback(() => {
     if (!matchRoomId) return;
-    const vodJob = detail?.matchRoom?.vodAnalysisJobs?.[0];
-    const vodAlreadyConfirmed = vodJob?.status === "COMPLETED" &&
-      detail?.matchRoom?.streams?.some(
-        (s) =>
-          s.contentAnalysisStatus === "COMPLETED" &&
-          (s.contentAnalysisSummary?.agentFinalHomeScore != null ||
-            s.contentAnalysisSummary?.finalHomeScore != null),
-      );
-    if (vodAlreadyConfirmed) {
-      setShowRerunConfirm(true);
-    } else {
-      void executeRerunVod();
-    }
-  }, [matchRoomId, detail, executeRerunVod]);
+    setShowRerunConfirm(true);
+  }, [matchRoomId]);
 
   if (!matchRoomId) return null;
 
@@ -1551,6 +1539,16 @@ function ReviewDetailDialog({
   const p1VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p1.id);
   const p2VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p2.id);
 
+  const vodJob = room.vodAnalysisJobs?.[0];
+  const vodAlreadyConfirmedForRerun =
+    vodJob?.status === "COMPLETED" &&
+    room.streams?.some(
+      (s) =>
+        s.contentAnalysisStatus === "COMPLETED" &&
+        (s.contentAnalysisSummary?.agentFinalHomeScore != null ||
+          s.contentAnalysisSummary?.finalHomeScore != null),
+    );
+
   const prefillScores = () => {
     const rollup = rollupVodAnalysisForRoom(
       room,
@@ -1569,54 +1567,71 @@ function ReviewDetailDialog({
   return (
     <>
     <AlertDialog open={showRerunConfirm} onOpenChange={setShowRerunConfirm}>
-      <AlertDialogContent className="rounded-2xl">
+      <AlertDialogContent className="rounded-2xl max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle>Re-run VOD analysis?</AlertDialogTitle>
-          <AlertDialogDescription className="space-y-2">
-            <span className="block">
-              VOD analysis has already completed and confirmed a score for this match. Re-running will
-              overwrite the existing result with a fresh analysis pass.
-            </span>
-            <span className="block font-semibold text-foreground">
-              Are you sure you want to discard the current VOD-confirmed score and re-analyze?
-            </span>
-            <div className="space-y-2 pt-2 [&_*]:text-foreground">
-              <Label htmlFor="vod-rerun-scope-confirm" className="text-sm font-medium">
-                Stream scope
-              </Label>
-              <Select
-                value={vodRerunTargetPlayerId ?? "all"}
-                onValueChange={(v) =>
-                  setVodRerunTargetPlayerId(v === "all" ? null : v)
-                }
-              >
-                <SelectTrigger id="vod-rerun-scope-confirm" className="rounded-xl w-full">
-                  <SelectValue placeholder="Choose streams" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Twitch / YouTube streams</SelectItem>
-                  <SelectItem value={p1.id} disabled={!p1VodStreamRow}>
-                    {p1.profile?.displayName ?? "Player 1"} (their stream only)
-                  </SelectItem>
-                  <SelectItem value={p2.id} disabled={!p2VodStreamRow}>
-                    {p2.profile?.displayName ?? "Player 2"} (their stream only)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Player-only options require a Twitch or YouTube stream row for that player. If the row
-                is still invalid, sync replays or fix the URL, then rerun.
-              </p>
+          <AlertDialogTitle>
+            {vodAlreadyConfirmedForRerun ? "Re-run VOD analysis?" : "Run VOD analysis?"}
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3 text-sm text-muted-foreground">
+              {vodAlreadyConfirmedForRerun ? (
+                <>
+                  <p>
+                    VOD analysis has already completed and confirmed a score for this match. Re-running
+                    will overwrite the existing result with a fresh analysis pass.
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    Are you sure you want to discard the current VOD-confirmed score and re-analyze?
+                  </p>
+                </>
+              ) : (
+                <p>
+                  This will enqueue a new VOD content analysis job for this room (~30s worker pickup).
+                  Choose which broadcast to analyze, or all valid Twitch / YouTube streams.
+                </p>
+              )}
+              <div className="space-y-2 pt-1 [&_*]:text-foreground">
+                <Label htmlFor="vod-rerun-scope-confirm" className="text-sm font-medium">
+                  Player stream / VOD scope
+                </Label>
+                <Select
+                  value={vodRerunTargetPlayerId ?? "all"}
+                  onValueChange={(v) =>
+                    setVodRerunTargetPlayerId(v === "all" ? null : v)
+                  }
+                >
+                  <SelectTrigger id="vod-rerun-scope-confirm" className="rounded-xl w-full">
+                    <SelectValue placeholder="Choose streams" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Twitch / YouTube streams</SelectItem>
+                    <SelectItem value={p1.id} disabled={!p1VodStreamRow}>
+                      {p1.profile?.displayName ?? "Player 1"} (their stream only)
+                    </SelectItem>
+                    <SelectItem value={p2.id} disabled={!p2VodStreamRow}>
+                      {p2.profile?.displayName ?? "Player 2"} (their stream only)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  Player-only options require a Twitch or YouTube stream row for that player. If the row
+                  is still invalid, sync replays or fix the URL, then run again.
+                </p>
+              </div>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={
+              vodAlreadyConfirmedForRerun
+                ? "rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "rounded-xl"
+            }
             onClick={() => void executeRerunVod()}
           >
-            Yes, re-run analysis
+            {vodAlreadyConfirmedForRerun ? "Yes, re-run analysis" : "Run analysis"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -2100,28 +2115,6 @@ function ReviewDetailDialog({
                       )}
                       Refresh replay links
                     </Button>
-                    <Select
-                      value={vodRerunTargetPlayerId ?? "all"}
-                      onValueChange={(v) =>
-                        setVodRerunTargetPlayerId(v === "all" ? null : v)
-                      }
-                    >
-                      <SelectTrigger
-                        className="rounded-xl w-[min(100%,14rem)] h-9 text-xs"
-                        aria-label="VOD analysis stream scope"
-                      >
-                        <SelectValue placeholder="Scope" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Twitch / YouTube</SelectItem>
-                        <SelectItem value={p1.id} disabled={!p1VodStreamRow}>
-                          {p1.profile?.displayName ?? "P1"} only
-                        </SelectItem>
-                        <SelectItem value={p2.id} disabled={!p2VodStreamRow}>
-                          {p2.profile?.displayName ?? "P2"} only
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
                     <Button
                       type="button"
                       variant="secondary"
