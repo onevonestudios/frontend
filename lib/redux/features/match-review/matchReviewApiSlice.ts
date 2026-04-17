@@ -9,6 +9,8 @@ export interface VodAnalysisJobDto {
   lockedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** When set, job analyzes only this player's Twitch/YouTube stream row(s). */
+  targetPlayerId?: string | null;
 }
 
 export interface TeamDetectionResultDto {
@@ -347,13 +349,20 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
       ],
     }),
 
-    rerunAdminVodAnalysis: builder.mutation<AdminVodReanalyzeResponse, string>({
-      query: (matchRoomId) => ({
+    rerunAdminVodAnalysis: builder.mutation<
+      AdminVodReanalyzeResponse,
+      { matchRoomId: string; targetPlayerId?: string | null }
+    >({
+      query: ({ matchRoomId, targetPlayerId }) => ({
         url: `/admin/match-reviews/${matchRoomId}/reanalyze-vod`,
         method: "POST",
+        body:
+          targetPlayerId != null && String(targetPlayerId).trim() !== ""
+            ? { targetPlayerId: String(targetPlayerId).trim() }
+            : {},
       }),
       transformResponse: transformResponse<AdminVodReanalyzeResponse>,
-      invalidatesTags: (_result, _error, matchRoomId) => [
+      invalidatesTags: (_result, _error, { matchRoomId }) => [
         { type: "MatchReviewDetail", id: matchRoomId },
         "Matches",
       ],

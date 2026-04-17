@@ -43,7 +43,7 @@ function MatchRoomContent() {
         isNewUser={isNewUser}
         activePath="/dashboard/match-room"
       />
-      <main className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth">
+      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth scroll-pt-20">
         <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
         
         {/* Decorative Background */}

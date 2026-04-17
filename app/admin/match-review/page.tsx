@@ -87,6 +87,18 @@ import { sideAndKitLine } from "@/components/match-room/match-room-presentation-
 
 type ReviewMatchRoom = ReviewQueueItem["matchRoom"];
 
+/** Twitch/YouTube rows are the only platforms the VOD worker analyzes. */
+function hasTwitchOrYoutubeStreamRow(
+  room: ReviewMatchRoom,
+  playerId: string,
+): boolean {
+  return room.streams.some((s) => {
+    if (s.playerId !== playerId) return false;
+    const p = String(s.platform).toUpperCase();
+    return p === "TWITCH" || p === "YOUTUBE";
+  });
+}
+
 const LOOKUP_MATCH_STATUS_OPTIONS = [
   "SCHEDULED",
   "ROOM_ACTIVE",
@@ -181,6 +193,21 @@ function streamPlatformLabel(platform: string | null | undefined): string | null
   if (platform === "TWITCH") return "Twitch";
   if (platform === "YOUTUBE") return "YouTube";
   return platform;
+}
+
+/**
+ * `broadcastReplayUrl` is YouTube when the room has a featured video id; otherwise it falls back to
+ * the first resolved player replay (often Twitch VOD). Label from the URL host.
+ */
+function featuredBroadcastLabelFromUrl(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
+    return "Featured broadcast (YouTube)";
+  }
+  if (lower.includes("twitch.tv")) {
+    return "Featured broadcast (Twitch)";
+  }
+  return "Featured broadcast";
 }
 
 /** Stream gate: platform + channel/handle from room, when the player used the gate. */
@@ -1360,6 +1387,8 @@ function ReviewDetailDialog({
   const [showAllStreams, setShowAllStreams] = useState(false);
   const [pipelineLog, setPipelineLog] = useState<PipelineActionLogEntry[]>([]);
   const [showRerunConfirm, setShowRerunConfirm] = useState(false);
+  /** `null` = all VALID Twitch/YouTube streams in the room; otherwise that player’s stream row(s) only. */
+  const [vodRerunTargetPlayerId, setVodRerunTargetPlayerId] = useState<string | null>(null);
   const [makeDecision, { isLoading }] = useMakeReviewDecisionMutation();
   const { data: detail, isFetching: detailFetching } = useGetAdminMatchRoomPipelineQuery(
     matchRoomId ?? "",
@@ -1409,7 +1438,10 @@ function ReviewDetailDialog({
     if (!matchRoomId) return;
     setShowRerunConfirm(false);
     try {
-      const data = await rerunVod(matchRoomId).unwrap();
+      const data = await rerunVod({
+        matchRoomId,
+        targetPlayerId: vodRerunTargetPlayerId,
+      }).unwrap();
       appendPipelineLog({
         kind: "vod_requeue",
         title: "VOD content analysis re-queue",
@@ -1427,7 +1459,7 @@ function ReviewDetailDialog({
           "Failed to re-queue VOD analysis",
       );
     }
-  }, [matchRoomId, rerunVod, appendPipelineLog]);
+  }, [matchRoomId, rerunVod, appendPipelineLog, vodRerunTargetPlayerId]);
 
   const handleRerunVod = useCallback(() => {
     if (!matchRoomId) return;
@@ -1516,6 +1548,8 @@ function ReviewDetailDialog({
   const p1 = room.match.player1;
   const p2 = room.match.player2;
   const confirmedResult = room.match.result;
+  const p1VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p1.id);
+  const p2VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p2.id);
 
   const prefillScores = () => {
     const rollup = rollupVodAnalysisForRoom(
@@ -1546,6 +1580,34 @@ function ReviewDetailDialog({
             <span className="block font-semibold text-foreground">
               Are you sure you want to discard the current VOD-confirmed score and re-analyze?
             </span>
+            <div className="space-y-2 pt-2 [&_*]:text-foreground">
+              <Label htmlFor="vod-rerun-scope-confirm" className="text-sm font-medium">
+                Stream scope
+              </Label>
+              <Select
+                value={vodRerunTargetPlayerId ?? "all"}
+                onValueChange={(v) =>
+                  setVodRerunTargetPlayerId(v === "all" ? null : v)
+                }
+              >
+                <SelectTrigger id="vod-rerun-scope-confirm" className="rounded-xl w-full">
+                  <SelectValue placeholder="Choose streams" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Twitch / YouTube streams</SelectItem>
+                  <SelectItem value={p1.id} disabled={!p1VodStreamRow}>
+                    {p1.profile?.displayName ?? "Player 1"} (their stream only)
+                  </SelectItem>
+                  <SelectItem value={p2.id} disabled={!p2VodStreamRow}>
+                    {p2.profile?.displayName ?? "Player 2"} (their stream only)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                Player-only options require a Twitch or YouTube stream row for that player. If the row
+                is still invalid, sync replays or fix the URL, then rerun.
+              </p>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -2038,6 +2100,28 @@ function ReviewDetailDialog({
                       )}
                       Refresh replay links
                     </Button>
+                    <Select
+                      value={vodRerunTargetPlayerId ?? "all"}
+                      onValueChange={(v) =>
+                        setVodRerunTargetPlayerId(v === "all" ? null : v)
+                      }
+                    >
+                      <SelectTrigger
+                        className="rounded-xl w-[min(100%,14rem)] h-9 text-xs"
+                        aria-label="VOD analysis stream scope"
+                      >
+                        <SelectValue placeholder="Scope" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Twitch / YouTube</SelectItem>
+                        <SelectItem value={p1.id} disabled={!p1VodStreamRow}>
+                          {p1.profile?.displayName ?? "P1"} only
+                        </SelectItem>
+                        <SelectItem value={p2.id} disabled={!p2VodStreamRow}>
+                          {p2.profile?.displayName ?? "P2"} only
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                     <Button
                       type="button"
                       variant="secondary"
@@ -2116,7 +2200,7 @@ function ReviewDetailDialog({
                     {room.broadcastReplayUrl ? (
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pt-2 border-t border-border/40">
                         <span className="font-medium text-muted-foreground shrink-0">
-                          Featured broadcast (YouTube)
+                          {featuredBroadcastLabelFromUrl(room.broadcastReplayUrl)}
                         </span>
                         <a
                           href={room.broadcastReplayUrl}

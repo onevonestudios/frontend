@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MatchRoomDto, StreamGateSnapshotDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { MatchRoomEmbed } from "./MatchRoomEmbed";
 import { Badge } from "@/components/ui/badge";
-import { ShieldCheck, Video, Info } from "lucide-react";
+import { ShieldCheck, Video, Info, Clock } from "lucide-react";
 
 interface MatchRoomSidebarProps {
   room: MatchRoomDto;
@@ -13,6 +13,38 @@ interface MatchRoomSidebarProps {
 }
 
 export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebarProps) {
+  const deadlineMs = room.streamSetupDeadlineAt
+    ? new Date(room.streamSetupDeadlineAt).getTime()
+    : null;
+  const showStreamSetupInInfo =
+    !room.matchStartedAt && Boolean(room.streamSetupDeadlineAt);
+
+  const [streamSetupLabel, setStreamSetupLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!deadlineMs || !showStreamSetupInInfo) {
+      setStreamSetupLabel(null);
+      return;
+    }
+    const tick = () => {
+      if (gate?.streamSetupExpired) {
+        setStreamSetupLabel("Expired");
+        return;
+      }
+      const left = deadlineMs - Date.now();
+      if (left <= 0) {
+        setStreamSetupLabel("Expired");
+        return;
+      }
+      const m = Math.floor(left / 60000);
+      const s = Math.floor((left % 60000) / 1000);
+      setStreamSetupLabel(`${m}:${s.toString().padStart(2, "0")}`);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [deadlineMs, showStreamSetupInInfo, gate?.streamSetupExpired]);
+
   const showEmbed =
     gate?.atLeastOneLive &&
     (gate.featuredEmbed.twitchChannel ||
@@ -128,6 +160,41 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
           <Info className="size-5 text-primary" />
           <h3 className="font-black font-heading tracking-tight text-lg">Match Info</h3>
         </div>
+
+        {showStreamSetupInInfo && streamSetupLabel && (
+          <div
+            className={`rounded-2xl border px-4 py-3 flex items-center gap-3 ${
+              streamSetupLabel === "Expired" || gate?.streamSetupExpired
+                ? "border-destructive/40 bg-destructive/10"
+                : "border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/15"
+            }`}
+          >
+            <Clock
+              className={`size-6 shrink-0 ${
+                streamSetupLabel === "Expired" || gate?.streamSetupExpired
+                  ? "text-destructive"
+                  : "text-amber-700 dark:text-amber-400"
+              }`}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                Stream setup time left
+              </p>
+              <p
+                className={`font-black font-heading tracking-tight tabular-nums leading-none mt-1 ${
+                  streamSetupLabel === "Expired" || gate?.streamSetupExpired
+                    ? "text-lg text-destructive"
+                    : "text-3xl text-foreground"
+                }`}
+              >
+                {streamSetupLabel === "Expired" || gate?.streamSetupExpired
+                  ? "Expired"
+                  : streamSetupLabel}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-4">
           <div>

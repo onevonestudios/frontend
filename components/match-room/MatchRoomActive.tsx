@@ -841,11 +841,12 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const handleRefreshReplays = useCallback(async () => {
     try {
       await refreshStreamReplays(roomCode).unwrap();
+      await refetch();
       toast.success("Replay links refreshed");
     } catch {
       toast.error("Could not refresh replay links");
     }
-  }, [roomCode, refreshStreamReplays]);
+  }, [roomCode, refreshStreamReplays, refetch]);
 
   const serverMatchComplete =
     room &&
@@ -857,8 +858,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     const r = room.match.result!;
     const isForfeit = r.status === "FORFEIT";
     return (
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
-        <div className="xl:col-span-8 flex flex-col gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
+        <div className="xl:col-span-8 flex flex-col gap-6 min-w-0">
           <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
             <div
               className={`size-20 rounded-full flex items-center justify-center mb-2 ${
@@ -900,7 +901,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             )}
           </div>
         </div>
-        <div className="xl:col-span-4 flex flex-col gap-6">
+        <div className="xl:col-span-4 flex flex-col gap-6 xl:sticky xl:top-20 xl:self-start w-full min-w-0">
           <MatchRoomSidebar room={room} gate={gate} isGateLoading={isGateLoading} />
         </div>
       </div>
@@ -908,10 +909,10 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
       {/* Left Column - Main Content */}
-      <div className="xl:col-span-8 flex flex-col gap-6">
-        <div className="flex items-center justify-between p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+      <div className="xl:col-span-8 flex flex-col gap-6 min-w-0">
+        <div className="flex items-center justify-between p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm xl:sticky xl:top-20 xl:z-30 ring-1 ring-border/30">
           <div className="flex items-center gap-4">
             <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
               <Shield className="size-6 text-primary" />
@@ -1323,7 +1324,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
       </div>
 
       {/* Right Column - Sidebar */}
-      <div className="xl:col-span-4 flex flex-col gap-6">
+      <div className="xl:col-span-4 flex flex-col gap-6 xl:sticky xl:top-20 xl:self-start w-full min-w-0">
         {room && (
           <MatchRoomSidebar
             room={room}
