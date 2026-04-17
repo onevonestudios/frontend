@@ -34,8 +34,11 @@ interface ProofSubmissionProps {
   hardDeadline?: boolean;
   /** Resolved Twitch VOD / YouTube archive for this player (from match room), when available. */
   myReplayUrl?: string | null;
-  /** When true, player has a Twitch/YouTube stream linked — they may submit stream proof even before a VOD URL exists. */
-  hasLinkedStreamReplay?: boolean;
+  /**
+   * When true, this player may use stream replay as proof: they have a resolved replay URL and/or
+   * a non-invalid Twitch/YouTube stream row on the room (not gate-only activation).
+   */
+  eligibleForReplayProof?: boolean;
   proofs?: MatchProofDto[];
   /** When admin requested more proof, replay can be submitted again */
   isInfoRequested?: boolean;
@@ -52,7 +55,7 @@ export function ProofSubmission({
   allowedTypes = ["SCREENSHOT", "VIDEO"],
   hardDeadline = false,
   myReplayUrl,
-  hasLinkedStreamReplay = false,
+  eligibleForReplayProof = false,
   proofs = [],
   isInfoRequested = false,
 }: ProofSubmissionProps) {
@@ -81,8 +84,7 @@ export function ProofSubmission({
     (myProof.proofType === "SCREENSHOT" || myProof.proofType === "VIDEO") &&
     !isInfoRequested;
   const showReplayAsProof =
-    (!!myReplayUrl?.trim() || hasLinkedStreamReplay) &&
-    (!myProof || !!isInfoRequested);
+    eligibleForReplayProof && (!myProof || !!isInfoRequested);
 
   useEffect(() => {
     if (!proofDeadline) return;
@@ -272,7 +274,7 @@ export function ProofSubmission({
 
       {!isBlocked && showReplayAsProof && (
         <div className="flex flex-col gap-3 p-5 rounded-2xl border border-primary/25 bg-primary/5">
-          {hasLinkedStreamReplay && !myReplayUrl?.trim() && (
+          {eligibleForReplayProof && !myReplayUrl?.trim() && (
             <div className="flex items-start gap-3 p-3 rounded-xl border border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-200">
               <AlertTriangle className="size-4 shrink-0 mt-0.5" />
               <p className="text-xs font-medium leading-relaxed">
@@ -289,7 +291,7 @@ export function ProofSubmission({
                 Use your stream replay as proof
               </p>
               <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-                {hasLinkedStreamReplay && !myReplayUrl?.trim() ? (
+                {eligibleForReplayProof && !myReplayUrl?.trim() ? (
                   <>
                     Submitting uses your linked channel; if no valid VOD is tied to this match,
                     upload a <span className="font-semibold text-foreground/80">screenshot or video</span>{" "}

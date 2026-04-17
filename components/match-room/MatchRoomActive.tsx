@@ -15,7 +15,6 @@ import {
   useRefreshStreamReplaysMutation,
   useConfirmTeamForRoomMutation,
   type MatchRoomDto,
-  type MatchStreamSummaryDto,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
@@ -62,18 +61,6 @@ type RoomScoreConfirmedSocket = {
   player2ConfirmedP1Score?: number | null;
   player2ConfirmedP2Score?: number | null;
 };
-
-function latestMatchStreamForPlayer(
-  streams: MatchRoomDto["streams"] | undefined,
-  playerId: string,
-): MatchStreamSummaryDto | undefined {
-  if (!streams?.length) return undefined;
-  const mine = streams.filter((s) => s.playerId === playerId);
-  if (mine.length === 0) return undefined;
-  return mine.reduce((best, cur) =>
-    new Date(cur.createdAt).getTime() >= new Date(best.createdAt).getTime() ? cur : best,
-  );
-}
 
 function canSubmitEndMatchScores(p1: string, p2: string): boolean {
   const s1 = parseInt(String(p1).trim(), 10);
@@ -321,26 +308,21 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     return () => clearInterval(id);
   }, [needsReplayPoll, refetch]);
 
-  const hasLinkedStreamReplay = useMemo(() => {
-    const streams = room?.streams;
-    if (streams?.length) {
-      const fromRows = streams.some(
+  /** Stream replay proof: require a resolved replay URL or a non-invalid Twitch/YouTube stream row. */
+  const eligibleForReplayProof = useMemo(() => {
+    if (!room || !userId) return false;
+    const myReplay =
+      room.match.player1Id === userId ? room.player1ReplayUrl : room.player2ReplayUrl;
+    if (myReplay?.trim()) return true;
+    return (
+      room.streams?.some(
         (s) =>
           s.playerId === userId &&
-          (s.platform === "TWITCH" || s.platform === "YOUTUBE"),
-      );
-      if (fromRows) return true;
-    }
-    const isP1 = room?.match?.player1Id === userId;
-    const platform = isP1 ? room?.player1StreamPlatform : room?.player2StreamPlatform;
-    return platform === "TWITCH" || platform === "YOUTUBE";
-  }, [
-    room?.streams,
-    room?.match?.player1Id,
-    room?.player1StreamPlatform,
-    room?.player2StreamPlatform,
-    userId,
-  ]);
+          (s.platform === "TWITCH" || s.platform === "YOUTUBE") &&
+          s.validationStatus !== "INVALID",
+      ) ?? false
+    );
+  }, [room, userId]);
 
   // Poll whenever we have room details; do not require status === ACTIVE (avoids missing
   // polls if the client briefly has a stale WAITING payload after both players join).
@@ -812,8 +794,6 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     }
   }, [roomCode, streamUrlDraft, submitRoomStream, refetch]);
 
-  const myLatestStream = latestMatchStreamForPlayer(room?.streams, userId);
-
   const bothPlayersStreaming = useMemo(() => {
     if (!room) return false;
     const p1 =
@@ -1233,7 +1213,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   ? room.player1ReplayUrl
                   : room.player2ReplayUrl
               }
-              hasLinkedStreamReplay={hasLinkedStreamReplay}
+              eligibleForReplayProof={eligibleForReplayProof}
               proofs={room.proofs}
               isInfoRequested={isInfoRequested}
               onSubmitted={() => {
