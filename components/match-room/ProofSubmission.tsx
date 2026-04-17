@@ -272,6 +272,16 @@ export function ProofSubmission({
 
       {!isBlocked && showReplayAsProof && (
         <div className="flex flex-col gap-3 p-5 rounded-2xl border border-primary/25 bg-primary/5">
+          {hasLinkedStreamReplay && !myReplayUrl?.trim() && (
+            <div className="flex items-start gap-3 p-3 rounded-xl border border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+              <p className="text-xs font-medium leading-relaxed">
+                We could not resolve a broadcast archive that covers this match window (or it is
+                still processing). Prefer a scoreboard screenshot or match video below; you can
+                still try stream proof if a VOD becomes available.
+              </p>
+            </div>
+          )}
           <div className="flex items-start gap-3">
             <Video className="size-5 shrink-0 text-primary mt-0.5" />
             <div className="space-y-1">
@@ -279,10 +289,20 @@ export function ProofSubmission({
                 Use your stream replay as proof
               </p>
               <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-                We submit your broadcast as{" "}
-                <span className="font-semibold text-foreground/80">stream proof</span>. If the VOD
-                is still processing, you can submit anyway — the archive is linked automatically
-                when ready. That is enough for your proof — a screenshot or video is optional.
+                {hasLinkedStreamReplay && !myReplayUrl?.trim() ? (
+                  <>
+                    Submitting uses your linked channel; if no valid VOD is tied to this match,
+                    upload a <span className="font-semibold text-foreground/80">screenshot or video</span>{" "}
+                    instead.
+                  </>
+                ) : (
+                  <>
+                    We submit your broadcast as{" "}
+                    <span className="font-semibold text-foreground/80">stream proof</span>. If the VOD
+                    is still processing, you can submit anyway — the archive is linked automatically
+                    when ready. That is enough for your proof — a screenshot or video is optional.
+                  </>
+                )}
               </p>
             </div>
           </div>
