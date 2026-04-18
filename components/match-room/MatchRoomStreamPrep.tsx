@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   useActivateStreamMutation,
@@ -14,13 +14,21 @@ import { toast } from "sonner";
 import {
   Loader2,
   Play,
-  Radio,
   ShieldCheck,
   Clock,
   AlertTriangle,
   ExternalLink,
   Copy,
+  ChevronDown,
+  CheckCircle2,
+  Circle,
+  Tv,
+  Eye,
+  Swords,
+  Activity,
 } from "lucide-react";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 function parseApiError(err: unknown): string {
   const e = err as {
@@ -56,6 +64,8 @@ export function MatchRoomStreamPrep({
   const [activateStream, { isLoading: isActivating }] = useActivateStreamMutation();
   const [issueOverlayToken, { isLoading: overlayBusy }] = useIssueOverlayTokenMutation();
 
+  const [codeAcknowledged, setCodeAcknowledged] = useState(false);
+
   const verificationCode = gate?.verificationCode ?? room.verificationCode ?? "—";
 
   const isPlayer1 = room.match.player1Id === userId;
@@ -65,11 +75,17 @@ export function MatchRoomStreamPrep({
   const p1Name = room.match.player1?.profile?.displayName ?? "Player 1";
   const p2Name = room.match.player2?.profile?.displayName ?? "Player 2";
 
+  // Global readiness
   const presentationReady =
     room.player1Side != null &&
     room.player2Side != null &&
     Boolean(room.player1KitColor?.trim()) &&
     Boolean(room.player2KitColor?.trim());
+
+  // Personal readiness
+  const mySide = isPlayer1 ? room.player1Side : room.player2Side;
+  const myKit = isPlayer1 ? room.player1KitColor : room.player2KitColor;
+  const myPresentationReady = mySide != null && Boolean(myKit?.trim());
 
   const presentationHint = (() => {
     if (presentationReady) return null;
@@ -79,7 +95,7 @@ export function MatchRoomStreamPrep({
     if (!room.player1KitColor?.trim()) missing.push(`${p1Name}: jersey colour`);
     if (!room.player2KitColor?.trim()) missing.push(`${p2Name}: jersey colour`);
     return missing.length
-      ? `Still needed — ${missing.join(", ")}. Use “Your side on the broadcast” above.`
+      ? `Still needed — ${missing.join(", ")}.`
       : null;
   })();
 
@@ -112,13 +128,10 @@ export function MatchRoomStreamPrep({
   const copyObsOverlayUrl = useCallback(async () => {
     try {
       const { token } = await issueOverlayToken(roomCode).unwrap();
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
       const url = `${origin}/overlay/match-room?token=${encodeURIComponent(token)}`;
       await navigator.clipboard.writeText(url);
-      toast.success(
-        "Overlay link copied — OBS Browser Source, second screen, or phone browser; or use stream title instead",
-      );
+      toast.success("Overlay link copied — OBS Browser Source, second screen, or phone browser; or use stream title instead");
     } catch (err) {
       toast.error(parseApiError(err));
     }
@@ -140,286 +153,268 @@ export function MatchRoomStreamPrep({
     [activateStream, roomCode],
   );
 
-  const phaseLabel = gate?.roomStreamPhase?.replace(/_/g, " ") ?? "Loading…";
+  // Stepper Logic
+  const step1Complete = !!my?.activated || !!their?.activated;
+  const step2Complete = codeAcknowledged || !my?.activated; // Optional if I'm not the one streaming
+  const step3Complete = myPresentationReady;
+  const step4Complete = !!gate?.streamStable;
+  const canStartMatch = gate?.streamStable && presentationReady && !gate?.streamSetupExpired && !isGateLoading;
 
-  const showEmbed =
-    gate?.atLeastOneLive &&
-    (gate.featuredEmbed.twitchChannel ||
-      gate.featuredEmbed.youtubeVideoId ||
-      gate.featuredEmbed.youtubeChannelId);
+  // Auto-expand the first incomplete step
+  const [openStep, setOpenStep] = useState<number>(1);
+  
+  useEffect(() => {
+    if (!step1Complete) setOpenStep(1);
+    else if (!step2Complete) setOpenStep(2);
+    else if (!step3Complete) setOpenStep(3);
+    else if (!step4Complete) setOpenStep(4);
+    else setOpenStep(5);
+  }, [step1Complete, step2Complete, step3Complete, step4Complete]);
+
+  const StepHeader = ({ 
+    num, 
+    title, 
+    icon: Icon, 
+    isComplete, 
+    isOpen, 
+    onClick 
+  }: { 
+    num: number, 
+    title: string, 
+    icon: any, 
+    isComplete: boolean, 
+    isOpen: boolean, 
+    onClick: () => void 
+  }) => (
+    <button 
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center justify-between gap-3 p-4 transition-colors focus:outline-none group",
+        isOpen ? "bg-primary/5" : "hover:bg-muted/50"
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <div className={cn(
+          "flex size-8 items-center justify-center rounded-full border-2 transition-colors",
+          isComplete ? "bg-emerald-500 border-emerald-500 text-white shadow-sm shadow-emerald-500/20" : 
+          isOpen ? "border-primary text-primary" : "border-muted-foreground/30 text-muted-foreground"
+        )}>
+          {isComplete ? <CheckCircle2 className="size-4" /> : <span className="text-xs font-black">{num}</span>}
+        </div>
+        <div className="text-left flex flex-col">
+          <span className={cn(
+            "text-sm font-bold",
+            isComplete ? "text-foreground" : isOpen ? "text-primary" : "text-muted-foreground"
+          )}>{title}</span>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        {isComplete && <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-bold text-[10px] uppercase">Done</Badge>}
+        <ChevronDown className={cn(
+          "size-4 shrink-0 transition-transform duration-300",
+          isOpen ? "rotate-180 text-primary" : "text-muted-foreground",
+          isComplete && !isOpen ? "opacity-0" : "opacity-100"
+        )} />
+      </div>
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-8 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
-      <div className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
-          <Radio className="size-4" />
-          Pre-match stream ritual
+    <div className="flex flex-col gap-6 p-6 sm:p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+      <div className="text-center space-y-3 mb-2">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
+          <Tv className="size-4" />
+          Pre-match Checklist
         </div>
         <h3 className="text-2xl font-black font-heading tracking-tight">
-          Verify & go live
+          Verify & Go Live
         </h3>
         <p className="text-muted-foreground font-medium text-sm max-w-lg mx-auto leading-relaxed">
-          At least one player links Twitch or YouTube and goes live from that channel. Show this match
-          code on-screen (squad name, overlay, or title). Kick off unlocks once a stream is stable (~25s).
-          The other player can still activate if they broadcast too.
+          Complete these steps to unlock kick off. At least one player must stream the match.
         </p>
       </div>
 
       {gate?.streamSetupExpired && (
-        <div className="flex items-start gap-3 p-4 rounded-2xl border border-destructive/30 bg-destructive/5">
+        <div className="flex items-start gap-3 p-4 rounded-2xl border border-destructive/30 bg-destructive/5 animate-in fade-in slide-in-from-bottom-2">
           <AlertTriangle className="size-5 shrink-0 text-destructive mt-0.5" />
           <div>
             <p className="font-bold text-destructive text-sm">Stream setup time expired</p>
             <p className="text-sm text-muted-foreground mt-1">
-              This room can no longer be started. Contact support or your league admin if you need
-              help.
+              This room can no longer be started. Contact support or your league admin if you need help.
             </p>
           </div>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-primary/25 bg-primary/5 p-5 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Match verification code
-          </p>
-          <p className="text-3xl sm:text-4xl font-mono font-black tracking-[0.2em] text-primary">
-            {verificationCode}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Make this code visible on your broadcast before kick off.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border/50 bg-background/80 p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              Room state
-            </span>
-            <Badge variant="outline" className="font-mono text-[10px] uppercase">
-              {isGateLoading ? "…" : phaseLabel}
-            </Badge>
-          </div>
-          {deadlineLabel && !gate?.streamSetupExpired && (
-            <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-              <Clock className="size-4" />
-              Stream setup: <span className="text-foreground tabular-nums">{deadlineLabel}</span>{" "}
-              left
-            </div>
-          )}
-          {gate && (
-            <div className="flex items-center gap-2 text-sm">
-              <ShieldCheck className="size-4 text-emerald-600" />
-              <span className="text-muted-foreground">Trust:</span>
-              <span className="font-bold">{gate.trustLevel}</span>
-              <span className="text-muted-foreground text-xs">({gate.confidence}%)</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <MatchRoomStreamPresentation roomCode={roomCode} room={room} userId={userId} />
-
-      <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/5 p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Copy className="size-4 text-cyan-600" />
-          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Showing the verification code on stream (optional)
-          </p>
-        </div>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          After the match we may check your <strong className="text-foreground">VOD</strong> for this room’s code: early
-          video frames <strong className="text-foreground">and</strong>, when the platform allows, your{" "}
-          <strong className="text-foreground">stream or video title</strong>. You do{" "}
-          <strong className="text-foreground">not</strong> need OBS. Many players stream straight from a{" "}
-          <strong className="text-foreground">PS5, Xbox, or phone</strong>—those apps usually cannot add a “browser
-          overlay,” so use one of the options below.
-        </p>
-        <div className="rounded-xl border border-border/50 bg-background/50 p-4 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-            If you stream from a console (no OBS)
-          </p>
-          <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 leading-relaxed">
-            <li>
-              <strong className="text-foreground">Stream title:</strong> Put the room code + verification code in your{" "}
-              <strong className="text-foreground">Twitch or YouTube stream title</strong> before you go live, and leave it
-              up for ~10–15 seconds after kick off (that title is also what we can read from the platform after the match).
-              You can change the title back right after. Use the Twitch/YouTube app on your phone if the console UI is
-              awkward.
-            </li>
-            <li>
-              <strong className="text-foreground">In-game text:</strong> Squad name, club name, or any on-screen label the
-              broadcast shows clearly (already mentioned above).
-            </li>
-            <li>
-              <strong className="text-foreground">Second screen:</strong> Copy the link below, open it on a{" "}
-              <strong className="text-foreground">phone, tablet, or laptop</strong> in fullscreen. If your stream includes a{" "}
-              <strong className="text-foreground">webcam</strong>, hold that device so the code is readable for ~10–15s after
-              kick off (works for some setups).
-            </li>
-          </ul>
-        </div>
-        <div className="rounded-xl border border-border/50 bg-background/50 p-4 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-            If you use OBS, Streamlabs, or similar on PC
-          </p>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            <strong className="text-foreground">OBS</strong> is free software that sends your game + overlays to Twitch/YouTube.
-            The link below opens a <strong className="text-foreground">simple page</strong> with the code in large text.
-          </p>
-          <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1.5 leading-relaxed">
-            <li>
-              Click <strong className="text-foreground">Copy overlay link</strong>, then in OBS:{" "}
-              <strong className="text-foreground">Sources → + → Browser</strong>, paste the URL, size about{" "}
-              <strong className="text-foreground">800×200</strong> (or full width so it’s readable).
-            </li>
-            <li>
-              After kick off, show that source for ~<strong className="text-foreground">10–15 seconds</strong>, then hide it
-              and play as normal.
-            </li>
-          </ol>
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="font-bold"
-          disabled={overlayBusy}
-          onClick={() => void copyObsOverlayUrl()}
+      {/* Stepper Container */}
+      <div className="flex flex-col gap-3">
+        
+        {/* Step 1 */}
+        <Collapsible 
+          open={openStep === 1} 
+          onOpenChange={() => setOpenStep(1)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
         >
-          {overlayBusy ? <Loader2 className="size-4 animate-spin" /> : <Copy className="size-4" />}
-          <span className="ml-2">Copy overlay link</span>
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          One-time link for this room. Safe to paste into a browser or OBS; don’t share it publicly if you want the code
-          private to this match.
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-border/50 p-5 space-y-3">
-          <p className="font-bold text-sm">{isPlayer1 ? p1Name : p2Name} (you)</p>
-          {my?.activated ? (
-            <p className="text-sm text-muted-foreground">
-              Activated{" "}
-              <span className="font-mono font-bold text-foreground">{my.platform}</span>
-              {my.subject ? (
-                <>
-                  {" "}
-                  · <span className="font-mono text-xs">{my.subject}</span>
-                </>
-              ) : null}
-              {my.isLive ? (
-                <Badge className="ml-2 bg-emerald-600">Live</Badge>
+          <StepHeader num={1} title="Choose streaming platform" icon={Tv} isComplete={step1Complete} isOpen={openStep === 1} onClick={() => setOpenStep(1)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+              {my?.activated ? (
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-bold text-foreground">You are activated on <span className="text-primary">{my.platform}</span></p>
+                    <p className="text-xs text-muted-foreground mt-1">{my.subject}</p>
+                  </div>
+                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20"><CheckCircle2 className="size-3 mr-1"/> Ready</Badge>
+                </div>
               ) : (
-                <Badge variant="secondary" className="ml-2">
-                  Offline
-                </Badge>
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Link <Link href="/profile" className="text-primary font-bold hover:underline inline-flex items-center gap-1">Twitch or YouTube <ExternalLink className="size-3" /></Link> before choosing a platform here. Only one player is required to stream.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" onClick={() => handleActivate("TWITCH")} disabled={isActivating} className="font-bold bg-[#6441a5] hover:bg-[#6441a5]/90 text-white">
+                      {isActivating && <Loader2 className="size-4 animate-spin mr-2" />} Use Twitch
+                    </Button>
+                    <Button type="button" onClick={() => handleActivate("YOUTUBE")} disabled={isActivating} className="font-bold bg-[#ff0000] hover:bg-[#ff0000]/90 text-white">
+                      {isActivating && <Loader2 className="size-4 animate-spin mr-2" />} Use YouTube
+                    </Button>
+                  </div>
+                </div>
               )}
-            </p>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Link{" "}
-                <Link href="/profile" className="text-primary font-bold underline-offset-4 hover:underline inline-flex items-center gap-1">
-                  Twitch or YouTube in Profile <ExternalLink className="size-3" />
-                </Link>{" "}
-                before choosing a platform here.
+              {their?.activated && !my?.activated && (
+                <div className="mt-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-amber-600" />
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                    <strong className="font-bold">{isPlayer1 ? p2Name : p1Name}</strong> has activated their stream. You don't have to broadcast unless you want to.
+                  </p>
+                </div>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Step 2 */}
+        <Collapsible 
+          open={openStep === 2} 
+          onOpenChange={() => setOpenStep(2)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+        >
+          <StepHeader num={2} title="Show code on broadcast" icon={Eye} isComplete={step2Complete} isOpen={openStep === 2} onClick={() => setOpenStep(2)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+              <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-primary/5 border border-primary/20">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Verification Code</p>
+                <p className="text-3xl font-mono font-black tracking-[0.2em] text-primary">{verificationCode}</p>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Include this code in your <strong className="text-foreground">stream title</strong>, <strong className="text-foreground">squad name</strong>, or as an <strong className="text-foreground">on-screen overlay</strong> for the first 15 seconds of the match.
               </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={isActivating}
-                  onClick={() => handleActivate("TWITCH")}
-                  className="font-bold"
-                >
-                  {isActivating ? <Loader2 className="size-4 animate-spin" /> : null}
-                  Use Twitch
+              
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outline" size="sm" onClick={() => void copyObsOverlayUrl()} disabled={overlayBusy} className="font-bold">
+                  {overlayBusy ? <Loader2 className="size-4 animate-spin mr-2" /> : <Copy className="size-4 mr-2" />} Copy Overlay URL
                 </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={isActivating}
-                  onClick={() => handleActivate("YOUTUBE")}
-                  className="font-bold"
-                >
-                  Use YouTube
+                <Button type="button" onClick={() => setCodeAcknowledged(true)} className="font-bold">
+                  <CheckCircle2 className="size-4 mr-2" /> I've added the code
                 </Button>
               </div>
             </div>
-          )}
-        </div>
-        <div className="rounded-2xl border border-border/50 p-5 space-y-2">
-          <p className="font-bold text-sm">{isPlayer1 ? p2Name : p1Name} (opponent)</p>
-          {their?.activated ? (
-            <p className="text-sm text-muted-foreground">
-              <span className="font-mono font-bold text-foreground">{their.platform}</span>
-              {their.isLive ? (
-                <Badge className="ml-2 bg-emerald-600">Live</Badge>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Step 3 */}
+        <Collapsible 
+          open={openStep === 3} 
+          onOpenChange={() => setOpenStep(3)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+        >
+          <StepHeader num={3} title="Select sides on broadcast" icon={Swords} isComplete={step3Complete} isOpen={openStep === 3} onClick={() => setOpenStep(3)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <MatchRoomStreamPresentation roomCode={roomCode} room={room} userId={userId} />
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Step 4 */}
+        <Collapsible 
+          open={openStep === 4} 
+          onOpenChange={() => setOpenStep(4)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+        >
+          <StepHeader num={4} title="Check active stream" icon={Activity} isComplete={step4Complete} isOpen={openStep === 4} onClick={() => setOpenStep(4)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-3 rounded-lg border border-border/50 bg-muted/30">
+                  <p className="text-xs font-bold text-muted-foreground mb-2">You</p>
+                  {my?.activated ? (
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-sm font-bold">{my.platform}</span>
+                      <Badge variant={my.isLive ? "default" : "secondary"} className={my.isLive ? "bg-emerald-500" : ""}>{my.isLive ? "Live" : "Offline"}</Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">Not activated</p>
+                  )}
+                </div>
+                <div className="p-3 rounded-lg border border-border/50 bg-muted/30">
+                  <p className="text-xs font-bold text-muted-foreground mb-2">Opponent</p>
+                  {their?.activated ? (
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-sm font-bold">{their.platform}</span>
+                      <Badge variant={their.isLive ? "default" : "secondary"} className={their.isLive ? "bg-emerald-500" : ""}>{their.isLive ? "Live" : "Offline"}</Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">Not activated</p>
+                  )}
+                </div>
+              </div>
+
+              {!gate?.streamStable ? (
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-sm font-medium">
+                  <Loader2 className="size-4 animate-spin shrink-0" />
+                  {gate?.atLeastOneLive ? "Analyzing stream stability (~25s remaining)..." : "Waiting for an activated channel to go live..."}
+                </div>
               ) : (
-                <Badge variant="secondary" className="ml-2">
-                  Not live
-                </Badge>
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-sm font-bold">
+                  <CheckCircle2 className="size-5 shrink-0" />
+                  Stream is stable and ready!
+                </div>
               )}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Not activated yet — optional if the other player is live.
-            </p>
-          )}
-        </div>
+
+              {deadlineLabel && !gate?.streamSetupExpired && (
+                <div className="flex items-center justify-center gap-2 mt-4 text-xs font-bold text-muted-foreground bg-background py-2 rounded-full border border-border/50">
+                  <Clock className="size-3" />
+                  Time remaining: <span className="text-foreground tabular-nums">{deadlineLabel}</span>
+                </div>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+        
       </div>
 
-      {!gate?.atLeastOneLive && gate?.atLeastOneActivated && (
-        <p className="text-center text-sm font-medium text-muted-foreground">
-          Waiting for a live stream on an activated channel…
-        </p>
-      )}
-
-      {gate?.atLeastOneLive && !gate.streamStable && (
-        <p className="text-center text-sm text-amber-600 dark:text-amber-400 font-medium bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
-          Hold steady — stream must stay live ~25s with consecutive checks before kick off.
-        </p>
-      )}
-
-      <div className="flex flex-col items-center gap-3 pt-2">
+      {/* Step 5: Start Match Button */}
+      <div className="flex flex-col items-center gap-3 pt-4 border-t border-border/50">
         <Button
           onClick={onStartMatch}
-          disabled={
-            isStarting ||
-            !gate?.streamStable ||
-            gate?.streamSetupExpired ||
-            isGateLoading ||
-            !presentationReady
-          }
+          disabled={!canStartMatch || isStarting}
           size="lg"
-          className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-500"
+          className="h-14 px-10 w-full sm:w-auto rounded-2xl font-black uppercase tracking-wider transition-all duration-300 shadow-xl"
+          style={{
+            backgroundColor: canStartMatch ? 'hsl(var(--primary))' : undefined,
+            opacity: canStartMatch ? 1 : 0.5,
+          }}
         >
           {isStarting ? (
             <Loader2 className="size-5 animate-spin mr-2" />
           ) : (
             <Play className="size-5 mr-2" />
           )}
-          Start match
+          {canStartMatch ? "Start Match" : "Complete Steps to Start"}
         </Button>
         {!presentationReady && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md">
+          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
             {presentationHint}
-          </p>
-        )}
-        {gate && !gate.streamStable && !gate.streamSetupExpired && (
-          <p className="text-xs text-muted-foreground text-center max-w-md">
-            {!gate.atLeastOneActivated &&
-              "At least one player must choose Twitch or YouTube (linked account). "}
-            {gate.atLeastOneActivated &&
-              !gate.atLeastOneLive &&
-              "Go live from your activated Twitch or YouTube channel. "}
-            {gate.atLeastOneActivated &&
-              gate.atLeastOneLive &&
-              !gate.streamStable &&
-              "Keep the stream running until the stability check passes. "}
           </p>
         )}
       </div>

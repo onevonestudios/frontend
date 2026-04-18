@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { Card, CardContent } from "@/components/ui/card";
 import { useGetFeedQuery } from "@/lib/redux/features/feed/feedApiSlice";
+import { resolveAppLinkHref } from "@/lib/resolveAppLinkHref";
 
 export default function FeedPage() {
     const { data: feed = [], isLoading } = useGetFeedQuery({ limit: 40 });
@@ -47,7 +48,7 @@ export default function FeedPage() {
                         ) : (
                             <div className="space-y-4">
                                 {feed.map((item) => (
-                                    <Link key={item.id} href={item.linkUrl}>
+                                    <Link key={item.id} href={resolveAppLinkHref(item.linkUrl)}>
                                         <Card className="border-slate-200 bg-white transition-colors hover:bg-slate-50">
                                             <CardContent className="flex gap-4 p-6">
                                                 <div className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">

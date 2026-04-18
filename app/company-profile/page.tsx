@@ -117,16 +117,16 @@ export default function CompanyProfilePage() {
                   Company profile
                 </span>
               </div>
-              <p className="text-4xl sm:text-6xl md:text-8xl font-black tracking-tighter font-heading leading-[0.95] sm:leading-none">
+              <p className="text-lg sm:text-6xl md:text-8xl font-black tracking-tighter font-heading leading-[0.95] sm:leading-none">
                 oneVone<span className="text-primary">Studios</span>
               </p>
-              <p className="text-lg sm:text-2xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white/90 px-1">
+              <p className="text-sm sm:text-2xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white/90 px-1">
                 The next generation of competitive rewards for EA Sport FC tournaments
               </p>
-              <p className="text-sm sm:text-lg md:text-xl text-slate-400 font-medium max-w-3xl mx-auto font-display leading-relaxed px-2">
+              <p className="text-xs sm:text-lg md:text-xl text-slate-400 font-medium max-w-3xl mx-auto font-display leading-relaxed px-2">
                 Tiered Leagues · Cash Prizes · Sponsor-Backed Events for EA SPORTS FC
               </p>
-              <p className="text-lg sm:text-xl md:text-2xl font-bold text-primary italic font-heading mt-2 sm:mt-4 px-2">
+              <p className="text-sm sm:text-xl md:text-2xl font-bold text-primary italic font-heading mt-2 sm:mt-4 px-2">
                 &quot;The Premier League of Online FC&quot;
               </p>
               <div className="pt-4 sm:pt-8">
@@ -147,10 +147,10 @@ export default function CompanyProfilePage() {
         <Slide isActive={currentSlide === 1} direction={direction}>
           <div className="max-w-6xl w-full mx-auto space-y-8 md:space-y-12">
             <div className="text-center space-y-4 sm:space-y-6 px-1">
-              <h2 className="text-3xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
+              <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
                 The <span className="text-red-500 italic">Problem</span>
               </h2>
-              <p className="text-base sm:text-xl md:text-2xl lg:text-3xl text-slate-300 font-medium leading-relaxed max-w-4xl mx-auto">
+              <p className="text-sm sm:text-xl md:text-2xl lg:text-3xl text-slate-300 font-medium leading-relaxed max-w-4xl mx-auto">
                 Competitive FC gaming is massive but <span className="text-white font-bold">fragmented</span> and{" "}
                 <span className="text-white font-bold">unprofessional</span>.
               </p>
@@ -161,30 +161,30 @@ export default function CompanyProfilePage() {
                 <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
                   <Globe className="size-8" />
                 </div>
-                <h3 className="text-lg sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Fragmented Tournaments</h3>
-                <p className="text-slate-400 font-medium text-sm sm:text-lg">Discord servers and random sites.</p>
+                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Fragmented Tournaments</h3>
+                <p className="text-slate-400 font-medium text-xs sm:text-lg">Discord servers and random sites.</p>
               </div>
 
               <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-red-500/50 transition-colors group">
                 <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
                   <Layers className="size-8" />
                 </div>
-                <h3 className="text-lg sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">No Structured Leagues</h3>
-                <p className="text-slate-400 font-medium text-sm sm:text-lg">Lack of consistent progression or seasonal formats.</p>
+                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">No Structured Leagues</h3>
+                <p className="text-slate-400 font-medium text-xs sm:text-lg">Lack of consistent progression or seasonal formats.</p>
               </div>
 
               <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-red-500/50 transition-colors group">
                 <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
                   <DollarSign className="size-8" />
                 </div>
-                <h3 className="text-lg sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Zero Monetization</h3>
-                <p className="text-slate-400 font-medium text-sm sm:text-lg">Streamers and players struggle to monetize skill.</p>
+                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Zero Monetization</h3>
+                <p className="text-slate-400 font-medium text-xs sm:text-lg">Streamers and players struggle to monetize skill.</p>
               </div>
             </div>
 
             <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-primary/30 bg-primary/10 px-4 sm:px-8 py-6 sm:py-10 text-center mt-6 sm:mt-8">
               <div className="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 animate-pulse" />
-              <p className="relative z-10 text-base sm:text-xl md:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight leading-snug">
+              <p className="relative z-10 text-sm sm:text-xl md:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight leading-snug">
                 Millions of gamers want <span className="text-primary">structured</span>, <span className="text-primary">fair</span>, and{" "}
                 <span className="text-primary">rewarding</span> competition.
               </p>
@@ -196,10 +196,10 @@ export default function CompanyProfilePage() {
         <Slide isActive={currentSlide === 2} direction={direction}>
           <div className="max-w-7xl w-full flex flex-col lg:flex-row gap-8 lg:gap-12 xl:gap-16 items-center min-w-0">
             <div className="flex-1 space-y-6 sm:space-y-8 w-full min-w-0">
-              <h2 className="text-3xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
+              <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
                 The <span className="text-primary italic">Solution</span>
               </h2>
-              <p className="text-base sm:text-lg md:text-xl text-slate-300 font-medium leading-relaxed">
+              <p className="text-sm sm:text-lg md:text-xl text-slate-300 font-medium leading-relaxed">
                 oneVoneStudios is a web-based competitive platform for EA Sports FC, built with full cross-play support and a 20-tier league
                 system modeled after real-world football structures.
               </p>
@@ -216,7 +216,7 @@ export default function CompanyProfilePage() {
                     <div className="size-9 sm:size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 mt-0.5 group-hover:bg-primary group-hover:text-black transition-colors">
                       <item.icon className="size-4 sm:size-5" />
                     </div>
-                    <p className="text-sm sm:text-base md:text-lg font-heading tracking-tight text-slate-200 leading-snug">{item.title}</p>
+                    <p className="text-xs sm:text-base md:text-lg font-heading tracking-tight text-slate-200 leading-snug">{item.title}</p>
                   </li>
                 ))}
               </ul>
@@ -249,7 +249,7 @@ export default function CompanyProfilePage() {
         <Slide isActive={currentSlide === 3} direction={direction}>
           <div className="max-w-7xl w-full flex flex-col lg:flex-row gap-8 lg:gap-12 xl:gap-14 items-stretch lg:items-center min-w-0">
             <div className="flex-1 min-w-0 space-y-6 sm:space-y-8 w-full lg:max-w-2xl order-2 lg:order-1">
-              <h2 className="text-3xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
+              <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
                 How It <span className="text-primary italic">Works</span>
               </h2>
 
@@ -284,14 +284,14 @@ export default function CompanyProfilePage() {
                     key={i}
                     className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 hover:border-primary/50 transition-colors group relative overflow-hidden"
                   >
-                    <div className="absolute top-0 right-0 p-2 sm:p-4 opacity-10 font-black text-4xl sm:text-6xl font-heading group-hover:opacity-20 group-hover:text-primary transition-all">
+                    <div className="absolute top-0 right-0 p-2 sm:p-4 opacity-10 font-black text-3xl sm:text-6xl font-heading group-hover:opacity-20 group-hover:text-primary transition-all">
                       {item.step}
                     </div>
                     <div className="size-10 sm:size-12 rounded-xl sm:rounded-2xl bg-primary/20 flex items-center justify-center text-primary mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
                       <item.icon className="size-5 sm:size-6" />
                     </div>
-                    <h4 className="text-base sm:text-xl font-bold font-heading uppercase tracking-tight text-white mb-1 sm:mb-2">{item.title}</h4>
-                    <p className="text-xs sm:text-sm text-slate-400 font-medium leading-relaxed relative z-10">{item.desc}</p>
+                    <h4 className="text-sm sm:text-xl font-bold font-heading uppercase tracking-tight text-white mb-1 sm:mb-2">{item.title}</h4>
+                    <p className="text-[11px] sm:text-sm text-slate-400 font-medium leading-relaxed relative z-10">{item.desc}</p>
                   </div>
                 ))}
               </div>
@@ -309,7 +309,7 @@ export default function CompanyProfilePage() {
                   <div className="px-3 sm:px-4 py-1 sm:py-1.5 bg-primary text-black text-[10px] sm:text-xs font-black uppercase tracking-widest rounded-full inline-block mb-2 sm:mb-3">
                     Live Dashboard
                   </div>
-                  <p className="text-sm sm:text-lg md:text-xl font-bold text-white leading-tight">Automated League Tables & Match Scheduling</p>
+                  <p className="text-xs sm:text-lg md:text-xl font-bold text-white leading-tight">Automated League Tables & Match Scheduling</p>
                 </div>
               </div>
             </div>
@@ -320,20 +320,20 @@ export default function CompanyProfilePage() {
         <Slide isActive={currentSlide === 4} direction={direction}>
           <div className="relative w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center">
             <div className="text-center space-y-6 sm:space-y-8 px-4 py-8 sm:p-12 backdrop-ignore w-full max-w-4xl mx-auto">
-              <h2 className="text-4xl sm:text-6xl md:text-8xl font-black tracking-tighter uppercase font-heading leading-[0.9] sm:leading-[0.85]">
+              <h2 className="text-2xl sm:text-6xl md:text-8xl font-black tracking-tighter uppercase font-heading leading-[0.9] sm:leading-[0.85]">
                 Let&apos;s Build the <br /> <span className="text-primary italic">Future</span> of FC
               </h2>
-              <p className="text-base sm:text-xl md:text-2xl text-white font-bold max-w-2xl mx-auto font-display mb-8 sm:mb-12 px-1">
+              <p className="text-sm sm:text-xl md:text-2xl text-white font-bold max-w-2xl mx-auto font-display mb-8 sm:mb-12 px-1">
                 Partnerships, press, or general inquiries — we&apos;d love to hear from you.
               </p>
               <div className="p-5 sm:p-8 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl sm:rounded-3xl inline-block text-left space-y-3 sm:space-y-4 w-full max-w-md mx-auto">
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                   <Globe className="size-5 sm:size-6 text-primary shrink-0" />
-                  <span className="text-sm sm:text-lg md:text-xl font-bold break-all">onevonestudios.com</span>
+                  <span className="text-xs sm:text-lg md:text-xl font-bold break-all">onevonestudios.com</span>
                 </div>
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                   <Users className="size-5 sm:size-6 text-primary shrink-0" />
-                  <span className="text-sm sm:text-lg md:text-xl font-bold break-all">chris@onevonestudios.com</span>
+                  <span className="text-xs sm:text-lg md:text-xl font-bold break-all">chris@onevonestudios.com</span>
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center pt-6 sm:pt-8">

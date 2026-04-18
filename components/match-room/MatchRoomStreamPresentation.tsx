@@ -5,7 +5,8 @@ import { useSetStreamPresentationMutation } from "@/lib/redux/features/match-roo
 import type { MatchRoomDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { LayoutPanelLeft } from "lucide-react";
+import { LayoutPanelLeft, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { kitSwatchStyle, presetLabelForHex } from "./kit-color-presets";
 import { KitColorPicker } from "./KitColorPicker";
 
@@ -111,113 +112,118 @@ export function MatchRoomStreamPresentation({
   );
 
   return (
-    <div className="rounded-2xl border border-violet-500/25 bg-violet-500/5 p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <LayoutPanelLeft className="size-4 text-violet-600" />
-        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-          Your side on the broadcast
-        </p>
-      </div>
-      <p className="text-sm text-muted-foreground leading-relaxed">
-        In <strong className="text-foreground">EA FC</strong>, the pause / match UI shows one club on the{" "}
-        <strong className="text-foreground">left (home)</strong> and one on the{" "}
-        <strong className="text-foreground">right (away)</strong>. Tell us which side{" "}
-        <strong className="text-foreground">your</strong> team is on so automated checks can match badges and kits to
-        the right player.
-      </p>
-      <div className="rounded-xl border border-border/50 bg-background/60 p-4 space-y-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">You</p>
-        {matchStarted && !mySide && canStillSetSide ? (
-          <p className="text-xs text-amber-600 dark:text-amber-400 rounded-lg bg-amber-500/10 px-3 py-2 border border-amber-500/20">
-            Set home or away before submitting proof — it helps match the broadcast scoreboard to this room for
-            auto-confirmation.
-          </p>
-        ) : null}
-        {!canStillSetSide ? (
-          <p className="text-sm font-medium">{sideLabel(mySide)}</p>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={mySide === "HOME" ? "default" : "secondary"}
-                className="font-bold"
-                disabled={isLoading || !canPickHome}
-                title={
-                  !canPickHome
-                    ? `${opponentName} is already on the home (left) side — pick away.`
-                    : undefined
-                }
-                onClick={() => void saveSide("HOME")}
-              >
-                Home — left
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={mySide === "AWAY" ? "default" : "secondary"}
-                className="font-bold"
-                disabled={isLoading || !canPickAway}
-                title={
-                  !canPickAway
-                    ? `${opponentName} is already on the away (right) side — pick home.`
-                    : undefined
-                }
-                onClick={() => void saveSide("AWAY")}
-              >
-                Away — right
-              </Button>
+    <Collapsible className="rounded-[1.25rem] border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-xl shadow-lg p-4 space-y-3 group/collapsible overflow-hidden relative">
+      {/* Subtle glassmorphic gradients */}
+      <div className="absolute inset-0 bg-gradient-to-br from-violet-500/10 via-transparent to-cyan-500/10 pointer-events-none -z-10" />
+
+      <CollapsibleTrigger asChild>
+        <button type="button" className="flex w-full items-center justify-between gap-2 focus:outline-none group">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-violet-500/20 text-violet-600 dark:text-violet-400">
+              <LayoutPanelLeft className="size-4" />
             </div>
-            {(opponentTookHome || opponentTookAway) && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                {opponentTookHome &&
-                  `${opponentName} chose home — you must be away (right). `}
-                {opponentTookAway &&
-                  `${opponentName} chose away — you must be home (left). `}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Current: <span className="font-medium text-foreground">{sideLabel(mySide)}</span>
+            <p className="text-xs font-bold uppercase tracking-widest text-foreground/80 text-left drop-shadow-sm">
+              Your side on the broadcast
             </p>
-          </>
-        )}
-      </div>
-      <div className="rounded-xl border border-border/50 bg-background/40 p-4 space-y-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Opponent ({opponentName})</p>
-        <p className="text-sm text-muted-foreground">{sideLabel(theirSide)}</p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Kit colour</span>
-          {theirKit?.trim() ? (
-            <span className="inline-flex flex-wrap items-center gap-2 text-sm text-foreground">
-              {theirKitSwatchStyle ? (
-                <span
-                  className="size-7 shrink-0 rounded-md border border-border shadow-sm"
-                  style={theirKitSwatchStyle}
-                  title={theirKit.trim()}
-                  aria-hidden
-                />
-              ) : null}
-              <span className="font-medium">
-                {theirKitPresetLabel ?? "Custom"}
-                <span className="text-muted-foreground font-normal"> · </span>
-                <span className="font-mono text-xs text-muted-foreground break-all">{theirKit.trim()}</span>
-              </span>
-            </span>
-          ) : (
-            <span className="text-sm text-muted-foreground">Not shared yet</span>
+          </div>
+          <div className="p-1 rounded-full bg-white/20 dark:bg-white/10 backdrop-blur-sm">
+            <ChevronDown className="size-4 shrink-0 text-foreground/60 transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180" />
+          </div>
+        </button>
+      </CollapsibleTrigger>
+
+      <CollapsibleContent className="pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_1.5fr] gap-4">
+          {/* Left Column: Sides */}
+          <div className="space-y-3 flex flex-col justify-center">
+            {/* You */}
+            <div className="rounded-xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-black/30 backdrop-blur-md p-3 relative overflow-hidden shadow-sm">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">You</p>
+              {matchStarted && !mySide && canStillSetSide && (
+                <p className="text-[10px] text-amber-600 dark:text-amber-400 rounded-md bg-amber-500/10 px-2 py-1 mb-2 border border-amber-500/20 leading-tight">
+                  Set home/away before submitting proof.
+                </p>
+              )}
+              {!canStillSetSide ? (
+                <p className="text-xs font-semibold text-foreground">{sideLabel(mySide)}</p>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={mySide === "HOME" ? "default" : "secondary"}
+                      className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all ${mySide === "HOME" ? "shadow-md" : "bg-white/50 dark:bg-white/5 hover:bg-white/60 dark:hover:bg-white/10"}`}
+                      disabled={isLoading || !canPickHome}
+                      onClick={() => void saveSide("HOME")}
+                    >
+                      Home (Left)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={mySide === "AWAY" ? "default" : "secondary"}
+                      className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all ${mySide === "AWAY" ? "shadow-md" : "bg-white/50 dark:bg-white/5 hover:bg-white/60 dark:hover:bg-white/10"}`}
+                      disabled={isLoading || !canPickAway}
+                      onClick={() => void saveSide("AWAY")}
+                    >
+                      Away (Right)
+                    </Button>
+                  </div>
+                  {(opponentTookHome || opponentTookAway) && (
+                    <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">
+                      {opponentTookHome && `${opponentName} chose home.`}
+                      {opponentTookAway && `${opponentName} chose away.`}
+                    </p>
+                  )}
+                  <p className="text-[10px] text-muted-foreground">
+                    Current: <span className="font-semibold text-foreground/80">{sideLabel(mySide)}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Opponent */}
+            <div className="rounded-xl border border-white/10 dark:border-white/5 bg-white/20 dark:bg-black/10 backdrop-blur-md p-3 relative overflow-hidden shadow-sm">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Opponent</p>
+                <p className="text-[10px] font-medium truncate opacity-70">{opponentName}</p>
+              </div>
+              <p className="text-xs font-semibold text-foreground/80">{sideLabel(theirSide)}</p>
+              <div className="flex items-center gap-1.5 pt-1.5 mt-1.5 border-t border-white/10 dark:border-white/5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Kit</span>
+                {theirKit?.trim() ? (
+                  <div className="flex items-center gap-1.5 bg-background/30 rounded-md px-1.5 py-0.5">
+                    {theirKitSwatchStyle ? (
+                      <span
+                        className="size-3.5 shrink-0 rounded-[3px] border border-border shadow-sm"
+                        style={theirKitSwatchStyle}
+                        aria-hidden
+                      />
+                    ) : null}
+                    <span className="text-[10px] font-semibold text-foreground">
+                      {theirKitPresetLabel ?? "Custom"}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-[10px] font-medium text-muted-foreground italic">Not shared</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Kit Color Picker */}
+          {!matchStarted && (
+            <div className="rounded-xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-black/30 backdrop-blur-md p-3 shadow-sm flex flex-col h-full">
+              <KitColorPicker
+                kitDraft={kitDraft}
+                isLoading={isLoading}
+                onPickPreset={(hex) => void saveKitHex(hex)}
+              />
+            </div>
           )}
         </div>
-      </div>
-      {!matchStarted && (
-        <KitColorPicker
-          kitDraft={kitDraft}
-          onKitDraftChange={setKitDraft}
-          isLoading={isLoading}
-          onSaveCustom={() => void saveKit()}
-          onPickPreset={(hex) => void saveKitHex(hex)}
-        />
-      )}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
