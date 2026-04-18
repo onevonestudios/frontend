@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import { EXTERNAL_LINKS, SITE_CONFIG } from "@/lib/constants/site";
 
 const DEFAULT_SITE_URL = "https://onevonestudios.com";
-/** Generated routes: full wordmark centered at 1200×630 (works better in WhatsApp than a hero screenshot or favicon). */
-const DEFAULT_OG_IMAGE_PATH = "/opengraph-image";
-const DEFAULT_TWITTER_IMAGE_PATH = "/twitter-image";
+
+/** Static homepage screenshot in `public/` — used for Open Graph, Twitter, WhatsApp, etc. */
+const DEFAULT_OG_IMAGE_PATH = "/homepage-social.png";
+const DEFAULT_TWITTER_IMAGE_PATH = "/homepage-social.png";
+
+/** Actual pixel size of `homepage-social.png` (keep in sync if you replace the asset). */
+const DEFAULT_SOCIAL_IMAGE_WIDTH = 3022;
+const DEFAULT_SOCIAL_IMAGE_HEIGHT = 1652;
 
 export const SEO_KEYWORDS = [
   "oneVoneStudios",
@@ -119,9 +124,9 @@ export function createPageMetadata({
       images: [
         {
           url: socialImage,
-          width: 1200,
-          height: 630,
-          alt: `${SITE_CONFIG.name} social preview`,
+          width: DEFAULT_SOCIAL_IMAGE_WIDTH,
+          height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
+          alt: `${SITE_CONFIG.name} homepage preview`,
         },
       ],
     },
@@ -180,9 +185,9 @@ export const ROOT_METADATA: Metadata = {
     images: [
       {
         url: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
-        width: 1200,
-        height: 630,
-        alt: `${SITE_CONFIG.name} social preview`,
+        width: DEFAULT_SOCIAL_IMAGE_WIDTH,
+        height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
+        alt: `${SITE_CONFIG.name} homepage preview`,
       },
     ],
   },

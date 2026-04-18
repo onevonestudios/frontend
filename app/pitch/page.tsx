@@ -116,10 +116,10 @@ const PitchDeck = () => {
                             <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] border border-primary/20 mb-2 sm:mb-4 animate-in fade-in zoom-in duration-1000">
                                 Launching 2026
                             </div>
-                            <p className="text-xl sm:text-6xl md:text-8xl font-black tracking-tighter font-heading leading-[0.95] sm:leading-none">
+                            <p className="text-lg sm:text-6xl md:text-8xl font-black tracking-tighter font-heading leading-[0.95] sm:leading-none">
                                 oneVone<span className="text-primary">Studios</span>
                             </p>
-                            <p className="text-base sm:text-2xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white/90 px-1">
+                            <p className="text-sm sm:text-2xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white/90 px-1">
                             The next generation of competitive rewards for EA Sport FC tournaments
                             </p>
                             <p className="text-xs sm:text-lg md:text-xl text-slate-400 font-medium max-w-3xl mx-auto font-display leading-relaxed px-2">
@@ -279,7 +279,7 @@ const PitchDeck = () => {
                                     }
                                 ].map((item, i) => (
                                     <div key={i} className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 hover:border-primary/50 transition-colors group relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 p-2 sm:p-4 opacity-10 font-black text-4xl sm:text-6xl font-heading group-hover:opacity-20 group-hover:text-primary transition-all">
+                                        <div className="absolute top-0 right-0 p-2 sm:p-4 opacity-10 font-black text-3xl sm:text-6xl font-heading group-hover:opacity-20 group-hover:text-primary transition-all">
                                             {item.step}
                                         </div>
                                         <div className="size-10 sm:size-12 rounded-xl sm:rounded-2xl bg-primary/20 flex items-center justify-center text-primary mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
@@ -353,7 +353,7 @@ const PitchDeck = () => {
                             <div className="space-y-6">
                                 <div className="p-4 sm:p-6 rounded-2xl bg-primary/10 border border-primary/30">
                                     <h4 className="text-lg sm:text-xl font-bold font-heading uppercase text-primary mb-2">Primary Revenue</h4>
-                                    <p className="text-base sm:text-lg font-bold">50% rake on entry fees</p>
+                                    <p className="text-sm sm:text-lg font-bold">50% rake on entry fees</p>
                                     <p className="text-sm text-slate-400">(League 1: $100 → League 19: $10)</p>
                                 </div>
                                 <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
@@ -573,17 +573,17 @@ const PitchDeck = () => {
                                 The <span className="text-primary italic">Ask</span>
                             </h2>
                             <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-primary text-black space-y-3 sm:space-y-4">
-                                <h3 className="text-xl sm:text-3xl font-black uppercase">Investment Need</h3>
+                                <h3 className="text-lg sm:text-3xl font-black uppercase">Investment Need</h3>
                                 <p className="text-2xl sm:text-4xl md:text-5xl font-black break-words">$500K - $750K</p>
                                 <p className="text-sm sm:text-base md:text-lg font-bold">For MVP development, marketing, partnerships, and compliance (4-6 month build).</p>
                             </div>
                             <div className="grid grid-cols-2 gap-3 sm:gap-4">
                                 <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10">
-                                    <p className="text-2xl sm:text-3xl font-black text-white mb-1">40%</p>
+                                    <p className="text-xl sm:text-3xl font-black text-white mb-1">40%</p>
                                     <p className="text-xs sm:text-sm font-bold uppercase text-slate-400">Development</p>
                                 </div>
                                 <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10">
-                                    <p className="text-2xl sm:text-3xl font-black text-white mb-1">20%</p>
+                                    <p className="text-xl sm:text-3xl font-black text-white mb-1">20%</p>
                                     <p className="text-xs sm:text-sm font-bold uppercase text-slate-400">Marketing</p>
                                 </div>
                                 <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 col-span-2">

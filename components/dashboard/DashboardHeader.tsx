@@ -27,6 +27,7 @@ import {
 } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import type { Notification } from "@/lib/redux/features/notifications/notificationsApiSlice";
 import { cn } from "@/lib/utils";
+import { resolveAppLinkHref } from "@/lib/resolveAppLinkHref";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -371,7 +372,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                                 Dismiss
                                             </Button>
                                             <Button asChild className="flex-1 rounded-xl font-bold h-12 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-0.5">
-                                                <Link href={detailNotification.linkUrl} onClick={() => setDetailNotification(null)}>
+                                                <Link href={resolveAppLinkHref(detailNotification.linkUrl)} onClick={() => setDetailNotification(null)}>
                                                     View Details
                                                 </Link>
                                             </Button>
