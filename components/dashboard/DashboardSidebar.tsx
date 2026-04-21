@@ -34,6 +34,7 @@ import {
   Swords,
   Activity,
   SlidersHorizontal,
+  Rocket,
 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -194,6 +195,12 @@ export const adminNavGroups: Array<{
         label: "Support",
         href: "/admin/support",
         requiredPermissions: ["VIEW_SUPPORT"],
+      },
+      {
+        icon: Rocket,
+        label: "Pilot applications",
+        href: "/admin/pilot-applications",
+        requiredPermissions: ["VIEW_PILOT_APPLICATIONS"],
       },
       {
         icon: Megaphone,
