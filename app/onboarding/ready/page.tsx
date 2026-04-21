@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Info, ArrowUp, ArrowDown, ArrowRight } from "lucide-react";
+import { trackEvent } from "@/lib/analytics/track";
 
 const OnboardingReady = () => {
     const router = useRouter();
+
+    useEffect(() => {
+        trackEvent("Onboarding Step Viewed", { step: "ready" });
+    }, []);
     const [selectedLeague, setSelectedLeague] = useState<"rookie" | "competitor">("rookie");
 
     const handleGotoDashboard = () => {

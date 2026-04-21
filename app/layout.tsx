@@ -8,6 +8,7 @@ import { AchievementToastListener } from "@/components/achievements/AchievementT
 import { DeferredSupportChatWidget } from "@/components/layout/DeferredRootWidgets";
 import { ROOT_METADATA, buildOrganizationSchema, buildWebSiteSchema } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 
 export const metadata: Metadata = ROOT_METADATA;
 
@@ -26,11 +27,13 @@ export default function RootLayout({
       <body>
         <JsonLd data={[buildOrganizationSchema(), buildWebSiteSchema()]} />
         <StoreProvider>
-          <AuthSessionHandler />
-          <AchievementToastListener />
-          <Providers>{children}</Providers>
-          <Toaster />
-          <DeferredSupportChatWidget />
+          <AnalyticsProvider>
+            <AuthSessionHandler />
+            <AchievementToastListener />
+            <Providers>{children}</Providers>
+            <Toaster />
+            <DeferredSupportChatWidget />
+          </AnalyticsProvider>
         </StoreProvider>
       </body>
     </html>

@@ -1,11 +1,17 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Wifi, Upload, ArrowRight, ArrowLeft } from "lucide-react";
+import { trackEvent } from "@/lib/analytics/track";
 
 const OnboardingConnection = () => {
     const router = useRouter();
+
+    useEffect(() => {
+        trackEvent("Onboarding Step Viewed", { step: "connection" });
+    }, []);
 
     const handleContinue = () => {
         router.push("/onboarding/ready");

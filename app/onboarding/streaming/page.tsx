@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Play, Sparkles, ArrowRight } from "lucide-react";
+import { trackEvent } from "@/lib/analytics/track";
 
 const OnboardingStreaming = () => {
     const router = useRouter();
+
+    useEffect(() => {
+        trackEvent("Onboarding Step Viewed", { step: "streaming" });
+    }, []);
     const [twitchLinked, setTwitchLinked] = useState(false);
     const [youtubeLinked, setYoutubeLinked] = useState(true);
 

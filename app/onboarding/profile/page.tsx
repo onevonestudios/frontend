@@ -23,9 +23,14 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics/track";
 
 const OnboardingProfile = () => {
     const router = useRouter();
+
+    useEffect(() => {
+        trackEvent("Onboarding Step Viewed", { step: "profile" });
+    }, []);
     const { data: user } = useGetMeQuery();
     const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
     const [displayName, setDisplayName] = useState("");

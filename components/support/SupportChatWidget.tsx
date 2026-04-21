@@ -2,18 +2,29 @@
 
 import { useState, useEffect } from "react";
 import { MessageSquare } from "lucide-react";
+import { trackEvent } from "@/lib/analytics/track";
+import { usePathname } from "next/navigation";
 import { SupportChatPanel } from "./SupportChatPanel";
 
 const OPEN_SUPPORT_CHAT_EVENT = "open-support-chat";
 
 export function SupportChatWidget() {
     const [open, setOpen] = useState(false);
+    const pathname = usePathname() ?? "";
 
     useEffect(() => {
-        const handler = () => setOpen(true);
+        const handler = () => {
+            trackEvent("Support Chat Opened", { source: "event", page: pathname });
+            setOpen(true);
+        };
         window.addEventListener(OPEN_SUPPORT_CHAT_EVENT, handler);
         return () => window.removeEventListener(OPEN_SUPPORT_CHAT_EVENT, handler);
-    }, []);
+    }, [pathname]);
+
+    const openPanel = () => {
+        trackEvent("Support Chat Opened", { source: "fab", page: pathname });
+        setOpen(true);
+    };
 
     return (
         <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-4">
@@ -28,7 +39,7 @@ export function SupportChatWidget() {
                 <button
                     type="button"
                     className="group size-16 rounded-2xl bg-primary text-primary-foreground shadow-2xl shadow-primary/30 hover:shadow-primary/50 transition-all duration-300 hover:scale-105 active:scale-95 flex items-center justify-center relative overflow-hidden"
-                    onClick={() => setOpen(true)}
+                    onClick={openPanel}
                     aria-label="Open support chat"
                 >
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/20 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity" />

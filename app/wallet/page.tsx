@@ -54,6 +54,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { trackEvent } from "@/lib/analytics/track";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -194,11 +195,16 @@ function WalletContent() {
 
     const addFundsIdempotencyKeyRef = useRef<string | null>(null);
 
+    useEffect(() => {
+        trackEvent("Wallet Viewed");
+    }, []);
+
     const handleOpenAddFunds = () => {
         setClientSecret(null);
         setAddFundsAmount("10");
         setAddFundsOpen(true);
         addFundsIdempotencyKeyRef.current = crypto.randomUUID?.() ?? `add-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        trackEvent("Add Funds Started", { amount_dollars: 10 });
     };
 
     const handleRequestAddFunds = async () => {
