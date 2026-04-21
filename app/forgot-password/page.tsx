@@ -23,6 +23,7 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { RouteGuard } from "@/components/auth/RouteGuard";
+import { PitchClosed } from "@/components/PitchClosed";
 
 const forgotPasswordSchema = z.object({
     email: z.string().email("Please enter a valid email address"),
@@ -39,6 +40,10 @@ export default function ForgotPasswordPage() {
             email: "",
         },
     });
+
+    if (process.env.NEXT_PUBLIC_PITCH_CLOSED === "true") {
+        return <PitchClosed />;
+    }
 
     const onSubmit = async (data: ForgotPasswordFormValues) => {
         try {
