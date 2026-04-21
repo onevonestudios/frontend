@@ -6,7 +6,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
 import { AchievementToastListener } from "@/components/achievements/AchievementToastListener";
 import { DeferredSupportChatWidget } from "@/components/layout/DeferredRootWidgets";
-import { ROOT_METADATA } from "@/lib/seo";
+import { ROOT_METADATA, buildOrganizationSchema, buildWebSiteSchema } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 
 export const metadata: Metadata = ROOT_METADATA;
 
@@ -23,6 +24,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <JsonLd data={[buildOrganizationSchema(), buildWebSiteSchema()]} />
         <StoreProvider>
           <AuthSessionHandler />
           <AchievementToastListener />

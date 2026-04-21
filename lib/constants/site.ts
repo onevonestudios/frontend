@@ -7,7 +7,7 @@ export const BRAND_LOGO_URL =
 
 export const SITE_CONFIG = {
     name: "oneVoneStudios",
-    description: "The premier platform for competitive FC 25/26 gaming. Built for pros, by pros.",
+    description: "The premier platform for competitive EA Sports FC gaming. Built for pros, by pros.",
     tagline: "Level up your game and earn while you play.",
     copyright: `© ${new Date().getFullYear()} oneVoneStudios. All Rights Reserved.`,
     madeBy: "Made for the FC Community.",

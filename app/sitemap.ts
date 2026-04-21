@@ -14,6 +14,8 @@ const routes: Array<{
   { path: "/champions-league", changeFrequency: "daily", priority: 0.9 },
   { path: "/champions-league/bracket", changeFrequency: "daily", priority: 0.85 },
   { path: "/scores", changeFrequency: "hourly", priority: 0.85 },
+  { path: "/watch", changeFrequency: "daily", priority: 0.8 },
+  { path: "/community", changeFrequency: "weekly", priority: 0.75 },
   { path: "/waitlist", changeFrequency: "weekly", priority: 0.8 },
   { path: "/pilot", changeFrequency: "weekly", priority: 0.75 },
   { path: "/rules", changeFrequency: "monthly", priority: 0.7 },
