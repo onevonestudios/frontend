@@ -74,6 +74,7 @@ const Footer = () => {
             <Link href="/privacy" className="text-muted-foreground hover:text-primary font-medium transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="text-muted-foreground hover:text-primary font-medium transition-colors">Terms of Service</Link>
             <Link href="/support" className="text-muted-foreground hover:text-primary font-medium transition-colors">Support Center</Link>
+            <Link href="/contact" className="text-muted-foreground hover:text-primary font-medium transition-colors">Contact Us</Link>
           </div>
         </div>
       </div>
