@@ -102,7 +102,7 @@ const LiveSection = () => {
           </div>
           <h4 className="font-black uppercase font-heading tracking-wider text-slate-900">3. Trade for Value</h4>
           <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-            Don't need a card anymore? List it on the player marketplace. High-tier cards retain significant market value.
+            Don't need a card anymore? List it on the player marketplace.
           </p>
         </div>
       </div>

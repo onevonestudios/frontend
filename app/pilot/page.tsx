@@ -513,7 +513,7 @@ export default function PilotPage() {
               <AccordionItem value="item-4" className="bg-background border border-border/50 rounded-xl sm:rounded-2xl px-4 sm:px-6 md:px-8 shadow-sm hover:shadow-md transition-shadow data-[state=open]:border-primary/50">
                 <AccordionTrigger className="text-left text-sm sm:text-base md:text-lg font-bold leading-[32px] hover:no-underline py-5 sm:py-6 [&>svg]:shrink-0">How will I know if I'm selected?</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground text-sm sm:text-base md:text-lg leading-[32px] pb-5 sm:pb-6 text-pretty">
-                  We will review applications and email the selected participants with next steps, including how to set up your account and join the exclusive founder Discord channels.
+                  We will review applications and email the selected participants with next steps, including how to set up your account and join our discord channels.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
