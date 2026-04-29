@@ -1,748 +1,681 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Logo } from "@/components/brand";
 import {
+    ArrowRight,
+    BarChart3,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight,
+    CircleDollarSign,
+    Flame,
+    Globe2,
+    Landmark,
+    Layers3,
     Maximize,
-    Gamepad2,
-    Shield,
-    Zap,
-    Globe,
+    Play,
+    Radio,
+    ShieldCheck,
+    Sparkles,
     Target,
-    BarChart3,
-    Users,
     Trophy,
-    ArrowRight,
-    TrendingUp,
-    Rocket,
+    Users,
     Wallet,
-    CheckCircle2,
-    DollarSign,
-    Layers,
-    Clock,
-    Video,
-    Calendar,
-    ArrowUpRight
 } from "lucide-react";
+import { Logo } from "@/components/brand";
 
-// --- Components ---
+type SlideProps = {
+    children: React.ReactNode;
+    direction: number;
+    isActive: boolean;
+    disableAnimation?: boolean;
+};
 
-const Slide = ({ children, isActive, direction }: { children: React.ReactNode, isActive: boolean, direction: number }) => {
+const totalSlides = 13;
+
+const Slide = ({ children, isActive, direction, disableAnimation = false }: SlideProps) => {
     if (!isActive) return null;
 
+    const animationClass = disableAnimation
+        ? ""
+        : direction >= 0
+          ? "animate-in fade-in slide-in-from-right-16"
+          : "animate-in fade-in slide-in-from-left-16";
+
     return (
-        <div className={`absolute inset-0 w-full h-full overflow-y-auto overflow-x-hidden pt-[calc(4.5rem+env(safe-area-inset-top,0px))] pb-28 sm:pb-32 md:pt-28 md:pb-32 px-4 sm:px-6 md:px-12 lg:px-20 transition-all duration-700 ease-out ${direction > 0 ? 'animate-in fade-in slide-in-from-right-20' : 'animate-in fade-in slide-in-from-left-20'
-            }`}>
-            <div className="min-h-full flex flex-col items-center justify-center w-full max-w-full py-4 sm:py-6 md:py-0">
+        <div
+            className={`absolute inset-0 h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-28 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] sm:px-6 md:px-12 md:pb-32 md:pt-28 lg:px-20 ${
+                disableAnimation ? "" : "transition-all duration-700 ease-out"
+            } ${animationClass}`}
+        >
+            <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col justify-center py-6">
                 {children}
             </div>
         </div>
     );
 };
 
-const PitchDeck = () => {
-    const [currentSlide, setCurrentSlide] = useState(0);
-    const [direction, setDirection] = useState(0);
+const Eyebrow = ({ children }: { children: React.ReactNode }) => (
+    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.22em] text-primary sm:px-4 sm:text-xs">
+        {children}
+    </div>
+);
 
-    const totalSlides = 13;
+const BigTitle = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+    <h2 className={`font-heading text-2xl font-black uppercase leading-[0.92] tracking-tighter sm:text-4xl md:text-6xl ${className}`}>
+        {children}
+    </h2>
+);
+
+const Bullet = ({ children }: { children: React.ReactNode }) => (
+    <li className="flex gap-3 text-sm font-semibold leading-snug text-slate-200 sm:text-base md:text-lg">
+        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
+        <span>{children}</span>
+    </li>
+);
+
+const PitchField = () => (
+    <div className="relative mx-auto aspect-[16/10] w-full max-w-xl overflow-hidden rounded-[2rem] border border-primary/30 bg-[radial-gradient(circle_at_center,rgba(41,255,129,0.18),transparent_42%),linear-gradient(90deg,rgba(255,255,255,0.05)_50%,transparent_50%)] bg-[length:100%_100%,80px_100%] shadow-2xl shadow-primary/10">
+        <div className="absolute inset-6 rounded-[1.5rem] border-2 border-white/35" />
+        <div className="absolute left-1/2 top-6 h-[calc(100%-3rem)] w-px -translate-x-1/2 bg-white/35" />
+        <div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/35" />
+        <div className="absolute left-6 top-1/2 h-28 w-16 -translate-y-1/2 rounded-r-2xl border-y-2 border-r-2 border-white/35" />
+        <div className="absolute right-6 top-1/2 h-28 w-16 -translate-y-1/2 rounded-l-2xl border-y-2 border-l-2 border-white/35" />
+        <div className="absolute left-[18%] top-[22%] rounded-full bg-black/70 px-3 py-2 text-xs font-black uppercase tracking-widest text-primary">
+            Fan passion
+        </div>
+        <div className="absolute right-[14%] top-[18%] rounded-full bg-primary px-3 py-2 text-xs font-black uppercase tracking-widest text-black">
+            Paid upside
+        </div>
+        <div className="absolute bottom-[18%] left-1/2 -translate-x-1/2 rounded-2xl border border-white/15 bg-white/10 px-5 py-3 text-center backdrop-blur">
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-white/60">The new loop</p>
+            <p className="text-lg font-black text-white">Play. Compete. Earn.</p>
+        </div>
+    </div>
+);
+
+const LeaguePyramid = () => {
+    const tiers = [
+        { label: "Elite", width: "w-2/5", tone: "bg-primary text-black" },
+        { label: "Advanced", width: "w-3/5", tone: "bg-primary/80 text-black" },
+        { label: "Intermediate", width: "w-4/5", tone: "bg-white/15 text-white" },
+        { label: "Open Entry", width: "w-full", tone: "bg-white/8 text-white/80" },
+    ];
+
+    return (
+        <div className="flex w-full max-w-xl flex-col items-center gap-2">
+            {tiers.map((tier) => (
+                <div
+                    key={tier.label}
+                    className={`${tier.width} ${tier.tone} rounded-2xl border border-white/10 px-5 py-4 text-center font-heading text-sm font-black uppercase tracking-widest shadow-lg`}
+                >
+                    {tier.label}
+                </div>
+            ))}
+            <div className="mt-4 grid w-full grid-cols-3 gap-3 text-center text-xs font-black uppercase tracking-widest text-white/60">
+                <span>Top 3 promote</span>
+                <span>Tables reset</span>
+                <span>Bottom 3 drop</span>
+            </div>
+        </div>
+    );
+};
+
+const StreamGateGraphic = () => (
+    <div className="grid w-full gap-3 rounded-[2rem] border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:p-6">
+        <div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-5">
+            <Radio className="mb-4 size-8 text-red-300" />
+            <p className="font-heading text-xl font-black uppercase">No proof</p>
+            <p className="mt-2 text-sm font-medium text-slate-400">Screenshots after the fact are easy to dispute.</p>
+        </div>
+        <ArrowRight className="mx-auto size-8 text-primary" />
+        <div className="rounded-2xl border border-primary/30 bg-primary/10 p-5">
+            <ShieldCheck className="mb-4 size-8 text-primary" />
+            <p className="font-heading text-xl font-black uppercase">Kickoff gate</p>
+            <p className="mt-2 text-sm font-medium text-slate-300">Twitch/YouTube live + match code before play starts.</p>
+        </div>
+    </div>
+);
+
+const PitchDeck = () => {
+    const initialSlide = (() => {
+        if (typeof window === "undefined") return 0;
+        const raw = new URLSearchParams(window.location.search).get("slide");
+        const parsed = raw ? parseInt(raw, 10) : 0;
+        return Number.isFinite(parsed) && parsed >= 0 && parsed < totalSlides ? parsed : 0;
+    })();
+    const [currentSlide, setCurrentSlide] = useState(initialSlide);
+    const [direction, setDirection] = useState(1);
+    const [isPrintMode] = useState(() => (typeof window === "undefined" ? false : new URLSearchParams(window.location.search).get("print") === "1"));
+    const isLightMode = [1, 3, 6, 8, 11].includes(currentSlide);
 
     const nextSlide = () => {
-        if (currentSlide < totalSlides - 1) {
+        setCurrentSlide((prev) => {
+            if (prev >= totalSlides - 1) return prev;
             setDirection(1);
-            setCurrentSlide(prev => prev + 1);
-        }
+            return prev + 1;
+        });
     };
 
     const prevSlide = () => {
-        if (currentSlide > 0) {
+        setCurrentSlide((prev) => {
+            if (prev <= 0) return prev;
             setDirection(-1);
-            setCurrentSlide(prev => prev - 1);
-        }
+            return prev - 1;
+        });
     };
 
     useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") nextSlide();
-            if (e.key === "ArrowLeft" || e.key === "Backspace") prevSlide();
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "ArrowRight" || event.key === " " || event.key === "Enter") nextSlide();
+            if (event.key === "ArrowLeft" || event.key === "Backspace") prevSlide();
         };
+
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [currentSlide]);
+    }, []);
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c10] text-white font-sans overflow-hidden overflow-x-hidden selection:bg-primary selection:text-white">
-            {/* Background Elements */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/10 blur-[120px] rounded-full" />
-                <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 blur-[100px] rounded-full" />
-                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-5" />
+        <div
+            className={`fixed inset-0 overflow-hidden font-sans selection:bg-primary selection:text-black transition-colors duration-700 ${
+                isPrintMode
+                    ? "pitch-print-mode bg-[#07090d] text-white"
+                    : isLightMode
+                      ? "pitch-deck-light bg-[#f4efe4] text-slate-950"
+                      : "bg-[#07090d] text-white"
+            }`}
+        >
+            <style jsx global>{`
+                .pitch-deck-light [class*="text-white"],
+                .pitch-deck-light .text-slate-200,
+                .pitch-deck-light .text-slate-300 {
+                    color: #0f172a !important;
+                }
+
+                .pitch-deck-light .text-slate-400,
+                .pitch-deck-light [class*="text-white/"] {
+                    color: #475569 !important;
+                }
+
+                .pitch-deck-light [class*="bg-white/"] {
+                    background-color: rgba(15, 23, 42, 0.06) !important;
+                }
+
+                .pitch-deck-light [class*="bg-black/"] {
+                    background-color: rgba(255, 255, 255, 0.74) !important;
+                }
+
+                .pitch-deck-light [class*="border-white/"] {
+                    border-color: rgba(15, 23, 42, 0.12) !important;
+                }
+
+                .pitch-deck-light [class*="from-white"] {
+                    --tw-gradient-from: rgba(15, 23, 42, 0.08) var(--tw-gradient-from-position);
+                    --tw-gradient-to: rgba(15, 23, 42, 0) var(--tw-gradient-to-position);
+                    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+                }
+
+                .pitch-deck-light .pitch-footer {
+                    background: linear-gradient(to top, rgba(244, 239, 228, 1), rgba(244, 239, 228, 0.92), transparent) !important;
+                }
+
+                .pitch-deck-light .pitch-progress-dot {
+                    background-color: rgba(15, 23, 42, 0.2);
+                }
+
+                .pitch-deck-light .pitch-light-surface {
+                    box-shadow: 0 28px 80px rgba(15, 23, 42, 0.12);
+                }
+
+                .pitch-print-mode * {
+                    animation: none !important;
+                    transition: none !important;
+                }
+            `}</style>
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div
+                    className={`absolute right-[-15%] top-[-20%] size-[38rem] rounded-full blur-[140px] transition-colors duration-700 ${
+                        isLightMode ? "bg-primary/20" : "bg-primary/15"
+                    }`}
+                />
+                <div
+                    className={`absolute bottom-[-20%] left-[-10%] size-[34rem] rounded-full blur-[120px] transition-colors duration-700 ${
+                        isLightMode ? "bg-amber-400/20" : "bg-emerald-500/10"
+                    }`}
+                />
+                <div
+                    className={`absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:56px_56px] transition-opacity duration-700 ${
+                        isLightMode ? "opacity-0" : "opacity-25"
+                    }`}
+                />
+                <div
+                    className={`absolute inset-x-0 bottom-0 h-1/2 transition-colors duration-700 ${
+                        isLightMode ? "bg-gradient-to-t from-[#f4efe4] via-[#f4efe4]/55 to-transparent" : "bg-gradient-to-t from-black via-black/60 to-transparent"
+                    }`}
+                />
             </div>
 
-            {/* Header / Nav */}
-            <div className="absolute top-0 left-0 w-full z-50 flex justify-between items-center gap-2 sm:gap-4 px-4 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 sm:px-6 sm:py-4 md:p-8">
-                <Link href="/" className="shrink-0 min-w-0 opacity-95 hover:opacity-100 transition-opacity md:hidden">
-                    <Logo size="sm" />
-                </Link>
-                <Link href="/" className="shrink-0 min-w-0 opacity-95 hover:opacity-100 transition-opacity hidden md:block">
+            <div className={`${isPrintMode ? "hidden" : "absolute"} left-0 top-0 z-50 flex w-full items-center justify-between gap-4 px-4 pb-2 pt-[max(0.6rem,env(safe-area-inset-top,0px))] sm:px-6 md:p-8`}>
+                <Link href="/" className="opacity-95 transition-opacity hover:opacity-100">
                     <Logo size="md" />
                 </Link>
-                <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
-                    <div className="hidden md:flex gap-1 flex-wrap justify-end max-w-[min(100%,42rem)]">
-                        {Array.from({ length: totalSlides }).map((_, i) => (
-                            <div
-                                key={i}
-                                className={`h-1 transition-all duration-300 rounded-full ${i === currentSlide ? 'w-8 bg-primary' : 'w-2 bg-white/20'}`}
+                <div className="flex items-center gap-4">
+                    <div className="hidden max-w-[42rem] flex-wrap justify-end gap-1 md:flex">
+                        {Array.from({ length: totalSlides }).map((_, index) => (
+                            <button
+                                type="button"
+                                key={index}
+                                aria-label={`Go to slide ${index + 1}`}
+                                onClick={() => {
+                                    setDirection(index > currentSlide ? 1 : -1);
+                                    setCurrentSlide(index);
+                                }}
+                                className={`pitch-progress-dot h-1 rounded-full transition-all duration-300 ${
+                                    index === currentSlide ? "w-8 bg-primary" : "w-2 bg-white/20 hover:bg-white/40"
+                                }`}
                             />
                         ))}
                     </div>
-                    <button type="button" className="p-2 hover:bg-white/10 rounded-full transition-colors shrink-0 touch-manipulation" aria-label="Presentation view">
-                        <Maximize className="size-4 sm:size-5 text-white/60" />
+                    <button type="button" className="rounded-full p-2 transition-colors hover:bg-white/10" aria-label="Presentation view">
+                        <Maximize className="size-5 text-white/60" />
                     </button>
                 </div>
             </div>
 
-            {/* Content Area */}
-            <main className="relative w-full h-full">
-                {/* Slide 1: Title / Cover */}
-                <Slide isActive={currentSlide === 0} direction={direction}>
-                    <div className="relative w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center">
-                        {/* <div className="absolute inset-0 -z-10 rounded-[64px] overflow-hidden opacity-20 blur-sm">
-                            <img src="/images/pitch/stadium_background.png" alt="Stadium" className="w-full h-full object-cover" onError={(e) => e.currentTarget.style.display = 'none'} />
-                        </div> */}
-                        <div className="max-w-5xl text-center space-y-4 sm:space-y-6 md:space-y-8 backdrop-ignore px-1">
-                            <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] border border-primary/20 mb-2 sm:mb-4 animate-in fade-in zoom-in duration-1000">
-                                Launching 2026
+            <main className="relative h-full w-full">
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 0} direction={direction}>
+                    <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+                        <div className="space-y-6 py-8">
+                            {/* <Eyebrow>Investor deck · EA SPORTS FC</Eyebrow> */}
+                            <div className="space-y-4">
+                                <h1 className="font-heading text-5xl font-black leading-[0.88] tracking-tighter sm:text-7xl md:text-8xl">
+                                    Play. Compete. <span className="text-primary">Earn.</span>
+                                </h1>
+                                <p className="max-w-3xl text-xl font-bold leading-tight text-white/90 sm:text-xl md:text-3xl">
+                                    oneVoneStudios brings the football league system into gaming. Turning football passion into structured, streamed, reward-driven competition.
+                                </p>
+                                <p className="max-w-2xl text-sm font-medium leading-relaxed text-slate-400 sm:text-lg">
+                                    Competitive infrastructure for casual gamers, starting with EA SPORTS FC and fast-growing football markets.
+                                </p>
                             </div>
-                            <p className="text-lg sm:text-6xl md:text-8xl font-black tracking-tighter font-heading leading-[0.95] sm:leading-none">
-                                oneVone<span className="text-primary">Studios</span>
-                            </p>
-                            <p className="text-sm sm:text-2xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white/90 px-1">
-                            The next generation of competitive rewards for EA Sport FC tournaments
-                            </p>
-                            <p className="text-xs sm:text-lg md:text-xl text-slate-400 font-medium max-w-3xl mx-auto font-display leading-relaxed px-2">
-                                Tiered Leagues · Cash Prizes · Sponsor-Backed Events for EA SPORTS FC
-                            </p>
-                            <p className="text-sm sm:text-xl md:text-2xl font-bold text-primary italic font-heading mt-2 sm:mt-4 px-2">
-                                &quot;The Premier League of Online FC&quot;
-                            </p>
-                            <div className="pt-4 sm:pt-8">
-                                <button type="button" onClick={nextSlide} className="group flex items-center gap-2 sm:gap-3 mx-auto bg-white text-black px-6 sm:px-8 py-3 sm:py-4 rounded-2xl font-black uppercase tracking-wider sm:tracking-widest text-xs sm:text-sm hover:bg-primary hover:text-white transition-all transform active:scale-95 touch-manipulation w-full max-w-xs sm:w-auto justify-center">
-                                    Begin Presentation
-                                    <ChevronRight className="size-4 sm:size-5 group-hover:translate-x-1 transition-transform shrink-0" />
-                                </button>
+                            <div className="flex flex-wrap gap-3 text-xs font-black uppercase tracking-widest text-white/70">
+                                {/* <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">1v1 leagues</span>
+                                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">Promotion / relegation</span>
+                                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">Live proof</span>
+                                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">Real rewards</span> */}
                             </div>
+                            <button
+                                type="button"
+                                onClick={nextSlide}
+                                className="group inline-flex items-center gap-3 rounded-2xl bg-white px-7 py-4 text-sm font-black uppercase tracking-widest text-black transition-all hover:bg-primary"
+                            >
+                                Begin pitch
+                                <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" />
+                            </button>
                         </div>
+                        <PitchField />
                     </div>
                 </Slide>
 
-                {/* Slide 2: The Problem */}
-                <Slide isActive={currentSlide === 1} direction={direction}>
-                    <div className="max-w-6xl w-full mx-auto space-y-8 md:space-y-12">
-                        <div className="text-center space-y-4 sm:space-y-6 px-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                The <span className="text-red-500 italic">Problem</span>
-                            </h2>
-                            <p className="text-sm sm:text-xl md:text-2xl lg:text-3xl text-slate-300 font-medium leading-relaxed max-w-4xl mx-auto">
-                                Competitive FC gaming is massive but <span className="text-white font-bold">fragmented</span> and <span className="text-white font-bold">unprofessional</span>.
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 1} direction={direction}>
+                    <div className="grid items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
+                        <div className="space-y-5 rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+                            <p className="text-xl font-bold leading-relaxed text-white sm:text-2xl">
+                                “Football has always been driven by passion. What if the passion that makes millions scream at screens on matchday could finally pay them back?”
+                            </p>
+                            <div className="h-px bg-white/10" />
+                            <p className="text-sm font-medium leading-relaxed text-slate-400 sm:text-base">
+                                Fans already celebrate promotions and mourn relegations like their own lives are on the line. Gamers bring that same emotion to FC, but the digital competition layer still treats them like casuals.
                             </p>
                         </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-red-500/50 transition-colors group">
-                                <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <Globe className="size-8" />
-                                </div>
-                                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Fragmented Tournaments</h3>
-                                <p className="text-slate-400 font-medium text-xs sm:text-lg">Discord servers and random sites.</p>
-                            </div>
-                            
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-red-500/50 transition-colors group">
-                                <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <Layers className="size-8" />
-                                </div>
-                                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">No Structured Leagues</h3>
-                                <p className="text-slate-400 font-medium text-xs sm:text-lg">Lack of consistent progression or seasonal formats.</p>
-                            </div>
-                            
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-red-500/50 transition-colors group">
-                                <div className="size-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <DollarSign className="size-8" />
-                                </div>
-                                <h3 className="text-base sm:text-2xl font-bold font-heading uppercase mb-2 sm:mb-3">Zero Monetization</h3>
-                                <p className="text-slate-400 font-medium text-xs sm:text-lg">Streamers and players struggle to monetize skill.</p>
-                            </div>
-                        </div>
-
-                        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-primary/30 bg-primary/10 px-4 sm:px-8 py-6 sm:py-10 text-center mt-6 sm:mt-8">
-                            <div className="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 animate-pulse" />
-                            <p className="relative z-10 text-sm sm:text-xl md:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight leading-snug">
-                                Millions of gamers want <span className="text-primary">structured</span>, <span className="text-primary">fair</span>, and <span className="text-primary">rewarding</span> competition.
-                            </p>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 3: The Solution */}
-                <Slide isActive={currentSlide === 2} direction={direction}>
-                    <div className="max-w-7xl w-full flex flex-col lg:flex-row gap-8 lg:gap-12 xl:gap-16 items-center">
-                        <div className="flex-1 space-y-6 sm:space-y-8 w-full min-w-0">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
-                                The <span className="text-primary italic">Solution</span>
-                            </h2>
-                            <p className="text-sm sm:text-lg md:text-xl text-slate-300 font-medium leading-relaxed">
-                            oneVoneStudios is a web-based competitive platform for EA Sports FC, built with full cross-play support and a 20-tier league system modeled after real-world football structures.
-                            </p>
-                            <ul className="space-y-3 sm:space-y-5">
-                                {[
-                                    { icon: Calendar, title: "Structured, seasonal leagues with promotion and relegation" },
-                                    { icon: ArrowUpRight, title: "Promotion battles and relegation survival mechanics" },
-                                    { icon: Wallet, title: "Paid-entry competitions with cash prizes (50% platform rake)" },
-                                    { icon: Shield, title: "Built-in verification & anti-cheat layers" },
-                                    { icon: Trophy, title: "A fully sponsor-backed Elite Champions League" },
-                                    { icon: Video, title: "Mandatory live match streaming via Twitch and YouTube" }
-                                ].map((item, i) => (
-                                    <li key={i} className="flex gap-3 sm:gap-4 items-start group">
-                                        <div className="size-9 sm:size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 mt-0.5 group-hover:bg-primary group-hover:text-black transition-colors">
-                                            <item.icon className="size-4 sm:size-5" />
-                                        </div>
-                                        <p className="text-xs sm:text-base md:text-lg font-heading tracking-tight text-slate-200 leading-snug">{item.title}</p>
-                                    </li>
-                                ))}
+                        <div className="space-y-6">
+                            <Eyebrow>Founder insight</Eyebrow>
+                            <BigTitle>
+                                Football culture, reimagined for  <span className="text-primary italic">gamers.</span>
+                            </BigTitle>
+                            <ul className="space-y-4">
+                                <Bullet>Players grind EA SPORTS FC daily with the same passion fans bring to real football.</Bullet>
+                                <Bullet>Ranked gives wins and losses, but not a season, a table, a story, or a payout.</Bullet>
+                                <Bullet>oneVoneStudios makes the player the club: climb, survive, stream, and earn.</Bullet>
                             </ul>
                         </div>
-                        <div className="flex-1 w-full flex justify-center lg:justify-end shrink-0">
-                            <div className="w-full max-w-[min(100%,20rem)] sm:max-w-md flex flex-col gap-1.5 sm:gap-2 relative mx-auto lg:mx-0">
-                                {/* Decorative elements */}
-                                <div className="absolute -inset-10 bg-primary/5 blur-3xl rounded-full -z-10" />
-                                <div className="absolute -right-4 -top-4 size-24 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 -z-10" />
-                                
-                                {/* Pyramid */}
-                                <div className="bg-primary text-black p-3 sm:p-5 rounded-t-2xl sm:rounded-t-3xl text-center font-black uppercase text-sm sm:text-xl shadow-[0_0_30px_rgba(var(--primary),0.3)] transform hover:-translate-y-1 transition-transform cursor-default">
-                                    League 1 (Elite)
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 2} direction={direction}>
+                    <div className="space-y-10">
+                        <div className="max-w-4xl space-y-5">
+                            <Eyebrow>Problem</Eyebrow>
+                            <BigTitle>
+                                Millions compete. The system around them is still <span className="text-red-400 italic">amateur.</span>
+                            </BigTitle>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {[
+                                { icon: Layers3, title: "No real structure", body: "Competition lives in ranked queues, Discord groups, and manual spreadsheets." },
+                                { icon: BarChart3, title: "No true progression", body: "Players chase numbers, but rarely get leagues, promotions, relegations, or status." },
+                                { icon: ShieldCheck, title: "No trusted rewards", body: "Paid play needs verification, dispute rails, and live proof before it can scale." },
+                            ].map((item) => (
+                                <div key={item.title} className="rounded-[2rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/[0.03] p-6">
+                                    <item.icon className="mb-6 size-10 text-red-300" />
+                                    <h3 className="font-heading text-2xl font-black uppercase">{item.title}</h3>
+                                    <p className="mt-3 text-sm font-medium leading-relaxed text-slate-400 sm:text-base">{item.body}</p>
                                 </div>
-                                <div className="bg-primary/90 text-black p-3 sm:p-4 text-center font-bold uppercase text-xs sm:text-lg mx-1.5 sm:mx-2 transform hover:-translate-y-1 transition-transform cursor-default">
-                                    League 2
-                                </div>
-                                <div className="bg-primary/70 text-black p-3 sm:p-4 text-center font-bold uppercase text-xs sm:text-base mx-2 sm:mx-4 transform hover:-translate-y-1 transition-transform cursor-default">
-                                    League 3
-                                </div>
-                                <div className="bg-white/20 text-white p-3 sm:p-4 text-center font-medium uppercase text-xs sm:text-base mx-3 sm:mx-6">
-                                    ...
-                                </div>
-                                <div className="bg-white/10 text-white p-3 sm:p-4 text-center font-medium uppercase text-xs sm:text-base mx-4 sm:mx-8">
-                                    League 19
-                                </div>
-                                <div className="bg-white/5 text-white p-4 sm:p-5 rounded-b-2xl sm:rounded-b-3xl text-center font-medium uppercase border border-white/10 mx-5 sm:mx-10 text-xs sm:text-sm text-slate-400">
-                                    League 20 (Free Entry)
-                                </div>
-                            </div>
+                            ))}
+                        </div>
+                        <div className="rounded-[2rem] border border-primary/25 bg-primary/10 p-6 text-center">
+                            <p className="text-lg font-black uppercase tracking-tight text-white sm:text-2xl">
+                                The gap: football passion has no native competitive infrastructure in gaming.
+                            </p>
                         </div>
                     </div>
                 </Slide>
 
-                {/* Slide 4: How It Works */}
-                <Slide isActive={currentSlide === 3} direction={direction}>
-                    <div className="max-w-7xl w-full flex flex-col lg:flex-row gap-8 lg:gap-12 xl:gap-14 items-stretch lg:items-center">
-                        <div className="flex-1 min-w-0 space-y-6 sm:space-y-8 w-full lg:max-w-2xl order-2 lg:order-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
-                                How It <span className="text-primary italic">Works</span>
-                            </h2>
-                            
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 3} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[1fr_0.95fr]">
+                        <div className="space-y-6">
+                            <Eyebrow>Solution</Eyebrow>
+                            <BigTitle>
+                                We bring the football league system into <span className="text-primary italic">gaming.</span>
+                            </BigTitle>
+                            <ul className="space-y-4">
+                                <Bullet>Structured 1v1 leagues with tables, fixtures, and 3 points for a win.</Bullet>
+                                <Bullet>Promotion and relegation create drama every season: climb the table or fight to stay up.</Bullet>
+                                <Bullet>Real rewards, live streaming, and verification turn gameplay into a trusted spectacle.</Bullet>
+                            </ul>
+                        </div>
+                        <LeaguePyramid />
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 4} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+                        <div className="order-2 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 lg:order-1">
+                            <div className="grid gap-3">
                                 {[
-                                    {
-                                        step: "01",
-                                        icon: Users,
-                                        title: "Sign Up & Join",
-                                        desc: "Start free in League 20 or enter paid tiers (League 1: $150 → League 19: $20)."
-                                    },
-                                    {
-                                        step: "02",
-                                        icon: Gamepad2,
-                                        title: "Play Your Season",
-                                        desc: "20 players, 19 matches. Automated scheduling & EA cross-play result tracking."
-                                    },
-                                    {
-                                        step: "03",
-                                        icon: Video,
-                                        title: "Stream & Verify",
-                                        desc: "Mandatory live-streaming. EA verification + VOD reviews ensure 100% integrity."
-                                    },
-                                    {
-                                        step: "04",
-                                        icon: Trophy,
-                                        title: "Earn & Progress",
-                                        desc: "Top 3 promote, bottom 3 drop. Win cash prizes and qualify for the $5K+ Champions League."
-                                    }
-                                ].map((item, i) => (
-                                    <div key={i} className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 hover:border-primary/50 transition-colors group relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 p-2 sm:p-4 opacity-10 font-black text-3xl sm:text-6xl font-heading group-hover:opacity-20 group-hover:text-primary transition-all">
-                                            {item.step}
+                                    ["01", "Verify", "Skill proof places each player in the right competitive tier."],
+                                    ["02", "Register", "Players enter eligible leagues; fixtures and deadlines are generated."],
+                                    ["03", "Stream", "Twitch/YouTube activation and live detection unlock kickoff."],
+                                    ["04", "Compete", "Results are submitted, confirmed, or routed into disputes."],
+                                    ["05", "Earn", "Top performers win rewards, promotion, and future qualification paths."],
+                                ].map(([step, title, body]) => (
+                                    <div key={step} className="grid grid-cols-[auto_1fr] gap-4 rounded-2xl border border-white/10 bg-black/30 p-4">
+                                        <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-black">{step}</div>
+                                        <div>
+                                            <p className="font-heading text-lg font-black uppercase">{title}</p>
+                                            <p className="text-sm font-medium text-slate-400">{body}</p>
                                         </div>
-                                        <div className="size-10 sm:size-12 rounded-xl sm:rounded-2xl bg-primary/20 flex items-center justify-center text-primary mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                                            <item.icon className="size-5 sm:size-6" />
-                                        </div>
-                                        <h4 className="text-sm sm:text-xl font-bold font-heading uppercase tracking-tight text-white mb-1 sm:mb-2">{item.title}</h4>
-                                        <p className="text-[11px] sm:text-sm text-slate-400 font-medium leading-relaxed relative z-10">{item.desc}</p>
                                     </div>
                                 ))}
                             </div>
                         </div>
-                        
-                        <div className="w-full flex justify-center lg:justify-end lg:flex-1 lg:min-w-0 order-1 lg:order-2">
-                            <div className="relative w-full max-w-md sm:max-w-xl lg:max-w-2xl rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(var(--primary),0.15)] group">
-                                <img src="/images/home.png" alt="Dashboard Mockup" className="w-full h-auto object-cover object-top transform group-hover:scale-[1.02] transition-transform duration-700" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c10] via-[#0a0c10]/40 to-transparent opacity-90" />
-                                <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 md:p-8">
-                                    <div className="px-3 sm:px-4 py-1 sm:py-1.5 bg-primary text-black text-[10px] sm:text-xs font-black uppercase tracking-widest rounded-full inline-block mb-2 sm:mb-3">Live Dashboard</div>
-                                    <p className="text-xs sm:text-lg md:text-xl font-bold text-white leading-tight">Automated League Tables & Match Scheduling</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 5: Market Opportunity */}
-                <Slide isActive={currentSlide === 4} direction={direction}>
-                    <div className="max-w-6xl w-full space-y-8 md:space-y-16">
-                        <div className="text-center space-y-4 px-1">
-                            <h2 className="text-2xl sm:text-6xl md:text-8xl font-black tracking-tighter uppercase font-heading">
-                                Market <span className="text-primary italic">Opportunity</span>
-                            </h2>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                            <div className="space-y-6 md:space-y-8">
-                                <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10">
-                                    <h3 className="text-xl sm:text-3xl md:text-4xl font-black text-primary mb-2">~$9.9B+</h3>
-                                    <p className="text-sm sm:text-lg md:text-xl font-bold uppercase">Global eSports Market (2026)</p>
-                                    <p className="text-slate-400 mt-2 text-xs sm:text-base">Growing rapidly with 16-21% CAGR across reports.</p>
-                                </div>
-                                <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10">
-                                    <h3 className="text-xl sm:text-3xl md:text-4xl font-black text-primary mb-2">Tens of Millions</h3>
-                                    <p className="text-sm sm:text-lg md:text-xl font-bold uppercase">Active FC Players Worldwide</p>
-                                    <p className="text-slate-400 mt-2 text-xs sm:text-base">Strong concurrent peaks on Steam/PC/console. Football simulation remains one of the most consistent and engaged genres.</p>
-                                </div>
-                            </div>
-                            <div className="space-y-6 md:space-y-8 flex flex-col justify-center">
-                                <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-primary/10 border border-primary/20">
-                                    <h3 className="text-lg sm:text-2xl font-black uppercase text-white mb-3 sm:mb-4">The Gap</h3>
-                                    <p className="text-xs sm:text-base md:text-lg text-slate-300">No dedicated, trusted league platform with built-in streaming monetization and integrity tools.</p>
-                                </div>
-                                <div className="flex justify-center items-center py-4">
-                                    <ArrowRight className="size-12 text-primary rotate-90 md:rotate-0" />
-                                </div>
-                                <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-primary text-black">
-                                    <h3 className="text-lg sm:text-2xl font-black uppercase mb-3 sm:mb-4">The Opportunity</h3>
-                                    <p className="text-xs sm:text-base md:text-lg font-bold">Capture semi-pro and aspiring competitive players + creators in a high-engagement niche.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 6: Business Model & Revenue Streams */}
-                <Slide isActive={currentSlide === 5} direction={direction}>
-                    <div className="max-w-7xl flex flex-col md:flex-row gap-8 md:gap-12 w-full min-w-0">
-                        <div className="flex-1 space-y-8 md:space-y-12 min-w-0">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                Business <span className="text-primary italic">Model</span>
-                            </h2>
-                            <div className="space-y-6">
-                                <div className="p-4 sm:p-6 rounded-2xl bg-primary/10 border border-primary/30">
-                                    <h4 className="text-lg sm:text-xl font-bold font-heading uppercase text-primary mb-2">Primary Revenue</h4>
-                                    <p className="text-sm sm:text-lg font-bold">50% rake on entry fees</p>
-                                    <p className="text-sm text-slate-400">(League 1: $100 → League 19: $10)</p>
-                                </div>
-                                <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
-                                    <h4 className="text-lg sm:text-xl font-bold font-heading uppercase mb-2">Secondary Revenue</h4>
-                                    <ul className="space-y-2 sm:space-y-3 text-sm sm:text-base">
-                                        <li className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 border-b border-white/10 pb-2">
-                                            <span className="font-medium pr-2">Streaming Rev Share</span>
-                                            <span className="font-bold text-primary shrink-0">20-30%</span>
-                                        </li>
-                                        <li className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 border-b border-white/10 pb-2">
-                                            <span className="font-medium pr-2">Premium Subscriptions</span>
-                                            <span className="font-bold text-primary shrink-0">$9.99/mo</span>
-                                        </li>
-                                        <li className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 border-b border-white/10 pb-2">
-                                            <span className="font-medium pr-2">In-app Ads & Merch</span>
-                                            <span className="font-bold text-primary shrink-0">Variable</span>
-                                        </li>
-                                        <li className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 border-b border-white/10 pb-2">
-                                            <span className="font-medium pr-2">Anonymized Data Sales</span>
-                                            <span className="font-bold text-primary shrink-0">Variable</span>
-                                        </li>
-                                        <li className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1">
-                                            <span className="font-medium pr-2">Champions League Sponsorships</span>
-                                            <span className="font-bold text-primary shrink-0 text-right">100% Prize Funding</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex-1 p-6 sm:p-8 md:p-12 rounded-3xl sm:rounded-[48px] md:rounded-[64px] bg-white text-black space-y-6 sm:space-y-8 flex flex-col justify-center min-w-0">
-                            <TrendingUp className="size-12 sm:size-16 text-primary" />
-                            <h3 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase font-heading leading-tight">Projections</h3>
-                            <div className="text-center p-5 sm:p-8 bg-black/5 rounded-2xl sm:rounded-3xl">
-                                <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-black/60 mb-2">Year 1 Revenue</p>
-                                <p className="text-2xl sm:text-5xl md:text-6xl font-black text-primary">~$200K+</p>
-                                <p className="text-xs sm:text-sm font-bold text-black/60 mt-4">Scaling with user growth</p>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold bg-black text-white p-3 sm:p-4 rounded-2xl text-center">
-                                <span>Free League 20</span>
-                                <ArrowRight className="size-4 text-primary hidden sm:block" />
-                                <span className="sm:hidden">→</span>
-                                <span>Acquisition</span>
-                                <ArrowRight className="size-4 text-primary hidden sm:block" />
-                                <span className="sm:hidden">→</span>
-                                <span>Ad Revenue</span>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 7: Traction & Go-to-Market */}
-                <Slide isActive={currentSlide === 6} direction={direction}>
-                    <div className="max-w-7xl w-full min-w-0">
-                        <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading text-center mb-8 md:mb-16 px-1">
-                            Go-to-Market <span className="text-primary italic">Strategy</span>
-                        </h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mb-8 md:mb-12">
-                            <div className="space-y-6">
-                                <h3 className="text-lg sm:text-2xl font-bold font-heading uppercase border-b border-white/10 pb-3 sm:pb-4">Launch Plan</h3>
-                                <ul className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-                                    <li className="flex gap-3"><CheckCircle2 className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>Start with Leagues 11-20 (up to 200 players)</span></li>
-                                    <li className="flex gap-3"><CheckCircle2 className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>Expand to full 20 tiers</span></li>
-                                    <li className="flex gap-3"><CheckCircle2 className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>3 seasons per year (2-3 months each)</span></li>
-                                </ul>
-                            </div>
-                            <div className="space-y-6">
-                                <h3 className="text-lg sm:text-2xl font-bold font-heading uppercase border-b border-white/10 pb-3 sm:pb-4">Acquisition</h3>
-                                <ul className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-                                    <li className="flex gap-3"><Target className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>Free League 20 + 20% conversion target to paid</span></li>
-                                    <li className="flex gap-3"><Target className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>Creator partnerships & social campaigns</span></li>
-                                    <li className="flex gap-3"><Target className="size-5 sm:size-6 text-primary shrink-0 mt-0.5" /> <span>Referral programs</span></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div className="bg-white/5 border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 flex flex-col md:flex-row justify-around items-center gap-6 md:gap-8 text-center">
-                            <div>
-                                <p className="text-2xl sm:text-4xl font-black text-white mb-2">200</p>
-                                <p className="text-xs sm:text-sm font-bold uppercase text-primary leading-tight">Active Players (First 3 Months)</p>
-                            </div>
-                            <ArrowRight className="size-8 text-white/20 hidden md:block" />
-                            <div>
-                                <p className="text-2xl sm:text-4xl font-black text-white mb-2">400+</p>
-                                <p className="text-xs sm:text-sm font-bold uppercase text-primary">By End of Year 1</p>
-                            </div>
-                            <ArrowRight className="size-8 text-white/20 hidden md:block" />
-                            <div>
-                                <p className="text-2xl sm:text-4xl font-black text-white mb-2">70%</p>
-                                <p className="text-xs sm:text-sm font-bold uppercase text-primary leading-tight">Season-over-Season Retention</p>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 8: Product Highlights */}
-                <Slide isActive={currentSlide === 7} direction={direction}>
-                    <div className="max-w-7xl w-full space-y-8 md:space-y-16 min-w-0">
-                        <div className="text-center px-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                Product <span className="text-primary italic">Highlights</span>
-                            </h2>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
-                                <Layers className="size-10 text-primary" />
-                                <h3 className="text-base sm:text-xl font-bold font-heading uppercase">League Structure</h3>
-                                <p className="text-slate-400 font-medium text-xs sm:text-base">20 players/league, full round-robin (38 matches), auto promotion/relegation.</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
-                                <Gamepad2 className="size-10 text-primary" />
-                                <h3 className="text-lg sm:text-xl font-bold font-heading uppercase">Match Execution</h3>
-                                <p className="text-slate-400 font-medium text-sm sm:text-base">EA cross-play pairing + automated verification.</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
-                                <Video className="size-10 text-primary" />
-                                <h3 className="text-lg sm:text-xl font-bold font-heading uppercase">Streaming</h3>
-                                <p className="text-slate-400 font-medium text-sm sm:text-base">Required + automated overlays, dual-stream support.</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4">
-                                <Users className="size-10 text-primary" />
-                                <h3 className="text-lg sm:text-xl font-bold font-heading uppercase">User Experience</h3>
-                                <p className="text-slate-400 font-medium text-sm sm:text-base">Custom profiles, leaderboards, notifications, moderated community.</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 space-y-3 sm:space-y-4 lg:col-span-2">
-                                <Shield className="size-10 text-primary" />
-                                <h3 className="text-lg sm:text-xl font-bold font-heading uppercase">Integrity</h3>
-                                <p className="text-slate-400 font-medium text-sm sm:text-base">Disputes resolved &lt;48h with VODs/EA logs.</p>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 9: Target Audience & Personas */}
-                <Slide isActive={currentSlide === 8} direction={direction}>
-                    <div className="max-w-7xl w-full space-y-8 md:space-y-12 min-w-0">
-                        <div className="text-center px-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                Target <span className="text-primary italic">Audience</span>
-                            </h2>
-                        </div>
-                        <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 justify-center text-center">
-                            <div className="bg-primary/20 text-primary px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm">Primary: Competitive FC players 18+</div>
-                            <div className="bg-white/10 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm">Secondary: Streamers/Creators</div>
-                            <div className="bg-white/5 text-slate-400 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm">Tertiary: Casual players</div>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 pt-4 md:pt-8">
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 flex flex-col items-center text-center space-y-3 sm:space-y-4">
-                                <div className="size-20 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-500 mb-2">
-                                    <Trophy className="size-10" />
-                                </div>
-                                <h3 className="text-xl font-bold font-heading uppercase">Alex</h3>
-                                <p className="text-sm font-bold text-primary uppercase tracking-widest">Competitive Pro</p>
-                                <p className="text-slate-400 italic">"I want fair play and guaranteed payouts when I win."</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 flex flex-col items-center text-center space-y-3 sm:space-y-4">
-                                <div className="size-20 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-500 mb-2">
-                                    <Video className="size-10" />
-                                </div>
-                                <h3 className="text-xl font-bold font-heading uppercase">Jordan</h3>
-                                <p className="text-sm font-bold text-primary uppercase tracking-widest">Aspiring Streamer</p>
-                                <p className="text-slate-400 italic">"I need automated tools to monetize my audience easily."</p>
-                            </div>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 flex flex-col items-center text-center space-y-3 sm:space-y-4">
-                                <div className="size-20 rounded-full bg-green-500/20 flex items-center justify-center text-green-500 mb-2">
-                                    <Gamepad2 className="size-10" />
-                                </div>
-                                <h3 className="text-xl font-bold font-heading uppercase">Sam</h3>
-                                <p className="text-sm font-bold text-primary uppercase tracking-widest">Newbie</p>
-                                <p className="text-slate-400 italic">"I want a fun, safe onboarding experience to try competing."</p>
-                            </div>
-                        </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 10: Competitive Landscape */}
-                <Slide isActive={currentSlide === 9} direction={direction}>
-                    <div className="max-w-7xl flex flex-col md:flex-row gap-8 md:gap-12 items-center min-w-0">
-                        <div className="flex-1 space-y-6 md:space-y-8 w-full min-w-0 order-2 md:order-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
-                                Competitive <span className="text-primary italic">Edge</span>
-                            </h2>
-                            <p className="text-base sm:text-lg md:text-xl text-slate-300 font-medium">
-                                General platforms (ESL, FACEIT) lack FC-specific depth. EA modes focus on gameplay, not leagues/monetization.
+                        <div className="order-1 space-y-6 lg:order-2">
+                            <Eyebrow>Product loop</Eyebrow>
+                            <BigTitle>
+                                Play. Compete. Earn. <span className="text-primary italic">Repeat.</span>
+                            </BigTitle>
+                            <p className="text-lg font-medium leading-relaxed text-slate-300">
+                                The product is built around season retention, not one-off hype. Every match moves a table. Every table creates consequence.
                             </p>
-                            <div className="space-y-3 sm:space-y-4 pt-2 md:pt-4">
-                                <h3 className="text-xl sm:text-2xl font-bold font-heading uppercase text-primary">Our Differentiation</h3>
-                                <ul className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-                                    <li className="flex gap-3 items-start"><CheckCircle2 className="size-5 sm:size-6 text-white shrink-0 mt-0.5" /> <span className="leading-snug">FC-focused tiered system with promotion/relegation</span></li>
-                                    <li className="flex gap-3 items-start"><CheckCircle2 className="size-5 sm:size-6 text-white shrink-0 mt-0.5" /> <span className="leading-snug">Mandatory streaming + revenue sharing</span></li>
-                                    <li className="flex gap-3 items-start"><CheckCircle2 className="size-5 sm:size-6 text-white shrink-0 mt-0.5" /> <span className="leading-snug">EA-integrated anti-cheat and verification</span></li>
-                                    <li className="flex gap-3 items-start"><CheckCircle2 className="size-5 sm:size-6 text-white shrink-0 mt-0.5" /> <span className="leading-snug">Sponsor-backed elite events</span></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div className="flex-1 w-full min-h-[220px] sm:min-h-[280px] md:aspect-square md:max-h-[500px] relative border-l-2 border-b-2 border-white/20 p-3 sm:p-4 overflow-hidden order-1 md:order-2">
-                            <div className="hidden md:block absolute -left-12 top-1/2 -translate-y-1/2 -rotate-90 text-sm font-bold uppercase tracking-widest text-white/60">FC-Specific Depth</div>
-                            <div className="hidden md:block absolute bottom-[-40px] left-1/2 -translate-x-1/2 text-sm font-bold uppercase tracking-widest text-white/60">Monetization Depth</div>
-                            <p className="md:hidden text-center text-[10px] font-bold uppercase tracking-wider text-white/50 mb-2">FC-specific ↑ · Monetization →</p>
-                            
-                            <div className="absolute bottom-6 left-4 sm:bottom-10 sm:left-10 p-2 sm:p-4 bg-white/10 rounded-lg sm:rounded-xl text-center max-w-[42%]">
-                                <span className="font-bold text-xs sm:text-base">EA Modes</span>
-                            </div>
-                            <div className="absolute top-1/2 right-4 sm:right-10 -translate-y-1/2 p-2 sm:p-4 bg-white/10 rounded-lg sm:rounded-xl text-center max-w-[42%]">
-                                <span className="font-bold text-xs sm:text-base">ESL / FACEIT</span>
-                            </div>
-                            <div className="absolute top-4 right-4 sm:top-10 sm:right-10 p-3 sm:p-6 bg-primary text-black rounded-xl sm:rounded-2xl text-center shadow-2xl shadow-primary/20 animate-pulse">
-                                <span className="font-black text-sm sm:text-xl">onevone</span>
-                            </div>
                         </div>
                     </div>
                 </Slide>
 
-                {/* Slide 11: Financial Projections & Ask */}
-                <Slide isActive={currentSlide === 10} direction={direction}>
-                    <div className="max-w-7xl flex flex-col md:flex-row gap-8 md:gap-12 min-w-0">
-                        <div className="flex-1 space-y-6 md:space-y-8 min-w-0">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                The <span className="text-primary italic">Ask</span>
-                            </h2>
-                            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-primary text-black space-y-3 sm:space-y-4">
-                                <h3 className="text-lg sm:text-3xl font-black uppercase">Investment Need</h3>
-                                <p className="text-2xl sm:text-4xl md:text-5xl font-black break-words">$500K - $750K</p>
-                                <p className="text-sm sm:text-base md:text-lg font-bold">For MVP development, marketing, partnerships, and compliance (4-6 month build).</p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                                <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10">
-                                    <p className="text-xl sm:text-3xl font-black text-white mb-1">40%</p>
-                                    <p className="text-xs sm:text-sm font-bold uppercase text-slate-400">Development</p>
-                                </div>
-                                <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10">
-                                    <p className="text-xl sm:text-3xl font-black text-white mb-1">20%</p>
-                                    <p className="text-xs sm:text-sm font-bold uppercase text-slate-400">Marketing</p>
-                                </div>
-                                <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 col-span-2">
-                                    <p className="text-xl sm:text-3xl font-black text-white mb-1">40%</p>
-                                    <p className="text-xs sm:text-sm font-bold uppercase text-slate-400 leading-snug">Operations, Legal, Partnerships & Prize Pool Buffer</p>
-                                </div>
-                            </div>
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 5} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
+                        <div className="space-y-6">
+                            <Eyebrow>Trust layer</Eyebrow>
+                            <BigTitle>
+                                Cash rewards only work when match truth is <span className="text-primary italic">visible.</span>
+                            </BigTitle>
+                            <ul className="space-y-4">
+                                <Bullet>Every match streams live to Twitch or YouTube for community visibility.</Bullet>
+                                <Bullet>A match-bound verification code ties the broadcast to the actual fixture.</Bullet>
+                                <Bullet>Result confirmation, disputes, and admin override keep the table credible.</Bullet>
+                            </ul>
                         </div>
-                        <div className="flex-1 space-y-6 md:space-y-8 min-w-0">
-                            <h3 className="text-xl sm:text-2xl md:text-3xl font-bold font-heading uppercase">Financial Projections</h3>
-                            <div className="space-y-6">
-                                <div className="border-l-4 border-primary pl-6 py-2">
-                                    <h4 className="text-lg sm:text-xl font-bold uppercase mb-1">Year 1</h4>
-                                    <p className="text-slate-300">~200-400 users, $200K+ revenue target.</p>
-                                    <p className="text-primary font-bold text-sm mt-2">Break-even at ~300 paid users.</p>
+                        <StreamGateGraphic />
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 6} direction={direction}>
+                    <div className="space-y-10">
+                        <div className="max-w-4xl space-y-5">
+                            <Eyebrow>Market opportunity</Eyebrow>
+                            <BigTitle>
+                                Global football culture. Local competitive hunger. <span className="text-primary italic">No default platform.</span>
+                            </BigTitle>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {[
+                                { stat: "Global", label: "EA SPORTS FC audience", copy: "A recurring annual football-gaming habit across console and PC." },
+                                { stat: "High intent", label: "Competitive casuals", copy: "Players already grind for pride, rank, identity, and status." },
+                                { stat: "Africa first", label: "Wedge market", copy: "Fast-growing football culture with thin organized gaming infrastructure." },
+                            ].map((item) => (
+                                <div key={item.label} className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                                    <p className="font-heading text-4xl font-black text-primary">{item.stat}</p>
+                                    <p className="mt-3 text-sm font-black uppercase tracking-widest text-white">{item.label}</p>
+                                    <p className="mt-4 text-sm font-medium leading-relaxed text-slate-400">{item.copy}</p>
                                 </div>
-                                <div className="border-l-4 border-white/20 pl-6 py-2">
-                                    <h4 className="text-lg sm:text-xl font-bold uppercase mb-1">3-Year Outlook</h4>
-                                    <p className="text-slate-300">Scaling to $1M+ (20%+ YoY growth) via organic + sponsorships.</p>
-                                </div>
-                            </div>
-                            <div className="h-36 sm:h-48 mt-6 sm:mt-8 flex items-end gap-2 sm:gap-4 border-b border-white/20 pb-3 sm:pb-4 px-1">
-                                <div className="w-1/3 bg-white/20 h-1/4 rounded-t-lg relative group">
-                                    <div className="absolute -top-8 w-full text-center text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">$200K</div>
-                                    <div className="absolute -bottom-8 w-full text-center text-xs uppercase text-slate-400">Yr 1</div>
-                                </div>
-                                <div className="w-1/3 bg-primary/50 h-2/4 rounded-t-lg relative group">
-                                    <div className="absolute -top-8 w-full text-center text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">$500K</div>
-                                    <div className="absolute -bottom-8 w-full text-center text-xs uppercase text-slate-400">Yr 2</div>
-                                </div>
-                                <div className="w-1/3 bg-primary h-full rounded-t-lg relative group">
-                                    <div className="absolute -top-8 w-full text-center text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">$1M+</div>
-                                    <div className="absolute -bottom-8 w-full text-center text-xs uppercase text-slate-400">Yr 3</div>
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </div>
                 </Slide>
 
-                {/* Slide 12: Team & Next Steps */}
-                <Slide isActive={currentSlide === 11} direction={direction}>
-                    <div className="max-w-7xl w-full space-y-10 md:space-y-16 min-w-0">
-                        <div className="text-center px-1">
-                            <h2 className="text-2xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading">
-                                Team & <span className="text-primary italic">Next Steps</span>
-                            </h2>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                            <div className="space-y-6 md:space-y-8">
-                                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold font-heading uppercase border-b border-white/10 pb-3 sm:pb-4">The Team</h3>
-                                <div className="space-y-6">
-                                    <div className="flex items-center gap-4">
-                                        <div className="size-16 rounded-full bg-white/10 flex items-center justify-center">
-                                            <Users className="size-8 text-white/50" />
-                                        </div>
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 7} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+                        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                            <div className="space-y-4">
+                                {[
+                                    { icon: CircleDollarSign, title: "Paid leagues", desc: "Entry fees and rewards once trust loops are proven." },
+                                    { icon: Wallet, title: "Wallet flows", desc: "Deposits, payouts, and audit-ready transaction rails." },
+                                    { icon: Sparkles, title: "Marketplace", desc: "Performance-minted access cards create liquidity without pay-to-win discounts." },
+                                    { icon: Landmark, title: "Sponsorship", desc: "Brands sponsor seasons, elite competitions, and streamed moments." },
+                                ].map((item) => (
+                                    <div key={item.title} className="flex gap-4 rounded-2xl border border-white/10 bg-black/25 p-4">
+                                        <item.icon className="size-7 shrink-0 text-primary" />
                                         <div>
-                                            <h4 className="text-lg sm:text-xl font-bold">Founding Team</h4>
-                                            <p className="text-slate-400">Deep experience in gaming, esports, and software engineering.</p>
+                                            <p className="font-heading text-lg font-black uppercase">{item.title}</p>
+                                            <p className="text-sm font-medium text-slate-400">{item.desc}</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-4">
-                                        <div className="size-16 rounded-full bg-white/10 flex items-center justify-center">
-                                            <Shield className="size-8 text-white/50" />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-lg sm:text-xl font-bold">Advisors</h4>
-                                            <p className="text-slate-400">Legal and gaming industry experts.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="space-y-6 md:space-y-8">
-                                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold font-heading uppercase border-b border-white/10 pb-3 sm:pb-4">Next Steps</h3>
-                                <div className="relative border-l-2 border-primary pl-6 sm:pl-8 space-y-6 sm:space-y-8">
-                                    <div className="relative">
-                                        <div className="absolute -left-[41px] top-1 size-5 rounded-full bg-primary" />
-                                        <h4 className="text-lg sm:text-xl font-bold">Wireframes & Design</h4>
-                                        <p className="text-slate-400">Finalizing user flows and platform architecture.</p>
-                                    </div>
-                                    <div className="relative">
-                                        <div className="absolute -left-[41px] top-1 size-5 rounded-full bg-primary" />
-                                        <h4 className="text-lg sm:text-xl font-bold">MVP Build</h4>
-                                        <p className="text-slate-400">4-6 months of core development.</p>
-                                    </div>
-                                    <div className="relative">
-                                        <div className="absolute -left-[41px] top-1 size-5 rounded-full bg-white/20" />
-                                        <h4 className="text-lg sm:text-xl font-bold">Beta Launch</h4>
-                                        <p className="text-slate-400">Onboarding 50-100 creators for initial testing.</p>
-                                    </div>
-                                    <div className="relative">
-                                        <div className="absolute -left-[41px] top-1 size-5 rounded-full bg-white/20" />
-                                        <h4 className="text-lg sm:text-xl font-bold">Full Public Launch</h4>
-                                        <p className="text-slate-400">Opening League 20 and activating paid tiers.</p>
-                                    </div>
-                                </div>
+                                ))}
                             </div>
                         </div>
-                    </div>
-                </Slide>
-
-                {/* Slide 13: Thank You / Contact */}
-                <Slide isActive={currentSlide === 12} direction={direction}>
-                    <div className="relative w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center">
-                        {/* <div className="absolute inset-0 -z-10 rounded-[64px] overflow-hidden opacity-30 blur-sm">
-                            <img src="/images/pitch/stadium_background.png" alt="Stadium" className="w-full h-full object-cover" onError={(e) => e.currentTarget.style.display = 'none'} />
-                        </div> */}
-                        <div className="text-center space-y-6 sm:space-y-8 px-4 py-8 sm:p-12 backdrop-ignore w-full max-w-4xl mx-auto">
-                            <h2 className="text-2xl sm:text-6xl md:text-8xl font-black tracking-tighter uppercase font-heading leading-[0.9] sm:leading-[0.85]">
-                                Let&apos;s Build the <br /> <span className="text-primary italic">Future</span> of FC
-                            </h2>
-                            <p className="text-sm sm:text-xl md:text-2xl text-white font-bold max-w-2xl mx-auto font-display mb-8 sm:mb-12 px-1">
-                                Interested in investing or partnering? Let&apos;s talk.
+                        <div className="space-y-6">
+                            <Eyebrow>Business model</Eyebrow>
+                            <BigTitle>
+                                Monetize the rails, not the <span className="text-primary italic">shortcut.</span>
+                            </BigTitle>
+                            <p className="text-lg font-medium leading-relaxed text-slate-300">
+                                Players earn through performance. The platform earns through competition entry, trusted settlement, marketplace fees, and sponsor-backed spectacle.
                             </p>
-                            <div className="p-5 sm:p-8 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl sm:rounded-3xl inline-block text-left space-y-3 sm:space-y-4 w-full max-w-md mx-auto">
-                                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                                    <Globe className="size-5 sm:size-6 text-primary shrink-0" />
-                                    <span className="text-xs sm:text-lg md:text-xl font-bold break-all">onevonestudios.com</span>
+                        </div>
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 8} direction={direction}>
+                    <div className="space-y-10">
+                        <div className="max-w-4xl space-y-5">
+                            <Eyebrow>Traction / roadmap</Eyebrow>
+                            <BigTitle>
+                                Built for pilot density before broad <span className="text-primary italic">scale.</span>
+                            </BigTitle>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-4">
+                            {[
+                                ["Now", "Pilot applications", "Recruit serious FC players and validate the first community loop."],
+                                ["MVP", "4 x 20 leagues", "Launch structured seasons with standings, fixtures, and verification."],
+                                ["Next", "Stream trust layer", "Kickoff gate, live proof, and dispute workflows."],
+                                ["Scale", "Paid regions", "Sponsor-backed seasons, rewards, and partner distribution."],
+                            ].map(([phase, title, body]) => (
+                                <div key={phase} className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                                    <p className="text-xs font-black uppercase tracking-[0.24em] text-primary">{phase}</p>
+                                    <p className="mt-4 font-heading text-2xl font-black uppercase">{title}</p>
+                                    <p className="mt-3 text-sm font-medium leading-relaxed text-slate-400">{body}</p>
                                 </div>
-                                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                                    <Users className="size-5 sm:size-6 text-primary shrink-0" />
-                                    <span className="text-xs sm:text-lg md:text-xl font-bold break-all">founders@onevonestudios.com</span>
+                            ))}
+                        </div>
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 9} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
+                        <div className="space-y-6">
+                            <Eyebrow>Competition</Eyebrow>
+                            <BigTitle>
+                                Brackets are events. We run the <span className="text-primary italic">season.</span>
+                            </BigTitle>
+                            <ul className="space-y-4">
+                                <Bullet>Ranked modes create matches, not owned leagues or operator economics.</Bullet>
+                                <Bullet>Discord communities are passionate, but fragile and manual.</Bullet>
+                                <Bullet>Generic tournament tools are not built around FC culture, promotion/relegation, or stream-bound proof.</Bullet>
+                            </ul>
+                        </div>
+                        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                            <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 text-center text-[10px] font-black uppercase tracking-widest text-white/50">
+                                <span />
+                                <span>Season depth</span>
+                                <span>Trust rails</span>
+                            </div>
+                            {[
+                                ["Ranked", "Low", "Low"],
+                                ["Discord", "Medium", "Low"],
+                                ["Generic SaaS", "Medium", "Medium"],
+                                ["oneVoneStudios", "High", "High"],
+                            ].map(([name, depth, trust]) => (
+                                <div
+                                    key={name}
+                                    className={`mt-2 grid grid-cols-[1fr_1fr_1fr] items-center gap-2 rounded-2xl border p-4 text-sm font-bold ${
+                                        name === "oneVoneStudios" ? "border-primary/30 bg-primary/10 text-white" : "border-white/10 bg-black/25 text-slate-300"
+                                    }`}
+                                >
+                                    <span>{name}</span>
+                                    <span className="text-center">{depth}</span>
+                                    <span className="text-center">{trust}</span>
                                 </div>
+                            ))}
+                        </div>
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 10} direction={direction}>
+                    <div className="space-y-10">
+                        <div className="max-w-5xl space-y-5">
+                            <Eyebrow>Competitive advantage</Eyebrow>
+                            <BigTitle>
+                                The moat is consequence: <span className="text-primary italic">season + stream + scarcity.</span>
+                            </BigTitle>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {[
+                                { icon: Trophy, title: "Season narrative", body: "Promotion, relegation, survival, qualification, and table identity." },
+                                { icon: ShieldCheck, title: "Integrity workflow", body: "Live proof, match code binding, confirmations, and disputes in one flow." },
+                                { icon: Flame, title: "Earned economy", body: "Rewards and access are tied to performance, not shortcuts." },
+                            ].map((item) => (
+                                <div key={item.title} className="rounded-[2rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/[0.03] p-6">
+                                    <item.icon className="mb-6 size-10 text-primary" />
+                                    <h3 className="font-heading text-2xl font-black uppercase">{item.title}</h3>
+                                    <p className="mt-3 text-sm font-medium leading-relaxed text-slate-400 sm:text-base">{item.body}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 11} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+                        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                            <div className="space-y-4">
+                                {[
+                                    { icon: Users, title: "Founder-led story", desc: "Football passion deserves structure and upside." },
+                                    { icon: Target, title: "Regional cohorts", desc: "Start concentrated, prove repeat seasons, expand market by market." },
+                                    { icon: Play, title: "Creator distribution", desc: "Every streamed match becomes acquisition and proof." },
+                                    { icon: Globe2, title: "Global rails", desc: "Same product loop across Lagos, London, and beyond." },
+                                ].map((item) => (
+                                    <div key={item.title} className="flex gap-4 rounded-2xl border border-white/10 bg-black/25 p-4">
+                                        <item.icon className="size-7 shrink-0 text-primary" />
+                                        <div>
+                                            <p className="font-heading text-lg font-black uppercase">{item.title}</p>
+                                            <p className="text-sm font-medium text-slate-400">{item.desc}</p>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
-                            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center pt-6 sm:pt-8">
-                                <button type="button" className="px-8 sm:px-10 py-4 sm:py-5 bg-white text-black rounded-2xl sm:rounded-3xl font-black uppercase tracking-wider sm:tracking-widest text-xs sm:text-sm hover:bg-primary hover:text-white transition-all transform hover:scale-105 active:scale-95 shadow-2xl shadow-white/10 touch-manipulation">
-                                    Contact Founders
-                                </button>
+                        </div>
+                        <div className="space-y-6">
+                            <Eyebrow>Go-to-market</Eyebrow>
+                            <BigTitle>
+                                Turn community emotion into a repeatable <span className="text-primary italic">league engine.</span>
+                            </BigTitle>
+                            <p className="text-lg font-medium leading-relaxed text-slate-300">
+                                We lead with the story players already feel: ranked is not enough. Then we concentrate cohorts until league density, streaming, and payouts reinforce each other.
+                            </p>
+                        </div>
+                    </div>
+                </Slide>
+
+                <Slide disableAnimation={isPrintMode} isActive={currentSlide === 12} direction={direction}>
+                    <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+                        <div className="space-y-6">
+                            <Eyebrow>Vision / Ask</Eyebrow>
+                            <BigTitle>
+                                This is football culture, reimagined for <span className="text-primary italic">gamers.</span>
+                            </BigTitle>
+                            <ul className="space-y-4">
+                                <Bullet>Build the default home for organized FC: one account, one credibility graph, one league path.</Bullet>
+                                <Bullet>Raise seed capital to scale trust, payments, league operations, and regional acquisition.</Bullet>
+                                <Bullet>Partner with investors who understand global gaming communities and real-money competitive rails.</Bullet>
+                            </ul>
+                            <div className="rounded-[2rem] border border-primary/25 bg-primary/10 p-5">
+                                <p className="font-heading text-2xl font-black uppercase text-primary">Play. Compete. Earn.</p>
+                                <p className="mt-2 text-sm font-medium text-slate-300">
+                                    The emotional engine is already there. oneVoneStudios is building the infrastructure to capture it.
+                                </p>
                             </div>
-                            <div className="pt-12 sm:pt-20 text-[10px] sm:text-xs font-black uppercase tracking-[0.35em] sm:tracking-[0.5em] text-white/40 leading-relaxed">
-                                Version 1.0 | January 2026 | Confidential
+                        </div>
+                        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+                            <p className="text-xs font-black uppercase tracking-[0.24em] text-white/50">Use of funds</p>
+                            <div className="mt-6 space-y-4">
+                                {[
+                                    ["Product + engineering", "Core league, wallet, streaming, and verification workflows."],
+                                    ["Trust + compliance", "Risk controls for paid competition and withdrawals."],
+                                    ["Community + growth", "Pilot cohorts, creator distribution, and sponsored seasons."],
+                                ].map(([title, body]) => (
+                                    <div key={title} className="rounded-2xl border border-white/10 bg-black/25 p-4">
+                                        <p className="font-heading text-lg font-black uppercase">{title}</p>
+                                        <p className="mt-1 text-sm font-medium text-slate-400">{body}</p>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
                 </Slide>
             </main>
 
-            {/* Footer Navigation */}
-            <div className="absolute bottom-0 left-0 w-full z-50 flex justify-between items-center gap-2 sm:gap-4 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-2 sm:px-6 sm:py-4 md:p-8 bg-gradient-to-t from-[#0a0c10] via-[#0a0c10]/95 to-transparent md:bg-none">
-                <div className="text-[10px] sm:text-xs font-black uppercase tracking-wider sm:tracking-widest text-white/40 font-heading min-w-0 truncate pr-2">
-                    Slide {currentSlide + 1} <span className="mx-1 sm:mx-2">/</span> {totalSlides}
+            <div className={`${isPrintMode ? "hidden" : "pitch-footer absolute"} bottom-0 left-0 z-50 flex w-full items-center justify-between gap-4 bg-gradient-to-t from-[#07090d] via-[#07090d]/95 to-transparent px-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-5 sm:px-6 md:p-8 md:pt-12`}>
+                <div className="min-w-0 truncate font-heading text-[10px] font-black uppercase tracking-widest text-white/45 sm:text-xs">
+                    Slide {currentSlide + 1} <span className="mx-2">/</span> {totalSlides}
                 </div>
-                <div className="flex gap-2 sm:gap-4 shrink-0">
+                <div className="flex shrink-0 gap-2 sm:gap-4">
                     <button
                         type="button"
                         onClick={prevSlide}
                         disabled={currentSlide === 0}
-                        className="size-11 sm:size-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all disabled:opacity-20 disabled:cursor-not-allowed group touch-manipulation"
+                        className="group flex size-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 transition-all hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-20 sm:size-14"
                         aria-label="Previous slide"
                     >
-                        <ChevronLeft className="size-5 sm:size-6 text-white group-hover:-translate-x-1 transition-transform" />
+                        <ChevronLeft className="size-5 text-white transition-transform group-hover:-translate-x-1 sm:size-6" />
                     </button>
                     <button
                         type="button"
                         onClick={nextSlide}
                         disabled={currentSlide === totalSlides - 1}
-                        className="size-11 sm:size-14 rounded-2xl bg-primary flex items-center justify-center shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all group touch-manipulation"
+                        className="group flex size-11 items-center justify-center rounded-2xl bg-primary shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 sm:size-14"
                         aria-label="Next slide"
                     >
-                        <ChevronRight className="size-5 sm:size-6 text-white group-hover:translate-x-1 transition-transform" />
+                        <ChevronRight className="size-5 text-black transition-transform group-hover:translate-x-1 sm:size-6" />
                     </button>
                 </div>
             </div>
