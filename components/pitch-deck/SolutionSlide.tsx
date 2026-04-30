@@ -3,7 +3,7 @@ import {
   Trophy, 
   ArrowUpDown, 
   Video, 
-  DollarSign, 
+  Wallet, 
   ArrowUp, 
   ArrowDown,
   Gamepad2,
@@ -41,8 +41,8 @@ export function SolutionSlide() {
             We Bring the Football League System into Gaming
           </h2>
           <p className="text-lg md:text-xl font-bold text-primary uppercase tracking-widest leading-relaxed">
-            The structure millions understand. The drama they crave. The rewards they deserve.<br/>
-            <span className="text-white">Now on console. Now on mobile. One platform, two ecosystems.</span>
+            The structure millions already understand. The drama they crave. Real rewards, with verifiable integrity.<br/>
+            <span className="text-white">On console. On mobile. One platform, two ecosystems.</span>
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export function SolutionSlide() {
               <SolutionItem
                 icon={<Trophy className="w-5 h-5" />}
                 title="Structured 1v1 Leagues"
-                desc="Tables, fixtures, and 3 points for a win."
+                desc="Tables, fixtures, 3 points for a win — not brackets, not cups."
               />
               <SolutionItem
                 icon={<ArrowUpDown className="w-5 h-5" />}
@@ -63,13 +63,13 @@ export function SolutionSlide() {
               />
               <SolutionItem
                 icon={<Video className="w-5 h-5" />}
-                title="Live Stream Verification"
-                desc="Every match streams to Twitch/YouTube for trust."
+                title="Live Streaming Verification"
+                desc="Every paid match streams to Twitch/YouTube and is bound to the fixture by a unique verification code."
               />
               <SolutionItem
-                icon={<DollarSign className="w-5 h-5" />}
-                title="Real Cash Rewards"
-                desc="Top finishers earn prizes + tradeable promotion cards."
+                icon={<Wallet className="w-5 h-5" />}
+                title="Wallet-Backed Cash Rewards"
+                desc="Top finishers earn cash payouts and tradeable promotional cards, settled through a regulated wallet."
               />
             </div>
           </div>
@@ -85,7 +85,7 @@ export function SolutionSlide() {
           <div className="flex items-center justify-center gap-4 text-center">
             <div className="h-px bg-white/10 flex-1"></div>
             <h3 className="text-lg font-black text-white uppercase tracking-widest">
-              Two Ecosystems. One League System.
+              One League System. Two Ecosystems.
             </h3>
             <div className="h-px bg-white/10 flex-1"></div>
           </div>
@@ -102,8 +102,10 @@ export function SolutionSlide() {
               </div>
               <ul className="space-y-2 text-sm text-slate-200 font-medium">
                 <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> <strong>EA Sports FC</strong> on PS5, Xbox, PC</li>
-                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Premium tier, serious players</li>
-                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Same 4-tier pyramid & promotion/relegation</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Premium-tier serious players</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Same 4-tier pyramid</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Same promotion / relegation</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0"></div> Same Champions League path</li>
               </ul>
             </div>
 
@@ -111,29 +113,31 @@ export function SolutionSlide() {
             <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 flex flex-col gap-3 backdrop-blur-sm">
               <div className="flex items-center justify-between border-b border-primary/10 pb-3">
                 <div className="flex items-center gap-2">
-                  <Smartphone className="w-5 h-5 text-primary/80" />
+                  <Smartphone className="w-5 h-5 text-teal-400" />
                   <h4 className="text-lg font-black text-white uppercase tracking-wider">Mobile League</h4>
                 </div>
-                <span className="bg-black/40 text-primary/80 text-xs font-bold px-2 py-1 rounded border border-primary/10">$5–25 / Season</span>
+                <span className="bg-black/40 text-teal-400 text-xs font-bold px-2 py-1 rounded border border-primary/10">$5–25 / Season</span>
               </div>
               <ul className="space-y-2 text-sm text-slate-300 font-medium">
-                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/30 shrink-0"></div> <strong>EA Sports FC Mobile</strong> (iOS & Android)</li>
-                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/30 shrink-0"></div> Mass market, mobile-first</li>
-                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-primary/30 shrink-0"></div> Same 4-tier pyramid & promotion/relegation</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-teal-400/50 shrink-0"></div> <strong>EA Sports FC Mobile</strong> (iOS & Android)</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-teal-400/50 shrink-0"></div> Mass-market, mobile-first</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-teal-400/50 shrink-0"></div> Same 4-tier pyramid</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-teal-400/50 shrink-0"></div> Same promotion / relegation</li>
+                <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-teal-400/50 shrink-0"></div> Same Champions League path</li>
               </ul>
             </div>
           </div>
 
           <p className="text-center text-sm font-bold text-primary uppercase tracking-widest mt-1">
-            Console players vs console. Mobile players vs mobile. Same rules. Different ecosystems.
+            Console players vs console. Mobile players vs mobile. Same rules. Different ecosystems. No cross-platform parity issues.
           </p>
         </div>
 
         {/* Footer Note */}
         <div className="w-full bg-surface/50 border border-white/5 p-4 rounded-2xl backdrop-blur-md text-center">
           <p className="text-sm md:text-base font-medium text-muted-foreground">
-            Starting with <span className="text-white font-bold">EA Sports FC (console + mobile)</span>. 
-            Expanding to <span className="text-white font-bold">NBA 2K, Madden, F1, UFC</span>.
+            Starting with <span className="text-white font-bold">EA Sports FC (console first, mobile second)</span>. 
+            Future targets, in priority order: <span className="text-white font-bold">NBA 2K, Madden, F1, UFC</span>.
           </p>
         </div>
       </div>
@@ -148,7 +152,7 @@ function SolutionItem({ icon, title, desc }: { icon: React.ReactNode; title: str
     <div className="flex gap-3 items-start group">
       <div className="mt-1 relative shrink-0">
         <div className="absolute inset-0 bg-primary/20 rounded-full blur-md scale-150 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <CheckCircle2 className="w-6 h-6 text-primary relative z-10" strokeWidth={2.5} />
+        {/* <CheckCircle2 className="w-6 h-6 text-primary relative z-10" strokeWidth={2.5} /> */}
       </div>
       <div>
         <h4 className="text-lg font-bold text-white flex items-center gap-2 mb-1">
