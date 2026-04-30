@@ -78,8 +78,13 @@ export function SolutionSlide() {
           {/* Right Column: Visual Mockup (6 cols) */}
           <div className="lg:col-span-6 relative flex justify-center items-center">
             
-            {/* Champions League Card (Floating behind right) */}
-            <div className="absolute -right-4 md:-right-8 top-10 z-0 animate-[bounce_7s_ease-in-out_infinite] scale-[0.45] origin-bottom-right">
+            {/* League Table (Center) */}
+            <div className="relative z-10 w-full flex justify-center">
+              <LeagueTableMockup />
+            </div>
+
+            {/* Champions League Card (Floating in front, bottom right) */}
+            <div className="absolute -right-2 md:-right-8 -bottom-6 md:-bottom-10 z-30 animate-[bounce_7s_ease-in-out_infinite] scale-[0.5] origin-center">
               <PromotionalCardVIP 
                 skillTier="CHAMPIONS" 
                 tierType="LEAGUE" 
@@ -87,13 +92,8 @@ export function SolutionSlide() {
                 currency="USD" 
                 status="OWNED" 
                 label="Tradeable Promo Card"
-                className="rotate-12 opacity-80 hover:opacity-100 hover:z-20 transition-opacity" 
+                className="rotate-12 shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:scale-105 transition-transform" 
               />
-            </div>
-
-            {/* League Table (Center) */}
-            <div className="relative z-10 w-full flex justify-center">
-              <LeagueTableMockup />
             </div>
 
           </div>
