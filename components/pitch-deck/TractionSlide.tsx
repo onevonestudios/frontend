@@ -57,7 +57,7 @@ export function TractionSlide() {
             </li>
             <li className="flex items-start gap-2">
               <Target className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span className="text-xs text-slate-300 leading-snug"><strong className="text-white">Target:</strong> 100-200 players (NG, GH, KE, SA)</span>
+              <span className="text-xs text-slate-300 leading-snug"><strong className="text-white">Target:</strong> 100-200 players</span>
             </li>
             <li className="flex items-start gap-2">
               <Users className="w-4 h-4 text-primary shrink-0 mt-0.5" />
@@ -137,7 +137,9 @@ export function TractionSlide() {
             </li>
             <li className="flex items-start gap-2">
               <DollarSign className="w-4 h-4 text-accent-purple shrink-0 mt-0.5" />
-              <span className="text-xs text-slate-300 leading-snug"><strong className="text-white">Success:</strong> $700k+ revenue</span>
+              <span className="text-xs text-slate-300 leading-snug">
+                <strong className="text-white">Target:</strong> $700k+ ARR — illustrative run-rate at ~10k players across 3 titles (roadmap milestone, not historical).
+              </span>
             </li>
           </ul>
 
@@ -161,25 +163,25 @@ export function TractionSlide() {
             {/* Console */}
             <div className="bg-black/30 rounded-xl p-3 border border-white/5">
               <div className="text-[10px] font-black text-primary uppercase mb-2 flex items-center gap-1.5"><Gamepad2 className="w-3 h-3"/> Console</div>
-              <div className="flex justify-between text-sm mb-1"><span className="text-slate-400">CAC</span><span className="font-bold text-white">$15-20</span></div>
-              <div className="flex justify-between text-sm"><span className="text-slate-400">LTV</span><span className="font-bold text-white">$44</span></div>
-              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-white/5"><span className="text-slate-500 uppercase tracking-widest">Payback</span><span className="text-slate-300 font-bold">2 seasons (3-4 mo)</span></div>
+              <div className="flex justify-between text-sm mb-1"><span className="text-slate-400">CAC</span><span className="font-bold text-white">$10-13</span></div>
+              <div className="flex justify-between text-sm"><span className="text-slate-400">LTV (4 seasons)</span><span className="font-bold text-white">$48</span></div>
+              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-white/5"><span className="text-slate-500 uppercase tracking-widest">LTV:CAC</span><span className="text-slate-300 font-bold">3.7-4.8x</span></div>
             </div>
             
             {/* Mobile */}
             <div className="bg-black/30 rounded-xl p-3 border border-white/5">
               <div className="text-[10px] font-black text-teal-400 uppercase mb-2 flex items-center gap-1.5"><Smartphone className="w-3 h-3"/> Mobile</div>
               <div className="flex justify-between text-sm mb-1"><span className="text-slate-400">CAC</span><span className="font-bold text-white">$3-5</span></div>
-              <div className="flex justify-between text-sm"><span className="text-slate-400">LTV</span><span className="font-bold text-white">$10</span></div>
-              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-white/5"><span className="text-slate-500 uppercase tracking-widest">Payback</span><span className="text-slate-300 font-bold">2 seasons (3-4 mo)</span></div>
+              <div className="flex justify-between text-sm"><span className="text-slate-400">LTV (4 seasons)</span><span className="font-bold text-white">$12</span></div>
+              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-white/5"><span className="text-slate-500 uppercase tracking-widest">LTV:CAC</span><span className="text-slate-300 font-bold">2.4-4.0x</span></div>
             </div>
             
             {/* Blended */}
             <div className="bg-emerald-500/20 rounded-xl p-4 border border-emerald-500/30 mt-auto shadow-inner">
-              <div className="text-[10px] font-black text-emerald-400 uppercase mb-2 flex items-center gap-1.5"><TrendingUp className="w-3 h-3"/> Blended (Year 3+)</div>
-              <div className="flex justify-between text-sm mb-1"><span className="text-emerald-400/80">CAC</span><span className="font-bold text-white">$8-10</span></div>
-              <div className="flex justify-between text-sm"><span className="text-emerald-400/80">LTV</span><span className="font-bold text-white">$24</span></div>
-              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-emerald-500/20"><span className="text-emerald-400/60 uppercase tracking-widest">Payback</span><span className="text-emerald-400 font-bold">2 seasons</span></div>
+              <div className="text-[10px] font-black text-emerald-400 uppercase mb-2 flex items-center gap-1.5"><TrendingUp className="w-3 h-3"/> Blended (60% mob / 40% con)</div>
+              <div className="flex justify-between text-sm mb-1"><span className="text-emerald-400/80">CAC</span><span className="font-bold text-white">$6-8</span></div>
+              <div className="flex justify-between text-sm"><span className="text-emerald-400/80">LTV (4 seasons)</span><span className="font-bold text-white">~$26</span></div>
+              <div className="flex justify-between text-[10px] mt-2 pt-2 border-t border-emerald-500/20"><span className="text-emerald-400/60 uppercase tracking-widest">LTV:CAC</span><span className="text-emerald-400 font-bold">~3.8x</span></div>
             </div>
           </div>
         </div>
