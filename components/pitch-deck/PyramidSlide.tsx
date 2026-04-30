@@ -93,73 +93,54 @@ export function PyramidSlide() {
         </div>
 
         {/* Bottom Callout Boxes */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full max-w-6xl mx-auto z-20">
-          
-          {/* Rules Box (7 cols) */}
-          <div className="lg:col-span-7 bg-[#0a0f1a] border border-slate-800 rounded-3xl p-1 shadow-2xl relative overflow-hidden group">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-transparent to-amber-500/5"></div>
-            <div className="bg-slate-950/50 backdrop-blur-xl rounded-[1.35rem] p-6 h-full flex flex-col justify-between relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto z-20">
+          {/* Rules Box */}
+          <div className="bg-surface/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col justify-center gap-4 shadow-xl">
+            <div className="flex items-center justify-around w-full">
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                  <ArrowUp className="w-5 h-5 text-emerald-400" strokeWidth={3} />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-white">TOP 3</div>
+                  <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Promote</div>
+                </div>
+              </div>
               
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
-                {/* Promote */}
-                <div className="flex-1 w-full bg-emerald-950/30 border border-emerald-500/20 rounded-2xl p-4 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                    <ArrowUp className="w-6 h-6 text-emerald-400" strokeWidth={3} />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-black text-white leading-none">TOP 3</div>
-                    <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest mt-1">Promote</div>
-                  </div>
+              <div className="w-px h-12 bg-white/10"></div>
+              
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
+                  <ArrowDown className="w-5 h-5 text-destructive" strokeWidth={3} />
                 </div>
-                
-                {/* Relegate */}
-                <div className="flex-1 w-full bg-destructive/10 border border-destructive/20 rounded-2xl p-4 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-                  <div className="w-12 h-12 rounded-full bg-destructive/20 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-                    <ArrowDown className="w-6 h-6 text-destructive" strokeWidth={3} />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-black text-white leading-none">BTM 3</div>
-                    <div className="text-xs font-bold text-destructive uppercase tracking-widest mt-1">Relegate</div>
-                  </div>
+                <div>
+                  <div className="text-xl font-black text-white">BOTTOM 3</div>
+                  <div className="text-xs font-bold text-destructive uppercase tracking-widest">Relegate</div>
                 </div>
               </div>
+            </div>
 
-              {/* Champions League */}
-              <div className="w-full bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-center justify-center gap-3">
-                <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
-                <p className="text-sm text-amber-100 font-medium">
-                  <strong className="text-amber-400 font-bold uppercase tracking-wider">Top 4 Elite</strong> qualify for seasonal Champions League (16 players)
-                </p>
-              </div>
+            <div className="w-full border-t border-white/10 pt-3 text-center">
+              <p className="text-xs text-amber-400 font-bold uppercase tracking-wider">
+                Top 4 of each Elite division qualify for seasonal Champions League (16 players total)
+              </p>
             </div>
           </div>
 
-          {/* Promotion Cards Box (5 cols) */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-accent-purple/20 via-slate-900 to-primary/20 border border-white/10 rounded-3xl p-1 shadow-2xl relative group overflow-hidden">
-            {/* Animated glow */}
-            <div className="absolute -inset-2 bg-gradient-to-r from-accent-purple/0 via-white/10 to-primary/0 opacity-0 group-hover:opacity-100 transition-opacity duration-1000 -skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%]"></div>
-            
-            <div className="bg-slate-950/80 backdrop-blur-xl rounded-[1.35rem] p-6 h-full flex flex-col relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="text-xl font-black text-white uppercase tracking-wider flex items-center gap-2">
-                  Promo Cards
-                </h4>
-                <div className="bg-black/50 border border-accent-purple/30 px-2.5 py-1 rounded-lg text-[10px] font-bold text-accent-purple uppercase tracking-wider flex items-center gap-1.5">
-                  <ShieldAlert className="w-3 h-3" /> 12% Fee
-                </div>
-              </div>
-              
-              <p className="text-sm text-slate-300 font-medium leading-relaxed mb-4 flex-1">
-                Top 3 finishers earn one tradeable Promotional Card scoped to a specific tier/division. Cards are <strong className="text-white">eligibility tokens</strong>, not discounts. Players pay full entry. Cards may be applied, sold, or traded.
+          {/* Promotion Cards Box */}
+          <div className="bg-gradient-to-br from-accent-purple/10 to-primary/10 border border-accent-purple/30 rounded-2xl p-6 backdrop-blur-md flex items-center gap-6 group hover:border-accent-purple/50 transition-colors shadow-xl">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent-purple to-primary flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 transition-transform">
+              <CreditCard className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h4 className="text-xl font-black text-white uppercase tracking-wider mb-1 flex items-center gap-2">
+                Promotional Cards <Trophy className="w-4 h-4 text-amber-400" />
+              </h4>
+              <p className="text-xs md:text-sm text-slate-300 font-medium leading-snug">
+                Top 3 finishers earn one tradeable Promotional Card scoped to a specific tier/division. Cards are eligibility tokens, not discounts. Players still pay full entry. Cards may be applied, sold, or traded.
               </p>
-
-              {/* Visual representation of cards */}
-              <div className="flex items-center justify-center mt-auto pt-2">
-                 <div className="w-14 h-20 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 border border-white/20 shadow-xl rotate-[-15deg] translate-x-6 opacity-80 transition-transform group-hover:rotate-[-25deg] group-hover:translate-x-4"></div>
-                 <div className="w-16 h-24 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 border border-white/40 shadow-2xl z-10 flex items-center justify-center transition-transform group-hover:scale-110">
-                    <Trophy className="w-6 h-6 text-white/50" />
-                 </div>
-                 <div className="w-14 h-20 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 border border-white/20 shadow-xl rotate-[15deg] -translate-x-6 opacity-80 transition-transform group-hover:rotate-[25deg] group-hover:-translate-x-4"></div>
+              <div className="mt-2 inline-flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded text-xs font-bold text-accent-purple uppercase tracking-wider font-mono">
+                <ShieldAlert className="w-3 h-3" /> 12% Marketplace Fee
               </div>
             </div>
           </div>
