@@ -92,58 +92,59 @@ export function PyramidSlide() {
           </div>
         </div>
 
-        {/* Bottom Callout Boxes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto z-20">
-          {/* Rules Box */}
-          <div className="bg-surface/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col justify-center gap-4 shadow-xl">
-            <div className="flex items-center justify-around w-full">
-              <div className="flex flex-col items-center text-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+        {/* Bottom Callout Dashboard Strip */}
+        <div className="w-full max-w-5xl mx-auto z-20 bg-[#0a0f1a]/80 border border-white/10 rounded-2xl p-4 backdrop-blur-xl shadow-2xl flex flex-col lg:flex-row gap-5 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
+          
+          {/* Rules Section */}
+          <div className="flex-1 flex flex-col justify-center gap-3 lg:pr-2">
+            <div className="flex items-center justify-between px-2">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.15)]">
                   <ArrowUp className="w-5 h-5 text-emerald-400" strokeWidth={3} />
                 </div>
-                <div>
-                  <div className="text-xl font-black text-white">TOP 3</div>
-                  <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Promote</div>
+                <div className="leading-none">
+                  <div className="text-sm font-black text-white">TOP 3</div>
+                  <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mt-0.5">Promote</div>
                 </div>
               </div>
-              
-              <div className="w-px h-12 bg-white/10"></div>
-              
-              <div className="flex flex-col items-center text-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
+              <div className="flex items-center gap-3">
+                <div className="leading-none text-right">
+                  <div className="text-sm font-black text-white">BTM 3</div>
+                  <div className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-0.5">Relegate</div>
+                </div>
+                <div className="w-9 h-9 rounded-lg bg-destructive/20 flex items-center justify-center border border-destructive/20 shadow-[0_0_10px_rgba(239,68,68,0.15)]">
                   <ArrowDown className="w-5 h-5 text-destructive" strokeWidth={3} />
                 </div>
-                <div>
-                  <div className="text-xl font-black text-white">BOTTOM 3</div>
-                  <div className="text-xs font-bold text-destructive uppercase tracking-widest">Relegate</div>
+              </div>
+            </div>
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg py-1.5 px-3 flex items-center justify-center gap-2">
+              <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="text-[11px] text-amber-200 font-medium">
+                <strong className="text-amber-400">Top 4 Elite</strong> qualify for seasonal Champions League (16 players)
+              </span>
+            </div>
+          </div>
+
+          {/* Promo Cards Section */}
+          <div className="flex-1 flex flex-col justify-center gap-2 lg:pl-5 pt-4 lg:pt-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-accent-purple to-primary flex items-center justify-center shadow-lg">
+                  <CreditCard className="w-4 h-4 text-white" />
                 </div>
+                <h4 className="text-sm font-black text-white uppercase tracking-wider">
+                  Promotional Cards
+                </h4>
+              </div>
+              <div className="bg-black/50 border border-accent-purple/30 px-2 py-1 rounded text-[9px] font-bold text-accent-purple uppercase tracking-wider flex items-center gap-1.5">
+                <ShieldAlert className="w-3 h-3" /> 12% Fee
               </div>
             </div>
-
-            <div className="w-full border-t border-white/10 pt-3 text-center">
-              <p className="text-xs text-amber-400 font-bold uppercase tracking-wider">
-                Top 4 of each Elite division qualify for seasonal Champions League (16 players total)
-              </p>
-            </div>
+            <p className="text-[11px] text-slate-300 leading-snug">
+              Top 3 finishers earn one tradeable Promotional Card scoped to a specific tier/division. Cards are eligibility tokens, not discounts. Players still pay full entry. Cards may be applied, sold, or traded.
+            </p>
           </div>
 
-          {/* Promotion Cards Box */}
-          <div className="bg-gradient-to-br from-accent-purple/10 to-primary/10 border border-accent-purple/30 rounded-2xl p-6 backdrop-blur-md flex items-center gap-6 group hover:border-accent-purple/50 transition-colors shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent-purple to-primary flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 transition-transform">
-              <CreditCard className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h4 className="text-xl font-black text-white uppercase tracking-wider mb-1 flex items-center gap-2">
-                Promotional Cards <Trophy className="w-4 h-4 text-amber-400" />
-              </h4>
-              <p className="text-xs md:text-sm text-slate-300 font-medium leading-snug">
-                Top 3 finishers earn one tradeable Promotional Card scoped to a specific tier/division. Cards are eligibility tokens, not discounts. Players still pay full entry. Cards may be applied, sold, or traded.
-              </p>
-              <div className="mt-2 inline-flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded text-xs font-bold text-accent-purple uppercase tracking-wider font-mono">
-                <ShieldAlert className="w-3 h-3" /> 12% Marketplace Fee
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
