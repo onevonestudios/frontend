@@ -15,88 +15,93 @@ export function MarketSlide() {
         {/* Header */}
         <div className="text-center space-y-2 mt-2">
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-[1.1] max-w-5xl mx-auto">
-            A Large, Mobile-First Addressable Market — Concentrated in Underserved Geographies.
+            A Large, Mobile-First Addressable Market
           </h2>
-          <p className="text-lg md:text-xl font-bold text-slate-300 uppercase tracking-widest">
-            We&apos;re Building Where No One Else Is.
-          </p>
         </div>
 
-        {/* Top: Split Funnel */}
-        <div className="w-full max-w-5xl mx-auto flex flex-col items-center relative mt-4">
+        {/* Top: Split Funnel - Compact Redesign */}
+        <div className="w-full max-w-4xl mx-auto flex flex-col items-center relative mt-2">
           
           {/* Top Funnel Level */}
-          <div className="bg-surface/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 w-full max-w-md text-center shadow-xl relative z-20">
-            <div className="text-3xl md:text-4xl font-black text-white tracking-tighter">500M+</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Total Competitive Sports Gamers<sup className="text-[10px] ml-1">4</sup></div>
+          <div className="bg-surface/80 backdrop-blur-md border border-white/10 rounded-full px-6 py-2.5 w-fit text-center shadow-xl relative z-20 flex items-center gap-4">
+            <div className="text-2xl md:text-3xl font-black text-white tracking-tighter">500M+</div>
+            <div className="w-px h-8 bg-white/20"></div>
+            <div className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest text-left leading-tight">
+              Total Competitive<br/>Sports Gamers<sup className="text-[8px] ml-0.5">4</sup>
+            </div>
           </div>
 
-          {/* Connecting Lines Down */}
-          <div className="flex w-full max-w-md justify-center relative h-8 z-10">
-            <div className="w-1/2 border-r border-b border-white/20 rounded-br-xl -mt-4 mb-4 mr-4"></div>
-            <div className="w-1/2 border-l border-b border-white/20 rounded-bl-xl -mt-4 mb-4 ml-4"></div>
-          </div>
+          {/* Connecting Line Down */}
+          <div className="w-px h-5 bg-gradient-to-b from-white/20 to-transparent"></div>
 
           {/* Split Level */}
-          <div className="flex w-full gap-4 md:gap-8 relative z-20">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 w-full relative z-20">
             
             {/* Console Path */}
-            <div className="flex-1 flex flex-col items-center gap-3">
-              <div className="w-full bg-slate-900/80 backdrop-blur-md border border-slate-700 rounded-2xl p-5 text-center shadow-lg relative overflow-hidden group">
-                <div className="absolute -right-4 -top-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                  <Gamepad2 className="w-24 h-24 text-slate-300" />
-                </div>
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Gamepad2 className="w-5 h-5 text-slate-400" />
-                  <h3 className="text-lg font-black text-slate-300 uppercase tracking-wider">Console / PC FC</h3>
-                </div>
-                <div className="text-4xl font-black text-white tracking-tighter mb-1">~15M</div>
-                <p className="text-xs text-slate-400 font-medium leading-tight h-8">Competitive 1v1 players (est.)<sup className="text-[8px] ml-0.5">1</sup></p>
+            <div className="bg-slate-900/80 backdrop-blur-md border border-slate-700 rounded-3xl p-4 md:p-5 text-center shadow-lg relative overflow-hidden group flex flex-col items-center">
+              <div className="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <Gamepad2 className="w-32 h-32 text-slate-300" />
               </div>
               
-              <ChevronDown className="w-6 h-6 text-slate-600" />
+              <div className="flex items-center justify-center gap-2 mb-3 bg-slate-800/50 px-4 py-1.5 rounded-full border border-slate-700/50">
+                <Gamepad2 className="w-4 h-4 text-slate-400" />
+                <h3 className="text-xs md:text-sm font-black text-slate-300 uppercase tracking-wider">Console / PC FC</h3>
+              </div>
               
-              <div className="w-full bg-slate-800/80 backdrop-blur-md border border-slate-600 rounded-2xl p-4 text-center shadow-[0_0_20px_rgba(255,255,255,0.05)]">
-                <div className="text-3xl font-black text-white tracking-tighter mb-1">~3M <span className="text-lg text-slate-400">SAM</span></div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-900/50 py-1 rounded inline-block px-2">(Will pay $10-100)</p>
+              <div className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none">~15M</div>
+              <p className="text-[10px] md:text-[11px] text-slate-400 font-medium mt-1 mb-3">Competitive 1v1 players (est.)<sup className="text-[8px] ml-0.5">1</sup></p>
+              
+              <div className="w-full border-t border-slate-700/50 relative my-2">
+                <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-slate-900 px-2">
+                  <ChevronDown className="w-4 h-4 text-slate-500" />
+                </div>
+              </div>
+              
+              <div className="mt-3">
+                <div className="text-2xl md:text-3xl font-black text-white tracking-tighter leading-none">~3M <span className="text-sm text-slate-400">SAM</span></div>
+                <p className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">(Will pay $10-100)</p>
               </div>
             </div>
 
             {/* Mobile Path */}
-            <div className="flex-1 flex flex-col items-center gap-3">
-              <div className="w-full bg-primary/10 backdrop-blur-md border border-primary/30 rounded-2xl p-5 text-center shadow-[0_0_30px_hsl(var(--primary)/0.15)] relative overflow-hidden group">
-                <div className="absolute -right-4 -top-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                  <Smartphone className="w-24 h-24 text-primary" />
-                </div>
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Smartphone className="w-5 h-5 text-primary" />
-                  <h3 className="text-lg font-black text-primary uppercase tracking-wider">FC Mobile</h3>
-                </div>
-                <div className="text-4xl font-black text-white tracking-tighter mb-1">~50M</div>
-                <p className="text-xs text-primary/70 font-medium leading-tight h-8">Monthly active in priority regions (est.)<sup className="text-[8px] ml-0.5">2</sup></p>
+            <div className="bg-primary/10 backdrop-blur-md border border-primary/30 rounded-3xl p-4 md:p-5 text-center shadow-[0_0_30px_hsl(var(--primary)/0.1)] relative overflow-hidden group flex flex-col items-center">
+              <div className="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <Smartphone className="w-32 h-32 text-primary" />
               </div>
               
-              <ChevronDown className="w-6 h-6 text-primary/50" />
+              <div className="flex items-center justify-center gap-2 mb-3 bg-primary/10 px-4 py-1.5 rounded-full border border-primary/20">
+                <Smartphone className="w-4 h-4 text-primary" />
+                <h3 className="text-xs md:text-sm font-black text-primary uppercase tracking-wider">FC Mobile</h3>
+              </div>
               
-              <div className="w-full bg-primary/20 backdrop-blur-md border border-primary/40 rounded-2xl p-4 text-center shadow-[0_0_30px_hsl(var(--primary)/0.2)]">
-                <div className="text-3xl font-black text-white tracking-tighter mb-1">~7M <span className="text-lg text-primary/70">SAM</span></div>
-                <p className="text-[10px] font-bold text-primary uppercase tracking-widest bg-black/30 py-1 rounded inline-block px-2">(Will pay $5-25)</p>
+              <div className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none">~50M</div>
+              <p className="text-[10px] md:text-[11px] text-primary/70 font-medium mt-1 mb-3">Monthly active in priority regions<sup className="text-[8px] ml-0.5">2</sup></p>
+              
+              <div className="w-full border-t border-primary/20 relative my-2">
+                <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-[#02040A] px-2">
+                  <ChevronDown className="w-4 h-4 text-primary/50" />
+                </div>
+              </div>
+              
+              <div className="mt-3">
+                <div className="text-2xl md:text-3xl font-black text-white tracking-tighter leading-none">~7M <span className="text-sm text-primary/70">SAM</span></div>
+                <p className="text-[9px] md:text-[10px] font-bold text-primary/70 uppercase tracking-widest mt-1">(Will pay $5-25)</p>
               </div>
             </div>
 
           </div>
 
-          {/* Connecting Lines Down to Total */}
-          <div className="flex w-full max-w-md justify-center relative h-8 z-10">
-            <div className="w-1/2 border-r border-t border-white/20 rounded-tr-xl mt-4 -mb-4 mr-4"></div>
-            <div className="w-1/2 border-l border-t border-white/20 rounded-tl-xl mt-4 -mb-4 ml-4"></div>
-          </div>
+          {/* Connecting Line Down */}
+          <div className="w-px h-5 bg-gradient-to-t from-white/20 to-transparent"></div>
 
           {/* Bottom Funnel Level: Total TAM */}
-          <div className="bg-gradient-to-r from-slate-800 via-primary/30 to-primary/20 backdrop-blur-xl border border-white/20 rounded-2xl p-5 w-full max-w-md text-center shadow-[0_0_40px_hsl(var(--primary)/0.2)] relative z-20 mt-4">
-            <div className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-1">~10M</div>
-            <div className="text-sm md:text-base font-black text-primary uppercase tracking-widest">Serviceable Addressable Market (SAM)</div>
-            <div className="text-[10px] text-slate-300 mt-1 font-medium">(Combined console + mobile, our priority regions)</div>
+          <div className="bg-gradient-to-r from-slate-800 via-primary/30 to-primary/20 backdrop-blur-xl border border-white/20 rounded-full px-6 py-2.5 w-fit text-center shadow-[0_0_30px_hsl(var(--primary)/0.15)] relative z-20 flex items-center gap-4">
+            <div className="text-2xl md:text-3xl font-black text-white tracking-tighter">~10M</div>
+            <div className="w-px h-8 bg-white/20"></div>
+            <div className="text-left leading-tight">
+              <div className="text-xs md:text-sm font-black text-primary uppercase tracking-widest">Serviceable Addressable Market</div>
+              <div className="text-[8px] md:text-[9px] text-slate-300 font-medium uppercase tracking-wider mt-0.5">(Combined console + mobile, priority regions)</div>
+            </div>
           </div>
 
         </div>
