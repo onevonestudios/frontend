@@ -108,9 +108,9 @@ export function BusinessModelSlide() {
               cogs="~$1"
               cogsSub="(payments + streaming infra)"
               margin="~$11 (~92%)"
-              ltv="$44"
-              cac="$15-20"
-              ratio="2.2-2.9x"
+              ltv="$48"
+              cac="$10-13"
+              ratio="3.7-4.8x"
               theme="console"
             />
 
@@ -123,9 +123,9 @@ export function BusinessModelSlide() {
               cogs="~$0.50"
               cogsSub="(lower bandwidth)"
               margin="~$2.50 (~83%)"
-              ltv="$10"
+              ltv="$12"
               cac="$3-5"
-              ratio="2.0-3.3x"
+              ratio="2.4-4.0x"
               theme="mobile"
             />
 
@@ -148,16 +148,16 @@ export function BusinessModelSlide() {
               <div className="relative z-10 grid grid-cols-2 gap-3 mt-4">
                 <div className="bg-black/30 rounded-xl p-3 border border-white/10">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Average LTV</div>
-                  <div className="text-2xl font-black text-white">$24</div>
+                  <div className="text-2xl font-black text-white">~$26</div>
                 </div>
                 <div className="bg-black/30 rounded-xl p-3 border border-white/10">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Average CAC</div>
-                  <div className="text-2xl font-black text-white">$8</div>
+                  <div className="text-2xl font-black text-white">~$7</div>
                 </div>
                 <div className="col-span-2 bg-emerald-500/20 rounded-xl p-3 border border-emerald-500/30 flex justify-between items-center shadow-inner">
                   <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">LTV:CAC Ratio</div>
                   <div className="text-2xl font-black text-emerald-400 flex items-center gap-2">
-                    ~3.0x <CheckCircle2 className="w-5 h-5" strokeWidth={3} />
+                    ~3.8x <CheckCircle2 className="w-5 h-5" strokeWidth={3} />
                   </div>
                 </div>
               </div>
