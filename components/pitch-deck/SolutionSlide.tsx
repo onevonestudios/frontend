@@ -78,26 +78,8 @@ export function SolutionSlide() {
           {/* Right Column: Visual Mockup (6 cols) */}
           <div className="lg:col-span-6 relative flex justify-center items-center">
             
-            {/* Elite Card (Floating behind left) */}
-            <div className="absolute -left-12 top-0 z-0 animate-[bounce_6s_ease-in-out_infinite] scale-[0.6]">
-              <PromotionalCardVIP 
-                skillTier="ELITE" 
-                tierType="PREMIER" 
-                valueCents={5000} 
-                currency="USD" 
-                status="OWNED" 
-                label="Tradeable Promo Card"
-                className="-rotate-12 opacity-80 hover:opacity-100 hover:z-20 transition-opacity" 
-              />
-            </div>
-
-            {/* League Table (Center) */}
-            <div className="relative z-10">
-              <LeagueTableMockup />
-            </div>
-
             {/* Champions League Card (Floating behind right) */}
-            <div className="absolute -right-12 bottom-0 z-0 animate-[bounce_7s_ease-in-out_infinite_reverse] scale-[0.6]">
+            <div className="absolute -right-4 md:-right-8 top-10 z-0 animate-[bounce_7s_ease-in-out_infinite] scale-[0.45] origin-bottom-right">
               <PromotionalCardVIP 
                 skillTier="CHAMPIONS" 
                 tierType="LEAGUE" 
@@ -107,6 +89,11 @@ export function SolutionSlide() {
                 label="Tradeable Promo Card"
                 className="rotate-12 opacity-80 hover:opacity-100 hover:z-20 transition-opacity" 
               />
+            </div>
+
+            {/* League Table (Center) */}
+            <div className="relative z-10 w-full flex justify-center">
+              <LeagueTableMockup />
             </div>
 
           </div>
@@ -203,131 +190,131 @@ function SolutionItem({ icon, title, desc }: { icon: React.ReactNode; title: str
 
 function LeagueTableMockup() {
   return (
-    <div className="w-full max-w-[420px] bg-[#0f172a] rounded-2xl border border-slate-800 shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden font-sans relative group">
+    <div className="w-full max-w-[480px] bg-[#0f172a] rounded-2xl border border-slate-800 shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden font-sans relative group">
       {/* Glow effect behind table */}
       <div className="absolute -inset-1 bg-gradient-to-b from-primary/20 via-transparent to-destructive/20 blur-xl opacity-50 z-0"></div>
       
       <div className="relative z-10 bg-[#0f172a]">
         {/* Header */}
-        <div className="bg-slate-900 p-3 border-b border-slate-800 flex justify-between items-start">
+        <div className="bg-slate-900 p-4 border-b border-slate-800 flex justify-between items-start">
           <div>
             {/* Device Toggle */}
             <div className="flex bg-slate-800 rounded-lg p-1 mb-2 w-fit border border-slate-700 shadow-inner">
-              <div className="px-2 py-1 bg-primary text-white text-[9px] font-bold rounded-md flex items-center gap-1 shadow-sm">
+              <div className="px-2 py-1 bg-primary text-white text-[10px] font-bold rounded-md flex items-center gap-1 shadow-sm">
                 <Gamepad2 className="w-3 h-3" /> Console
               </div>
-              <div className="px-2 py-1 text-slate-400 text-[9px] font-bold rounded-md flex items-center gap-1 hover:text-slate-200 transition-colors cursor-pointer">
+              <div className="px-2 py-1 text-slate-400 text-[10px] font-bold rounded-md flex items-center gap-1 hover:text-slate-200 transition-colors cursor-pointer">
                 <Smartphone className="w-3 h-3" /> Mobile
               </div>
             </div>
-            <div className="text-[9px] text-primary font-bold tracking-wider uppercase mb-0.5">Season 4 • Matchday 36</div>
-            <h3 className="text-base font-black text-white uppercase leading-none">Premier Division</h3>
+            <div className="text-[10px] text-primary font-bold tracking-wider uppercase mb-0.5">Season 4 • Matchday 36</div>
+            <h3 className="text-lg font-black text-white uppercase leading-none">Premier Division</h3>
           </div>
-          <div className="bg-primary/10 text-primary px-2 py-1 rounded-full text-[9px] font-bold border border-primary/20 mt-1">
+          <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[10px] font-bold border border-primary/20 mt-1">
             LIVE
           </div>
         </div>
 
         {/* Table */}
-        <table className="w-full text-[11px] text-left">
-          <thead className="text-[9px] text-slate-400 uppercase bg-slate-900/50">
+        <table className="w-full text-xs text-left">
+          <thead className="text-[10px] text-slate-400 uppercase bg-slate-900/50">
             <tr>
-              <th className="px-2 py-1.5 font-medium w-8 text-center">#</th>
-              <th className="px-2 py-1.5 font-medium">Player</th>
-              <th className="px-1 py-1.5 font-medium text-center w-6">P</th>
-              <th className="px-1 py-1.5 font-medium text-center w-6">W</th>
-              <th className="px-1 py-1.5 font-medium text-center w-6">D</th>
-              <th className="px-1 py-1.5 font-medium text-center w-6">L</th>
-              <th className="px-2 py-1.5 font-bold text-white text-center w-8">Pts</th>
+              <th className="px-3 py-2 font-medium w-8 text-center">#</th>
+              <th className="px-3 py-2 font-medium">Player</th>
+              <th className="px-1 py-2 font-medium text-center w-6">P</th>
+              <th className="px-1 py-2 font-medium text-center w-6">W</th>
+              <th className="px-1 py-2 font-medium text-center w-6">D</th>
+              <th className="px-1 py-2 font-medium text-center w-6">L</th>
+              <th className="px-3 py-2 font-bold text-white text-center w-10">Pts</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/50">
             {/* Promotion Zone */}
             <tr className="bg-primary/5 hover:bg-primary/10 transition-colors">
-              <td className="px-2 py-2 text-center">
+              <td className="px-3 py-2.5 text-center">
                 <div className="flex items-center justify-center gap-1">
                   <span className="font-bold text-primary">1</span>
-                  <ArrowUp className="w-2 h-2 text-primary" />
+                  <ArrowUp className="w-2.5 h-2.5 text-primary" />
                 </div>
               </td>
-              <td className="px-2 py-2 font-bold text-white flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 shrink-0"></div>
-                <span className="truncate max-w-[90px]">AlexHunter99</span>
+              <td className="px-3 py-2.5 font-bold text-white flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 shrink-0"></div>
+                <span className="truncate max-w-[100px]">AlexHunter99</span>
               </td>
-              <td className="px-1 py-2 text-center text-slate-300">36</td>
-              <td className="px-1 py-2 text-center text-slate-300">28</td>
-              <td className="px-1 py-2 text-center text-slate-300">5</td>
-              <td className="px-1 py-2 text-center text-slate-300">3</td>
-              <td className="px-2 py-2 text-center font-black text-primary">89</td>
+              <td className="px-1 py-2.5 text-center text-slate-300">36</td>
+              <td className="px-1 py-2.5 text-center text-slate-300">28</td>
+              <td className="px-1 py-2.5 text-center text-slate-300">5</td>
+              <td className="px-1 py-2.5 text-center text-slate-300">3</td>
+              <td className="px-3 py-2.5 text-center font-black text-primary">89</td>
             </tr>
             
             {/* Story Callout Row */}
             <tr className="bg-slate-800/80 border-l-2 border-l-accent-purple relative">
-              <td className="px-2 py-2 text-center font-bold text-slate-400">2</td>
-              <td className="px-2 py-2 font-bold text-white flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-accent-purple to-pink-500 ring-2 ring-accent-purple ring-offset-1 ring-offset-[#0f172a] shrink-0"></div>
-                <span className="truncate max-w-[90px]">JohnDoe_TTV</span>
-                <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-accent-purple text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shadow-lg animate-bounce">
+              <td className="px-3 py-2.5 text-center font-bold text-slate-400">2</td>
+              <td className="px-3 py-2.5 font-bold text-white flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-accent-purple to-pink-500 ring-2 ring-accent-purple ring-offset-1 ring-offset-[#0f172a] shrink-0"></div>
+                <span className="truncate max-w-[100px]">JohnDoe_TTV</span>
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-accent-purple text-white text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-lg animate-bounce">
                   3 pts from title!
                 </span>
               </td>
-              <td className="px-1 py-2 text-center text-slate-400">36</td>
-              <td className="px-1 py-2 text-center text-slate-400">26</td>
-              <td className="px-1 py-2 text-center text-slate-400">2</td>
-              <td className="px-1 py-2 text-center text-slate-400">8</td>
-              <td className="px-2 py-2 text-center font-bold text-white">80</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">36</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">26</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">2</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">8</td>
+              <td className="px-3 py-2.5 text-center font-bold text-white">80</td>
             </tr>
 
             <tr className="hover:bg-slate-800/50 transition-colors">
-              <td className="px-2 py-1.5 text-center font-bold text-slate-400">...</td>
-              <td className="px-2 py-1.5 font-medium text-slate-500 italic">16 other players</td>
-              <td className="px-1 py-1.5 text-center text-slate-500">-</td>
-              <td className="px-1 py-1.5 text-center text-slate-500">-</td>
-              <td className="px-1 py-1.5 text-center text-slate-500">-</td>
-              <td className="px-1 py-1.5 text-center text-slate-500">-</td>
-              <td className="px-2 py-1.5 text-center font-bold text-slate-500">-</td>
+              <td className="px-3 py-2 text-center font-bold text-slate-400">...</td>
+              <td className="px-3 py-2 font-medium text-slate-500 italic">16 other players</td>
+              <td className="px-1 py-2 text-center text-slate-500">-</td>
+              <td className="px-1 py-2 text-center text-slate-500">-</td>
+              <td className="px-1 py-2 text-center text-slate-500">-</td>
+              <td className="px-1 py-2 text-center text-slate-500">-</td>
+              <td className="px-3 py-2 text-center font-bold text-slate-500">-</td>
             </tr>
 
             {/* Relegation Zone */}
             <tr className="bg-destructive/5 hover:bg-destructive/10 transition-colors">
-              <td className="px-2 py-2 text-center">
+              <td className="px-3 py-2.5 text-center">
                 <div className="flex items-center justify-center gap-1">
                   <span className="font-bold text-destructive">19</span>
-                  <ArrowDown className="w-2 h-2 text-destructive" />
+                  <ArrowDown className="w-2.5 h-2.5 text-destructive" />
                 </div>
               </td>
-              <td className="px-2 py-2 font-medium text-slate-300 flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-slate-700 shrink-0"></div>
-                <span className="truncate max-w-[90px]">RageQuitter</span>
+              <td className="px-3 py-2.5 font-medium text-slate-300 flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-slate-700 shrink-0"></div>
+                <span className="truncate max-w-[100px]">RageQuitter</span>
               </td>
-              <td className="px-1 py-2 text-center text-slate-400">36</td>
-              <td className="px-1 py-2 text-center text-slate-400">5</td>
-              <td className="px-1 py-2 text-center text-slate-400">4</td>
-              <td className="px-1 py-2 text-center text-slate-400">27</td>
-              <td className="px-2 py-2 text-center font-bold text-destructive">19</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">36</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">5</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">4</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">27</td>
+              <td className="px-3 py-2.5 text-center font-bold text-destructive">19</td>
             </tr>
             <tr className="bg-destructive/5 hover:bg-destructive/10 transition-colors">
-              <td className="px-2 py-2 text-center">
+              <td className="px-3 py-2.5 text-center">
                 <div className="flex items-center justify-center gap-1">
                   <span className="font-bold text-destructive">20</span>
-                  <ArrowDown className="w-2 h-2 text-destructive" />
+                  <ArrowDown className="w-2.5 h-2.5 text-destructive" />
                 </div>
               </td>
-              <td className="px-2 py-2 font-medium text-slate-300 flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-slate-700 shrink-0"></div>
-                <span className="truncate max-w-[90px]">NoDefenseFC</span>
+              <td className="px-3 py-2.5 font-medium text-slate-300 flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-slate-700 shrink-0"></div>
+                <span className="truncate max-w-[100px]">NoDefenseFC</span>
               </td>
-              <td className="px-1 py-2 text-center text-slate-400">36</td>
-              <td className="px-1 py-2 text-center text-slate-400">3</td>
-              <td className="px-1 py-2 text-center text-slate-400">5</td>
-              <td className="px-1 py-2 text-center text-slate-400">28</td>
-              <td className="px-2 py-2 text-center font-bold text-destructive">14</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">36</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">3</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">5</td>
+              <td className="px-1 py-2.5 text-center text-slate-400">28</td>
+              <td className="px-3 py-2.5 text-center font-bold text-destructive">14</td>
             </tr>
           </tbody>
         </table>
         
         {/* Legend */}
-        <div className="bg-slate-900/80 p-2 border-t border-slate-800 flex gap-4 text-[8px] font-bold uppercase tracking-wider text-slate-400 justify-center">
+        <div className="bg-slate-900/80 p-2.5 border-t border-slate-800 flex gap-4 text-[9px] font-bold uppercase tracking-wider text-slate-400 justify-center">
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full bg-primary"></div> Promotion
           </div>
