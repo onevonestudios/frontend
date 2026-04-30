@@ -49,7 +49,7 @@ export function SolutionSlide() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full mt-2">
           
           {/* Left Column: Solutions (6 cols) */}
-          <div className="lg:col-span-6 flex flex-col gap-6">
+          <div className="lg:col-span-7 flex flex-col gap-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8">
               <SolutionItem
                 icon={<Trophy className="w-6 h-6" />}
@@ -75,7 +75,7 @@ export function SolutionSlide() {
           </div>
 
           {/* Right Column: Visual Mockup (6 cols) */}
-          <div className="lg:col-span-6 relative flex justify-center items-center">
+          <div className="lg:col-span-5 relative flex justify-center items-center">
             
             {/* League Table (Center) */}
             <div className="relative z-10 w-full flex justify-end items-right">
