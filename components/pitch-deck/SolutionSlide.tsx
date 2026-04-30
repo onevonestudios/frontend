@@ -50,24 +50,24 @@ export function SolutionSlide() {
           
           {/* Left Column: Solutions (6 cols) */}
           <div className="lg:col-span-6 flex flex-col gap-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8">
               <SolutionItem
-                icon={<Trophy className="w-5 h-5" />}
+                icon={<Trophy className="w-6 h-6" />}
                 title="Structured 1v1 Leagues"
                 desc="Tables, fixtures, 3 points for a win — not brackets, not cups."
               />
               <SolutionItem
-                icon={<ArrowUpDown className="w-5 h-5" />}
+                icon={<ArrowUpDown className="w-6 h-6" />}
                 title="Promotion & Relegation"
                 desc="Climb the table or fight to stay up — every season."
               />
               <SolutionItem
-                icon={<Video className="w-5 h-5" />}
+                icon={<Video className="w-6 h-6" />}
                 title="Live Stream Verification"
                 desc="Every paid match streams to Twitch/YouTube, bound by a unique code."
               />
               <SolutionItem
-                icon={<Wallet className="w-5 h-5" />}
+                icon={<Wallet className="w-6 h-6" />}
                 title="Wallet-Backed Rewards"
                 desc="Top finishers earn cash payouts and tradeable promotional cards."
               />
@@ -78,7 +78,7 @@ export function SolutionSlide() {
           <div className="lg:col-span-6 relative flex justify-center items-center">
             
             {/* League Table (Center) */}
-            <div className="relative z-10 w-full flex justify-center">
+            <div className="relative z-10 w-full flex justify-end items-right">
               <LeagueTableMockup />
             </div>
 
@@ -153,18 +153,18 @@ export function SolutionSlide() {
 
 function SolutionItem({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
   return (
-    <div className="flex gap-3 items-start group">
+    <div className="flex gap-4 items-start group">
       <div className="mt-1 relative shrink-0">
         <div className="absolute inset-0 bg-primary/20 rounded-full blur-md scale-150 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div className="relative z-10 p-1.5 bg-surface border border-white/10 rounded-lg text-primary">
+        <div className="relative z-10 p-2 bg-surface border border-white/10 rounded-xl text-primary shadow-lg">
           {icon}
         </div>
       </div>
       <div>
-        <h4 className="text-sm md:text-base font-bold text-white mb-1">
+        <h4 className="text-base md:text-lg font-bold text-white mb-1.5">
           {title}
         </h4>
-        <p className="text-xs text-muted-foreground leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           {desc}
         </p>
       </div>
