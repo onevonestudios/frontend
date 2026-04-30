@@ -18,10 +18,6 @@ export function FinancialsSlide() {
         
         {/* Header */}
         <div className="text-center space-y-4 mt-2 relative">
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-[0_0_20px_rgba(251,191,36,0.15)] mb-2">
-            <AlertTriangle className="w-4 h-4" />
-            Illustrative Financial Scenario (Not a Forecast)
-          </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tight leading-[1.1]">
             Mobile Drives Volume. <br className="hidden md:block"/>Console Drives Premium.
           </h2>
@@ -178,9 +174,9 @@ export function FinancialsSlide() {
 function StackedBar({ year, console, mobile, total, cHeight, mHeight, isMax = false }: { year: string, console: string, mobile: string, total: string, cHeight: string, mHeight: string, isMax?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 relative z-10 flex-1 group h-full">
-      {/* Total Label (Hover) */}
-      <div className="absolute -top-8 opacity-0 group-hover:opacity-100 transition-opacity bg-white text-black text-xs font-black px-2 py-1 rounded shadow-xl whitespace-nowrap z-20">
-        Total: {total}
+      {/* Total Label (Always Visible) */}
+      <div className="absolute -top-7 bg-white/10 border border-white/20 text-white text-[10px] md:text-xs font-black px-2 py-0.5 md:py-1 rounded shadow-xl whitespace-nowrap z-20 backdrop-blur-sm">
+        {total}
       </div>
 
       {/* The Bar */}
