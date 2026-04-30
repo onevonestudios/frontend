@@ -14,8 +14,8 @@ export function MarketSlide() {
         
         {/* Header */}
         <div className="text-center space-y-2 mt-2">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tight leading-[1.1]">
-            <span className="text-primary">65M+</span> Addressable Market<br className="hidden md:block"/> Across Console & Mobile.
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-[1.1] max-w-5xl mx-auto">
+            A Large, Mobile-First Addressable Market — Concentrated in Underserved Geographies.
           </h2>
           <p className="text-lg md:text-xl font-bold text-slate-300 uppercase tracking-widest">
             We&apos;re Building Where No One Else Is.
@@ -28,7 +28,7 @@ export function MarketSlide() {
           {/* Top Funnel Level */}
           <div className="bg-surface/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 w-full max-w-md text-center shadow-xl relative z-20">
             <div className="text-3xl md:text-4xl font-black text-white tracking-tighter">500M+</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Total Competitive Sports Gamers</div>
+            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Total Competitive Sports Gamers<sup className="text-[10px] ml-1">4</sup></div>
           </div>
 
           {/* Connecting Lines Down */}
@@ -48,16 +48,16 @@ export function MarketSlide() {
                 </div>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Gamepad2 className="w-5 h-5 text-slate-400" />
-                  <h3 className="text-lg font-black text-slate-300 uppercase tracking-wider">Console</h3>
+                  <h3 className="text-lg font-black text-slate-300 uppercase tracking-wider">Console / PC FC</h3>
                 </div>
-                <div className="text-4xl font-black text-white tracking-tighter mb-1">15M</div>
-                <p className="text-xs text-slate-400 font-medium leading-tight h-8">Competitive FC players globally</p>
+                <div className="text-4xl font-black text-white tracking-tighter mb-1">~15M</div>
+                <p className="text-xs text-slate-400 font-medium leading-tight h-8">Competitive 1v1 players (est.)<sup className="text-[8px] ml-0.5">1</sup></p>
               </div>
               
               <ChevronDown className="w-6 h-6 text-slate-600" />
               
               <div className="w-full bg-slate-800/80 backdrop-blur-md border border-slate-600 rounded-2xl p-4 text-center shadow-[0_0_20px_rgba(255,255,255,0.05)]">
-                <div className="text-3xl font-black text-white tracking-tighter mb-1">3M <span className="text-lg text-slate-400">TAM</span></div>
+                <div className="text-3xl font-black text-white tracking-tighter mb-1">~3M <span className="text-lg text-slate-400">SAM</span></div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-900/50 py-1 rounded inline-block px-2">(Will pay $10-100)</p>
               </div>
             </div>
@@ -70,16 +70,16 @@ export function MarketSlide() {
                 </div>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Smartphone className="w-5 h-5 text-primary" />
-                  <h3 className="text-lg font-black text-primary uppercase tracking-wider">Mobile</h3>
+                  <h3 className="text-lg font-black text-primary uppercase tracking-wider">FC Mobile</h3>
                 </div>
-                <div className="text-4xl font-black text-white tracking-tighter mb-1">50M</div>
-                <p className="text-xs text-primary/70 font-medium leading-tight h-8">FC Mobile Active users globally</p>
+                <div className="text-4xl font-black text-white tracking-tighter mb-1">~50M</div>
+                <p className="text-xs text-primary/70 font-medium leading-tight h-8">Monthly active in priority regions (est.)<sup className="text-[8px] ml-0.5">2</sup></p>
               </div>
               
               <ChevronDown className="w-6 h-6 text-primary/50" />
               
               <div className="w-full bg-primary/20 backdrop-blur-md border border-primary/40 rounded-2xl p-4 text-center shadow-[0_0_30px_hsl(var(--primary)/0.2)]">
-                <div className="text-3xl font-black text-white tracking-tighter mb-1">7M <span className="text-lg text-primary/70">TAM</span></div>
+                <div className="text-3xl font-black text-white tracking-tighter mb-1">~7M <span className="text-lg text-primary/70">SAM</span></div>
                 <p className="text-[10px] font-bold text-primary uppercase tracking-widest bg-black/30 py-1 rounded inline-block px-2">(Will pay $5-25)</p>
               </div>
             </div>
@@ -94,8 +94,9 @@ export function MarketSlide() {
 
           {/* Bottom Funnel Level: Total TAM */}
           <div className="bg-gradient-to-r from-slate-800 via-primary/30 to-primary/20 backdrop-blur-xl border border-white/20 rounded-2xl p-5 w-full max-w-md text-center shadow-[0_0_40px_hsl(var(--primary)/0.2)] relative z-20 mt-4">
-            <div className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-1">10M</div>
-            <div className="text-sm md:text-base font-black text-primary uppercase tracking-widest">Total Addressable Market</div>
+            <div className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-1">~10M</div>
+            <div className="text-sm md:text-base font-black text-primary uppercase tracking-widest">Serviceable Addressable Market (SAM)</div>
+            <div className="text-[10px] text-slate-300 mt-1 font-medium">(Combined console + mobile, our priority regions)</div>
           </div>
 
         </div>
@@ -106,29 +107,29 @@ export function MarketSlide() {
             phase="PHASE 1" year="Year 1-2" region="AFRICA"
             stats={[
               "1.4B population",
-              "100M gamers",
-              "Football-obsessed",
-              "Mobile-first market"
+              "~349M gamers",
+              "Football-obsessed culture",
+              "Mobile-first economy"
             ]}
             mobilePct={90} consolePct={10}
           />
           <RegionColumn 
             phase="PHASE 2" year="Year 2-3" region="SOUTHEAST ASIA"
             stats={[
-              "680M population",
-              "280M gamers",
+              "~680M population",
               "High engagement",
-              "Mobile-dominant"
+              "Mobile-dominant",
+              "Strong FC Mobile penetration"
             ]}
             mobilePct={85} consolePct={15}
           />
           <RegionColumn 
             phase="PHASE 3" year="Year 3-4" region="LATAM"
             stats={[
-              "650M population",
-              "290M gamers",
-              "Football culture",
-              "Growing mobile adoption"
+              "~650M population",
+              "Football-native culture",
+              "Growing mobile adoption",
+              "Improving payments rails"
             ]}
             mobilePct={75} consolePct={25}
           />
@@ -139,16 +140,29 @@ export function MarketSlide() {
           <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
             <div className="space-y-1">
               <h4 className="text-lg md:text-xl font-black text-white uppercase tracking-wide">
-                Our target markets are <span className="text-primary">75-90% mobile-only.</span>
+                Our priority markets are <span className="text-primary">75-90% mobile-first.</span>
               </h4>
               <p className="text-sm md:text-base font-medium text-slate-300">
-                Console-only platforms miss 80%+ of our addressable audience.
+                A console-only product would miss 75-90% of the addressable population in those geographies.
               </p>
             </div>
             <div className="bg-primary text-[#02040A] px-4 py-2 rounded-lg font-black uppercase tracking-widest text-sm text-center shrink-0">
-              Two-tier strategy<br/>captures the entire market
+              Two-tier strategy<br/>designed for this reality
             </div>
           </div>
+        </div>
+
+        {/* Sources Strip */}
+        <div className="w-full text-center border-t border-white/10 pt-4 mt-2">
+          <p className="text-[9px] text-slate-500 font-medium leading-relaxed">
+            <span className="text-slate-400 font-bold">Sources:</span> 
+            <sup className="ml-1">1</sup>EA Q2 FY24 earnings (Nov 2023); 
+            <sup className="ml-1">2</sup>EA SPORTS FC Mobile press release (Sept 2023); 
+            <sup className="ml-1">3</sup>Carry1st × Newzoo Africa Games Report (2024); 
+            <sup className="ml-1">4</sup>Newzoo Global Games Market 2024. 
+            <br/>
+            <span className="italic">Note: Top-of-funnel and SAM are different concepts. Serviceable subsets are bottom-up estimates from EA disclosures + regional gamer-population data.</span>
+          </p>
         </div>
 
       </div>
