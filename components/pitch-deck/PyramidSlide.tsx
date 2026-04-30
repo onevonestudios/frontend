@@ -13,8 +13,9 @@ export function PyramidSlide() {
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tight leading-[1.1]">
             The Football Pyramid
           </h2>
-          <p className="text-xl md:text-2xl font-bold text-primary uppercase tracking-widest">
-            4 Tiers. 16 Divisions. 320 Players per Season.
+          <p className="text-sm md:text-lg font-bold text-primary uppercase tracking-widest max-w-4xl mx-auto leading-relaxed">
+            4 skill tiers × 4 divisions = 16 leagues per ecosystem.<br/>
+            <span className="text-white">320 active competitive seats per platform per season at full pilot capacity.</span>
           </p>
         </div>
 
@@ -92,29 +93,37 @@ export function PyramidSlide() {
         </div>
 
         {/* Bottom Callout Boxes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto z-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-6xl mx-auto z-20">
           {/* Rules Box */}
-          <div className="bg-surface/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex items-center justify-center gap-8 shadow-xl">
-            <div className="flex flex-col items-center text-center gap-2">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                <ArrowUp className="w-6 h-6 text-emerald-400" strokeWidth={3} />
+          <div className="bg-surface/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col justify-center gap-4 shadow-xl">
+            <div className="flex items-center justify-around w-full">
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                  <ArrowUp className="w-5 h-5 text-emerald-400" strokeWidth={3} />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-white">TOP 3</div>
+                  <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Promote</div>
+                </div>
               </div>
-              <div>
-                <div className="text-2xl font-black text-white">TOP 3</div>
-                <div className="text-sm font-bold text-emerald-400 uppercase tracking-widest">Promote</div>
+              
+              <div className="w-px h-12 bg-white/10"></div>
+              
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
+                  <ArrowDown className="w-5 h-5 text-destructive" strokeWidth={3} />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-white">BOTTOM 3</div>
+                  <div className="text-xs font-bold text-destructive uppercase tracking-widest">Relegate</div>
+                </div>
               </div>
             </div>
-            
-            <div className="w-px h-16 bg-white/10"></div>
-            
-            <div className="flex flex-col items-center text-center gap-2">
-              <div className="w-12 h-12 rounded-full bg-destructive/20 flex items-center justify-center">
-                <ArrowDown className="w-6 h-6 text-destructive" strokeWidth={3} />
-              </div>
-              <div>
-                <div className="text-2xl font-black text-white">BOTTOM 3</div>
-                <div className="text-sm font-bold text-destructive uppercase tracking-widest">Relegate</div>
-              </div>
+
+            <div className="w-full border-t border-white/10 pt-3 text-center">
+              <p className="text-xs text-amber-400 font-bold uppercase tracking-wider">
+                Top 4 of each Elite division qualify for seasonal Champions League (16 players total)
+              </p>
             </div>
           </div>
 
@@ -125,13 +134,13 @@ export function PyramidSlide() {
             </div>
             <div>
               <h4 className="text-xl font-black text-white uppercase tracking-wider mb-1 flex items-center gap-2">
-                Promotion Cards <Trophy className="w-4 h-4 text-amber-400" />
+                Promotional Cards <Trophy className="w-4 h-4 text-amber-400" />
               </h4>
-              <p className="text-sm text-slate-300 font-medium leading-snug">
-                Tradeable digital assets granting access to higher divisions.
+              <p className="text-xs md:text-sm text-slate-300 font-medium leading-snug">
+                Top 3 finishers earn one tradeable Promotional Card scoped to a specific tier/division. Cards are eligibility tokens, not discounts. Players still pay full entry. Cards may be applied, sold, or traded.
               </p>
-              <div className="mt-2 inline-flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded text-xs font-bold text-accent-purple uppercase tracking-wider">
-                <ShieldAlert className="w-3 h-3" /> 10% Platform Fee
+              <div className="mt-2 inline-flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded text-xs font-bold text-accent-purple uppercase tracking-wider font-mono">
+                <ShieldAlert className="w-3 h-3" /> 12% Marketplace Fee
               </div>
             </div>
           </div>
