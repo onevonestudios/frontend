@@ -84,7 +84,7 @@ export function SolutionSlide() {
             </div>
 
             {/* Champions League Card (Floating in front, bottom right) */}
-            <div className="absolute -right-2 md:-right-8 -bottom-6 md:-bottom-10 z-30 animate-[bounce_7s_ease-in-out_infinite] scale-[0.5] origin-center">
+            <div className="absolute -right-2 md:-right-6 -bottom-4 md:-bottom-8 z-30 animate-[bounce_7s_ease-in-out_infinite] scale-[0.4] origin-center opacity-80 hover:opacity-100 transition-opacity duration-300">
               <PromotionalCardVIP 
                 skillTier="CHAMPIONS" 
                 tierType="LEAGUE" 
@@ -92,7 +92,7 @@ export function SolutionSlide() {
                 currency="USD" 
                 status="OWNED" 
                 label="Tradeable Promo Card"
-                className="rotate-12 shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:scale-105 transition-transform" 
+                className="rotate-12 shadow-[0_20px_50px_rgba(0,0,0,0.3)]" 
               />
             </div>
 
