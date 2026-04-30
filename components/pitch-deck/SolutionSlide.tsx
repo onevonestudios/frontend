@@ -7,7 +7,9 @@ import {
   ArrowUp, 
   ArrowDown,
   Gamepad2,
-  Smartphone
+  Smartphone,
+  Crown,
+  Star
 } from "lucide-react";
 
 export function SolutionSlide() {
@@ -40,9 +42,8 @@ export function SolutionSlide() {
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-[1.1]">
             We Bring the Football League System into Gaming
           </h2>
-          <p className="text-base md:text-lg font-bold text-primary uppercase tracking-widest leading-relaxed">
+          <p className="text-base md:text-lg font-bold text-primary tracking-widest leading-relaxed">
             The structure millions understand. The drama they crave. Real rewards, verifiable integrity.<br/>
-            <span className="text-white">On console. On mobile. One platform, two ecosystems.</span>
           </p>
         </div>
 
@@ -76,8 +77,23 @@ export function SolutionSlide() {
           </div>
 
           {/* Right Column: Visual Mockup (6 cols) */}
-          <div className="lg:col-span-6 relative flex justify-center">
-            <LeagueTableMockup />
+          <div className="lg:col-span-6 relative flex justify-center items-center">
+            
+            {/* Elite Card (Floating behind left) */}
+            <div className="absolute -left-4 top-10 z-0 animate-[bounce_6s_ease-in-out_infinite]">
+              <PromoCard type="elite" className="-rotate-12 opacity-80 hover:opacity-100 hover:z-20" />
+            </div>
+
+            {/* League Table (Center) */}
+            <div className="relative z-10">
+              <LeagueTableMockup />
+            </div>
+
+            {/* Champions League Card (Floating behind right) */}
+            <div className="absolute -right-4 bottom-10 z-0 animate-[bounce_7s_ease-in-out_infinite_reverse]">
+              <PromoCard type="champions" className="rotate-12 opacity-80 hover:opacity-100 hover:z-20" />
+            </div>
+
           </div>
         </div>
 
@@ -125,11 +141,11 @@ export function SolutionSlide() {
             </div>
 
             {/* Shared Features */}
-            <div className="mt-2 pt-3 border-t border-white/5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+            {/* <div className="mt-2 pt-3 border-t border-white/5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] font-bold text-slate-300 uppercase tracking-wider">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Same 4-Tier Pyramid</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Same Promotion/Relegation</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Same Champions League Path</span>
-            </div>
+            </div> */}
           </div>
         </div>
 
@@ -169,6 +185,46 @@ function SolutionItem({ icon, title, desc }: { icon: React.ReactNode; title: str
 }
 
 // --- Visual Mockup ---
+
+function PromoCard({ type, className }: { type: 'champions' | 'elite', className?: string }) {
+  const isChampions = type === 'champions';
+  
+  return (
+    <div className={`w-28 h-40 rounded-xl p-0.5 shadow-2xl backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer ${className}`}>
+      {/* Animated gradient border */}
+      <div className={`absolute inset-0 rounded-xl opacity-50 ${isChampions ? 'bg-gradient-to-br from-yellow-300 via-yellow-600 to-yellow-900' : 'bg-gradient-to-br from-purple-400 via-pink-500 to-red-500'}`}></div>
+      
+      {/* Inner Card */}
+      <div className="relative w-full h-full bg-[#0f172a]/90 rounded-[10px] overflow-hidden flex flex-col items-center justify-between p-2">
+        {/* Top Header */}
+        <div className="w-full flex justify-between items-start">
+          <div className={`text-[8px] font-black uppercase tracking-widest ${isChampions ? 'text-yellow-400' : 'text-purple-400'}`}>
+            {isChampions ? 'UCL' : 'ELITE'}
+          </div>
+          <div className={`w-4 h-4 rounded-full flex items-center justify-center bg-white/10 ${isChampions ? 'text-yellow-400' : 'text-purple-400'}`}>
+            {isChampions ? <Star className="w-2.5 h-2.5" /> : <Crown className="w-2.5 h-2.5" />}
+          </div>
+        </div>
+
+        {/* Center Graphic */}
+        <div className="relative w-12 h-12 flex items-center justify-center">
+          <div className={`absolute inset-0 blur-md opacity-50 ${isChampions ? 'bg-yellow-500' : 'bg-purple-500'}`}></div>
+          <div className={`relative z-10 w-full h-full rounded-full border-2 flex items-center justify-center ${isChampions ? 'border-yellow-400/50 bg-yellow-400/10' : 'border-purple-400/50 bg-purple-400/10'}`}>
+            <span className={`font-black text-lg ${isChampions ? 'text-yellow-400' : 'text-purple-400'}`}>99</span>
+          </div>
+        </div>
+
+        {/* Bottom Footer */}
+        <div className="w-full text-center">
+          <div className="text-[7px] text-slate-400 uppercase font-bold mb-0.5">Promo Card</div>
+          <div className={`text-[9px] font-black uppercase ${isChampions ? 'text-yellow-500' : 'text-pink-500'}`}>
+            Tradeable
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function LeagueTableMockup() {
   return (
