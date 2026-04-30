@@ -46,9 +46,9 @@ export function GoToMarketSlide() {
               { icon: <Users className="w-4 h-4" />, text: "Organic seeding (WhatsApp, Discord, Reddit, X)" },
               { icon: <Target className="w-4 h-4" />, text: "Paid social pilot ($500-$1,000 test budget)" }
             ]}
-            cac="$5-10"
+            cac="$3-5"
             ltv="~$26"
-            ratio="~3.5x"
+            ratio="~6.5x"
             ratioColor="text-emerald-400"
             isCurrent
           />
@@ -67,10 +67,10 @@ export function GoToMarketSlide() {
               { icon: <Gamepad2 className="w-4 h-4" />, text: "NBA 2K added in Year 2 (~10,000 players cross-game)" },
               { icon: <Globe className="w-4 h-4" />, text: "Expansion to 10 priority countries" }
             ]}
-            cac="$10-20"
+            cac="$5-8"
             ltv="~$26"
-            ratio="~1.7x"
-            ratioColor="text-amber-400"
+            ratio="~3.8x"
+            ratioColor="text-emerald-400"
           />
 
           {/* Phase 3: Global */}
@@ -87,10 +87,10 @@ export function GoToMarketSlide() {
               { icon: <Globe className="w-4 h-4" />, text: "Localization + regional Champions Leagues" },
               { icon: <TrendingUp className="w-4 h-4" />, text: "B2B licensing and brand sponsorships" }
             ]}
-            cac="$20-30"
+            cac="$8-12"
             ltv="~$26"
-            ratio="~1.0x"
-            ratioColor="text-destructive"
+            ratio="~2.6x"
+            ratioColor="text-amber-400"
           />
         </div>
 
@@ -107,9 +107,9 @@ export function GoToMarketSlide() {
 
             {/* The Ratio Bars */}
             <div className="space-y-3">
-              <RatioBar year="Phase 1" ratio="~3.5x" width="w-[100%]" color="bg-emerald-500" />
-              <RatioBar year="Phase 2" ratio="~1.7x" width="w-[50%]" color="bg-amber-400" />
-              <RatioBar year="Phase 3" ratio="~1.0x" width="w-[30%]" color="bg-destructive" />
+              <RatioBar year="Phase 1" ratio="~6.5x" width="w-[100%]" color="bg-emerald-500" />
+              <RatioBar year="Phase 2" ratio="~3.8x" width="w-[60%]" color="bg-emerald-400" />
+              <RatioBar year="Phase 3" ratio="~2.6x" width="w-[40%]" color="bg-amber-400" />
             </div>
             
             <div className="mt-1 flex items-start gap-2 bg-black/30 p-2.5 rounded-lg border border-white/5">
