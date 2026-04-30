@@ -19,26 +19,26 @@ export function BusinessModelSlide() {
       <div className="z-10 w-full max-w-7xl px-8 flex flex-col h-full justify-between gap-8">
         
         {/* Header */}
-        <div className="text-center space-y-4 mt-4">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tight leading-[1.1]">
-            Multiple Revenue Streams. Dual Pricing Tiers.
+        <div className="text-center space-y-3 mt-2">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-[1.1] max-w-5xl mx-auto">
+            Five Revenue Streams. Two Pricing Tiers.
           </h2>
-          <p className="text-xl md:text-2xl font-bold text-primary uppercase tracking-widest">
-            <span className="text-emerald-400">92% Gross Margins.</span> Clear Path to Profitability.
+          <p className="text-[10px] md:text-xs font-medium text-slate-400 tracking-widest max-w-3xl mx-auto">
+            * "~92% gross margin" applies to platform take on entry fees only (entry minus payment processing + streaming infra). It is not a company-wide gross margin.
           </p>
         </div>
 
         {/* Top: Revenue Streams (Horizontal Row) */}
-        <div className="w-full mt-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="w-full mt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
             
             <RevenueStreamCard 
               num="01"
-              title="Console Entry Fees (30%)"
+              title="Console Entry"
               timeline="[YEAR 1+]"
-              desc="Premium pricing: $10-100/season. Primary revenue driver."
-              metric="$13.50/player avg × 4 seasons = $54/year"
-              icon={<Gamepad2 className="w-5 h-5" />}
+              desc="Premium pricing: $10-100/season. Primary near-term revenue driver."
+              metric="~$54 / player / year"
+              icon={<Gamepad2 className="w-4 h-4" />}
               color="border-primary/50 bg-primary/10"
               iconColor="text-primary bg-primary/20"
               titleColor="text-primary"
@@ -46,11 +46,11 @@ export function BusinessModelSlide() {
             
             <RevenueStreamCard 
               num="02"
-              title="Mobile Entry Fees (30%)"
+              title="Mobile Entry"
               timeline="[YEAR 2+]"
-              desc="Volume pricing: $5-25/season. Mass market revenue."
-              metric="$4.50/player avg × 4 seasons = $18/year"
-              icon={<Smartphone className="w-5 h-5" />}
+              desc="Volume pricing: $5-25/season. Mass-market revenue at scale."
+              metric="~$18 / player / year"
+              icon={<Smartphone className="w-4 h-4" />}
               color="border-accent-purple/50 bg-accent-purple/10"
               iconColor="text-accent-purple bg-accent-purple/20"
               titleColor="text-accent-purple"
@@ -58,11 +58,11 @@ export function BusinessModelSlide() {
 
             <RevenueStreamCard 
               num="03"
-              title="Marketplace (10%)"
+              title="Promo Cards"
               timeline="[YEAR 1+]"
-              desc="Promotion card sales across both platforms."
-              metric="$0.30-1.00 per player/season"
-              icon={<CreditCard className="w-5 h-5" />}
+              desc="Player trades + first-party drops. 12% fee on secondary sales."
+              metric="~$0.30-1.00 / player / season"
+              icon={<CreditCard className="w-4 h-4" />}
               color="border-white/10 bg-white/5"
               iconColor="text-white bg-white/10"
               titleColor="text-white"
@@ -70,11 +70,11 @@ export function BusinessModelSlide() {
 
             <RevenueStreamCard 
               num="04"
-              title="Spectator Economy"
+              title="Spectator Econ"
               timeline="[YEAR 3+]"
-              desc="Betting affiliates, fantasy, ads."
-              metric="$15M/year at 1M total players"
-              icon={<Tv className="w-5 h-5" />}
+              desc="Affiliate links (betting, fantasy), in-stream ads, pick'em."
+              metric="~$15M/year at 1M players"
+              icon={<Tv className="w-4 h-4" />}
               color="border-blue-400/30 bg-blue-400/5"
               iconColor="text-blue-400 bg-blue-400/10"
               titleColor="text-blue-400"
@@ -84,9 +84,9 @@ export function BusinessModelSlide() {
               num="05"
               title="B2B Licensing"
               timeline="[YEAR 4+]"
-              desc="Publishers, cafes, federations."
+              desc="Champions League title sponsorship, regional federations, cups."
               metric="$17.5M/year potential"
-              icon={<Handshake className="w-5 h-5" />}
+              icon={<Handshake className="w-4 h-4" />}
               color="border-amber-400/30 bg-amber-400/5"
               iconColor="text-amber-400 bg-amber-400/10"
               titleColor="text-amber-400"
@@ -96,7 +96,7 @@ export function BusinessModelSlide() {
         </div>
 
         {/* Bottom: Unit Economics Comparison */}
-        <div className="w-full flex-1 flex flex-col justify-center mt-4">
+        <div className="w-full flex-1 flex flex-col justify-center mt-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
             {/* Console Economics */}
@@ -105,9 +105,9 @@ export function BusinessModelSlide() {
               subtitle="Intermediate Tier, $40 entry"
               revenue="$12/season"
               revenueSub="(30% of $40)"
-              cogs="$1"
-              cogsSub="(streaming, payments)"
-              margin="$11 (92%)"
+              cogs="~$1"
+              cogsSub="(payments + streaming infra)"
+              margin="~$11 (~92%)"
               ltv="$44"
               cac="$15-20"
               ratio="2.2-2.9x"
@@ -120,9 +120,9 @@ export function BusinessModelSlide() {
               subtitle="Intermediate Tier, $10 entry"
               revenue="$3/season"
               revenueSub="(30% of $10)"
-              cogs="$0.50"
+              cogs="~$0.50"
               cogsSub="(lower bandwidth)"
-              margin="$2.50 (83%)"
+              margin="~$2.50 (~83%)"
               ltv="$10"
               cac="$3-5"
               ratio="2.0-3.3x"
@@ -130,7 +130,7 @@ export function BusinessModelSlide() {
             />
 
             {/* Blended Economics */}
-            <div className="bg-gradient-to-br from-primary/20 to-accent-purple/20 border border-white/20 rounded-3xl p-6 md:p-8 flex flex-col justify-between shadow-[0_0_40px_rgba(0,255,200,0.1)] relative overflow-hidden group">
+            <div className="bg-gradient-to-br from-primary/20 to-accent-purple/20 border border-white/20 rounded-3xl p-6 flex flex-col justify-between shadow-[0_0_40px_rgba(0,255,200,0.1)] relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent-purple/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
               
               <div className="relative z-10">
@@ -145,40 +145,38 @@ export function BusinessModelSlide() {
                 </div>
               </div>
 
-              <div className="relative z-10 grid grid-cols-2 gap-4 mt-8">
-                <div className="bg-black/30 rounded-xl p-4 border border-white/10">
+              <div className="relative z-10 grid grid-cols-2 gap-3 mt-4">
+                <div className="bg-black/30 rounded-xl p-3 border border-white/10">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Average LTV</div>
-                  <div className="text-3xl font-black text-white">$24</div>
+                  <div className="text-2xl font-black text-white">$24</div>
                 </div>
-                <div className="bg-black/30 rounded-xl p-4 border border-white/10">
+                <div className="bg-black/30 rounded-xl p-3 border border-white/10">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Average CAC</div>
-                  <div className="text-3xl font-black text-white">$8</div>
+                  <div className="text-2xl font-black text-white">$8</div>
                 </div>
-                <div className="col-span-2 bg-emerald-500/20 rounded-xl p-4 border border-emerald-500/30 flex justify-between items-center shadow-inner">
+                <div className="col-span-2 bg-emerald-500/20 rounded-xl p-3 border border-emerald-500/30 flex justify-between items-center shadow-inner">
                   <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">LTV:CAC Ratio</div>
-                  <div className="text-3xl font-black text-emerald-400 flex items-center gap-2">
-                    3.0x <CheckCircle2 className="w-6 h-6" strokeWidth={3} />
+                  <div className="text-2xl font-black text-emerald-400 flex items-center gap-2">
+                    ~3.0x <CheckCircle2 className="w-5 h-5" strokeWidth={3} />
                   </div>
                 </div>
               </div>
+              <p className="text-[9px] text-slate-400 italic mt-3 text-center">These figures are model assumptions. Pilot data will replace them.</p>
             </div>
 
           </div>
         </div>
 
         {/* Bottom Highlight */}
-        <div className="w-full bg-primary/10 border-l-4 border-primary p-5 md:p-6 rounded-r-2xl backdrop-blur-md shadow-2xl mt-4">
+        <div className="w-full bg-primary/10 border-l-4 border-primary p-4 rounded-r-2xl backdrop-blur-md shadow-2xl mt-2">
           <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
             <div className="space-y-1">
-              <p className="text-sm md:text-base font-medium text-slate-300">
-                <strong className="text-white">Mobile</strong> has lower ARPU but 3-5x higher volume potential.
-              </p>
-              <p className="text-sm md:text-base font-medium text-slate-300">
-                <strong className="text-white">Console</strong> provides premium revenue and brand positioning.
+              <p className="text-sm font-medium text-slate-300">
+                <strong className="text-white">Mobile</strong> drives volume; <strong className="text-white">console</strong> drives premium ARPU and brand positioning.
               </p>
             </div>
-            <div className="bg-primary text-[#02040A] px-4 py-2 rounded-lg font-black uppercase tracking-widest text-sm text-center shrink-0">
-              Together: Sustainable unit economics<br/>across entire market.
+            <div className="bg-primary text-[#02040A] px-4 py-1.5 rounded-lg font-black uppercase tracking-widest text-xs text-center shrink-0">
+              Combined model targets sustainable LTV:CAC &gt; 2x
             </div>
           </div>
         </div>
@@ -244,10 +242,10 @@ function EconomicsBox({
   const Icon = isConsole ? Gamepad2 : Smartphone;
 
   return (
-    <div className={cn("backdrop-blur-xl border rounded-3xl p-6 md:p-8 flex flex-col h-full", bgClass)}>
+    <div className={cn("backdrop-blur-xl border rounded-3xl p-5 flex flex-col h-full", bgClass)}>
       
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-4">
         <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", iconClass)}>
           <Icon className="w-5 h-5" />
         </div>
@@ -258,43 +256,43 @@ function EconomicsBox({
       </div>
 
       {/* Waterfall */}
-      <div className="space-y-3 mb-6 flex-1">
-        <div className="flex justify-between items-center border-b border-white/5 pb-2">
+      <div className="space-y-2 mb-4 flex-1">
+        <div className="flex justify-between items-center border-b border-white/5 pb-1.5">
           <div className="flex flex-col">
-            <span className="text-slate-300 font-bold text-sm">Platform revenue</span>
-            <span className="text-[9px] text-slate-500 font-medium uppercase tracking-wider">{revenueSub}</span>
+            <span className="text-slate-300 font-bold text-xs">Platform revenue</span>
+            <span className="text-[8px] text-slate-500 font-medium uppercase tracking-wider">{revenueSub}</span>
           </div>
-          <span className="text-lg font-black text-white">{revenue}</span>
+          <span className="text-base font-black text-white">{revenue}</span>
         </div>
         
-        <div className="flex justify-between items-center border-b border-white/5 pb-2">
+        <div className="flex justify-between items-center border-b border-white/5 pb-1.5">
           <div className="flex flex-col">
-            <span className="text-destructive/90 font-bold text-sm">COGS</span>
-            <span className="text-[9px] text-slate-500 font-medium uppercase tracking-wider">{cogsSub}</span>
+            <span className="text-destructive/90 font-bold text-xs">Direct costs</span>
+            <span className="text-[8px] text-slate-500 font-medium uppercase tracking-wider">{cogsSub}</span>
           </div>
-          <span className="text-lg font-black text-destructive">-{cogs}</span>
+          <span className="text-base font-black text-destructive">-{cogs}</span>
         </div>
         
         <div className="flex justify-between items-center pt-1">
-          <span className="text-emerald-400 font-black text-sm uppercase tracking-wider">Gross margin</span>
-          <span className="text-xl font-black text-emerald-400">{margin}</span>
+          <span className="text-emerald-400 font-black text-xs uppercase tracking-wider">Contribution</span>
+          <span className="text-lg font-black text-emerald-400">{margin}</span>
         </div>
       </div>
 
       {/* LTV/CAC */}
-      <div className="bg-black/40 rounded-xl p-4 border border-white/5 mt-auto">
+      <div className="bg-black/40 rounded-xl p-3 border border-white/5 mt-auto">
+        <div className="flex justify-between items-center mb-1.5">
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">LTV (4 seasons)</span>
+          <span className="text-xs font-black text-white">{ltv}</span>
+        </div>
         <div className="flex justify-between items-center mb-2">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">LTV (4 seasons)</span>
-          <span className="text-sm font-black text-white">{ltv}</span>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Target CAC</span>
+          <span className="text-xs font-black text-white">{cac}</span>
         </div>
-        <div className="flex justify-between items-center mb-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Target CAC</span>
-          <span className="text-sm font-black text-white">{cac}</span>
-        </div>
-        <div className="flex justify-between items-center border-t border-white/10 pt-3">
-          <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">LTV:CAC</span>
-          <span className="text-lg font-black text-emerald-400 flex items-center gap-1.5">
-            {ratio} <CheckCircle2 className="w-4 h-4" strokeWidth={3} />
+        <div className="flex justify-between items-center border-t border-white/10 pt-2">
+          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">LTV:CAC</span>
+          <span className="text-base font-black text-emerald-400 flex items-center gap-1.5">
+            {ratio} <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={3} />
           </span>
         </div>
       </div>
