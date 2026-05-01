@@ -492,7 +492,7 @@ const ProfileContent = () => {
                                             {/* Inputs */}
                                             <div className="flex-1 w-full space-y-5">
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Display Name</label>
+                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">EA / PSN ID</label>
                                                     <input
                                                         name="displayName"
                                                         value={formState.displayName}
@@ -1025,7 +1025,7 @@ const ProfileContent = () => {
                                 <div className="pt-1 text-muted-foreground text-sm space-y-2">
                                     <p className="font-medium text-foreground">The following will be permanently removed:</p>
                                     <ul className="list-disc list-inside space-y-1">
-                                        <li>Profile information (display name, avatar, bio)</li>
+                                        <li>Profile information (EA / PSN ID, avatar, bio)</li>
                                         <li>Email and account credentials</li>
                                         <li>Linked accounts (Twitch, Discord, EA, PSN, Steam)</li>
                                         <li>Gaming platform links</li>

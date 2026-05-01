@@ -199,7 +199,7 @@ export default function CommunityPage() {
                                         <CardFooter>
                                             <Button asChild variant="ghost" className="w-full justify-between h-10 rounded-lg hover:bg-purple-500/5 font-medium">
                                                 <a href={EXTERNAL_LINKS.twitch} target="_blank" rel="noopener noreferrer">
-                                                    onevone_tv <ExternalLink className="size-4 opacity-50" />
+                                                    onevonestudios <ExternalLink className="size-4 opacity-50" />
                                                 </a>
                                             </Button>
                                         </CardFooter>

@@ -179,8 +179,8 @@ export default function AdminProfilePage() {
                                             </div>
 
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Display Name</label>
-                                                <input name="displayName" value={formState.displayName} onChange={handleInputChange} className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all" type="text" placeholder="Display name" />
+                                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">EA / PSN ID</label>
+                                                <input name="displayName" value={formState.displayName} onChange={handleInputChange} className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all" type="text" placeholder="EA / PSN ID" />
                                                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Shown in audit log and across the platform</p>
                                             </div>
 

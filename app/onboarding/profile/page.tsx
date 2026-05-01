@@ -163,10 +163,10 @@ const OnboardingProfile = () => {
                                     </p>
                                 </div>
 
-                                {/* Display Name Input */}
+                                {/* EA / PSN ID input */}
                                 <div className="space-y-2">
                                     <label className="block text-sm font-medium" htmlFor="displayname">
-                                        Display Name (Optional)
+                                        EA / PSN ID (Optional)
                                     </label>
                                     <input
                                         className="block w-full px-4 py-3 bg-white border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary rounded-lg placeholder-gray-400 shadow-sm transition-colors"

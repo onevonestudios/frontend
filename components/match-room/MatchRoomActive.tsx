@@ -348,7 +348,11 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   useEffect(() => {
     if (!socket || !roomCode) return;
-    socket.emit("room:join", { roomCode });
+    const code = roomCode.trim().toUpperCase();
+    socket.emit("room:join", { roomCode: code });
+    return () => {
+      socket.emit("room:leave", { roomCode: code });
+    };
   }, [socket, roomCode, connected]);
 
   const isInfoRequested = room?.review?.decision === "INFO_REQUESTED";

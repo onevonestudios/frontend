@@ -52,7 +52,7 @@ export interface MatchRoomDto {
   verificationCode?: string;
   status: "WAITING" | "ACTIVE" | "EXPIRED" | "COMPLETED";
   expiresAt: string;
-  forfeitType?: "NONE" | "OPPONENT_NO_SHOW" | "MUTUAL_NO_SHOW";
+  forfeitType?: "NONE" | "OPPONENT_NO_SHOW" | "MUTUAL_NO_SHOW" | "MUTUAL_KICKOFF_DEADLINE";
   forfeitWinnerId?: string | null;
   forfeitResolvedAt?: string | null;
   playerAJoinedAt: string | null;

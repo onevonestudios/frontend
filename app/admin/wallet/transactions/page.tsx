@@ -179,7 +179,7 @@ export default function AdminWalletTransactionsPage() {
                             <div>
                                 <Label className="text-xs">User</Label>
                                 <Input
-                                    placeholder="ID, email, or display name"
+                                    placeholder="ID, email, or EA / PSN ID"
                                     value={filterUserId}
                                     onChange={(e) => setFilterUserId(e.target.value)}
                                     className="w-[14rem] mt-1"

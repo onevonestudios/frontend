@@ -137,7 +137,7 @@ function SignUpContent() {
                                                 render={({ field }) => (
                                                     <FormItem className="space-y-1.5">
                                                         <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">
-                                                            Display Name
+                                                            EA / PSN ID
                                                         </FormLabel>
                                                         <FormControl>
                                                             <div className="relative group/input">

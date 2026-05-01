@@ -2913,7 +2913,14 @@ function ForfeitDetailContent({ detail, timezone }: { detail: RoomForfeitDetailD
 
     const p1Name = detail.match.player1.profile?.displayName ?? "Player 1";
     const p2Name = detail.match.player2.profile?.displayName ?? "Player 2";
-    const typeLabel = detail.forfeitType === "OPPONENT_NO_SHOW" ? "Opponent No-Show" : detail.forfeitType === "MUTUAL_NO_SHOW" ? "Mutual No-Show" : "None";
+    const typeLabel =
+        detail.forfeitType === "OPPONENT_NO_SHOW"
+            ? "Opponent No-Show"
+            : detail.forfeitType === "MUTUAL_NO_SHOW"
+              ? "Mutual No-Show"
+              : detail.forfeitType === "MUTUAL_KICKOFF_DEADLINE"
+                ? "No kickoff (setup deadline)"
+                : "None";
     const winnerName = detail.forfeitWinnerId
         ? detail.forfeitWinnerId === detail.match.player1.id ? p1Name : p2Name
         : "—";
