@@ -366,24 +366,42 @@ const ProfileContent = () => {
         }
     };
 
-    // Handle OAuth connection
-    const handleOAuthConnect = (provider: string) => {
-        const baseUrl =
-            process.env.NEXT_PUBLIC_API_URL ||
-            (typeof window !== "undefined" ? window.location.origin : "http://localhost:3001");
-        const backendUrl = `${baseUrl}/api/v1`;
+    // Handle OAuth connection (account linking via POST — no JWT in URL)
+    const handleOAuthConnect = async (provider: string) => {
         const redirectUrl = `${window.location.origin}/profile`;
-
-        // Get the current user's token for account linking
         const token = getToken(ACCESS_TOKEN_KEY);
-
-        // Redirect to backend OAuth endpoint with token for linking
-        const params = new URLSearchParams({
-            redirect: redirectUrl,
-            ...(token && { linkToken: token }), // Pass token if user is logged in
-        });
-
-        window.location.href = `${backendUrl}/auth/${provider}?${params.toString()}`;
+        if (!token) {
+            toast.error("Sign in required", {
+                description: "Please sign in again to link an account.",
+            });
+            return;
+        }
+        try {
+            const res = await fetch("/api/v1/auth/oauth/link-session", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    provider,
+                    redirect: redirectUrl,
+                }),
+            });
+            const json = (await res.json()) as {
+                status?: boolean;
+                message?: string;
+                data?: { authorizationUrl: string };
+            };
+            if (!res.ok || !json.status || !json.data?.authorizationUrl) {
+                throw new Error(json.message || "Could not start OAuth linking");
+            }
+            window.location.href = json.data.authorizationUrl;
+        } catch (e) {
+            const msg =
+                e instanceof Error ? e.message : "Could not start account linking";
+            toast.error("Link failed", { description: msg });
+        }
     };
 
     // Disconnect linked OAuth account (called after confirm dialog)

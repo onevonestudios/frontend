@@ -74,6 +74,7 @@ export interface MatchStreamReviewDto {
   streamVerified?: boolean;
   contentAnalysisStatus?: string | null;
   contentAnalysisError?: string | null;
+  contentAnalysisAt?: string | null;
   contentAnalysisSummary?: StreamContentAnalysisSummaryDto | null;
 }
 
@@ -184,6 +185,8 @@ export interface ReviewQueueItem {
     playerBJoinedAt: string | null;
     livePlayer1Score: number;
     livePlayer2Score: number;
+    /** Room-level agreement gate — VOD worker skips when AGREED (unless admin forces re-run). */
+    scoreAgreementStatus?: string;
     match: {
       id: string;
       player1Id: string;
@@ -394,7 +397,11 @@ export const matchReviewApiSlice = apiSlice.injectEndpoints({
         body,
       }),
       transformResponse: transformResponse<ReviewQueueItem>,
-      invalidatesTags: ["Matches", "AdminActionQueue"],
+      invalidatesTags: (_result, _error, { matchRoomId }) => [
+        "Matches",
+        "AdminActionQueue",
+        { type: "MatchReviewDetail" as const, id: matchRoomId },
+      ],
     }),
 
     reassessMatchRisk: builder.mutation<RiskReassessResponse, string>({

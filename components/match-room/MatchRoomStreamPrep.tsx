@@ -129,7 +129,7 @@ export function MatchRoomStreamPrep({
     try {
       const { token } = await issueOverlayToken(roomCode).unwrap();
       const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const url = `${origin}/overlay/match-room?token=${encodeURIComponent(token)}`;
+      const url = `${origin}/overlay/match-room#token=${encodeURIComponent(token)}`;
       await navigator.clipboard.writeText(url);
       toast.success("Overlay link copied — OBS Browser Source, second screen, or phone browser; or use stream title instead");
     } catch (err) {

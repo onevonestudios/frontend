@@ -19,8 +19,6 @@ function AuthCallbackContent() {
     const [errorMessage, setErrorMessage] = useState<string>("");
 
     useEffect(() => {
-        const token = searchParams.get("token");
-        const refreshToken = searchParams.get("refreshToken");
         const error = searchParams.get("error");
 
         if (error) {
@@ -32,41 +30,78 @@ function AuthCallbackContent() {
             return;
         }
 
-        if (token) {
-            // Store tokens
-            setTokens(token, refreshToken || undefined);
-            setState("success");
-            
-            toast.success("Welcome!", {
-                description: "You have successfully signed in.",
-            });
-
-            const twitchLogin = searchParams.get("twitchLogin");
-            if (twitchLogin) {
-                showTwitchVodSetupToast(twitchLogin);
-            }
-
-            // Redirect immediately; respect stored redirect from OAuth flow
-            const redirectUrl = typeof window !== "undefined"
-                ? sessionStorage.getItem("auth_redirect") || "/dashboard"
-                : "/dashboard";
-            if (typeof window !== "undefined") {
-                sessionStorage.removeItem("auth_redirect");
-            }
-            setTimeout(() => router.push(redirectUrl), 100);
-        } else {
+        const code = searchParams.get("code");
+        if (!code) {
             setState("error");
-            setErrorMessage("No authentication token received");
+            setErrorMessage("No authentication code received");
             toast.error("Authentication Failed", {
-                description: "No authentication token received. Please try again.",
+                description: "No authentication code received. Please try again.",
             });
+            return;
         }
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const res = await fetch("/api/v1/auth/oauth/exchange", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code }),
+                });
+                const json = (await res.json()) as {
+                    status?: boolean;
+                    message?: string;
+                    data?: {
+                        accessToken: string;
+                        refreshToken: string;
+                        twitchLogin?: string;
+                    };
+                };
+                if (!res.ok || !json.status || !json.data) {
+                    throw new Error(json.message || "Token exchange failed");
+                }
+                if (cancelled) return;
+
+                const { accessToken, refreshToken, twitchLogin } = json.data;
+                setTokens(accessToken, refreshToken);
+                setState("success");
+
+                toast.success("Welcome!", {
+                    description: "You have successfully signed in.",
+                });
+
+                if (twitchLogin) {
+                    showTwitchVodSetupToast(twitchLogin);
+                }
+
+                const redirectUrl =
+                    typeof window !== "undefined"
+                        ? sessionStorage.getItem("auth_redirect") || "/dashboard"
+                        : "/dashboard";
+                if (typeof window !== "undefined") {
+                    sessionStorage.removeItem("auth_redirect");
+                }
+                setTimeout(() => router.replace(redirectUrl), 100);
+            } catch (e) {
+                if (cancelled) return;
+                const msg =
+                    e instanceof Error ? e.message : "Authentication failed";
+                setState("error");
+                setErrorMessage(msg);
+                toast.error("Authentication Failed", { description: msg });
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
     }, [searchParams, setTokens, router]);
 
     return (
         <AuthLayout>
             <AuthLogo />
-            
+
             <AuthCard
                 title={
                     state === "loading" ? (
@@ -83,15 +118,15 @@ function AuthCallbackContent() {
                     state === "loading"
                         ? "Please wait while we complete your sign in"
                         : state === "success"
-                        ? "Redirecting you to your dashboard..."
-                        : errorMessage || "Something went wrong during authentication"
+                          ? "Redirecting you to your dashboard..."
+                          : errorMessage || "Something went wrong during authentication"
                 }
             >
                 <div className="flex flex-col items-center justify-center py-8">
                     {state === "loading" && (
                         <Loader2 className="h-16 w-16 animate-spin text-primary" />
                     )}
-                    
+
                     {state === "success" && (
                         <div className="flex flex-col items-center gap-4">
                             <CheckCircle2 className="h-16 w-16 text-green-500" />
@@ -100,7 +135,7 @@ function AuthCallbackContent() {
                             </p>
                         </div>
                     )}
-                    
+
                     {state === "error" && (
                         <div className="flex flex-col items-center gap-4">
                             <XCircle className="h-16 w-16 text-destructive" />
@@ -120,7 +155,13 @@ function AuthCallbackContent() {
 
 export default function AuthCallbackPage() {
     return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center">
+                    Loading...
+                </div>
+            }
+        >
             <AuthCallbackContent />
         </Suspense>
     );

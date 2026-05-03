@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, Suspense, type ReactNode } from "react";
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useRef,
+  Suspense,
+  type ReactNode,
+} from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
@@ -693,6 +701,349 @@ function VodStreamValidationSummaryPanel({
   );
 }
 
+function VodAnalysisDiagnosticsPanel({
+  room,
+  p1Name,
+  p2Name,
+}: {
+  room: ReviewMatchRoom;
+  p1Name: string;
+  p2Name: string;
+}) {
+  const [detailOpen, setDetailOpen] = useState(true);
+  const [jsonOpenByStream, setJsonOpenByStream] = useState<Record<string, boolean>>({});
+
+  const rollup = useMemo(
+    () => rollupVodAnalysisForRoom(room, p1Name, p2Name),
+    [room, p1Name, p2Name],
+  );
+  const vodJob = room.vodAnalysisJobs?.[0];
+
+  const streamsSorted = useMemo(() => {
+    const list = [...(room.streams ?? [])];
+    const pri = (platform: string) =>
+      platform === "TWITCH" || platform === "YOUTUBE" ? 0 : 1;
+    list.sort((a, b) => pri(a.platform) - pri(b.platform) || a.id.localeCompare(b.id));
+    return list;
+  }, [room.streams]);
+
+  const targetLabel =
+    vodJob?.targetPlayerId === room.match.player1Id
+      ? p1Name
+      : vodJob?.targetPlayerId === room.match.player2Id
+        ? p2Name
+        : vodJob?.targetPlayerId
+          ? vodJob.targetPlayerId
+          : null;
+
+  const copyJson = useCallback(async (json: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(json);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
+  }, []);
+
+  const sidesSet =
+    room.player1Side != null ||
+    room.player2Side != null;
+
+  return (
+    <div className="p-5 rounded-2xl border border-slate-500/25 bg-slate-500/[0.04] shadow-sm space-y-4">
+      <button
+        type="button"
+        onClick={() => setDetailOpen(!detailOpen)}
+        className="flex w-full items-start justify-between gap-3 text-left"
+      >
+        <div>
+          <h4 className="font-bold text-lg flex items-center gap-2">
+            <ScrollText className="size-5 text-slate-600 dark:text-slate-400" />
+            VOD analysis diagnostics
+          </h4>
+          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+            Full worker job row, per-stream URL/VOD errors, and raw{" "}
+            <span className="font-mono text-[10px]">contentAnalysisSummary</span> JSON from the
+            database — use this when scores look wrong or analysis failed silently.
+          </p>
+        </div>
+        <ChevronDown
+          className={`size-4 shrink-0 text-muted-foreground transition-transform mt-1 ${
+            detailOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {detailOpen && (
+        <div className="space-y-5 pt-1 border-t border-border/40">
+          <div className="rounded-xl border border-border/50 bg-background/60 p-3 text-xs space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+              Rollup interpretation
+            </p>
+            <ul className="list-disc pl-4 space-y-1.5 text-muted-foreground leading-snug">
+              <li>
+                <span className="font-semibold text-foreground">HUD consensus:</span>{" "}
+                {rollup.hudConflict
+                  ? "Streams disagree on broadcast home–away — check each stream JSON below."
+                  : rollup.consensusHud
+                    ? `All completed analyses agree on ${rollup.consensusHud.home}–${rollup.consensusHud.away} (home–away).`
+                    : "No completed HUD pair extracted from summaries yet."}
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">P1–P2 mapping:</span>{" "}
+                {rollup.fixtureConflict
+                  ? "Mapped scores conflict between streams or mapping paths."
+                  : rollup.consensusFixture
+                    ? `Consensus ${rollup.consensusFixture.p1}–${rollup.consensusFixture.p2} for ${p1Name}–${p2Name}.`
+                    : sidesSet
+                      ? "No mapped P1–P2 yet — HUD may be missing or sides could not map HUD to players."
+                      : "Neither player HOME/AWAY set — HUD cannot map to P1–P2."}
+              </li>
+              {rollup.dualStreamDivergent ? (
+                <li className="text-destructive font-semibold">
+                  dualStreamDivergent — independent streams reported incompatible timelines; treat as
+                  high risk.
+                </li>
+              ) : null}
+              <li>
+                <span className="font-semibold text-foreground">Room agreement gate:</span>{" "}
+                <span className="font-mono">{room.scoreAgreementStatus ?? "—"}</span>
+                {" — "}
+                When <span className="font-mono">AGREED</span>, the worker skips unless an admin
+                forces re-analysis.
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">Match window:</span>{" "}
+                {formatStreamDate(room.matchStartedAt)} → {formatStreamDate(room.matchEndedAt)}
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-border/50 bg-background/60 p-3 text-xs space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+              Background job (<span className="font-mono">vod_analysis_jobs</span>)
+            </p>
+            {vodJob ? (
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Job id</dt>
+                  <dd className="font-mono text-[11px] break-all">{vodJob.id}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Status</dt>
+                  <dd className="font-mono">{vodJob.status}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Attempts</dt>
+                  <dd className="font-mono">{vodJob.attempts}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">
+                    Target scope
+                  </dt>
+                  <dd className="font-mono text-[11px]">
+                    {targetLabel ?? "All Twitch / YouTube streams in room"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Created</dt>
+                  <dd className="font-mono text-[11px]">{formatStreamDate(vodJob.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Updated</dt>
+                  <dd className="font-mono text-[11px]">{formatStreamDate(vodJob.updatedAt)}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-muted-foreground uppercase text-[10px]">Locked at</dt>
+                  <dd className="font-mono text-[11px]">
+                    {vodJob.lockedAt ? formatStreamDate(vodJob.lockedAt) : "—"}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-muted-foreground italic">No job row — worker never queued or row missing.</p>
+            )}
+            {vodJob?.lastError ? (
+              <div className="mt-2 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-destructive">
+                    lastError (full)
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-[10px] rounded-md"
+                    onClick={() => void copyJson(vodJob.lastError!, "Job error")}
+                  >
+                    Copy
+                  </Button>
+                </div>
+                <pre className="max-h-56 overflow-auto rounded-lg border border-destructive/25 bg-destructive/5 p-2 text-[11px] font-mono text-destructive whitespace-pre-wrap break-words">
+                  {vodJob.lastError}
+                </pre>
+              </div>
+            ) : vodJob ? (
+              <p className="text-[11px] text-muted-foreground mt-2">
+                No <span className="font-mono">lastError</span> — job finished or never failed.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+              Per-stream errors &amp; raw worker JSON
+            </p>
+            {streamsSorted.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">No stream rows on this room.</p>
+            ) : (
+              streamsSorted.map((stream) => {
+                const playerLabel =
+                  stream.playerId === room.match.player1Id ? p1Name : p2Name;
+                const summary = stream.contentAnalysisSummary;
+                const rawJson =
+                  summary != null
+                    ? JSON.stringify(summary, null, 2)
+                    : null;
+                const jsonOpen = jsonOpenByStream[stream.id] ?? false;
+                const samples = parseScoreTimelineSamples(summary);
+
+                return (
+                  <div
+                    key={stream.id}
+                    className="rounded-xl border border-border/50 bg-background/70 p-3 space-y-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-foreground">{playerLabel}</span>
+                      <Badge variant="outline" className="font-mono text-[10px]">
+                        {stream.platform}
+                      </Badge>
+                      <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[12rem]" title={stream.id}>
+                        {stream.id}
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <dt className="text-muted-foreground font-semibold">URL validation</dt>
+                        <dd className="font-mono">{stream.validationStatus}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground font-semibold">Content analysis</dt>
+                        <dd className="font-mono">{stream.contentAnalysisStatus ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground font-semibold">Content ran at</dt>
+                        <dd className="font-mono text-[10px]">
+                          {stream.contentAnalysisAt
+                            ? formatStreamDate(stream.contentAnalysisAt)
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-muted-foreground font-semibold">Kickoff override (s)</dt>
+                        <dd className="font-mono">
+                          {stream.vodKickoffOffsetOverrideSec ?? "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                    {stream.validationError ? (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-destructive mb-0.5">
+                          validationError
+                        </p>
+                        <pre className="max-h-32 overflow-auto rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[11px] font-mono whitespace-pre-wrap break-words">
+                          {stream.validationError}
+                        </pre>
+                      </div>
+                    ) : null}
+                    {stream.contentAnalysisError ? (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-destructive mb-0.5">
+                          contentAnalysisError
+                        </p>
+                        <pre className="max-h-32 overflow-auto rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[11px] font-mono whitespace-pre-wrap break-words">
+                          {stream.contentAnalysisError}
+                        </pre>
+                      </div>
+                    ) : null}
+                    {samples && samples.length > 0 ? (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">
+                          Score timeline samples (first 15)
+                        </p>
+                        <div className="max-h-36 overflow-auto rounded-md border border-border/40 font-mono text-[10px]">
+                          <table className="w-full text-left">
+                            <thead className="sticky top-0 bg-muted/80">
+                              <tr>
+                                <th className="p-1.5">Clock</th>
+                                <th className="p-1.5">Home</th>
+                                <th className="p-1.5">Away</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {samples.slice(0, 15).map((row, i) => (
+                                <tr key={i} className="border-t border-border/30">
+                                  <td className="p-1.5 whitespace-nowrap">
+                                    {formatMatchClockFromKickoffSec(row.matchRelativeSec)}
+                                  </td>
+                                  <td className="p-1.5">{row.homeScore}</td>
+                                  <td className="p-1.5">{row.awayScore}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[10px] rounded-md"
+                        onClick={() =>
+                          setJsonOpenByStream((prev) => ({
+                            ...prev,
+                            [stream.id]: !jsonOpen,
+                          }))
+                        }
+                      >
+                        {jsonOpen ? "Hide" : "Show"} full JSON
+                      </Button>
+                      {rawJson ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[10px] rounded-md"
+                          onClick={() =>
+                            void copyJson(rawJson, "Stream summary JSON")
+                          }
+                        >
+                          Copy JSON
+                        </Button>
+                      ) : null}
+                    </div>
+                    {jsonOpen && rawJson ? (
+                      <pre className="max-h-72 overflow-auto rounded-lg border border-border/50 bg-muted/30 p-2 text-[10px] font-mono leading-relaxed whitespace-pre-wrap break-words">
+                        {rawJson}
+                      </pre>
+                    ) : jsonOpen && !rawJson ? (
+                      <p className="text-[11px] text-muted-foreground italic">
+                        No contentAnalysisSummary stored for this stream.
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function parseScoreTimelineSamples(
   summary: unknown,
 ): Array<{ matchRelativeSec: number; homeScore: number; awayScore: number }> | null {
@@ -1280,7 +1631,10 @@ function PipelineAutomationCard({
                 <p className="text-destructive break-words mt-1 font-mono text-[11px]">
                   {vodJob.lastError.length > 400
                     ? `${vodJob.lastError.slice(0, 400)}…`
-                    : vodJob.lastError}
+                    : vodJob.lastError}{" "}
+                  <span className="text-muted-foreground font-sans">
+                    (full job error in &quot;VOD analysis diagnostics&quot; below)
+                  </span>
                 </p>
               ) : null}
               {vodJob.status === "COMPLETED" ? (
@@ -1466,13 +1820,46 @@ function ReviewDetailDialog({
     setShowRerunConfirm(true);
   }, [matchRoomId]);
 
+  const didPrefillNoReviewScores = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      didPrefillNoReviewScores.current = false;
+      return;
+    }
+    if (!detail || detail.id != null) return;
+    const r = detail.matchRoom;
+    const matchHasFinished =
+      Boolean(r.matchEndedAt) ||
+      r.match.status === "COMPLETED" ||
+      r.status === "COMPLETED";
+    if (!matchHasFinished) return;
+    if (didPrefillNoReviewScores.current) return;
+    didPrefillNoReviewScores.current = true;
+    const rollup = rollupVodAnalysisForRoom(
+      r,
+      r.match.player1.profile?.displayName || r.match.player1.id,
+      r.match.player2.profile?.displayName || r.match.player2.id,
+    );
+    if (rollup.consensusFixture) {
+      setP1Score(String(rollup.consensusFixture.p1));
+      setP2Score(String(rollup.consensusFixture.p2));
+    } else {
+      setP1Score(String(r.livePlayer1Score ?? 0));
+      setP2Score(String(r.livePlayer2Score ?? 0));
+    }
+  }, [open, detail]);
+
   if (!matchRoomId) return null;
 
   if (open && !queueItem && !detail && detailFetching) {
     return (
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent className="sm:max-w-md rounded-2xl">
-          <div className="flex flex-col items-center justify-center py-12 gap-4">
+          <DialogHeader>
+            <DialogTitle>Loading match room</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center py-8 gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">Loading match room…</p>
           </div>
@@ -1507,6 +1894,49 @@ function ReviewDetailDialog({
     active.decision != null &&
     ["PENDING", "INFO_REQUESTED", "ESCALATED"].includes(active.decision);
 
+  const room = active.matchRoom;
+
+  const matchHasFinished =
+    Boolean(room.matchEndedAt) ||
+    room.match.status === "COMPLETED" ||
+    room.status === "COMPLETED";
+
+  /** No `MatchReview` row yet — admin can still approve with scores (backend creates the row). */
+  const canConfirmOfficialResult =
+    !active.id && matchHasFinished;
+
+  const handleConfirmOfficialResult = async () => {
+    if (p1Score === "" || p2Score === "") {
+      toast.error("Enter both player scores.");
+      return;
+    }
+    const n1 = Number(p1Score);
+    const n2 = Number(p2Score);
+    if (!Number.isFinite(n1) || !Number.isFinite(n2) || n1 < 0 || n2 < 0) {
+      toast.error("Scores must be valid non-negative numbers.");
+      return;
+    }
+    try {
+      await makeDecision({
+        matchRoomId,
+        decision: "APPROVED",
+        notes: notes || undefined,
+        player1Score: n1,
+        player2Score: n2,
+      }).unwrap();
+      toast.success("Official result confirmed — standings will update.");
+      setDecision("");
+      setNotes("");
+      setP1Score("");
+      setP2Score("");
+      onClose();
+    } catch (err) {
+      toast.error(
+        (err as { data?: { message?: string } })?.data?.message || "Failed to confirm result",
+      );
+    }
+  };
+
   const handleDecision = async () => {
     if (!decision) return;
     try {
@@ -1530,7 +1960,6 @@ function ReviewDetailDialog({
     }
   };
 
-  const room = active.matchRoom;
   const p1GateLine = gateChannelDescription(room, 1);
   const p2GateLine = gateChannelDescription(room, 2);
   const p1 = room.match.player1;
@@ -1677,8 +2106,20 @@ function ReviewDetailDialog({
 
         {!active.id ? (
           <div className="px-6 py-3 shrink-0 text-sm text-muted-foreground bg-muted/20 border-b border-border/40">
-            Not in review queue — no admin decision here until a review exists or the match is
-            flagged for review.
+            {matchHasFinished ? (
+              <>
+                Not in the review queue yet — you can still{" "}
+                <span className="font-semibold text-foreground">
+                  confirm the official result below
+                </span>{" "}
+                (standings update via the same pipeline as an approved review).
+              </>
+            ) : (
+              <>
+                Not in review queue — full admin decisions appear once a review exists or the match is
+                flagged. Finish or end the match first to confirm scores here.
+              </>
+            )}
           </div>
         ) : null}
 
@@ -2041,6 +2482,12 @@ function ReviewDetailDialog({
               p2Name={p2.profile?.displayName || p2.id}
             />
 
+            <VodAnalysisDiagnosticsPanel
+              room={room}
+              p1Name={p1.profile?.displayName || p1.id}
+              p2Name={p2.profile?.displayName || p2.id}
+            />
+
             <div>
               <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
                 <Image className="size-5 text-primary" />
@@ -2393,6 +2840,66 @@ function ReviewDetailDialog({
               </div>
             </div>
 
+            {canConfirmOfficialResult && (
+              <div className="p-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] shadow-sm space-y-4">
+                <h4 className="font-bold text-lg flex items-center gap-2">
+                  <Shield className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  Official result
+                </h4>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  This room has no review-queue entry yet. Enter the final score and confirm — the match
+                  result is recorded and standings update the same way as approving a queued review.
+                </p>
+                <div className="space-y-3 p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                    Confirm scores
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        {p1.profile?.displayName || "Player 1"} score
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={p1Score}
+                        onChange={(e) => setP1Score(e.target.value)}
+                        className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        {p2.profile?.displayName || "Player 2"} score
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={p2Score}
+                        onChange={(e) => setP2Score(e.target.value)}
+                        className="h-12 rounded-xl bg-background border-border/50 text-center text-xl font-bold"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Optional notes (stored on the review record)"
+                  rows={2}
+                  className="rounded-xl bg-background border-border/50 resize-none"
+                />
+                <Button
+                  type="button"
+                  onClick={() => void handleConfirmOfficialResult()}
+                  disabled={isLoading}
+                  className="w-full rounded-xl font-bold shadow-lg shadow-primary/20"
+                >
+                  {isLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                  Confirm result & update standings
+                </Button>
+              </div>
+            )}
+
             {canDecide && (
               <div className="p-5 rounded-2xl border border-border/50 bg-card/50 shadow-sm space-y-4">
                 <h4 className="font-bold text-lg">
@@ -2676,8 +3183,8 @@ function AdminMatchReviewContent() {
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                     Search by room code, verification code, match or room id (CUID), or player display
                     name (partial). Use filters to narrow results or browse recent rooms (last ~6
-                    months) without a text query. Opens the same detail view; decisions only when a
-                    review row exists.
+                    months) without a text query. Opens the same detail view; you can confirm official
+                    scores when the match has finished even if no review row exists yet.
                   </p>
                 </div>
                 <Input
