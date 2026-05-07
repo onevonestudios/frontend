@@ -106,13 +106,13 @@ export function TeamSlide() {
               <div className="grid grid-cols-1 gap-3 relative z-10 flex-1">
                 <HireRow 
                   icon={<Code2 className="w-4 h-4 text-emerald-400" />}
-                  role="CTO / VP Engineering"
-                  desc="Owns platform architecture, streaming verification, wallet security, and technical hiring."
+                  role="Operations Lead"
+                  desc="Owns season operations, dispute resolution, player support, and tournament integrity."
                 />
                 <HireRow 
                   icon={<Users className="w-4 h-4 text-emerald-400" />}
-                  role="Operations Lead"
-                  desc="Owns season operations, dispute resolution, player support, and tournament integrity."
+                  role="Community Manager"
+                  desc="Owns player community growth, retention loops, social channels, and local engagement."
                 />
                 <HireRow 
                   icon={<Handshake className="w-4 h-4 text-emerald-400" />}

@@ -60,7 +60,7 @@ export function TheAskSlide() {
                   title="Team" 
                   percent="40%" 
                   amount="$300k" 
-                  desc="Hire CTO, Operations Lead, Community Manager"
+                  desc="Hire Operations Lead, Community Manager & Partnerships Lead"
                   icon={<Users className="w-5 h-5 text-primary" />}
                   color="bg-primary/20 border-primary/30"
                   textColor="text-primary"
@@ -115,7 +115,7 @@ export function TheAskSlide() {
                 />
                 <UnlockRow 
                   title="Year 1 Target"
-                  desc="1,000 players, $55k revenue"
+                  desc="1,000 players, $54k revenue"
                 />
                 <UnlockRow 
                   title="Year 2 Setup"
@@ -137,7 +137,7 @@ export function TheAskSlide() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-black/30 border border-white/5 rounded-xl p-4">
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Pre-Money Valuation</div>
-                    <div className="text-2xl font-black text-white">$3-5M</div>
+                    <div className="text-2xl font-black text-white">$1-2M</div>
                   </div>
                   <div className="bg-primary/10 border border-primary/30 rounded-xl p-4">
                     <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">Target Close</div>

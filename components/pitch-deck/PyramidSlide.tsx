@@ -109,7 +109,7 @@ export function PyramidSlide() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="leading-none text-right">
-                  <div className="text-sm font-black text-white">BTM 3</div>
+                  <div className="text-sm font-black text-white">BOTTOM 3</div>
                   <div className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-0.5">Relegate</div>
                 </div>
                 <div className="w-9 h-9 rounded-lg bg-destructive/20 flex items-center justify-center border border-destructive/20 shadow-[0_0_10px_rgba(239,68,68,0.15)]">

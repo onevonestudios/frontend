@@ -11,7 +11,6 @@ import { CompetitionSlide } from "@/components/pitch-deck/CompetitionSlide";
 import { FinancialsSlide } from "@/components/pitch-deck/FinancialsSlide";
 import { TheAskSlide } from "@/components/pitch-deck/TheAskSlide";
 import { TeamSlide } from "@/components/pitch-deck/TeamSlide";
-import { VisionSlide } from "@/components/pitch-deck/VisionSlide";
 import { ClosingSlide } from "@/components/pitch-deck/ClosingSlide";
 import { SlideWrapper } from "@/components/pitch-deck/SlideWrapper";
 
@@ -29,7 +28,6 @@ const SLIDES = [
   { name: "Financials", Component: FinancialsSlide },
   { name: "The Ask", Component: TheAskSlide },
   { name: "Team", Component: TeamSlide },
-  { name: "Vision", Component: VisionSlide },
   { name: "Closing", Component: ClosingSlide },
 ];
 
