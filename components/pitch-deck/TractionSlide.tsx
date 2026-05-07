@@ -138,7 +138,7 @@ export function TractionSlide() {
             <li className="flex items-start gap-2">
               <DollarSign className="w-4 h-4 text-accent-purple shrink-0 mt-0.5" />
               <span className="text-xs text-slate-300 leading-snug">
-                <strong className="text-white">Target:</strong> $700k+ ARR — illustrative run-rate at ~10k players across 3 titles (roadmap milestone, not historical).
+                <strong className="text-white">Target:</strong> $700k+ ARR — illustrative run-rate at ~10k players across 3 titles.
               </span>
             </li>
           </ul>

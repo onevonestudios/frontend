@@ -31,7 +31,7 @@ export function VisionSlide() {
             <ArrowRight className="w-5 h-5 text-slate-500" />
             <span>Multi-Game</span>
             <ArrowRight className="w-5 h-5 text-slate-500" />
-            <span className="text-emerald-400">$1B+ Valuation</span>
+            <span className="text-emerald-400">$250M-$500M Valuation</span>
           </div>
         </div>
 
@@ -57,7 +57,7 @@ export function VisionSlide() {
               metrics={[
                 "1,000 console players",
                 "1 game (EAFC)",
-                "$55k revenue",
+                "$54k revenue",
                 "4 divisions",
                 "Africa only"
               ]}
@@ -128,7 +128,7 @@ export function VisionSlide() {
                 "10 games across sports",
                 "$323M revenue",
                 "Profitable (10% margin)",
-                "$1.29B valuation"
+                "$250M-$500M valuation"
               ]}
               success={[
                 "Global market leader",

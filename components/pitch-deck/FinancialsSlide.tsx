@@ -2,8 +2,7 @@ import {
   CheckCircle2,
   Gamepad2,
   Smartphone,
-  TrendingUp,
-  AlertTriangle
+  TrendingUp
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +56,7 @@ export function FinancialsSlide() {
               </div>
 
               {/* Bars */}
-              <StackedBar year="YEAR 1" console="$55k" mobile="$0" total="$55k" cHeight="h-[10%]" mHeight="h-[0%]" />
+              <StackedBar year="YEAR 1" console="$54k" mobile="$0" total="$54k" cHeight="h-[10%]" mHeight="h-[0%]" />
               <StackedBar year="YEAR 2" console="$315k" mobile="$135k" total="$450k" cHeight="h-[20%]" mHeight="h-[10%]" />
               <StackedBar year="YEAR 3" console="$1.8M" mobile="$1.4M" total="$3.2M" cHeight="h-[35%]" mHeight="h-[25%]" />
               <StackedBar year="YEAR 5" console="$10.8M" mobile="$17.2M" total="$28M" cHeight="h-[45%]" mHeight="h-[65%]" />
@@ -130,7 +129,7 @@ export function FinancialsSlide() {
               <MetricRow 
                 label="Rev / Player" 
                 subLabel="Driver"
-                y1="$55" y1Sub="entry only"
+                y1="$54" y1Sub="entry only"
                 y2="$45" y2Sub="entry only"
                 y5="$140" y5Sub="entry+market+spectator"
                 y10="$215" y10Sub="economy at maturity"
@@ -148,7 +147,7 @@ export function FinancialsSlide() {
                 y5="$5M" y5Sub="(Series A)"
                 y10="$35M" y10Sub="(Series B)"
               />
-              <MetricRow label="Implied Val." y1="$3–5M pre" y2="$15M post" y5="$150M" y10="$1.0–1.3B" isBold highlightY10 />
+              <MetricRow label="Implied Val." y1="$1–2M pre" y2="$6–8M post" y5="$40–60M" y10="$250–500M" isBold highlightY10 />
             </div>
 
           </div>
