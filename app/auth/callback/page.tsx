@@ -46,6 +46,7 @@ function AuthCallbackContent() {
             try {
                 const res = await fetch("/api/v1/auth/oauth/exchange", {
                     method: "POST",
+                    credentials: "include",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ code }),
                 });
@@ -54,7 +55,6 @@ function AuthCallbackContent() {
                     message?: string;
                     data?: {
                         accessToken: string;
-                        refreshToken: string;
                         twitchLogin?: string;
                     };
                 };
@@ -63,8 +63,8 @@ function AuthCallbackContent() {
                 }
                 if (cancelled) return;
 
-                const { accessToken, refreshToken, twitchLogin } = json.data;
-                setTokens(accessToken, refreshToken);
+                const { accessToken, twitchLogin } = json.data;
+                setTokens(accessToken);
                 setState("success");
 
                 toast.success("Welcome!", {

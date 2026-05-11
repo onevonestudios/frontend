@@ -3,24 +3,18 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-    getToken,
+    getAccessToken,
     setTokens,
     clearTokensAndRedirect,
     API_BASE_URL,
-    ACCESS_TOKEN_KEY,
-    REFRESH_TOKEN_KEY,
 } from "@/lib/redux/api/apiSlice";
 
-const INACTIVITY_MS = 9 * 60 * 1000; // 9 minutes – then show popup
-const INACTIVITY_CHECK_MS = 60 * 1000; // check every 1 minute
-const PROMPT_RESPONSE_MS = 60 * 1000; // if no response within 1 minute after popup, log out
-const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // refresh every 50 min (access token ~1h)
-const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // refresh if access token expires in < 5 min
+const INACTIVITY_MS = 9 * 60 * 1000;
+const INACTIVITY_CHECK_MS = 60 * 1000;
+const PROMPT_RESPONSE_MS = 60 * 1000;
+const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000;
+const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000;
 
-/**
- * Inactivity prompt / auto-logout is paused on routes where users watch streams or scores
- * with little keyboard/mouse activity (match room, public scores, live watch hub).
- */
 function isInactivityExemptRoute(pathname: string): boolean {
     if (pathname.startsWith("/dashboard/match-room")) return true;
     if (pathname.startsWith("/scores")) return true;
@@ -34,9 +28,6 @@ interface BackendApiResponse<T> {
     data: T | null;
 }
 
-/**
- * Decode JWT payload and return exp in milliseconds (or null if invalid).
- */
 function getAccessTokenExpiryMs(token: string): number | null {
     try {
         const parts = token.split(".");
@@ -52,24 +43,19 @@ function getAccessTokenExpiryMs(token: string): number | null {
     }
 }
 
-/**
- * Call auth/refresh and update stored tokens. On failure, clears and redirects.
- */
 async function refreshAccessToken(): Promise<boolean> {
-    const refreshToken = getToken(REFRESH_TOKEN_KEY);
-    if (!refreshToken) return false;
     try {
         const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
             method: "POST",
+            credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refreshToken }),
+            body: "{}",
         });
         const data = (await res.json()) as BackendApiResponse<{
             accessToken: string;
-            refreshToken: string;
         }>;
         if (data?.status && data?.data?.accessToken) {
-            setTokens(data.data.accessToken, data.data.refreshToken);
+            setTokens(data.data.accessToken);
             return true;
         }
     } catch {
@@ -80,9 +66,7 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 /**
- * Hook to run when any user is authenticated (including admins). Sets up:
- * - Inactivity prompt: after 9 min with no activity, shows "Stay logged in?"; if no response within 1 min (or user clicks Log out), logs out; if user clicks Stay, activity is reset and they stay logged in. Paused on `/dashboard/match-room`, `/scores`, and `/watch` (passive viewing).
- * - Proactive token refresh: refreshes access token before it expires (on interval and when token is close to expiry).
+ * Inactivity prompt / auto-logout; proactive refresh via HttpOnly refresh cookie.
  */
 export function useAuthSession() {
     const pathname = usePathname() ?? "";
@@ -103,11 +87,11 @@ export function useAuthSession() {
     }, []);
 
     const runProactiveRefresh = useCallback(() => {
-        const accessToken = getToken(ACCESS_TOKEN_KEY);
+        const accessToken = getAccessToken();
         if (!accessToken) return;
         const expMs = getAccessTokenExpiryMs(accessToken);
         if (expMs != null && expMs - Date.now() < JWT_EXPIRY_BUFFER_MS) {
-            refreshAccessToken();
+            void refreshAccessToken();
         }
     }, []);
 
@@ -172,7 +156,7 @@ export function useAuthSession() {
 
     useEffect(() => {
         if (typeof window === "undefined") return;
-        const accessToken = getToken(ACCESS_TOKEN_KEY);
+        const accessToken = getAccessToken();
         if (!accessToken) return;
 
         const activityEvents = ["mousemove", "keydown", "click", "touchstart", "scroll"] as const;

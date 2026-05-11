@@ -29,7 +29,7 @@ import {
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { useGetMyVerificationsQuery } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
+import { getAccessToken, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
 import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -369,7 +369,7 @@ const ProfileContent = () => {
     // Handle OAuth connection (account linking via POST — no JWT in URL)
     const handleOAuthConnect = async (provider: string) => {
         const redirectUrl = `${window.location.origin}/profile`;
-        const token = getToken(ACCESS_TOKEN_KEY);
+        const token = getAccessToken();
         if (!token) {
             toast.error("Sign in required", {
                 description: "Please sign in again to link an account.",

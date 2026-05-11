@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
-import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
+import { getAccessToken } from "@/lib/redux/api/apiSlice";
 
 interface SocketContextValue {
   socket: Socket | null;
@@ -23,7 +23,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const token = getToken(ACCESS_TOKEN_KEY);
+    const token = getAccessToken();
     if (!token) return;
 
     const baseUrl =

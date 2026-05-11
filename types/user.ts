@@ -37,6 +37,7 @@ export interface PlatformLink {
  */
 export interface AuthResponse {
     accessToken: string;
-    refreshToken: string;
+    /** Omitted when refresh JWT is only set as HttpOnly cookie */
+    refreshToken?: string;
     user: User;
 }

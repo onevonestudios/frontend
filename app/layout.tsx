@@ -3,6 +3,7 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import StoreProvider from "@/lib/redux/StoreProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthSessionProvider } from "@/lib/auth/AuthReadyContext";
 import { AuthSessionHandler } from "@/components/auth/AuthSessionHandler";
 import { AchievementToastListener } from "@/components/achievements/AchievementToastListener";
 import { DeferredSupportChatWidget } from "@/components/layout/DeferredRootWidgets";
@@ -28,11 +29,13 @@ export default function RootLayout({
         <JsonLd data={[buildOrganizationSchema(), buildWebSiteSchema()]} />
         <StoreProvider>
           <AnalyticsProvider>
-            <AuthSessionHandler />
+            <AuthSessionProvider>
+              <AuthSessionHandler />
             <AchievementToastListener />
             <Providers>{children}</Providers>
             <Toaster />
             <DeferredSupportChatWidget />
+            </AuthSessionProvider>
           </AnalyticsProvider>
         </StoreProvider>
       </body>

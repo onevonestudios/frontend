@@ -366,13 +366,13 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             invalidatesTags: ['User'],
         }),
 
-        completeSetup: builder.mutation<{ accessToken: string; refreshToken: string; user: any }, CompleteSetupRequest>({
+        completeSetup: builder.mutation<{ accessToken: string; user: any }, CompleteSetupRequest>({
             query: (body) => ({
                 url: '/auth/complete-setup',
                 method: 'POST',
                 body,
             }),
-            transformResponse: transformResponse<{ accessToken: string; refreshToken: string; user: any }>,
+            transformResponse: transformResponse<{ accessToken: string; user: any }>,
             // No tags to invalidate as this is essentially a login/signup
         }),
     }),

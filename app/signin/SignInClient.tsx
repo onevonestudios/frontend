@@ -55,7 +55,7 @@ function SignInContent() {
       }).unwrap();
 
       if (result.accessToken) {
-        setTokens(result.accessToken, result.refreshToken);
+        setTokens(result.accessToken);
       }
 
       toast.success("Welcome back!", {

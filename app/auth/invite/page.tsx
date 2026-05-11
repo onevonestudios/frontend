@@ -55,7 +55,7 @@ function InvitePageContent() {
             }).unwrap();
 
             // Set tokens and redirect
-            setTokens(result.accessToken, result.refreshToken);
+            setTokens(result.accessToken);
 
             toast.success("Account Setup Complete", {
                 description: "Welcome to oneVone! Redirecting to dashboard...",

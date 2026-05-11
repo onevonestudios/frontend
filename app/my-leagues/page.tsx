@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
     Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, Radio, LogOut, CalendarPlus, Medal, Activity,
 } from "lucide-react";
-import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
+import { getAccessToken } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -67,7 +67,7 @@ const MyLeaguesPage = () => {
         (async () => {
             setCalendarUrlsLoading(true);
             try {
-                const token = getToken(ACCESS_TOKEN_KEY);
+                const token = getAccessToken();
                 if (!token) {
                     throw new Error("Not signed in");
                 }

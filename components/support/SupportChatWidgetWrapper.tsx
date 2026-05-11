@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
+import { getAccessToken } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { SupportChatWidget } from "./SupportChatWidget";
 
@@ -18,7 +18,7 @@ export function SupportChatWidgetWrapper() {
     const pathname = usePathname();
     useEffect(() => setMounted(true), []);
 
-    const hasToken = mounted && !!getToken(ACCESS_TOKEN_KEY);
+    const hasToken = mounted && !!getAccessToken();
     const { data: user } = useGetMeQuery(undefined, { skip: !hasToken });
 
     if (!mounted || !hasToken) return null;
