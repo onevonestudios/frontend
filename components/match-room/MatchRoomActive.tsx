@@ -1009,7 +1009,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 <div>
                   <p className="font-black font-heading tracking-tight">Stream replays</p>
                   <p className="text-sm text-muted-foreground font-medium mt-1 max-w-lg">
-                    After the match, Twitch turns the broadcast into a VOD (if enabled on the channel).
+                    After the match, ensure to end your stream and Twitch turns the broadcast into a VOD (if enabled on the channel).
                     YouTube live streams usually stay on the same watch link as the archive.
                   </p>
                 </div>
