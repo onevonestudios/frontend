@@ -103,6 +103,8 @@ export interface MatchRoomDto {
     detectedClubKey: string;
     confidence: number;
   } | null;
+  /** Present when backend `MATCH_ROOM_FEEDBACK_ENABLED` is on. */
+  matchRoomFeedback?: { eligible: boolean; submitted: boolean } | null;
   /** EA scoreboard: home = left, away = right (per player). */
   player1Side?: "HOME" | "AWAY" | null;
   player2Side?: "HOME" | "AWAY" | null;
@@ -369,6 +371,26 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       transformResponse: transformResponse<MatchProofDto[]>,
       providesTags: ["Matches"],
     }),
+
+    submitMatchRoomFeedback: builder.mutation<
+      { submitted: boolean; duplicate?: boolean },
+      {
+        matchRoomId: string;
+        overallRating: number;
+        wouldRecommend: number;
+        whatWorked?: string;
+        whatToImprove?: string;
+        quickTags?: string[];
+      }
+    >({
+      query: (body) => ({
+        url: "/match-room-feedback",
+        method: "POST",
+        body,
+      }),
+      transformResponse: transformResponse<{ submitted: boolean; duplicate?: boolean }>,
+      invalidatesTags: ["Matches"],
+    }),
   }),
 });
 
@@ -391,4 +413,5 @@ export const {
   useSubmitProofMutation,
   useSubmitReplayAsProofMutation,
   useGetProofsForRoomQuery,
+  useSubmitMatchRoomFeedbackMutation,
 } = matchRoomApiSlice;
