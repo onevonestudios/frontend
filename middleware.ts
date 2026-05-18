@@ -56,6 +56,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Only run auth checks on routes that can be protected — skips public pages so local dev does less work per navigation.
   matcher: [
+    "/auth/login",
     "/dashboard/:path*",
     "/getting-started/:path*",
     "/profile/:path*",
