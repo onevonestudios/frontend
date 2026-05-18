@@ -22,6 +22,7 @@ import {
 } from "@/lib/redux/features/seasons/seasonsApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { useRecalculateSeasonStatisticsMutation } from "@/lib/redux/features/statistics/statisticsApiSlice";
+import { getErrorMessage } from "@/lib/utils/error";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import {
@@ -322,8 +323,8 @@ export default function AdminSeasonsPage() {
             setSingleSeasonGameVersionCode(activeGameVersions[0]?.code ?? "");
             setTierPricingDollars({});
             toast.success("Season created successfully");
-        } catch {
-            toast.error("Failed to create season");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Couldn't create season. Try again.") ?? "Couldn't create season. Try again.");
         }
     };
 
@@ -336,8 +337,8 @@ export default function AdminSeasonsPage() {
             }).unwrap();
             setPendingStatusChange(null);
             toast.success(`Season status updated to ${STATUS_LABELS[pendingStatusChange.newStatus]}`);
-        } catch {
-            toast.error("Failed to update status");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Couldn't update season status.") ?? "Couldn't update season status.");
         }
     };
 
@@ -376,8 +377,8 @@ export default function AdminSeasonsPage() {
             }).unwrap();
             toast.success("Season updated");
             setSeasonToEdit(null);
-        } catch {
-            toast.error("Failed to update season");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Couldn't update season.") ?? "Couldn't update season.");
         }
     };
 
@@ -390,8 +391,8 @@ export default function AdminSeasonsPage() {
             }).unwrap();
             setEditingTierId(null);
             toast.success("Tier pricing updated");
-        } catch {
-            toast.error("Failed to update tier pricing");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Couldn't update tier pricing.") ?? "Couldn't update tier pricing.");
         }
     };
 
@@ -403,11 +404,7 @@ export default function AdminSeasonsPage() {
             setSeasonToDelete(null);
             toast.success("Season deleted");
         } catch (e: unknown) {
-            const message =
-                e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
-                    ? (e.data as { message: string }).message
-                    : "Failed to delete season";
-            toast.error(message);
+            toast.error(getErrorMessage(e, "Couldn't delete season.") ?? "Couldn't delete season.");
         } finally {
             setDeletingSeasonId(null);
         }
@@ -420,10 +417,7 @@ export default function AdminSeasonsPage() {
             toast.success("Season statistics recalculated");
             setRecalcSeasonId(null);
         } catch (e: unknown) {
-            const message = e && typeof e === "object" && "data" in e && e.data && typeof (e.data as { message?: string }).message === "string"
-                ? (e.data as { message: string }).message
-                : "Failed to recalculate statistics";
-            toast.error(message);
+            toast.error(getErrorMessage(e, "Couldn't recalculate statistics.") ?? "Couldn't recalculate statistics.");
         }
     };
 

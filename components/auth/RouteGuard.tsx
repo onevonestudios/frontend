@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAuthReady } from "@/lib/auth/AuthReadyContext";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 
 interface RouteGuardProps {
@@ -28,8 +29,8 @@ function hasAnyPermission(permissions: string[] | undefined, required: string[])
  * - requireAdmin: Redirects non-admin users back to /dashboard
  * - requiredPermissions: When requireAdmin, user must have at least one listed permission or redirect to /admin/dashboard
  *
- * This component uses a 'mounted' state to ensure that authentication checks
- * (which rely on client-side storage like localStorage) only occur after hydration.
+ * This component uses a 'mounted' state and auth bootstrap (HttpOnly refresh cookie → memory access token)
+ * so redirects run only after session restoration.
  * This prevents hydration mismatches where the server renders one view and the
  * client immediately tries to render another.
  */
@@ -43,6 +44,7 @@ export function RouteGuard({
     const router = useRouter();
     const pathname = usePathname();
     const { isAuthenticated } = useAuth();
+    const authReady = useAuthReady();
     const [mounted, setMounted] = useState(false);
 
     // Only fetch user when mounted and authenticated (to determine role and permissions)
@@ -61,7 +63,7 @@ export function RouteGuard({
 
     useEffect(() => {
         // Only run redirect logic after component has mounted (client-side)
-        if (!mounted) return;
+        if (!mounted || !authReady) return;
 
         const auth = isAuthenticated();
 
@@ -115,13 +117,17 @@ export function RouteGuard({
             }
             return;
         }
-    }, [mounted, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading, user?.requiresPasswordSetup, user?.pendingDeletion]);
+    }, [mounted, authReady, requireAuth, requireGuest, requireAdmin, requiredPermissions, hasRequiredPermission, isAuthenticated, router, pathname, isAdmin, isUserLoading, user?.requiresPasswordSetup, user?.pendingDeletion]);
 
     // During SSR and until hydration is complete on the client,
     // we render the children to match the server-rendered HTML.
-    // The useEffect will handle any necessary redirects once mounted.
     if (!mounted) {
         return <>{children}</>;
+    }
+
+    const needsAuthResolution = requireAuth || requireGuest || requireAdmin;
+    if (!authReady && needsAuthResolution) {
+        return null;
     }
 
     const auth = isAuthenticated();

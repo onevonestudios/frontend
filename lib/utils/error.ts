@@ -18,12 +18,51 @@ export function isSerializedError(error: unknown): error is SerializedError {
 }
 
 /**
- * Interface for API error responses from our backend
+ * Interface for API error responses from our backend (Nest HttpExceptionFilter)
  */
 interface ApiErrorResponse {
-    message?: string;
+    message?: string | string[];
     error?: string;
     statusCode?: number;
+    /** Zod pipe: { path, message }[]; class-validator sometimes uses string[] */
+    errors?: Array<string | { path?: string; message?: string }>;
+}
+
+function messageFromApiErrorData(data: ApiErrorResponse): string | null {
+    const { message: rawMessage, error: errStr, errors } = data;
+
+    if (Array.isArray(rawMessage) && rawMessage.length > 0) {
+        const strings = rawMessage.filter((m): m is string => typeof m === "string");
+        if (strings.length === rawMessage.length) {
+            return strings.join("; ");
+        }
+    }
+
+    if (typeof rawMessage === "string" && rawMessage.trim()) {
+        const base = rawMessage.trim();
+        if (Array.isArray(errors) && errors.length > 0) {
+            const parts = errors
+                .map((e) => {
+                    if (typeof e === "string") return e;
+                    if (e && typeof e === "object" && typeof e.message === "string") {
+                        const path = typeof e.path === "string" && e.path ? `${e.path}: ` : "";
+                        return `${path}${e.message}`;
+                    }
+                    return null;
+                })
+                .filter((p): p is string => Boolean(p));
+            if (parts.length > 0) {
+                return `${base}: ${parts.join("; ")}`;
+            }
+        }
+        return base;
+    }
+
+    if (typeof errStr === "string" && errStr.trim()) {
+        return errStr.trim();
+    }
+
+    return null;
 }
 
 /**
@@ -39,12 +78,13 @@ export function getErrorMessage(
         // Handle different FetchBaseQueryError shapes
         if ("data" in error && error.data) {
             const data = error.data as ApiErrorResponse;
-            return data.message || data.error || fallbackMessage;
+            const fromBody = messageFromApiErrorData(data);
+            if (fromBody) return fromBody;
         }
         if ("error" in error) {
             return error.error;
         }
-        // Handle HTTP status codes
+        // Handle HTTP status codes (only when body did not include a message)
         if (typeof error.status === "number") {
             switch (error.status) {
                 case 401:
@@ -54,7 +94,7 @@ export function getErrorMessage(
                 case 404:
                     return "The requested resource was not found.";
                 case 409:
-                    return "This email is already registered.";
+                    return "This action conflicts with existing data (for example, a duplicate record).";
                 case 422:
                     return "Invalid input. Please check your data.";
                 case 429:

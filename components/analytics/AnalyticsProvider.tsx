@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
-import { getToken, ACCESS_TOKEN_KEY } from "@/lib/redux/api/apiSlice";
+import { getAccessToken } from "@/lib/redux/api/apiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { hasAnalyticsConsent } from "@/lib/analytics/consent";
 import { initGa4, sendGa4PageView } from "@/lib/analytics/ga4";
@@ -48,7 +48,7 @@ function PageViewTracker() {
 }
 
 function IdentifyUser() {
-  const token = typeof window !== "undefined" ? getToken(ACCESS_TOKEN_KEY) : null;
+  const token = typeof window !== "undefined" ? getAccessToken() : null;
   const { data: me } = useGetMeQuery(undefined, { skip: !token });
   const consentOk = useConsentLive();
 

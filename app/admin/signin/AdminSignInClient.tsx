@@ -54,7 +54,7 @@ function AdminSignInContent() {
       }).unwrap();
 
       if (result.accessToken) {
-        setTokens(result.accessToken, result.refreshToken);
+        setTokens(result.accessToken);
       }
 
       dispatch(apiSlice.util.invalidateTags(["User", "Leagues"]));

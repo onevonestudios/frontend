@@ -235,7 +235,7 @@ export interface RoomForfeitDetailDto {
     playerAJoinedAt: string | null;
     playerBJoinedAt: string | null;
     matchStartedAt: string | null;
-    forfeitType: 'NONE' | 'OPPONENT_NO_SHOW' | 'MUTUAL_NO_SHOW';
+    forfeitType: 'NONE' | 'OPPONENT_NO_SHOW' | 'MUTUAL_NO_SHOW' | 'MUTUAL_KICKOFF_DEADLINE';
     forfeitResolvedAt: string | null;
     forfeitWinnerId: string | null;
     match: {

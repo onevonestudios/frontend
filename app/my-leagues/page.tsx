@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
     Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, Radio, LogOut, CalendarPlus, Medal, Activity,
 } from "lucide-react";
-import { getToken, API_BASE_URL } from "@/lib/redux/api/apiSlice";
+import { getAccessToken } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyLeaguesQuery, useWithdrawRegistrationMutation } from "@/lib/redux/features/leagues/leaguesApiSlice";
@@ -51,22 +51,64 @@ const MyLeaguesPage = () => {
     const isNewUser = !user?.profile?.displayName;
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
+    const [calendarUrls, setCalendarUrls] = useState<{
+        apple: string;
+        google: string;
+        outlook: string;
+        download: string;
+    } | null>(null);
+    const [calendarUrlsLoading, setCalendarUrlsLoading] = useState(false);
     const [leaveConfirm, setLeaveConfirm] = useState<{ registrationId: string; leagueName: string } | null>(null);
     const userTimezone = user?.profile?.timezone || getBrowserTimezone();
 
-    const getCalendarUrls = () => {
-        const token = getToken("accessToken") || "";
-        const base = (API_BASE_URL || window.location.origin).replace(/\/$/, '');
-        const feedUrl = `${base}/api/v1/leagues/me/calendar?token=${token}`;
-        const webcalUrl = feedUrl.replace(/^https?:\/\//i, 'webcal://');
-        
-        return {
-            apple: webcalUrl,
-            google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedUrl)}`,
-            outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=OneVOne`,
-            download: feedUrl,
+    useEffect(() => {
+        if (!isCalendarModalOpen || !user) return;
+        let cancelled = false;
+        (async () => {
+            setCalendarUrlsLoading(true);
+            try {
+                const token = getAccessToken();
+                if (!token) {
+                    throw new Error("Not signed in");
+                }
+                const res = await fetch("/api/v1/users/me/calendar-feed", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const json = (await res.json()) as {
+                    status?: boolean;
+                    message?: string;
+                    data?: {
+                        webcalUrl: string;
+                        googleCalendarUrl: string;
+                        outlookUrl: string;
+                        downloadUrl: string;
+                    };
+                };
+                if (!res.ok || !json.status || !json.data) {
+                    throw new Error(json.message || "Failed to load calendar feed");
+                }
+                const d = json.data;
+                if (!cancelled) {
+                    setCalendarUrls({
+                        apple: d.webcalUrl,
+                        google: d.googleCalendarUrl,
+                        outlook: d.outlookUrl,
+                        download: d.downloadUrl,
+                    });
+                }
+            } catch {
+                if (!cancelled) {
+                    setCalendarUrls(null);
+                    toast.error("Could not load calendar subscription links");
+                }
+            } finally {
+                if (!cancelled) setCalendarUrlsLoading(false);
+            }
+        })();
+        return () => {
+            cancelled = true;
         };
-    };
+    }, [isCalendarModalOpen, user]);
 
     const { data: myMatchHistory } = useGetMyMatchHistoryQuery({ limit: 5 }, { skip: !!isNewUser });
     const { data: combinedStats } = useGetMyCombinedStatisticsQuery(undefined, { skip: !!isNewUser });
@@ -376,33 +418,38 @@ const MyLeaguesPage = () => {
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-3">
-                            {(() => {
-                                const urls = getCalendarUrls();
-                                return (
-                                    <>
-                                        <a href={urls.apple} className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
-                                            <div className="size-8 rounded-lg bg-foreground text-background flex items-center justify-center shrink-0">🍎</div>
-                                            <span>Apple Calendar</span>
-                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                            {calendarUrlsLoading ? (
+                                <div className="flex justify-center py-8">
+                                    <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : calendarUrls ? (
+                                <>
+                                    <a href={calendarUrls.apple} className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                        <div className="size-8 rounded-lg bg-foreground text-background flex items-center justify-center shrink-0">🍎</div>
+                                        <span>Apple Calendar</span>
+                                        <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                    </a>
+                                    <a href={calendarUrls.google} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                        <div className="size-8 rounded-lg bg-[#4285F4] text-white flex items-center justify-center shrink-0">G</div>
+                                        <span>Google Calendar</span>
+                                        <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                    </a>
+                                    <a href={calendarUrls.outlook} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
+                                        <div className="size-8 rounded-lg bg-[#0078D4] text-white flex items-center justify-center shrink-0">O</div>
+                                        <span>Outlook</span>
+                                        <ChevronRight className="size-4 ml-auto text-muted-foreground" />
+                                    </a>
+                                    <div className="pt-4 mt-4 border-t border-border/50">
+                                        <a href={calendarUrls.download} className="w-full flex items-center justify-center gap-2 p-3 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors">
+                                            Download .ics file directly
                                         </a>
-                                        <a href={urls.google} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
-                                            <div className="size-8 rounded-lg bg-[#4285F4] text-white flex items-center justify-center shrink-0">G</div>
-                                            <span>Google Calendar</span>
-                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
-                                        </a>
-                                        <a href={urls.outlook} target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted transition-colors font-bold text-sm">
-                                            <div className="size-8 rounded-lg bg-[#0078D4] text-white flex items-center justify-center shrink-0">O</div>
-                                            <span>Outlook</span>
-                                            <ChevronRight className="size-4 ml-auto text-muted-foreground" />
-                                        </a>
-                                        <div className="pt-4 mt-4 border-t border-border/50">
-                                            <a href={urls.download} className="w-full flex items-center justify-center gap-2 p-3 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors">
-                                                Download .ics file directly
-                                            </a>
-                                        </div>
-                                    </>
-                                );
-                            })()}
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="text-center text-sm text-muted-foreground py-4">
+                                    Unable to load calendar links. Try again later.
+                                </p>
+                            )}
                         </div>
                     </div>
                 </DialogContent>

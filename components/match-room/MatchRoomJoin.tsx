@@ -28,7 +28,9 @@ function forfeitSnapshotFromRoom(room: MatchRoomDto | undefined): ForfeitSnapsho
   const ft = room.forfeitType;
   if (res?.status === "FORFEIT") {
     const inferredType =
-      ft === "MUTUAL_NO_SHOW" || ft === "OPPONENT_NO_SHOW"
+      ft === "MUTUAL_NO_SHOW" ||
+        ft === "MUTUAL_KICKOFF_DEADLINE" ||
+        ft === "OPPONENT_NO_SHOW"
         ? ft
         : res.player1Score === res.player2Score
           ? "MUTUAL_NO_SHOW"
@@ -40,9 +42,9 @@ function forfeitSnapshotFromRoom(room: MatchRoomDto | undefined): ForfeitSnapsho
       player2Score: res.player2Score,
     };
   }
-  if (ft === "MUTUAL_NO_SHOW") {
+  if (ft === "MUTUAL_NO_SHOW" || ft === "MUTUAL_KICKOFF_DEADLINE") {
     return {
-      forfeitType: "MUTUAL_NO_SHOW",
+      forfeitType: ft,
       player1Score: res?.player1Score ?? 0,
       player2Score: res?.player2Score ?? 0,
     };
@@ -71,6 +73,8 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
     player2Score: number;
   } | null>(null);
   const socketRoomJoined = useRef(false);
+  /** Latest room code for unmount cleanup (leave socket channel without REST leave). */
+  const roomCodeRef = useRef(roomCode);
 
   const { socket, connected } = useSocket();
   const { data: me } = useGetMeQuery();
@@ -81,6 +85,20 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
     skip: !roomCode || !joined,
     pollingInterval: 5000,
   });
+
+  roomCodeRef.current = roomCode;
+
+  // Leaving the match-room page without clicking Leave keeps the REST join flags but we must
+  // leave the Socket.IO channel so the server can nudge the opponent when both are API-joined.
+  useEffect(() => {
+    return () => {
+      const code = roomCodeRef.current?.trim().toUpperCase();
+      const sock = socket;
+      if (!sock || !code || !socketRoomJoined.current) return;
+      sock.emit("room:leave", { roomCode: code });
+      socketRoomJoined.current = false;
+    };
+  }, [socket]);
 
   // Join Socket.IO room whenever socket becomes available/reconnects and user has API-joined
   useEffect(() => {
@@ -255,13 +273,16 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       setBothReady(false);
       setCountdown("");
       setForfeitResult(null);
+      if (socket) {
+        socket.emit("room:leave", { roomCode: code });
+      }
       socketRoomJoined.current = false;
       toast.success("Left room");
     } catch (err) {
       const msg = (err as { data?: { message?: string } })?.data?.message || "Failed to leave room";
       toast.error(msg);
     }
-  }, [roomCode, leaveRoom]);
+  }, [roomCode, leaveRoom, socket]);
 
   const forfeitFromPoll = useMemo(() => forfeitSnapshotFromRoom(room), [room]);
   const displayForfeit = forfeitResult ?? forfeitFromPoll;
@@ -284,7 +305,11 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
     new Date(room.review.additionalProofDeadline) > new Date();
 
   if (displayForfeit && joined) {
-    const isMutual = displayForfeit.forfeitType === "MUTUAL_NO_SHOW";
+    const isMutual =
+      displayForfeit.forfeitType === "MUTUAL_NO_SHOW" ||
+      displayForfeit.forfeitType === "MUTUAL_KICKOFF_DEADLINE";
+    const isKickoffDeadlineForfeit =
+      displayForfeit.forfeitType === "MUTUAL_KICKOFF_DEADLINE";
     const iWon =
       !isMutual &&
       meId &&
@@ -305,14 +330,22 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
           )}
         </div>
         <h3 className="text-xl font-black font-heading tracking-tight">
-          {isMutual ? "Mutual Forfeit" : iLost ? "You Forfeited" : "Opponent Forfeited"}
+          {isMutual
+            ? isKickoffDeadlineForfeit
+              ? "Forfeit — no kickoff"
+              : "Mutual Forfeit"
+            : iLost
+              ? "You Forfeited"
+              : "Opponent Forfeited"}
         </h3>
         <Badge variant="outline" className="text-lg px-6 py-2 font-mono tracking-widest border-amber-500/30 text-amber-500 bg-amber-500/5">
           {displayForfeit.player1Score} – {displayForfeit.player2Score}
         </Badge>
         <p className="text-muted-foreground text-sm font-medium text-center max-w-xs">
           {isMutual
-            ? "Neither player joined in time. Both players have forfeited this match."
+            ? isKickoffDeadlineForfeit
+              ? "The stream setup period and extra grace time ended before the match started. This is recorded as a 0-0 forfeit for both players."
+              : "Neither player joined in time. Both players have forfeited this match."
             : iLost
               ? "You did not join within the allowed time. This match is recorded as a forfeit loss."
               : iWon || !meId

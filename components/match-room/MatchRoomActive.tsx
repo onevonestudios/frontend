@@ -17,6 +17,7 @@ import {
   type MatchRoomDto,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { ProofSubmission } from "./ProofSubmission";
+import { MatchRoomFeedbackCard } from "./MatchRoomFeedbackCard";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
 import { MatchRoomSidebar } from "./MatchRoomSidebar";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import {
   Video,
   ExternalLink,
   Users,
+  Sparkles,
 } from "lucide-react";
 import { kitSwatchStyle } from "./kit-color-presets";
 import { sideAndKitLine } from "./match-room-presentation-display";
@@ -278,6 +280,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const lastSyncedMatchStartedAtRef = useRef<string | null>(null);
   const [matchElapsed, setMatchElapsed] = useState("0:00");
   const [proofSubmitted, setProofSubmitted] = useState(false);
+  const [matchRoomFeedbackDismissed, setMatchRoomFeedbackDismissed] = useState(false);
   const [streamUrlDraft, setStreamUrlDraft] = useState("");
   const [teamClubKey, setTeamClubKey] = useState("");
 
@@ -285,6 +288,13 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
   const { data: room, refetch } = useGetRoomByCodeQuery(roomCode, {
     pollingInterval: phase === "score_confirmation" || phase === "proof_submission" || phase === "processing_vod" ? 3000 : 10000,
   });
+
+  const feedbackDismissKey = room?.id ? `match-room-feedback-dismissed-${room.id}` : "";
+
+  useEffect(() => {
+    if (!feedbackDismissKey || typeof window === "undefined") return;
+    setMatchRoomFeedbackDismissed(sessionStorage.getItem(feedbackDismissKey) === "1");
+  }, [feedbackDismissKey]);
 
   const needsReplayPoll = useMemo(
     () =>
@@ -348,7 +358,11 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   useEffect(() => {
     if (!socket || !roomCode) return;
-    socket.emit("room:join", { roomCode });
+    const code = roomCode.trim().toUpperCase();
+    socket.emit("room:join", { roomCode: code });
+    return () => {
+      socket.emit("room:leave", { roomCode: code });
+    };
   }, [socket, roomCode, connected]);
 
   const isInfoRequested = room?.review?.decision === "INFO_REQUESTED";
@@ -360,6 +374,26 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
 
   const showProofSubmittedSummary =
     phase === "proof_submission" && (proofSubmitted || hasServerRecordedMyProof);
+
+  const showMatchRoomFeedback = useMemo(
+    () =>
+      Boolean(
+        room?.matchRoomFeedback?.eligible &&
+          !room.matchRoomFeedback.submitted &&
+          !matchRoomFeedbackDismissed &&
+          (phase === "proof_submission" ||
+            phase === "processing_vod" ||
+            phase === "verified"),
+      ),
+    [room?.matchRoomFeedback, matchRoomFeedbackDismissed, phase],
+  );
+
+  const scrollToMatchRoomFeedback = useCallback(() => {
+    document.getElementById("match-room-feedback")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, []);
 
   useEffect(() => {
     const started = room?.matchStartedAt ?? null;
@@ -934,6 +968,37 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
           </Badge>
         </div>
 
+        {showMatchRoomFeedback && (
+          <div
+            className="flex flex-col gap-3 rounded-2xl border border-violet-500/35 bg-gradient-to-r from-violet-500/[0.12] via-card/90 to-primary/[0.08] p-4 shadow-md backdrop-blur-xl ring-1 ring-violet-500/20 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            role="region"
+            aria-label="Pilot feedback reminder"
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/30 bg-violet-500/15">
+                <Sparkles className="size-5 text-violet-600 dark:text-violet-400" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-black font-heading text-sm tracking-tight text-foreground">
+                  Pilot feedback is ready
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
+                  The full form is further down this page — jump to it so you don&apos;t miss it.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-10 shrink-0 border-violet-500/40 bg-background/90 font-black uppercase tracking-wider hover:bg-violet-500/10"
+              onClick={scrollToMatchRoomFeedback}
+            >
+              Jump to form
+            </Button>
+          </div>
+        )}
+
         {showStreamReplayCard && room && (
           <div className="p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -944,7 +1009,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 <div>
                   <p className="font-black font-heading tracking-tight">Stream replays</p>
                   <p className="text-sm text-muted-foreground font-medium mt-1 max-w-lg">
-                    After the match, Twitch turns the broadcast into a VOD (if enabled on the channel).
+                    After the match, ensure to end your stream and Twitch turns the broadcast into a VOD (if enabled on the channel).
                     YouTube live streams usually stay on the same watch link as the archive.
                   </p>
                 </div>
@@ -1301,6 +1366,19 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             </div>
           </div>
         )}
+
+        {showMatchRoomFeedback && (
+            <MatchRoomFeedbackCard
+              matchRoomId={room.id}
+              onDismissed={() => {
+                if (feedbackDismissKey) {
+                  sessionStorage.setItem(feedbackDismissKey, "1");
+                  setMatchRoomFeedbackDismissed(true);
+                }
+              }}
+              onSubmitted={() => void refetch()}
+            />
+          )}
       </div>
 
       {/* Right Column - Sidebar */}

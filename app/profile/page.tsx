@@ -29,7 +29,7 @@ import {
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { useGetMyVerificationsQuery } from "@/lib/redux/features/skillVerification/skillVerificationApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
-import { getToken, ACCESS_TOKEN_KEY, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
+import { getAccessToken, clearTokensAndRedirect } from "@/lib/redux/api/apiSlice";
 import { cn } from "@/lib/utils";
 import { getBrowserTimezone, getSupportedTimezones } from "@/lib/utils/date-time";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -366,24 +366,42 @@ const ProfileContent = () => {
         }
     };
 
-    // Handle OAuth connection
-    const handleOAuthConnect = (provider: string) => {
-        const baseUrl =
-            process.env.NEXT_PUBLIC_API_URL ||
-            (typeof window !== "undefined" ? window.location.origin : "http://localhost:3001");
-        const backendUrl = `${baseUrl}/api/v1`;
+    // Handle OAuth connection (account linking via POST — no JWT in URL)
+    const handleOAuthConnect = async (provider: string) => {
         const redirectUrl = `${window.location.origin}/profile`;
-
-        // Get the current user's token for account linking
-        const token = getToken(ACCESS_TOKEN_KEY);
-
-        // Redirect to backend OAuth endpoint with token for linking
-        const params = new URLSearchParams({
-            redirect: redirectUrl,
-            ...(token && { linkToken: token }), // Pass token if user is logged in
-        });
-
-        window.location.href = `${backendUrl}/auth/${provider}?${params.toString()}`;
+        const token = getAccessToken();
+        if (!token) {
+            toast.error("Sign in required", {
+                description: "Please sign in again to link an account.",
+            });
+            return;
+        }
+        try {
+            const res = await fetch("/api/v1/auth/oauth/link-session", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    provider,
+                    redirect: redirectUrl,
+                }),
+            });
+            const json = (await res.json()) as {
+                status?: boolean;
+                message?: string;
+                data?: { authorizationUrl: string };
+            };
+            if (!res.ok || !json.status || !json.data?.authorizationUrl) {
+                throw new Error(json.message || "Could not start OAuth linking");
+            }
+            window.location.href = json.data.authorizationUrl;
+        } catch (e) {
+            const msg =
+                e instanceof Error ? e.message : "Could not start account linking";
+            toast.error("Link failed", { description: msg });
+        }
     };
 
     // Disconnect linked OAuth account (called after confirm dialog)
@@ -492,7 +510,7 @@ const ProfileContent = () => {
                                             {/* Inputs */}
                                             <div className="flex-1 w-full space-y-5">
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Display Name</label>
+                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">EA / PSN ID</label>
                                                     <input
                                                         name="displayName"
                                                         value={formState.displayName}
@@ -1025,7 +1043,7 @@ const ProfileContent = () => {
                                 <div className="pt-1 text-muted-foreground text-sm space-y-2">
                                     <p className="font-medium text-foreground">The following will be permanently removed:</p>
                                     <ul className="list-disc list-inside space-y-1">
-                                        <li>Profile information (display name, avatar, bio)</li>
+                                        <li>Profile information (EA / PSN ID, avatar, bio)</li>
                                         <li>Email and account credentials</li>
                                         <li>Linked accounts (Twitch, Discord, EA, PSN, Steam)</li>
                                         <li>Gaming platform links</li>
