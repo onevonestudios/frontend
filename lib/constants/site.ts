@@ -3,7 +3,7 @@
  */
 /** Full-color wordmark (SVG); hosted on S3 */
 export const BRAND_LOGO_URL =
-    "https://onevonestudios.s3.us-east-1.amazonaws.com/assets/onevone-studios-logo.svg" as const;
+    "https://onevonestudioss.s3.us-east-1.amazonaws.com/assets/onevone-studios-logo.svg" as const;
 
 export const SITE_CONFIG = {
     name: "oneVoneStudios",
