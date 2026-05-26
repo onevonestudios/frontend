@@ -983,6 +983,19 @@ const LeagueDetails = () => {
         ? Math.ceil((new Date(league.seasonEndDate).getTime() - new Date(league.seasonStartDate).getTime()) / (1000 * 60 * 60 * 24))
         : 1;
     const progressPercent = Math.max(0, Math.min(100, ((totalDays - daysRemaining) / totalDays) * 100));
+    const capacityPercent = league.maxPlayers > 0
+        ? Math.max(0, Math.min(100, (league.currentPlayerCount / league.maxPlayers) * 100))
+        : 0;
+    const nextSeasonLabel = league.status === "IN_PROGRESS"
+        ? "Season ends"
+        : league.status === "REGISTRATION_OPEN"
+            ? "Registration closes"
+            : "Season starts";
+    const nextSeasonDate = league.status === "IN_PROGRESS"
+        ? league.seasonEndDate
+        : league.status === "REGISTRATION_OPEN"
+            ? league.registrationEndDate
+            : league.seasonStartDate;
 
     const approvedRegistrations = allRegistrations.filter((reg: any) => reg.status === "APPROVED");
     const pendingRegistrations = allRegistrations.filter((reg: any) => reg.status === "PENDING");
@@ -1044,207 +1057,251 @@ const LeagueDetails = () => {
                     <main className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/10 hover:scrollbar-thumb-primary/20">
                         <div className="max-w-[1600px] mx-auto p-4 md:p-6 lg:p-8 space-y-8 pb-20">
                             {/* Hero Section */}
-                            <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-indigo-950 via-slate-950 to-black p-8 md:p-12 shadow-2xl group">
-                                {/* Background Effects */}
-                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-20 pointer-events-none mix-blend-overlay" />
-                                <div className="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/20 blur-[100px] rounded-full pointer-events-none group-hover:bg-indigo-500/30 transition-colors duration-700" />
-                                <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
+                            <div className="relative overflow-hidden rounded-[2rem] md:rounded-[3rem] border border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.35),transparent_36%),linear-gradient(135deg,#020617_0%,#0f172a_48%,#020617_100%)] p-5 md:p-8 lg:p-10 shadow-2xl shadow-slate-950/30">
+                                <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:42px_42px] opacity-30 pointer-events-none" />
+                                <div className="absolute -right-24 -top-24 size-[28rem] rounded-full bg-primary/25 blur-[120px] pointer-events-none" />
+                                <div className="absolute -bottom-32 left-1/4 size-96 rounded-full bg-emerald-500/15 blur-[120px] pointer-events-none" />
+                                <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
 
-                                <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-                                    <div className="space-y-6 flex-1">
-                                        <div className="flex flex-wrap items-center gap-3">
+                                <div className="relative z-10 space-y-8">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <Link
+                                            href={leaguesListHref}
+                                            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black uppercase tracking-[0.2em] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                        >
+                                            <ArrowLeft className="size-3.5" />
+                                            Back to leagues
+                                        </Link>
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <Badge className={cn("px-3 py-1 text-xs font-black uppercase tracking-widest border-none", tierConfig.bgColor, tierConfig.labelColor)}>
                                                 {tierConfig.label}
                                             </Badge>
                                             <Badge variant="outline" className={cn(
                                                 "px-3 py-1 text-xs font-black uppercase tracking-widest border",
-                                                league.status === "IN_PROGRESS" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 animate-pulse" :
+                                                league.status === "IN_PROGRESS" ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30" :
                                                     league.status === "REGISTRATION_OPEN" ? "bg-primary/10 text-primary border-primary/30" :
-                                                        "bg-white/5 text-muted-foreground border-white/10"
+                                                        "bg-white/5 text-white/60 border-white/10"
                                             )}>
+                                                {league.status === "IN_PROGRESS" && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-emerald-300 animate-pulse" />}
                                                 {LEAGUE_STATUS_LABELS[league.status as keyof typeof LEAGUE_STATUS_LABELS] ?? league.status}
                                             </Badge>
                                             {isAdmin && (
-                                                <Badge variant="secondary" className="bg-amber-500/10 text-amber-400 border-amber-500/20 gap-1.5">
+                                                <Badge variant="secondary" className="bg-amber-500/10 text-amber-300 border-amber-500/20 gap-1.5">
                                                     <ShieldCheck className="size-3" /> Admin View
                                                 </Badge>
                                             )}
                                         </div>
-
-                                        <div>
-                                            <h1 className="text-4xl md:text-4xl font-black font-heading text-white tracking-tight leading-none mb-4">
-                                                {league.name}
-                                            </h1>
-                                            <div className="flex flex-wrap items-center gap-6 text-indigo-200/80 font-medium text-sm md:text-base">
-                                                <div className="flex items-center gap-2">
-                                                    <Trophy className="size-4 text-indigo-400" />
-                                                    <span>{league.division?.name} Division</span>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Monitor className="size-4 text-indigo-400" />
-                                                    <span>{league.platform ? PLATFORM_LABELS[league.platform] : "Cross-Platform"}</span>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Users className="size-4 text-indigo-400" />
-                                                    <span>{league.currentPlayerCount}/{league.maxPlayers} Players</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-4 pt-2">
-                                            <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
-                                                <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
-                                                    <Trophy className="size-5" />
-                                                </div>
-                                                <div>
-                                                    <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Prize Pool</p>
-                                                    <p className="text-xl font-black font-heading text-emerald-400">{pricing?.grandPrize}</p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
-                                                <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
-                                                    <CreditCard className="size-5" />
-                                                </div>
-                                                <div>
-                                                    <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Entry Fee</p>
-                                                    <p className="text-xl font-black font-heading text-white">{pricing?.entryFee}</p>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
 
-                                    <div className="flex flex-col gap-4 shrink-0 min-w-[200px]">
-                                        {!isAdmin &&
-                                            !isUserRegistered &&
-                                            (matchingPromoCards.length > 0 || league.requiresPromotionalCard) && (
-                                                <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-left">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-wider text-white/60">
-                                                        Promotional card
-                                                    </Label>
-                                                    <Select
-                                                        value={selectedPromoCardId}
-                                                        onValueChange={setSelectedPromoCardId}
-                                                    >
-                                                        <SelectTrigger className="bg-white/10 border-white/10 text-white">
-                                                            <SelectValue
-                                                                placeholder={
-                                                                    league.requiresPromotionalCard
-                                                                        ? "Select a card (required)"
-                                                                        : "Optional — fee discount"
-                                                                }
-                                                            />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {!league.requiresPromotionalCard && (
-                                                                <SelectItem value="none">None</SelectItem>
-                                                            )}
-                                                            {matchingPromoCards.map((c) => (
-                                                                <SelectItem key={c.id} value={c.id}>
-                                                                    {(c.catalog?.label ??
-                                                                        `${c.skillTier} · ${c.tierType}`) +
-                                                                        ` — $${(c.valueCents / 100).toFixed(2)}`}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    {league.requiresPromotionalCard &&
-                                                        matchingPromoCards.length === 0 && (
-                                                            <p className="text-xs text-amber-200">
-                                                                No matching card in inventory. Earn one (top 3) or buy in
-                                                                the store.
-                                                            </p>
-                                                        )}
+                                    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-end">
+                                        <div className="space-y-7">
+                                            <div className="space-y-4">
+                                                <div className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.24em] text-indigo-200 ring-1 ring-white/10">
+                                                    <Swords className="size-3.5 text-primary" />
+                                                    {league.division?.name} Division
                                                 </div>
-                                            )}
-                                        {!isAdmin && (
-                                            <FollowActionButton
-                                                entityType="league"
-                                                entityId={leagueId}
-                                                isFollowing={isFollowingLeague}
-                                                className="h-12 border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-                                            />
-                                        )}
-                                        <Button
-                                            onClick={handleShare}
-                                            variant="outline"
-                                            className="h-12 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white font-bold uppercase tracking-wide"
-                                        >
-                                            <Share2 className="mr-2 size-4" /> Share League
-                                        </Button>
+                                                <h1 className="max-w-4xl text-4xl md:text-5xl lg:text-6xl font-black font-heading text-white tracking-tight leading-[0.95]">
+                                                    {league.name}
+                                                </h1>
+                                                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-indigo-100/75 font-medium text-sm md:text-base">
+                                                    <div className="flex items-center gap-2">
+                                                        <Monitor className="size-4 text-indigo-300" />
+                                                        <span>{league.platform ? PLATFORM_LABELS[league.platform] : "Cross-Platform"}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <Users className="size-4 text-indigo-300" />
+                                                        <span>{league.currentPlayerCount}/{league.maxPlayers} players registered</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <CalendarClock className="size-4 text-indigo-300" />
+                                                        <span>
+                                                            {nextSeasonDate
+                                                                ? `${nextSeasonLabel} ${formatInTimezone(nextSeasonDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)}`
+                                                                : `${nextSeasonLabel} TBA`}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                                        {/* Dynamic Action Button based on status */}
-                                        {!isAdmin && (
-                                            league.status === "CANCELLED" ? (
-                                                <Button disabled variant="destructive" className="h-14 rounded-xl font-black uppercase tracking-wide opacity-50">
-                                                    League Cancelled
-                                                </Button>
-                                            ) : isUserRegistered ? (
-                                                isRegistrationOpen ? (
-                                                    <Button
-                                                        onClick={handleWithdrawRegistration}
-                                                        disabled={isWithdrawing}
-                                                        variant="destructive"
-                                                        className="h-14 rounded-xl font-black uppercase tracking-wide shadow-lg shadow-red-900/20 hover:scale-[1.02] transition-all"
-                                                    >
-                                                        {isWithdrawing ? <Loader2 className="mr-2 size-4 animate-spin" /> : <XCircle className="mr-2 size-4" />}
-                                                        Leave League
-                                                    </Button>
-                                                ) : (
-                                                    <Button disabled className="h-14 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-black uppercase tracking-wide">
-                                                        <CheckCircle className="mr-2 size-4" /> Registered
-                                                    </Button>
-                                                )
-                                            ) : entryFeeCents > 0 ? (
-                                                <div className="flex flex-col gap-2">
-                                                    {canPayWithWallet && (
-                                                        <Button
-                                                            onClick={() => {
-                                                                if (!canJoinOrCompletePayment) {
-                                                                    toast.error("Registration unavailable", {
-                                                                        description: registerStatus.reason ?? "You are not eligible to join this league.",
-                                                                    });
-                                                                    return;
-                                                                }
-                                                                setShowWalletConfirm(true);
-                                                            }}
-                                                            disabled={!canJoinOrCompletePayment || isRegistering}
-                                                            className="h-14 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wide shadow-xl shadow-emerald-900/20 hover:scale-[1.02] transition-all"
-                                                        >
-                                                            {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
-                                                            {canJoinOrCompletePayment
-                                                                ? (hasPendingPayment ? "Pay with Wallet" : "Join w/ Wallet")
-                                                                : paidCtaBlockedLabel}
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        onClick={() => handleRegister(false)}
-                                                        disabled={!canJoinOrCompletePayment || isRegistering}
-                                                        variant={canPayWithWallet ? "secondary" : "default"}
-                                                        className={cn(
-                                                            "h-14 rounded-xl font-black uppercase tracking-wide shadow-xl transition-all hover:scale-[1.02]",
-                                                            !canPayWithWallet ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20" : "bg-white text-black hover:bg-white/90"
-                                                        )}
-                                                    >
-                                                        {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
-                                                        {canJoinOrCompletePayment
-                                                            ? (hasPendingPayment ? "Pay with Card" : "Join w/ Card")
-                                                            : paidCtaBlockedLabel}
-                                                    </Button>
+                                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                                                <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Prize Pool</p>
+                                                    <p className="mt-2 text-2xl font-black font-heading text-emerald-300">{pricing?.grandPrize}</p>
                                                 </div>
-                                            ) : (
-                                                <Button
-                                                    onClick={() => handleRegister()}
-                                                    disabled={!canJoin || isRegistering}
-                                                    className={cn(
-                                                        "h-14 rounded-xl font-black uppercase tracking-wide shadow-xl transition-all hover:scale-[1.02]",
-                                                        !canJoin ? "opacity-50 cursor-not-allowed" : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20"
+                                                <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Entry Fee</p>
+                                                    <p className="mt-2 text-2xl font-black font-heading text-white">{pricing?.entryFee}</p>
+                                                </div>
+                                                <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Capacity</p>
+                                                    <p className="mt-2 text-2xl font-black font-heading text-white">{Math.round(capacityPercent)}%</p>
+                                                </div>
+                                                <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Season</p>
+                                                    <p className="mt-2 text-2xl font-black font-heading text-white">{daysRemaining > 0 ? `${daysRemaining}d` : "Closed"}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="rounded-[2rem] border border-white/10 bg-white/[0.08] p-4 md:p-5 backdrop-blur-xl shadow-2xl shadow-black/20">
+                                            <div className="mb-5 flex items-start justify-between gap-4">
+                                                <div>
+                                                    <p className="text-[10px] font-black uppercase tracking-[0.24em] text-white/40">League Control</p>
+                                                    <h2 className="mt-1 text-xl font-black font-heading text-white">Ready to compete?</h2>
+                                                </div>
+                                                <div className="rounded-2xl bg-primary/20 p-3 text-primary ring-1 ring-primary/30">
+                                                    <Gamepad2 className="size-5" />
+                                                </div>
+                                            </div>
+
+                                            <div className="mb-5 space-y-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                                                <div className="flex items-center justify-between text-xs font-bold">
+                                                    <span className="uppercase tracking-widest text-white/45">Roster fill</span>
+                                                    <span className="text-white">{league.currentPlayerCount}/{league.maxPlayers}</span>
+                                                </div>
+                                                <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+                                                    <div className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300" style={{ width: `${capacityPercent}%` }} />
+                                                </div>
+                                                <div className="flex items-center justify-between text-xs text-white/55">
+                                                    <span>{isFull ? "League is full" : `${league.spotsAvailable} spots available`}</span>
+                                                    <span>{league.gameVersion ?? "FC26"}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-col gap-3">
+                                                {!isAdmin &&
+                                                    !isUserRegistered &&
+                                                    (matchingPromoCards.length > 0 || league.requiresPromotionalCard) && (
+                                                        <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-left">
+                                                            <Label className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                                                                Promotional card
+                                                            </Label>
+                                                            <Select
+                                                                value={selectedPromoCardId}
+                                                                onValueChange={setSelectedPromoCardId}
+                                                            >
+                                                                <SelectTrigger className="bg-white/10 border-white/10 text-white">
+                                                                    <SelectValue
+                                                                        placeholder={
+                                                                            league.requiresPromotionalCard
+                                                                                ? "Select a card (required)"
+                                                                                : "Optional — fee discount"
+                                                                        }
+                                                                    />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {!league.requiresPromotionalCard && (
+                                                                        <SelectItem value="none">None</SelectItem>
+                                                                    )}
+                                                                    {matchingPromoCards.map((c) => (
+                                                                        <SelectItem key={c.id} value={c.id}>
+                                                                            {(c.catalog?.label ??
+                                                                                `${c.skillTier} · ${c.tierType}`) +
+                                                                                ` — $${(c.valueCents / 100).toFixed(2)}`}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {league.requiresPromotionalCard &&
+                                                                matchingPromoCards.length === 0 && (
+                                                                    <p className="text-xs text-amber-200">
+                                                                        No matching card in inventory. Earn one (top 3) or buy in
+                                                                        the store.
+                                                                    </p>
+                                                                )}
+                                                        </div>
                                                     )}
+                                                {!isAdmin && (
+                                                    <FollowActionButton
+                                                        entityType="league"
+                                                        entityId={leagueId}
+                                                        isFollowing={isFollowingLeague}
+                                                        className="h-12 border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                                                    />
+                                                )}
+                                                <Button
+                                                    onClick={handleShare}
+                                                    variant="outline"
+                                                    className="h-12 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white font-bold uppercase tracking-wide"
                                                 >
-                                                    {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Gamepad2 className="mr-2 size-4" />}
-                                                    {atMaxLeagues ? "Max Leagues Reached" : !registerStatus.allowed ? "Not Eligible" : "Join League Now"}
+                                                    <Share2 className="mr-2 size-4" /> Share League
                                                 </Button>
-                                            )
-                                        )}
+
+                                                {/* Dynamic Action Button based on status */}
+                                                {!isAdmin && (
+                                                    league.status === "CANCELLED" ? (
+                                                        <Button disabled variant="destructive" className="h-14 rounded-xl font-black uppercase tracking-wide opacity-50">
+                                                            League Cancelled
+                                                        </Button>
+                                                    ) : isUserRegistered ? (
+                                                        isRegistrationOpen ? (
+                                                            <Button
+                                                                onClick={handleWithdrawRegistration}
+                                                                disabled={isWithdrawing}
+                                                                variant="destructive"
+                                                                className="h-14 rounded-xl font-black uppercase tracking-wide shadow-lg shadow-red-900/20 hover:scale-[1.02] transition-all"
+                                                            >
+                                                                {isWithdrawing ? <Loader2 className="mr-2 size-4 animate-spin" /> : <XCircle className="mr-2 size-4" />}
+                                                                Leave League
+                                                            </Button>
+                                                        ) : (
+                                                            <Button disabled className="h-14 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-black uppercase tracking-wide">
+                                                                <CheckCircle className="mr-2 size-4" /> Registered
+                                                            </Button>
+                                                        )
+                                                    ) : entryFeeCents > 0 ? (
+                                                        <div className="flex flex-col gap-2">
+                                                            {canPayWithWallet && (
+                                                                <Button
+                                                                    onClick={() => {
+                                                                        if (!canJoinOrCompletePayment) {
+                                                                            toast.error("Registration unavailable", {
+                                                                                description: registerStatus.reason ?? "You are not eligible to join this league.",
+                                                                            });
+                                                                            return;
+                                                                        }
+                                                                        setShowWalletConfirm(true);
+                                                                    }}
+                                                                    disabled={!canJoinOrCompletePayment || isRegistering}
+                                                                    className="h-14 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wide shadow-xl shadow-emerald-900/20 hover:scale-[1.02] transition-all"
+                                                                >
+                                                                    {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
+                                                                    {canJoinOrCompletePayment
+                                                                        ? (hasPendingPayment ? "Pay with Wallet" : "Join w/ Wallet")
+                                                                        : paidCtaBlockedLabel}
+                                                                </Button>
+                                                            )}
+                                                            <Button
+                                                                onClick={() => handleRegister(false)}
+                                                                disabled={!canJoinOrCompletePayment || isRegistering}
+                                                                variant={canPayWithWallet ? "secondary" : "default"}
+                                                                className={cn(
+                                                                    "h-14 rounded-xl font-black uppercase tracking-wide shadow-xl transition-all hover:scale-[1.02]",
+                                                                    !canPayWithWallet ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20" : "bg-white text-black hover:bg-white/90"
+                                                                )}
+                                                            >
+                                                                {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />}
+                                                                {canJoinOrCompletePayment
+                                                                    ? (hasPendingPayment ? "Pay with Card" : "Join w/ Card")
+                                                                    : paidCtaBlockedLabel}
+                                                            </Button>
+                                                        </div>
+                                                    ) : (
+                                                        <Button
+                                                            onClick={() => handleRegister()}
+                                                            disabled={!canJoin || isRegistering}
+                                                            className={cn(
+                                                                "h-14 rounded-xl font-black uppercase tracking-wide shadow-xl transition-all hover:scale-[1.02]",
+                                                                !canJoin ? "opacity-50 cursor-not-allowed" : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20"
+                                                            )}
+                                                        >
+                                                            {isRegistering ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Gamepad2 className="mr-2 size-4" />}
+                                                            {atMaxLeagues ? "Max Leagues Reached" : !registerStatus.allowed ? "Not Eligible" : "Join League Now"}
+                                                        </Button>
+                                                    )
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1275,57 +1332,71 @@ const LeagueDetails = () => {
 
                                 <TabsContent value="overview" className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                                     {/* Stats Row */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-primary/20 transition-colors group">
-                                            <div className="flex items-center gap-4 mb-4">
-                                                <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/90 to-primary/5 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 group">
+                                            <div className="absolute -right-10 -top-10 size-28 rounded-full bg-primary/10 blur-2xl" />
+                                            <div className="relative flex items-center gap-4 mb-5">
+                                                <div className="p-3 rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                                                     <Users className="size-5" />
                                                 </div>
                                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Participants</p>
                                             </div>
-                                            <div className="flex items-end justify-between">
+                                            <div className="relative flex items-end justify-between">
                                                 <h3 className="text-3xl font-black font-heading tabular-nums">{league.currentPlayerCount}<span className="text-lg text-muted-foreground/50 mx-1">/</span>{league.maxPlayers}</h3>
                                                 <Badge variant="outline" className={cn("mb-1", isFull ? "border-red-500/30 text-red-500" : "border-emerald-500/30 text-emerald-500")}>
                                                     {isFull ? "Full" : "Open"}
                                                 </Badge>
                                             </div>
+                                            <div className="relative mt-5 h-2 overflow-hidden rounded-full bg-muted">
+                                                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${capacityPercent}%` }} />
+                                            </div>
                                         </div>
 
-                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-blue-500/20 transition-colors group">
-                                            <div className="flex items-center gap-4 mb-4">
-                                                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/90 to-blue-500/5 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-500/30 hover:shadow-lg hover:shadow-blue-500/10 group">
+                                            <div className="absolute -right-10 -top-10 size-28 rounded-full bg-blue-500/10 blur-2xl" />
+                                            <div className="relative flex items-center gap-4 mb-5">
+                                                <div className="p-3 rounded-2xl bg-blue-500/10 text-blue-500 ring-1 ring-blue-500/15 group-hover:bg-blue-500 group-hover:text-white transition-colors">
                                                     <Calendar className="size-5" />
                                                 </div>
                                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Season</p>
                                             </div>
-                                            <div>
+                                            <div className="relative">
                                                 <h3 className="text-xl font-black font-heading tracking-tight mb-1">
                                                     {daysRemaining > 0 ? `${daysRemaining} Days Left` : "Season Ended"}
                                                 </h3>
-                                                <div className="w-full bg-muted/30 h-1.5 rounded-full overflow-hidden">
+                                                <p className="text-xs font-medium text-muted-foreground mb-4">
+                                                    {league.seasonStartDate && league.seasonEndDate ? "Progress through scheduled match window" : "Season dates are pending"}
+                                                </p>
+                                                <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
                                                     <div className="bg-blue-500 h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-emerald-500/20 transition-colors group">
-                                            <div className="flex items-center gap-4 mb-4">
-                                                <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/90 to-emerald-500/5 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/10 group">
+                                            <div className="absolute -right-10 -top-10 size-28 rounded-full bg-emerald-500/10 blur-2xl" />
+                                            <div className="relative flex items-center gap-4 mb-5">
+                                                <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/15 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
                                                     <Trophy className="size-5" />
                                                 </div>
                                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Prize Pool</p>
                                             </div>
-                                            <h3 className="text-3xl font-black font-heading text-emerald-500">{pricing?.grandPrize}</h3>
+                                            <h3 className="relative text-3xl font-black font-heading text-emerald-500">{pricing?.grandPrize}</h3>
+                                            <p className="relative mt-3 text-xs font-medium text-muted-foreground">Top performers earn the season payout.</p>
                                         </div>
 
-                                        <div className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-lg hover:border-purple-500/20 transition-colors group">
-                                            <div className="flex items-center gap-4 mb-4">
-                                                <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 group-hover:bg-purple-500 group-hover:text-white transition-colors">
-                                                    <CreditCard className="size-5" />
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/90 to-purple-500/5 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-purple-500/30 hover:shadow-lg hover:shadow-purple-500/10 group">
+                                            <div className="absolute -right-10 -top-10 size-28 rounded-full bg-purple-500/10 blur-2xl" />
+                                            <div className="relative flex items-center gap-4 mb-5">
+                                                <div className="p-3 rounded-2xl bg-purple-500/10 text-purple-500 ring-1 ring-purple-500/15 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                                    <Swords className="size-5" />
                                                 </div>
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Entry Fee</p>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Fixtures</p>
                                             </div>
-                                            <h3 className="text-3xl font-black font-heading">{pricing?.entryFee}</h3>
+                                            <h3 className="relative text-3xl font-black font-heading">{matches.length}</h3>
+                                            <p className="relative mt-3 text-xs font-medium text-muted-foreground">
+                                                {showMyFixturesOnly && user?.id ? "Showing your schedule by default." : "Full league schedule available."}
+                                            </p>
                                         </div>
                                     </div>
 
@@ -1350,60 +1421,137 @@ const LeagueDetails = () => {
 
                                     {/* Dates & Info */}
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
-                                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
-                                                <CalendarClock className="size-4" /> Registration Period
-                                            </h3>
-                                            <div className="space-y-4">
-                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                    <span className="text-sm font-medium">Opens</span>
-                                                    <span className="font-mono font-bold text-sm text-right">
-                                                        {league.registrationStartDate
-                                                            ? formatInTimezone(league.registrationStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
-                                                            : "TBA"}
-                                                    </span>
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/95 to-primary/5 p-6 md:p-8 shadow-sm">
+                                            <div className="absolute -right-16 -top-16 size-44 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+                                            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-primary/50 to-transparent" />
+                                            <div className="relative flex items-start justify-between gap-4 mb-8">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="p-3 rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                                                        <CalendarClock className="size-5" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                            Registration Period
+                                                        </p>
+                                                        <h3 className="mt-1 text-xl font-black font-heading tracking-tight">
+                                                            Claim your spot
+                                                        </h3>
+                                                    </div>
                                                 </div>
-                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                    <span className="text-sm font-medium">Closes</span>
-                                                    <span className="font-mono font-bold text-sm text-right">
-                                                        {league.registrationEndDate
-                                                            ? formatInTimezone(league.registrationEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
-                                                            : "When season starts"}
-                                                    </span>
+                                                <Badge
+                                                    variant={league.status === "REGISTRATION_OPEN" ? "default" : "secondary"}
+                                                    className={cn(
+                                                        "shrink-0 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest",
+                                                        league.status === "REGISTRATION_OPEN" && "bg-primary shadow-sm shadow-primary/20"
+                                                    )}
+                                                >
+                                                    {league.status === "REGISTRATION_OPEN" ? "Open" : "Closed"}
+                                                </Badge>
+                                            </div>
+                                            <div className="relative space-y-4">
+                                                <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Opens</p>
+                                                            <p className="mt-1 text-sm font-semibold text-foreground">Registration window begins</p>
+                                                        </div>
+                                                        <span className="max-w-[13rem] text-right font-mono text-sm font-black leading-snug">
+                                                            {league.registrationStartDate
+                                                                ? formatInTimezone(league.registrationStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                                : "TBA"}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <div className="pt-2">
-                                                    <Badge variant={league.status === "REGISTRATION_OPEN" ? "default" : "secondary"}>
-                                                        {league.status === "REGISTRATION_OPEN" ? "Registration Open" : "Registration Closed"}
-                                                    </Badge>
+                                                <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Closes</p>
+                                                            <p className="mt-1 text-sm font-semibold text-foreground">Final chance before fixtures lock</p>
+                                                        </div>
+                                                        <span className="max-w-[13rem] text-right font-mono text-sm font-black leading-snug">
+                                                            {league.registrationEndDate
+                                                                ? formatInTimezone(league.registrationEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                                : "When season starts"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/40 px-4 py-3">
+                                                    <span className="text-xs font-bold text-muted-foreground">
+                                                        {hasRegistrationPeriod ? "Registration schedule is published." : "Registration dates are still being finalized."}
+                                                    </span>
+                                                    <span className="text-xs font-black uppercase tracking-widest text-primary">
+                                                        {isFull ? "Full" : `${league.spotsAvailable} spots left`}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="rounded-[1.5rem] bg-card/40 border border-white/10 p-6 md:p-8">
-                                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
-                                                <Calendar className="size-4" /> Season Schedule
-                                            </h3>
-                                            <div className="space-y-4">
-                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                    <span className="text-sm font-medium">Season Starts</span>
-                                                    <span className="font-mono font-bold text-sm text-right">
-                                                        {league.seasonStartDate
-                                                            ? formatInTimezone(league.seasonStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
-                                                            : "TBA"}
-                                                    </span>
+                                        <div className="relative overflow-hidden rounded-[1.75rem] border border-border/50 bg-gradient-to-br from-card via-card/95 to-emerald-500/5 p-6 md:p-8 shadow-sm">
+                                            <div className="absolute -right-16 -top-16 size-44 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+                                            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-emerald-500/50 to-transparent" />
+                                            <div className="relative flex items-start justify-between gap-4 mb-8">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/15">
+                                                        <Calendar className="size-5" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                            Season Schedule
+                                                        </p>
+                                                        <h3 className="mt-1 text-xl font-black font-heading tracking-tight">
+                                                            Match window
+                                                        </h3>
+                                                    </div>
                                                 </div>
-                                                <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                                    <span className="text-sm font-medium">Season Ends</span>
-                                                    <span className="font-mono font-bold text-sm text-right">
-                                                        {league.seasonEndDate
-                                                            ? formatInTimezone(league.seasonEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
-                                                            : "TBA"}
-                                                    </span>
+                                                <Badge
+                                                    variant={league.status === "IN_PROGRESS" ? "default" : "secondary"}
+                                                    className={cn(
+                                                        "shrink-0 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest",
+                                                        league.status === "IN_PROGRESS" && "bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 hover:bg-emerald-500"
+                                                    )}
+                                                >
+                                                    {league.status === "IN_PROGRESS" ? "Active" : "Not Active"}
+                                                </Badge>
+                                            </div>
+                                            <div className="relative space-y-4">
+                                                <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Starts</p>
+                                                            <p className="mt-1 text-sm font-semibold text-foreground">Fixtures and match rooms begin</p>
+                                                        </div>
+                                                        <span className="max-w-[13rem] text-right font-mono text-sm font-black leading-snug">
+                                                            {league.seasonStartDate
+                                                                ? formatInTimezone(league.seasonStartDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                                : "TBA"}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <div className="pt-2">
-                                                    <Badge variant={league.status === "IN_PROGRESS" ? "default" : "secondary"} className={league.status === "IN_PROGRESS" ? "bg-emerald-500 hover:bg-emerald-600" : ""}>
-                                                        {league.status === "IN_PROGRESS" ? "Season Active" : "Season Not Active"}
-                                                    </Badge>
+                                                <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Ends</p>
+                                                            <p className="mt-1 text-sm font-semibold text-foreground">Final standings are settled</p>
+                                                        </div>
+                                                        <span className="max-w-[13rem] text-right font-mono text-sm font-black leading-snug">
+                                                            {league.seasonEndDate
+                                                                ? formatInTimezone(league.seasonEndDate, userTimezone, LEAGUE_SCHEDULE_DATETIME_FMT)
+                                                                : "TBA"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-2 rounded-2xl bg-muted/40 px-4 py-3">
+                                                    <div className="flex items-center justify-between gap-4">
+                                                        <span className="text-xs font-bold text-muted-foreground">
+                                                            {showRegistrationClosedAndSeason ? "Season timeline is visible to all registered players." : "Season has not opened yet."}
+                                                        </span>
+                                                        <span className="text-xs font-black uppercase tracking-widest text-emerald-500">
+                                                            {Math.round(progressPercent)}%
+                                                        </span>
+                                                    </div>
+                                                    <div className="h-2 overflow-hidden rounded-full bg-background">
+                                                        <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progressPercent}%` }} />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
