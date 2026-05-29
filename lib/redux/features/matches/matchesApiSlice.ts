@@ -144,6 +144,11 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             query: (matchId) => `/matches/admin/${matchId}/room-forfeit`,
             transformResponse: transformResponse<RoomForfeitDetailDto>,
         }),
+
+        getAdminMatchTracking: builder.query<AdminMatchTrackingDto, string>({
+            query: (matchId) => `/matches/admin/${matchId}/tracking`,
+            transformResponse: transformResponse<AdminMatchTrackingDto>,
+        }),
     }),
 });
 
@@ -257,6 +262,92 @@ export interface RoomForfeitDetailDto {
     };
 }
 
+export interface AdminMatchTrackingDto {
+    matchId: string;
+    matchRoomId: string | null;
+    fixture: {
+        status: string;
+        scheduledDate: string;
+        leagueId: string;
+        leagueName: string;
+        seasonName: string;
+        player1: { id: string; displayName: string };
+        player2: { id: string; displayName: string };
+        result: {
+            id: string;
+            status: string;
+            player1Score: number;
+            player2Score: number;
+            submittedAt: string | null;
+            confirmedAt: string | null;
+            submittedBy: string | null;
+            confirmedBy: string | null;
+            screenshotUrl: string | null;
+            ocrDetectedScore: string | null;
+            ocrFailureReason: string | null;
+        } | null;
+        pendingDispute: { id: string; status: string; createdAt: string } | null;
+        pendingReschedule: {
+            id: string;
+            proposedScheduledDate: string;
+            requestedByName: string;
+        } | null;
+    };
+    room: {
+        id: string;
+        roomCode: string;
+        status: string;
+        createdAt: string;
+        expiresAt: string | null;
+        proofDeadline: string | null;
+        playerAJoinedAt: string | null;
+        playerBJoinedAt: string | null;
+        matchStartedAt: string | null;
+        matchEndedAt: string | null;
+        livePlayer1Score: number;
+        livePlayer2Score: number;
+        forfeitType: string;
+        forfeitResolvedAt: string | null;
+        forfeitWinnerId: string | null;
+        forfeitWinnerName: string | null;
+    } | null;
+    review: {
+        decision: string | null;
+        reviewedAt: string | null;
+        reviewerName: string | null;
+        notes: string | null;
+    } | null;
+    proofs: Array<{
+        id: string;
+        playerId: string;
+        playerName: string;
+        proofType: string;
+        validationStatus: string;
+        isLate: boolean;
+        submittedAt: string;
+    }>;
+    streams: Array<{
+        id: string;
+        playerId: string;
+        platform: string;
+        validationStatus: string;
+        contentAnalysisStatus: string | null;
+        isLiveVerified: boolean;
+        vodAvailable: boolean;
+    }>;
+    risk: {
+        action: string;
+        normalizedScore: number;
+        totalScore: number;
+        assessedAt: string;
+    } | null;
+    vodJob: {
+        status: string;
+        lastError: string | null;
+        updatedAt: string;
+    } | null;
+}
+
 export const {
     useSubmitResultMutation,
     useConfirmResultMutation,
@@ -268,4 +359,5 @@ export const {
     useCreateRescheduleRequestMutation,
     useRespondToRescheduleRequestMutation,
     useLazyGetRoomForfeitDetailQuery,
+    useLazyGetAdminMatchTrackingQuery,
 } = matchesApiSlice;

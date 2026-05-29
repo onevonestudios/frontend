@@ -179,6 +179,11 @@ export interface ReviewQueueItem {
     id: string;
     roomCode: string;
     status: string;
+    createdAt?: string;
+    proofDeadline?: string | null;
+    forfeitType?: string;
+    forfeitResolvedAt?: string | null;
+    forfeitWinnerId?: string | null;
     matchStartedAt: string | null;
     matchEndedAt: string | null;
     playerAJoinedAt: string | null;
@@ -221,6 +226,7 @@ export interface ReviewQueueItem {
         submittedBy: string | null;
         confirmedBy: string | null;
         confirmedBySystem: boolean;
+        submittedAt?: string | null;
         confirmedAt: string | null;
       } | null;
     };

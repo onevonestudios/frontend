@@ -85,6 +85,7 @@ import {
   Gavel,
   Search,
   ScrollText,
+  Flag,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -710,7 +711,7 @@ function VodAnalysisDiagnosticsPanel({
   p1Name: string;
   p2Name: string;
 }) {
-  const [detailOpen, setDetailOpen] = useState(true);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [jsonOpenByStream, setJsonOpenByStream] = useState<Record<string, boolean>>({});
 
   const rollup = useMemo(
@@ -1391,40 +1392,393 @@ function StreamAndVodMetadataCollapsible({
   );
 }
 
+type TimelineTone = "default" | "success" | "warning" | "destructive";
+
+type TimelineEvent = {
+  label: string;
+  time: string;
+  tone?: TimelineTone;
+};
+
+function forfeitTypeLabel(type: string | undefined) {
+  switch (type) {
+    case "OPPONENT_NO_SHOW":
+      return "Opponent no-show";
+    case "MUTUAL_NO_SHOW":
+      return "Mutual no-show";
+    case "MUTUAL_KICKOFF_DEADLINE":
+      return "Kickoff deadline missed";
+    default:
+      return type && type !== "NONE" ? type : "None";
+  }
+}
+
+function forfeitWinnerDisplayName(room: ReviewMatchRoom): string | null {
+  if (!room.forfeitWinnerId) return null;
+  const { player1, player2 } = room.match;
+  if (room.forfeitWinnerId === player1.id) {
+    return player1.profile?.displayName ?? "Player 1";
+  }
+  if (room.forfeitWinnerId === player2.id) {
+    return player2.profile?.displayName ?? "Player 2";
+  }
+  return null;
+}
+
+function playerDisplayName(
+  player: ReviewMatchRoom["match"]["player1"],
+  fallback: string,
+) {
+  return player.profile?.displayName ?? fallback;
+}
+
+function buildRoomOutcome(item: ReviewQueueItem) {
+  const room = item.matchRoom;
+  const p1Name = playerDisplayName(room.match.player1, "Player 1");
+  const p2Name = playerDisplayName(room.match.player2, "Player 2");
+  const result = room.match.result;
+  const forfeit = room.forfeitType && room.forfeitType !== "NONE" ? room.forfeitType : null;
+  const forfeitWinner = forfeitWinnerDisplayName(room);
+  const bothJoined = Boolean(room.playerAJoinedAt && room.playerBJoinedAt);
+  const anyJoined = Boolean(room.playerAJoinedAt || room.playerBJoinedAt);
+
+  let headline: string;
+  let detail: string | null = null;
+  let tone: "success" | "warning" | "destructive" | "muted" = "muted";
+
+  if (forfeit) {
+    headline = `Forfeit — ${forfeitTypeLabel(forfeit)}`;
+    if (forfeitWinner) {
+      detail = `Awarded to ${forfeitWinner}`;
+    } else if (forfeit === "MUTUAL_NO_SHOW" || forfeit === "MUTUAL_KICKOFF_DEADLINE") {
+      detail = "No winner recorded";
+    }
+    tone = "destructive";
+  } else if (room.matchEndedAt) {
+    const live = `${room.livePlayer1Score}–${room.livePlayer2Score}`;
+    headline = result
+      ? `Played to completion — ${result.player1Score}–${result.player2Score} on record`
+      : `Match ended in room — live score ${live}`;
+    if (result?.status === "CONFIRMED") {
+      detail = result.confirmedBySystem
+        ? "Result confirmed by system / pipeline"
+        : result.confirmedBy
+          ? `Confirmed by ${
+              result.confirmedBy === room.match.player1.id
+                ? p1Name
+                : result.confirmedBy === room.match.player2.id
+                  ? p2Name
+                  : "a player"
+            }`
+          : "Result confirmed";
+      tone = "success";
+    } else if (result?.status === "DISPUTED") {
+      detail = "Fixture result is disputed";
+      tone = "warning";
+    } else if (result?.status === "PENDING") {
+      detail = result.submittedBy
+        ? `Submitted by ${
+            result.submittedBy === room.match.player1.id
+              ? p1Name
+              : result.submittedBy === room.match.player2.id
+                ? p2Name
+                : "a player"
+          } — awaiting confirmation`
+        : "Result pending confirmation";
+      tone = "warning";
+    } else {
+      detail = `Room live score was ${live}`;
+      tone = "warning";
+    }
+  } else if (room.matchStartedAt) {
+    headline = "Kickoff started — match not marked ended in room";
+    detail = `Live score ${room.livePlayer1Score}–${room.livePlayer2Score}`;
+    tone = "warning";
+  } else if (bothJoined) {
+    headline = "Both players joined — kickoff never started";
+    tone = "warning";
+  } else if (room.playerAJoinedAt || room.playerBJoinedAt) {
+    const joined = room.playerAJoinedAt ? p1Name : p2Name;
+    const missing = room.playerAJoinedAt ? p2Name : p1Name;
+    headline = `Only ${joined} joined — ${missing} never entered the room`;
+    tone = "warning";
+  } else if (anyJoined) {
+    headline = "Partial join activity in room";
+    tone = "warning";
+  } else if (room.status === "EXPIRED") {
+    headline = "Room expired — neither player joined";
+    tone = "muted";
+  } else {
+    headline = "Waiting for players — no join activity yet";
+    tone = "muted";
+  }
+
+  return { headline, detail, tone, p1Name, p2Name, forfeit, forfeitWinner, result };
+}
+
+function RoomOutcomeSummary({ item }: { item: ReviewQueueItem }) {
+  const [detailOpen, setDetailOpen] = useState(false);
+  const room = item.matchRoom;
+  const outcome = buildRoomOutcome(item);
+  const result = outcome.result;
+
+  const toneClasses = {
+    success: "border-emerald-500/30 bg-emerald-500/[0.04]",
+    warning: "border-amber-500/30 bg-amber-500/[0.04]",
+    destructive: "border-destructive/30 bg-destructive/[0.04]",
+    muted: "border-slate-500/25 bg-slate-500/[0.04]",
+  } as const;
+
+  const facts: { label: string; value: ReactNode }[] = [
+    { label: "Room status", value: room.status.replace(/_/g, " ") },
+    {
+      label: outcome.p1Name,
+      value: room.playerAJoinedAt
+        ? format(new Date(room.playerAJoinedAt), "MMM d, HH:mm:ss")
+        : "Did not join",
+    },
+    {
+      label: outcome.p2Name,
+      value: room.playerBJoinedAt
+        ? format(new Date(room.playerBJoinedAt), "MMM d, HH:mm:ss")
+        : "Did not join",
+    },
+    {
+      label: "Kickoff",
+      value: room.matchStartedAt
+        ? format(new Date(room.matchStartedAt), "MMM d, HH:mm:ss")
+        : "—",
+    },
+    {
+      label: "Match ended",
+      value: room.matchEndedAt
+        ? format(new Date(room.matchEndedAt), "MMM d, HH:mm:ss")
+        : "—",
+    },
+    {
+      label: "Live score (room)",
+      value: `${room.livePlayer1Score}–${room.livePlayer2Score}`,
+    },
+  ];
+
+  if (room.proofDeadline) {
+    facts.push({
+      label: "Proof deadline",
+      value: format(new Date(room.proofDeadline), "MMM d, HH:mm:ss"),
+    });
+  }
+
+  if (outcome.forfeit) {
+    facts.push({ label: "Forfeit type", value: forfeitTypeLabel(outcome.forfeit) });
+    if (outcome.forfeitWinner) {
+      facts.push({ label: "Forfeit winner", value: outcome.forfeitWinner });
+    }
+    if (room.forfeitResolvedAt) {
+      facts.push({
+        label: "Forfeit resolved",
+        value: format(new Date(room.forfeitResolvedAt), "MMM d, HH:mm:ss"),
+      });
+    }
+  }
+
+  if (result) {
+    facts.push({
+      label: "Fixture result",
+      value: `${result.player1Score}–${result.player2Score} (${result.status})`,
+    });
+  }
+
+  if (room.scoreAgreementStatus && room.scoreAgreementStatus !== "PENDING") {
+    facts.push({ label: "Score agreement", value: room.scoreAgreementStatus });
+  }
+
+  const summaryLine = outcome.detail
+    ? `${outcome.headline} — ${outcome.detail}`
+    : outcome.headline;
+
+  return (
+    <div className={`p-5 rounded-2xl border shadow-sm space-y-4 ${toneClasses[outcome.tone]}`}>
+      <button
+        type="button"
+        onClick={() => setDetailOpen(!detailOpen)}
+        className="flex w-full items-start justify-between gap-3 text-left"
+      >
+        <div>
+          <h4 className="font-bold text-lg flex items-center gap-2">
+            <Flag className="size-5 text-primary shrink-0" />
+            How the room ended
+          </h4>
+          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+            {summaryLine}
+          </p>
+        </div>
+        <ChevronDown
+          className={`size-4 shrink-0 text-muted-foreground transition-transform mt-1 ${
+            detailOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {detailOpen && (
+        <div className="space-y-4 pt-1 border-t border-border/40">
+          <div className="rounded-xl border border-border/40 bg-background/50 divide-y divide-border/30">
+            {facts.map((row) => (
+              <div
+                key={row.label}
+                className="flex justify-between gap-4 px-3 py-2 text-sm"
+              >
+                <span className="text-muted-foreground font-medium shrink-0">{row.label}</span>
+                <span className="font-semibold text-right break-all">{row.value}</span>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-2">
+              Event timeline
+            </p>
+            <MatchTimeline item={item} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MatchTimeline({ item }: { item: ReviewQueueItem }) {
   const room = item.matchRoom;
-  const events = [
-    ...(item.createdAt ? [{ label: "Review / room record", time: item.createdAt }] : []),
-    { label: "Player A Joined", time: room.playerAJoinedAt },
-    { label: "Player B Joined", time: room.playerBJoinedAt },
-    { label: "Match Started", time: room.matchStartedAt },
-    { label: "Match Ended", time: room.matchEndedAt },
-  ].filter((e) => e.time);
+  const p1Name = playerDisplayName(room.match.player1, "Player 1");
+  const p2Name = playerDisplayName(room.match.player2, "Player 2");
+  const result = room.match.result;
+
+  const events: TimelineEvent[] = [];
+
+  if (room.createdAt) {
+    events.push({ label: "Room created", time: room.createdAt });
+  }
+  events.push({ label: "Scheduled fixture", time: room.match.scheduledDate, tone: "default" });
+  if (room.playerAJoinedAt) {
+    events.push({ label: `${p1Name} joined`, time: room.playerAJoinedAt, tone: "success" });
+  }
+  if (room.playerBJoinedAt) {
+    events.push({ label: `${p2Name} joined`, time: room.playerBJoinedAt, tone: "success" });
+  }
+  if (room.matchStartedAt) {
+    events.push({ label: "Kickoff / match started", time: room.matchStartedAt, tone: "success" });
+  }
+  if (room.matchEndedAt) {
+    events.push({
+      label: `Match ended (live ${room.livePlayer1Score}–${room.livePlayer2Score})`,
+      time: room.matchEndedAt,
+      tone: "success",
+    });
+  }
+  if (room.proofDeadline) {
+    events.push({ label: "Proof deadline", time: room.proofDeadline, tone: "warning" });
+  }
 
   room.proofs.forEach((p) => {
-    events.push({ label: `Proof (${p.proofType})`, time: p.submittedAt });
+    const who =
+      p.playerId === room.match.player1.id
+        ? p1Name
+        : p.playerId === room.match.player2.id
+          ? p2Name
+          : "Player";
+    events.push({
+      label: `${who} proof (${p.proofType}${p.isLate ? ", late" : ""})`,
+      time: p.submittedAt,
+    });
   });
 
   room.streams.forEach((s) => {
+    const who =
+      s.playerId === room.match.player1.id
+        ? p1Name
+        : s.playerId === room.match.player2.id
+          ? p2Name
+          : "Player";
     events.push({
-      label: `Stream link (${s.platform})`,
+      label: `${who} stream (${s.platform})`,
       time: s.createdAt,
     });
   });
 
-  events.sort((a, b) => new Date(a.time!).getTime() - new Date(b.time!).getTime());
+  if (result?.submittedAt) {
+    events.push({
+      label: `Result submitted (${result.player1Score}–${result.player2Score})`,
+      time: result.submittedAt,
+    });
+  }
+  if (result?.confirmedAt) {
+    events.push({
+      label: result.confirmedBySystem
+        ? "Result confirmed (system / pipeline)"
+        : "Result confirmed",
+      time: result.confirmedAt,
+      tone: "success",
+    });
+  }
+
+  if (room.forfeitType && room.forfeitType !== "NONE" && room.forfeitResolvedAt) {
+    const winner = forfeitWinnerDisplayName(room);
+    events.push({
+      label: winner
+        ? `Forfeit — ${forfeitTypeLabel(room.forfeitType)} (${winner})`
+        : `Forfeit — ${forfeitTypeLabel(room.forfeitType)}`,
+      time: room.forfeitResolvedAt,
+      tone: "destructive",
+    });
+  }
+
+  if (room.riskAssessment?.assessedAt) {
+    events.push({
+      label: `Risk assessed (${room.riskAssessment.action})`,
+      time: room.riskAssessment.assessedAt,
+    });
+  }
+
+  if (item.createdAt) {
+    events.push({ label: "Entered review queue", time: item.createdAt });
+  }
+  if (item.reviewedAt) {
+    events.push({
+      label: item.decision ? `Review decision: ${item.decision}` : "Review completed",
+      time: item.reviewedAt,
+      tone: item.decision === "APPROVED" ? "success" : item.decision === "REJECTED" ? "destructive" : "warning",
+    });
+  }
+
+  events.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+
+  const toneDot: Record<TimelineTone, string> = {
+    default: "bg-primary",
+    success: "bg-emerald-500",
+    warning: "bg-amber-500",
+    destructive: "bg-destructive",
+  };
+
+  const sameDay =
+    events.length >= 2 &&
+    format(new Date(events[0]!.time), "yyyy-MM-dd") ===
+      format(new Date(events[events.length - 1]!.time), "yyyy-MM-dd");
 
   return (
     <div className="space-y-2">
       {events.map((e, i) => (
-        <div key={i} className="flex items-center gap-3 text-sm">
-          <div className="h-2 w-2 rounded-full bg-primary shrink-0" />
-          <span className="text-muted-foreground w-16 shrink-0">
-            {format(new Date(e.time!), "HH:mm:ss")}
+        <div key={i} className="flex items-start gap-3 text-sm">
+          <div
+            className={`h-2 w-2 rounded-full shrink-0 mt-1.5 ${toneDot[e.tone ?? "default"]}`}
+          />
+          <span className="text-muted-foreground w-[5.5rem] shrink-0 tabular-nums">
+            {sameDay
+              ? format(new Date(e.time), "HH:mm:ss")
+              : format(new Date(e.time), "MMM d HH:mm")}
           </span>
-          <span>{e.label}</span>
+          <span className="min-w-0">{e.label}</span>
         </div>
       ))}
+      {events.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No room events recorded yet.</p>
+      ) : null}
     </div>
   );
 }
@@ -2488,6 +2842,8 @@ function ReviewDetailDialog({
               p2Name={p2.profile?.displayName || p2.id}
             />
 
+            <RoomOutcomeSummary item={active} />
+
             <div>
               <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
                 <Image className="size-5 text-primary" />
@@ -2829,16 +3185,6 @@ function ReviewDetailDialog({
                 </div>
               </div>
             )}
-
-            <div>
-              <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-                <Clock className="size-5 text-primary" />
-                Timeline
-              </h4>
-              <div className="p-4 rounded-2xl border border-border/50 bg-card/50">
-                <MatchTimeline item={active} />
-              </div>
-            </div>
 
             {canConfirmOfficialResult && (
               <div className="p-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] shadow-sm space-y-4">

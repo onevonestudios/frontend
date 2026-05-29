@@ -32,7 +32,7 @@ const LEAGUE_CARD_BG = "bg-gradient-to-br from-primary/10 via-card to-card";
 const LEAGUE_CARD_HOVER = "hover:shadow-primary/20 hover:border-primary/50";
 const LEAGUE_CARD_ACCENT_TEXT = "text-primary";
 const LEAGUE_CARD_HEADER =
-    "relative h-40 flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-primary/8 to-card";
+    "relative h-32 sm:h-36 md:h-40 flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-primary/8 to-card";
 
 // Tier filter configuration
 const TIER_FILTERS: Array<{
@@ -101,7 +101,7 @@ function LeagueCard({
                 LEAGUE_CARD_BG,
                 LEAGUE_CARD_HOVER,
                 isPopular ? "border-t border-r border-b border-primary/30" : "border-border/50",
-                featured && "md:col-span-2"
+                featured && "md:col-span-2",
             )}
         >
             {isPopular && (
@@ -114,12 +114,12 @@ function LeagueCard({
 
             {/* Header — primary accent for all tiers */}
             <div className={LEAGUE_CARD_HEADER}>
-                <div className="absolute top-5 left-5">
-                    <span className="bg-card/80 backdrop-blur-sm text-[10px] px-3 py-1.5 rounded-full uppercase tracking-wider border border-primary/20 text-primary">
+                <div className="absolute top-3 left-3 sm:top-5 sm:left-5">
+                    <span className="bg-card/80 backdrop-blur-sm text-[9px] sm:text-[10px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full uppercase tracking-wider border border-primary/20 text-primary">
                         {tierConfig.label}
                     </span>
                 </div>
-                <div className="absolute top-5 right-5 flex items-center gap-1.5">
+                <div className="absolute top-3 right-3 sm:top-5 sm:right-5 flex items-center gap-1 sm:gap-1.5 max-w-[55%] justify-end flex-wrap">
                     {isLive && (
                         <span className="inline-flex items-center gap-1 bg-primary/15 text-primary text-[9px] px-2.5 py-1 rounded-full uppercase tracking-tighter border border-primary/30">
                             <span className="size-1.5 rounded-full bg-primary animate-pulse" />
@@ -133,11 +133,11 @@ function LeagueCard({
                         </span>
                     )}
                 </div>
-                <h3 className="text-lg font-black leading-none font-heading p-8 text-center text-foreground">
+                <h3 className="text-base sm:text-lg font-black leading-tight font-heading px-6 sm:px-8 pt-2 text-center text-foreground line-clamp-2">
                     {league.name}
                 </h3>
                 {league.platform && (
-                    <div className="absolute bottom-4">
+                    <div className="absolute bottom-3 sm:bottom-4">
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] bg-card/60 px-3 py-1 rounded-full border border-primary/15 text-primary">
                             {PLATFORM_LABELS[league.platform]}
                         </span>
@@ -146,15 +146,15 @@ function LeagueCard({
             </div>
 
             {/* Content */}
-            <div className="p-8">
-                <div className="flex justify-between items-start mb-6">
-                    <div>
+            <div className="p-4 sm:p-6 md:p-8">
+                <div className="flex justify-between items-start mb-4 sm:mb-6 gap-3">
+                    <div className="min-w-0">
                         <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mb-1">
                             Grand Prize
                         </p>
-                        <p className={cn("text-3xl font-black", LEAGUE_CARD_ACCENT_TEXT)}>{pricing.grandPrize}</p>
+                        <p className={cn("text-2xl sm:text-3xl font-black truncate", LEAGUE_CARD_ACCENT_TEXT)}>{pricing.grandPrize}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                         <p className={cn(
                             "text-[10px] font-bold uppercase tracking-widest mb-1",
                             isFree ? "text-primary" : "text-muted-foreground"
@@ -167,7 +167,7 @@ function LeagueCard({
                     </div>
                 </div>
 
-                <div className="space-y-2 mb-8">
+                <div className="space-y-2 mb-5 sm:mb-8">
                     <div className="flex justify-between text-[11px] font-bold">
                         <span className="text-muted-foreground uppercase tracking-widest">Capacity</span>
                         <span className="text-primary">
@@ -239,16 +239,16 @@ function LeagueListRow({
     return (
         <div
             className={cn(
-                "flex flex-wrap items-center gap-4 p-4 rounded-2xl border transition-all hover:-translate-y-0.5 group",
+                "flex flex-col gap-4 p-4 rounded-2xl border transition-all hover:-translate-y-0.5 group sm:flex-row sm:flex-wrap sm:items-center",
                 LEAGUE_CARD_BORDER_L,
                 LEAGUE_CARD_BG,
                 LEAGUE_CARD_HOVER,
-                "border-border/50"
+                "border-border/50",
             )}
         >
-            <div className="min-w-0 flex-1">
-                <p className="font-bold text-foreground truncate">{league.name}</p>
-                <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <div className="min-w-0 flex-1 w-full sm:w-auto">
+                <p className="font-bold text-foreground line-clamp-2 sm:truncate">{league.name}</p>
+                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                     <span className="text-[10px] font-black px-2.5 py-1 rounded-full uppercase bg-primary/15 text-primary border border-primary/20">
                         {tierConfig.label}
                     </span>
@@ -265,24 +265,24 @@ function LeagueListRow({
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-6 text-sm">
-                <div>
+            <div className="grid grid-cols-3 gap-3 w-full sm:flex sm:w-auto sm:items-center sm:gap-6 text-sm">
+                <div className="min-w-0">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Prize</p>
-                    <p className={cn("font-bold text-lg", LEAGUE_CARD_ACCENT_TEXT)}>{pricing.grandPrize}</p>
+                    <p className={cn("font-bold text-base sm:text-lg truncate", LEAGUE_CARD_ACCENT_TEXT)}>{pricing.grandPrize}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Entry</p>
-                    <p className={cn("font-bold", isFree && "text-primary font-black")}>{pricing.entryFee}</p>
+                    <p className={cn("font-bold truncate", isFree && "text-primary font-black")}>{pricing.entryFee}</p>
                 </div>
-                <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Capacity</p>
-                    <p className="font-bold text-primary">{league.currentPlayerCount} / {league.maxPlayers}</p>
+                <div className="min-w-0">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Spots</p>
+                    <p className="font-bold text-primary">{league.currentPlayerCount}/{league.maxPlayers}</p>
                 </div>
             </div>
-            <Link href={getLeaguePath(league.id, league)} className="shrink-0">
+            <Link href={getLeaguePath(league.id, league)} className="w-full sm:w-auto shrink-0">
                 <button
                     className={cn(
-                        "font-bold py-2.5 px-6 rounded-xl transition-all active:scale-[0.98] uppercase tracking-wider text-xs",
+                        "w-full sm:w-auto font-bold py-3 sm:py-2.5 px-6 rounded-xl transition-all active:scale-[0.98] uppercase tracking-wider text-xs",
                         league.status === "CANCELLED"
                             ? "bg-destructive/10 text-destructive border border-destructive/40"
                             : !canJoin
@@ -466,39 +466,39 @@ const LeagueDiscovery = () => {
 
                     <div className="flex flex-col min-h-screen">
                         {/* Filter Bar */}
-                        <div className="sticky top-[73px] z-20 bg-background/80 backdrop-blur-xl border-b border-border/30 px-8 py-6">
-                            <div className="max-w-6xl mx-auto flex flex-col gap-6">
+                        <div className="sticky top-14 sm:top-[73px] z-20 bg-background/90 backdrop-blur-xl border-b border-border/30 px-4 py-4 sm:px-6 sm:py-5 md:px-8 md:py-6">
+                            <div className="max-w-6xl mx-auto flex flex-col gap-4 sm:gap-6">
                                 {/* Search & Dropdowns */}
-                                <div className="flex flex-col md:flex-row items-center gap-4">
-                                    <div className="relative flex-1 group w-full">
-                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 sm:gap-4">
+                                    <div className="relative flex-1 group w-full min-w-0">
+                                        <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 size-4 sm:size-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                                         <input
                                             type="text"
-                                            placeholder="Search by league name or division..."
+                                            placeholder="Search leagues…"
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            className="w-full bg-card border border-border/50 rounded-2xl h-14 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
+                                            className="w-full bg-card border border-border/50 rounded-xl sm:rounded-2xl h-12 sm:h-14 pl-10 sm:pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-4 w-full md:w-auto flex-wrap">
-                                        <div className="relative flex-1 md:w-44">
+                                    <div className="grid grid-cols-2 md:flex md:items-center gap-3 sm:gap-4 w-full md:w-auto">
+                                        <div className="relative min-w-0 md:w-44">
                                             <select
                                                 value={selectedGameVersion}
                                                 onChange={(e) => handleGameVersionChange((e.target.value || "ALL") as string | "ALL")}
-                                                className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
+                                                className="w-full rounded-xl sm:rounded-2xl border border-border/50 bg-card h-12 sm:h-14 px-4 sm:px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
                                             >
                                                 <option value="ALL">All game versions</option>
                                                 {activeGameVersions.map((gv) => (
                                                     <option key={gv.id} value={gv.code}>{gv.name}</option>
                                                 ))}
                                             </select>
-                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                            <ChevronDown className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 size-4 sm:size-5 text-muted-foreground pointer-events-none" />
                                         </div>
-                                        <div className="relative flex-1 md:w-52">
+                                        <div className="relative min-w-0 md:w-52">
                                             <select
                                                 value={selectedPlatform}
                                                 onChange={(e) => setSelectedPlatform(e.target.value)}
-                                                className="w-full rounded-2xl border border-border/50 bg-card h-14 px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
+                                                className="w-full rounded-xl sm:rounded-2xl border border-border/50 bg-card h-12 sm:h-14 px-4 sm:px-5 appearance-none text-sm font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all cursor-pointer"
                                             >
                                                 <option value="">All Platforms</option>
                                                 <option value="crossplay">Cross-play</option>
@@ -506,29 +506,29 @@ const LeagueDiscovery = () => {
                                                 <option value="XBOX">Xbox Series X|S</option>
                                                 <option value="PC">PC Only</option>
                                             </select>
-                                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
+                                            <ChevronDown className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 size-4 sm:size-5 text-muted-foreground pointer-events-none" />
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Tier: players are locked to their skill tier; admins can filter */}
                                 {isAdmin ? (
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide no-scrollbar">
+                                    <div className="flex items-center justify-between -mx-1 px-1">
+                                        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1 scrollbar-hide no-scrollbar w-full">
                                             {TIER_FILTERS.map((tier) => (
                                                 <button
                                                     key={tier.label}
                                                     type="button"
                                                     onClick={() => handleTierChange(tier.value)}
                                                     className={cn(
-                                                        "flex items-center gap-3 px-5 py-2.5 rounded-xl border transition-all whitespace-nowrap font-bold",
+                                                        "flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl border transition-all whitespace-nowrap font-bold shrink-0",
                                                         selectedTier === tier.value
                                                             ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20 scale-[1.02]"
-                                                            : "bg-card border-border/60 text-foreground/80 hover:border-primary/50 hover:bg-primary/5 hover:text-foreground shadow-sm"
+                                                            : "bg-card border-border/60 text-foreground/80 hover:border-primary/50 hover:bg-primary/5 hover:text-foreground shadow-sm",
                                                     )}
                                                 >
-                                                    <tier.icon className="size-5" />
-                                                    <span className="text-sm font-bold uppercase tracking-wider">{tier.label}</span>
+                                                    <tier.icon className="size-4 sm:size-5" />
+                                                    <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">{tier.label}</span>
                                                     {tier.value === null && totalLeagues > 0 && (
                                                         <span className={cn(
                                                             "text-[10px] font-black px-2 py-0.5 rounded-full",
@@ -542,12 +542,12 @@ const LeagueDiscovery = () => {
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-muted/30 px-5 py-3.5">
-                                        <Award className="size-5 text-primary shrink-0" />
-                                        <p className="text-sm font-medium text-foreground">
+                                    <div className="flex items-start sm:items-center gap-3 rounded-xl sm:rounded-2xl border border-border/60 bg-muted/30 px-4 sm:px-5 py-3 sm:py-3.5">
+                                        <Award className="size-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
+                                        <p className="text-sm font-medium text-foreground leading-snug">
                                             <span className="font-black">Your tier:</span>{" "}
                                             {SKILL_TIER_CONFIG[userSkillTier].label.replace(/\s*Tier\s*$/i, "").trim()}
-                                            <span className="text-muted-foreground font-normal">
+                                            <span className="text-muted-foreground font-normal block sm:inline">
                                                 {" "}— only leagues that include this tier are shown.
                                             </span>
                                         </p>
@@ -566,30 +566,30 @@ const LeagueDiscovery = () => {
                         </div> */}
 
                         {/* Leagues section: title + context strip + view toggle (A, C) */}
-                        <section className="p-8 md:p-12 lg:p-16">
+                        <section className="p-4 sm:p-6 md:p-8 lg:p-12 xl:p-16">
                             <div className="max-w-6xl mx-auto">
-                                <div className="bg-card/60 backdrop-blur-sm border border-border/40 rounded-2xl p-6 md:p-8 mb-10">
-                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                                        <div>
-                                            <h2 className="text-4xl font-black font-heading tracking-tight">League Discovery</h2>
-                                            <p className="text-muted-foreground font-medium text-lg mt-1">
+                                <div className="bg-card/60 backdrop-blur-sm border border-border/40 rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 mb-6 sm:mb-10">
+                                    <div className="flex flex-col gap-4">
+                                        <div className="min-w-0">
+                                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black font-heading tracking-tight">League Discovery</h2>
+                                            <p className="text-muted-foreground font-medium text-sm sm:text-base md:text-lg mt-1">
                                                 Master the fields and claim your share of the prizes
                                             </p>
-                                            <p className="text-sm text-muted-foreground mt-3">
+                                            <p className="text-xs sm:text-sm text-muted-foreground mt-2 sm:mt-3">
                                                 {resultsSummary}
                                                 {openForRegistrationCount >= 0 && (
                                                     <span> • {openForRegistrationCount} open for registration</span>
                                                 )}
                                             </p>
                                         </div>
-                                        <div className="flex items-center gap-2 shrink-0">
+                                        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2 shrink-0">
                                             <button
                                                 onClick={() => setViewMode("grid")}
                                                 className={cn(
-                                                    "flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-sm transition-all",
+                                                    "flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border font-bold text-sm transition-all",
                                                     viewMode === "grid"
                                                         ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                                        : "bg-card border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                                                        : "bg-card border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground",
                                                 )}
                                             >
                                                 <LayoutGrid className="size-4" />
@@ -598,10 +598,10 @@ const LeagueDiscovery = () => {
                                             <button
                                                 onClick={() => setViewMode("list")}
                                                 className={cn(
-                                                    "flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-sm transition-all",
+                                                    "flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border font-bold text-sm transition-all",
                                                     viewMode === "list"
                                                         ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                                        : "bg-card border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                                                        : "bg-card border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground",
                                                 )}
                                             >
                                                 <List className="size-4" />
@@ -631,7 +631,7 @@ const LeagueDiscovery = () => {
 
                                 {/* Loading State */}
                                 {isLeaguesLoading && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
                                         {[...Array(6)].map((_, i) => (
                                             <LeagueCardSkeleton key={i} />
                                         ))}
@@ -685,7 +685,7 @@ const LeagueDiscovery = () => {
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
                                                 {filteredLeagues.map((league) => (
                                                     <LeagueCard
                                                         key={league.id}

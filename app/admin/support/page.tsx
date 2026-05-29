@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { LifeBuoy, Send, Search, User, MoreHorizontal, CheckCircle2, XCircle, Clock, MessageSquare } from "lucide-react";
+import {
+    LifeBuoy,
+    Send,
+    Search,
+    ArrowLeft,
+    CheckCircle2,
+    Clock,
+    MessageSquare,
+} from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -17,12 +25,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { SupportMessageReadReceipt } from "@/components/support/SupportMessageReadReceipt";
 
 export default function AdminSupportPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -50,13 +58,12 @@ export default function AdminSupportPage() {
         }
     }, [conversation?.messages?.length]);
 
-    // Mark the user's messages as read once an admin opens the conversation.
     const selectedUnread = conversation?.unreadCount ?? 0;
     useEffect(() => {
         if (selectedId && selectedUnread > 0) {
             markRead(selectedId);
         }
-    }, [selectedId, selectedUnread, markRead]);
+    }, [selectedId, selectedUnread, markRead, conversation?.messages?.length]);
 
     const handleSend = async () => {
         const body = inputValue.trim();
@@ -64,7 +71,6 @@ export default function AdminSupportPage() {
         setInputValue("");
         try {
             await reply({ conversationId: selectedId, body }).unwrap();
-            toast.success("Reply sent");
         } catch (e: unknown) {
             const msg =
                 e &&
@@ -80,11 +86,14 @@ export default function AdminSupportPage() {
     };
 
     const items = listData?.items ?? [];
-    const filteredItems = items.filter(item => 
-        item.userDisplayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.lastMessagePreview?.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredItems = items.filter(
+        (item) =>
+            item.userDisplayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.lastMessagePreview?.toLowerCase().includes(searchTerm.toLowerCase()),
     );
     const selected = items.find((c) => c.id === selectedId);
+
+    const showMobileThread = Boolean(selectedId);
 
     return (
         <RouteGuard requireAuth requireAdmin requiredPermissions={["VIEW_SUPPORT"]}>
@@ -95,43 +104,51 @@ export default function AdminSupportPage() {
                     isNewUser={isNewUser}
                     activePath="/admin/support"
                 />
-                <main className="flex-1 overflow-hidden flex flex-col relative z-0">
+                <main className="flex-1 overflow-hidden flex flex-col relative z-0 min-w-0">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
-                    
+
                     <div className="flex-1 flex min-h-0">
-                        {/* Sidebar List */}
-                        <aside className="w-80 lg:w-96 border-r border-border/50 bg-background/50 backdrop-blur-sm flex flex-col flex-shrink-0">
+                        {/* Conversation list — full width on mobile; sidebar on lg+ */}
+                        <aside
+                            className={cn(
+                                "border-r border-border/50 bg-background/50 backdrop-blur-sm flex flex-col flex-shrink-0 min-h-0",
+                                "w-full lg:w-80 xl:w-96",
+                                showMobileThread && "hidden lg:flex",
+                            )}
+                        >
                             <div className="p-4 border-b border-border/50 space-y-4">
                                 <h2 className="font-black text-xl flex items-center gap-2 font-heading tracking-tight">
                                     <div className="p-2 rounded-lg bg-primary/10 text-primary">
                                         <LifeBuoy className="size-5" />
                                     </div>
-                                    Support Inbox
+                                    Chats
                                 </h2>
                                 <div className="relative">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                                    <Input 
-                                        placeholder="Search conversations..." 
+                                    <Input
+                                        placeholder="Search chats…"
                                         className="pl-9 bg-muted/30 border-border/50"
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
                                     />
                                 </div>
                             </div>
-                            <ScrollArea className="flex-1">
+                            <ScrollArea className="flex-1 min-h-0">
                                 {listLoading ? (
-                                    <div className="p-8 text-center text-sm text-muted-foreground">Loading conversations...</div>
+                                    <div className="p-8 text-center text-sm text-muted-foreground">
+                                        Loading chats…
+                                    </div>
                                 ) : filteredItems.length === 0 ? (
                                     <div className="p-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
                                         <MessageSquare className="size-8 opacity-20" />
-                                        <p>No conversations found.</p>
+                                        <p>No chats found.</p>
                                     </div>
                                 ) : (
-                                    <ul className="p-2 space-y-1">
+                                    <ul className="p-2 space-y-0.5">
                                         {filteredItems.map((c) => (
                                             <ConversationListItem
                                                 key={c.id}
@@ -145,100 +162,124 @@ export default function AdminSupportPage() {
                             </ScrollArea>
                         </aside>
 
-                        {/* Chat Area */}
-                        <section className="flex-1 flex flex-col min-w-0 bg-muted/5 relative">
+                        {/* Thread — hidden on mobile until a chat is selected */}
+                        <section
+                            className={cn(
+                                "flex-1 flex flex-col min-w-0 min-h-0 bg-muted/5 relative",
+                                !showMobileThread && "hidden lg:flex",
+                            )}
+                        >
                             {!selectedId ? (
-                                <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-8 text-center animate-in fade-in duration-500">
+                                <div className="flex-1 hidden lg:flex flex-col items-center justify-center text-muted-foreground p-8 text-center">
                                     <div className="size-20 rounded-full bg-muted flex items-center justify-center mb-6">
                                         <MessageSquare className="size-10 text-muted-foreground/40" />
                                     </div>
-                                    <h3 className="text-xl font-bold text-foreground mb-2">Select a conversation</h3>
-                                    <p className="max-w-xs mx-auto">Choose a ticket from the sidebar to view details and reply to the user.</p>
+                                    <h3 className="text-xl font-bold text-foreground mb-2">
+                                        Select a chat
+                                    </h3>
+                                    <p className="max-w-xs mx-auto">
+                                        Choose a conversation from the list to read and reply.
+                                    </p>
                                 </div>
                             ) : (
-                                <div className="flex flex-col h-full">
-                                    {/* Chat Header */}
-                                    <header className="py-4 px-6 border-b border-border/50 bg-background/80 backdrop-blur-md flex items-center justify-between sticky top-0 z-10">
-                                        <div className="flex items-center gap-4">
-                                            <Avatar className="h-10 w-10 border border-border/50">
-                                                <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                                                    {selected?.userDisplayName?.[0]?.toUpperCase() ?? "U"}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-                                                    {selected?.userDisplayName ?? "User"}
-                                                    <Badge variant={selected?.status === 'OPEN' ? 'default' : 'secondary'} className={cn(
-                                                        "text-[10px] h-5 px-1.5",
-                                                        selected?.status === 'OPEN' ? "bg-emerald-500 hover:bg-emerald-600" : "bg-muted text-muted-foreground"
-                                                    )}>
-                                                        {selected?.status}
-                                                    </Badge>
-                                                </h3>
-                                                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                                                    <Clock className="size-3" />
-                                                    Updated {selected?.updatedAt ? format(new Date(selected.updatedAt), "MMM d, HH:mm") : "—"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <Button variant="ghost" size="icon" className="text-muted-foreground">
-                                            <MoreHorizontal className="size-5" />
+                                <div className="flex flex-col h-full min-h-0">
+                                    <header className="py-3 px-3 sm:px-4 border-b border-border/50 bg-background/80 backdrop-blur-md flex items-center gap-3 sticky top-0 z-10 shrink-0">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="lg:hidden shrink-0 -ml-1"
+                                            onClick={() => setSelectedId(null)}
+                                            aria-label="Back to chat list"
+                                        >
+                                            <ArrowLeft className="size-5" />
                                         </Button>
+                                        <Avatar className="h-10 w-10 border border-border/50 shrink-0">
+                                            <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                                                {selected?.userDisplayName?.[0]?.toUpperCase() ?? "U"}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0 flex-1">
+                                            <h3 className="font-bold text-sm text-foreground truncate flex items-center gap-2">
+                                                {selected?.userDisplayName ?? "User"}
+                                                <Badge
+                                                    variant={
+                                                        selected?.status === "OPEN"
+                                                            ? "default"
+                                                            : "secondary"
+                                                    }
+                                                    className={cn(
+                                                        "text-[10px] h-5 px-1.5 shrink-0",
+                                                        selected?.status === "OPEN"
+                                                            ? "bg-emerald-500 hover:bg-emerald-600"
+                                                            : "bg-muted text-muted-foreground",
+                                                    )}
+                                                >
+                                                    {selected?.status}
+                                                </Badge>
+                                            </h3>
+                                            <p className="text-xs text-muted-foreground flex items-center gap-1.5 truncate">
+                                                <Clock className="size-3 shrink-0" />
+                                                Updated{" "}
+                                                {selected?.updatedAt
+                                                    ? format(
+                                                          new Date(selected.updatedAt),
+                                                          "MMM d, HH:mm",
+                                                      )
+                                                    : "—"}
+                                            </p>
+                                        </div>
                                     </header>
 
-                                    {/* Messages Area */}
-                                    <ScrollArea className="flex-1 p-6">
-                                        {convLoading ? (
-                                            <div className="flex justify-center p-8 text-sm text-muted-foreground">Loading messages...</div>
-                                        ) : !conversation?.messages?.length ? (
-                                            <div className="flex flex-col items-center justify-center h-full text-sm text-muted-foreground">
-                                                <p>No messages in this conversation yet.</p>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-6 pb-4 max-w-3xl mx-auto">
-                                                {conversation.messages.map((m) => (
-                                                    <SupportMessageBubble
-                                                        key={m.id}
-                                                        message={m}
-                                                        fromMe={m.isFromStaff}
-                                                    />
-                                                ))}
-                                                <div ref={messagesEndRef} />
-                                            </div>
-                                        )}
+                                    <ScrollArea className="flex-1 min-h-0">
+                                        <div className="p-4 sm:p-6">
+                                            {convLoading ? (
+                                                <div className="flex justify-center p-8 text-sm text-muted-foreground">
+                                                    Loading messages…
+                                                </div>
+                                            ) : !conversation?.messages?.length ? (
+                                                <div className="flex flex-col items-center justify-center min-h-[12rem] text-sm text-muted-foreground">
+                                                    <p>No messages in this chat yet.</p>
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-4 pb-4 max-w-3xl mx-auto">
+                                                    {conversation.messages.map((m) => (
+                                                        <SupportMessageBubble
+                                                            key={m.id}
+                                                            message={m}
+                                                            fromMe={m.isFromStaff}
+                                                        />
+                                                    ))}
+                                                    <div ref={messagesEndRef} />
+                                                </div>
+                                            )}
+                                        </div>
                                     </ScrollArea>
 
-                                    {/* Input Area */}
-                                    <div className="p-4 border-t border-border/50 bg-background/80 backdrop-blur-md">
-                                        <div className="max-w-3xl mx-auto flex gap-3 items-end">
-                                            <div className="flex-1 relative">
-                                                <Input
-                                                    placeholder="Type your reply..."
-                                                    value={inputValue}
-                                                    onChange={(e) => setInputValue(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === "Enter" && !e.shiftKey) {
-                                                            e.preventDefault();
-                                                            handleSend();
-                                                        }
-                                                    }}
-                                                    className="min-h-[50px] py-3 pr-12 bg-muted/30 border-border/50 rounded-xl focus-visible:ring-primary/20"
-                                                    disabled={isSending}
-                                                />
-                                            </div>
+                                    <div className="p-3 sm:p-4 border-t border-border/50 bg-background/80 backdrop-blur-md shrink-0">
+                                        <div className="max-w-3xl mx-auto flex gap-2 sm:gap-3 items-end">
+                                            <Input
+                                                placeholder="Type a message…"
+                                                value={inputValue}
+                                                onChange={(e) => setInputValue(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" && !e.shiftKey) {
+                                                        e.preventDefault();
+                                                        handleSend();
+                                                    }
+                                                }}
+                                                className="min-h-[48px] py-3 bg-muted/30 border-border/50 rounded-2xl focus-visible:ring-primary/20"
+                                                disabled={isSending}
+                                            />
                                             <Button
                                                 size="icon"
                                                 onClick={handleSend}
                                                 disabled={!inputValue.trim() || isSending}
-                                                className="h-[50px] w-[50px] rounded-xl shadow-lg shadow-primary/20"
+                                                className="h-12 w-12 rounded-2xl shadow-lg shadow-primary/20 shrink-0"
+                                                aria-label="Send message"
                                             >
                                                 <Send className="size-5" />
                                             </Button>
-                                        </div>
-                                        <div className="max-w-3xl mx-auto mt-2 text-center">
-                                            <p className="text-[10px] text-muted-foreground">
-                                                Press Enter to send.
-                                            </p>
                                         </div>
                                     </div>
                                 </div>
@@ -260,65 +301,64 @@ function ConversationListItem({
     isSelected: boolean;
     onSelect: () => void;
 }) {
+    const timeLabel = item.lastMessageAt
+        ? format(new Date(item.lastMessageAt), "HH:mm")
+        : item.updatedAt
+          ? format(new Date(item.updatedAt), "MMM d")
+          : "";
+
     return (
         <li>
             <button
                 type="button"
                 onClick={onSelect}
                 className={cn(
-                    "w-full text-left rounded-xl p-3 transition-all duration-200 group relative border",
+                    "w-full text-left rounded-xl p-3 transition-colors flex items-center gap-3",
                     isSelected
-                        ? "bg-primary/5 border-primary/20 shadow-sm"
-                        : "hover:bg-muted/50 border-transparent hover:border-border/50 bg-transparent"
+                        ? "bg-primary/10 lg:bg-primary/5"
+                        : "hover:bg-muted/60 active:bg-muted/80",
                 )}
             >
-                {isSelected && (
-                    <div className="absolute left-0 top-3 bottom-3 w-1 bg-primary rounded-r-full" />
-                )}
+                <Avatar className="h-12 w-12 shrink-0 border border-border/40">
+                    <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
+                        {item.userDisplayName?.[0]?.toUpperCase() ?? "U"}
+                    </AvatarFallback>
+                </Avatar>
 
-                <div className={cn("flex flex-col gap-1", isSelected ? "pl-3" : "pl-1")}>
-                    <div className="flex justify-between items-start gap-2">
-                        <span className={cn(
-                            "font-bold text-sm truncate",
-                            isSelected ? "text-primary" : "text-foreground"
-                        )}>
+                <div className="min-w-0 flex-1">
+                    <div className="flex justify-between items-baseline gap-2">
+                        <span
+                            className={cn(
+                                "font-semibold text-sm truncate",
+                                item.unreadCount > 0 ? "text-foreground" : "text-foreground/90",
+                            )}
+                        >
                             {item.userDisplayName}
                         </span>
-                        <div className="flex items-center gap-1.5 flex-shrink-0 mt-0.5">
-                            {item.unreadCount > 0 && (
-                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                    {item.unreadCount > 9 ? "9+" : item.unreadCount}
-                                </span>
-                            )}
-                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                {item.lastMessageAt
-                                    ? format(new Date(item.lastMessageAt), "MMM d")
-                                    : format(new Date(item.updatedAt), "MMM d")}
+                        {timeLabel ? (
+                            <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
+                                {timeLabel}
                             </span>
-                        </div>
+                        ) : null}
                     </div>
-
-                    <p className={cn(
-                        "text-xs line-clamp-2 leading-relaxed",
-                        item.unreadCount > 0 && !isSelected
-                            ? "text-foreground font-semibold"
-                            : isSelected ? "text-foreground/80" : "text-muted-foreground"
-                    )}>
-                        {item.lastMessagePreview ?? "No messages"}
-                    </p>
-
-                    <div className="mt-2 flex items-center gap-2">
-                        {item.status === 'OPEN' ? (
-                            <Badge variant="outline" className="text-[10px] px-1.5 h-5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20 gap-1">
-                                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                Open
-                            </Badge>
-                        ) : (
-                            <Badge variant="outline" className="text-[10px] px-1.5 h-5 bg-muted text-muted-foreground border-border gap-1">
-                                <CheckCircle2 className="size-3" />
-                                Resolved
-                            </Badge>
-                        )}
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <p
+                            className={cn(
+                                "text-xs truncate",
+                                item.unreadCount > 0
+                                    ? "text-foreground font-medium"
+                                    : "text-muted-foreground",
+                            )}
+                        >
+                            {item.lastMessagePreview ?? "No messages yet"}
+                        </p>
+                        {item.unreadCount > 0 ? (
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                {item.unreadCount > 9 ? "9+" : item.unreadCount}
+                            </span>
+                        ) : item.status === "CLOSED" ? (
+                            <CheckCircle2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden />
+                        ) : null}
                     </div>
                 </div>
             </button>
@@ -336,28 +376,39 @@ function SupportMessageBubble({
     return (
         <div
             className={cn(
-                "flex flex-col max-w-[85%] group animate-in fade-in slide-in-from-bottom-2 duration-300",
-                fromMe ? "items-end ml-auto" : "items-start"
+                "flex flex-col max-w-[85%] animate-in fade-in slide-in-from-bottom-1 duration-200",
+                fromMe ? "items-end ml-auto" : "items-start",
             )}
         >
-            <div className="flex items-center gap-2 mb-1 px-1">
-                <span className="text-xs font-bold text-foreground">
-                    {message.senderDisplayName || (fromMe ? "You" : "User")}
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                    {format(new Date(message.createdAt), "HH:mm")}
-                </span>
-            </div>
             <div
                 className={cn(
-                    "rounded-2xl px-4 py-3 text-sm shadow-sm leading-relaxed",
+                    "rounded-2xl px-3.5 py-2.5 text-sm shadow-sm leading-relaxed",
                     fromMe
-                        ? "bg-primary text-primary-foreground rounded-tr-sm"
-                        : "bg-card border border-border/50 text-foreground rounded-tl-sm"
+                        ? "bg-primary text-primary-foreground rounded-tr-md"
+                        : "bg-card border border-border/50 text-foreground rounded-tl-md",
                 )}
             >
-                {message.body}
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <div
+                    className={cn(
+                        "flex items-center justify-end gap-1.5 mt-1",
+                        fromMe ? "-mb-0.5" : "hidden",
+                    )}
+                >
+                    {fromMe ? (
+                        <SupportMessageReadReceipt
+                            createdAt={message.createdAt}
+                            isRead={message.isRead}
+                            onPrimary
+                        />
+                    ) : null}
+                </div>
             </div>
+            {!fromMe ? (
+                <span className="text-[10px] text-muted-foreground mt-1 px-1 tabular-nums">
+                    {format(new Date(message.createdAt), "HH:mm")}
+                </span>
+            ) : null}
         </div>
     );
 }

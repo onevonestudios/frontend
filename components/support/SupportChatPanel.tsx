@@ -11,6 +11,7 @@ import {
     type SupportMessage as SupportMessageType,
 } from "@/lib/redux/features/support/supportApiSlice";
 import { format } from "date-fns";
+import { SupportMessageReadReceipt } from "@/components/support/SupportMessageReadReceipt";
 
 export type SupportChatPanelProps = {
     className?: string;
@@ -48,7 +49,7 @@ export function SupportChatPanel({
         if (!skipConversation && unreadCount > 0) {
             markRead();
         }
-    }, [skipConversation, unreadCount, markRead]);
+    }, [skipConversation, unreadCount, markRead, conversation?.messages?.length]);
 
     const handleSend = async () => {
         const body = inputValue.trim();
@@ -160,15 +161,17 @@ function SupportMessageBubble({
                 fromMe ? "ml-auto items-end" : "mr-auto items-start",
             )}
         >
-            <div
-                className={cn(
-                    "text-[10px] font-bold uppercase tracking-widest mb-1 opacity-70 flex items-center gap-1.5",
-                    fromMe ? "text-primary" : "text-muted-foreground",
-                )}
-            >
-                {!fromMe && <ShieldAlert className="size-3" />}
-                {message.senderDisplayName || (fromMe ? "You" : "Support")}
-            </div>
+            {!fromMe ? (
+                <div
+                    className={cn(
+                        "text-[10px] font-bold uppercase tracking-widest mb-1 opacity-70 flex items-center gap-1.5",
+                        "text-muted-foreground",
+                    )}
+                >
+                    <ShieldAlert className="size-3" />
+                    {message.senderDisplayName || "Support"}
+                </div>
+            ) : null}
             <div
                 className={cn(
                     "px-4 py-3 text-sm font-medium leading-relaxed shadow-sm",
@@ -177,11 +180,22 @@ function SupportMessageBubble({
                         : "bg-muted border border-border/50 text-foreground rounded-2xl rounded-tl-sm",
                 )}
             >
-                {message.body}
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                {fromMe ? (
+                    <div className="flex justify-end mt-1 -mb-0.5">
+                        <SupportMessageReadReceipt
+                            createdAt={message.createdAt}
+                            isRead={message.isRead}
+                            onPrimary
+                        />
+                    </div>
+                ) : null}
             </div>
-            <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5 opacity-50">
-                {format(new Date(message.createdAt), "HH:mm")}
-            </span>
+            {!fromMe ? (
+                <span className="text-[10px] text-muted-foreground mt-1 px-1 tabular-nums">
+                    {format(new Date(message.createdAt), "HH:mm")}
+                </span>
+            ) : null}
         </div>
     );
 }
