@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { SocketProvider } from "@/lib/socket/SocketProvider";
 import { MatchRoomJoin } from "@/components/match-room/MatchRoomJoin";
 import { MatchRoomActive } from "@/components/match-room/MatchRoomActive";
+import { MatchRoomChat } from "@/components/match-room/MatchRoomChat";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetRoomByMatchIdQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
@@ -136,6 +137,10 @@ function MatchRoomContent() {
           </div>
         </div>
       </main>
+
+      {resolvedCode && userId ? (
+        <MatchRoomChat roomCode={resolvedCode} currentUserId={userId} />
+      ) : null}
     </div>
   );
 }

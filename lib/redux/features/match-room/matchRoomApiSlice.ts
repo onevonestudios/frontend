@@ -159,6 +159,25 @@ export interface JoinRoomResponse {
   bothReady?: boolean;
 }
 
+export type ChatSenderRole = "USER" | "ADMIN" | "SUPER_ADMIN";
+
+/** A private match-room chat message (players + admins). Matches backend MatchRoomChatMessagePayload. */
+export interface MatchRoomChatMessageDto {
+  id: string;
+  matchRoomId: string;
+  text: string;
+  senderId: string;
+  senderName: string;
+  senderRole: ChatSenderRole;
+  isAdmin: boolean;
+  createdAt: string;
+}
+
+export interface MatchRoomChatListResponse {
+  messages: MatchRoomChatMessageDto[];
+  hasMore: boolean;
+}
+
 export interface ProofSubmitResponse {
   proofId: string;
   fileUrl: string;
@@ -372,6 +391,32 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Matches"],
     }),
 
+    getMatchRoomChat: builder.query<
+      MatchRoomChatListResponse,
+      { roomCode: string; limit?: number; before?: string }
+    >({
+      query: ({ roomCode, limit, before }) => {
+        const params = new URLSearchParams();
+        if (limit != null) params.set("limit", String(limit));
+        if (before) params.set("before", before);
+        const qs = params.toString();
+        return `/match-rooms/${roomCode}/chat${qs ? `?${qs}` : ""}`;
+      },
+      transformResponse: transformResponse<MatchRoomChatListResponse>,
+    }),
+
+    sendMatchRoomChat: builder.mutation<
+      MatchRoomChatMessageDto,
+      { roomCode: string; text: string }
+    >({
+      query: ({ roomCode, text }) => ({
+        url: `/match-rooms/${roomCode}/chat`,
+        method: "POST",
+        body: { text },
+      }),
+      transformResponse: transformResponse<MatchRoomChatMessageDto>,
+    }),
+
     submitMatchRoomFeedback: builder.mutation<
       { submitted: boolean; duplicate?: boolean },
       {
@@ -413,5 +458,7 @@ export const {
   useSubmitProofMutation,
   useSubmitReplayAsProofMutation,
   useGetProofsForRoomQuery,
+  useGetMatchRoomChatQuery,
+  useSendMatchRoomChatMutation,
   useSubmitMatchRoomFeedbackMutation,
 } = matchRoomApiSlice;

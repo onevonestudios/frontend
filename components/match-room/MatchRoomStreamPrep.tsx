@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   useActivateStreamMutation,
   useIssueOverlayTokenMutation,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { MatchRoomStreamPresentation } from "./MatchRoomStreamPresentation";
+import { MatchRoomGametagDialog } from "./MatchRoomGametagDialog";
 import type { MatchRoomDto, StreamGateSnapshotDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,13 +23,14 @@ import {
   Copy,
   ChevronDown,
   CheckCircle2,
-  Circle,
   Tv,
   Eye,
   Swords,
   Activity,
+  Gamepad2,
+  UserPlus,
 } from "lucide-react";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
 function parseApiError(err: unknown): string {
@@ -64,7 +67,18 @@ export function MatchRoomStreamPrep({
   const [activateStream, { isLoading: isActivating }] = useActivateStreamMutation();
   const [issueOverlayToken, { isLoading: overlayBusy }] = useIssueOverlayTokenMutation();
 
+  const { data: me } = useGetMeQuery();
+  const myGametag = me?.profile?.displayName?.trim() ?? "";
+
   const [codeAcknowledged, setCodeAcknowledged] = useState(false);
+  const [gametagConfirmed, setGametagConfirmed] = useState(false);
+  const [opponentAddedConfirmed, setOpponentAddedConfirmed] = useState(false);
+  const [gametagModalOpen, setGametagModalOpen] = useState(false);
+
+  // Prompt the player to confirm their gametag as soon as they reach the checklist.
+  useEffect(() => {
+    setGametagModalOpen(true);
+  }, []);
 
   const verificationCode = gate?.verificationCode ?? room.verificationCode ?? "—";
 
@@ -74,6 +88,7 @@ export function MatchRoomStreamPrep({
 
   const p1Name = room.match.player1?.profile?.displayName ?? "Player 1";
   const p2Name = room.match.player2?.profile?.displayName ?? "Player 2";
+  const opponentGametag = isPlayer1 ? p2Name : p1Name;
 
   // Global readiness
   const presentationReady =
@@ -153,23 +168,41 @@ export function MatchRoomStreamPrep({
     [activateStream, roomCode],
   );
 
+  const copyOpponentGametag = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(opponentGametag);
+      toast.success("Opponent gametag copied");
+    } catch {
+      toast.error("Could not copy opponent gametag");
+    }
+  }, [opponentGametag]);
+
   // Stepper Logic
-  const step1Complete = !!my?.activated || !!their?.activated;
-  const step2Complete = codeAcknowledged || !my?.activated; // Optional if I'm not the one streaming
-  const step3Complete = myPresentationReady;
-  const step4Complete = !!gate?.streamStable;
-  const canStartMatch = gate?.streamStable && presentationReady && !gate?.streamSetupExpired && !isGateLoading;
+  // Steps 1-2 = FC identity setup; steps 3-6 = streaming setup; index 7 = kick off.
+  const streamingStep1Complete = !!my?.activated || !!their?.activated;
+  const streamingStep2Complete = codeAcknowledged || !my?.activated; // Optional if I'm not the one streaming
+  const streamingStep3Complete = myPresentationReady;
+  const streamingStep4Complete = !!gate?.streamStable;
+  const canStartMatch =
+    gametagConfirmed &&
+    opponentAddedConfirmed &&
+    gate?.streamStable &&
+    presentationReady &&
+    !gate?.streamSetupExpired &&
+    !isGateLoading;
 
   // Auto-expand the first incomplete step
   const [openStep, setOpenStep] = useState<number>(1);
-  
+
   useEffect(() => {
-    if (!step1Complete) setOpenStep(1);
-    else if (!step2Complete) setOpenStep(2);
-    else if (!step3Complete) setOpenStep(3);
-    else if (!step4Complete) setOpenStep(4);
-    else setOpenStep(5);
-  }, [step1Complete, step2Complete, step3Complete, step4Complete]);
+    if (!gametagConfirmed) setOpenStep(1);
+    else if (!opponentAddedConfirmed) setOpenStep(2);
+    else if (!streamingStep1Complete) setOpenStep(3);
+    else if (!streamingStep2Complete) setOpenStep(4);
+    else if (!streamingStep3Complete) setOpenStep(5);
+    else if (!streamingStep4Complete) setOpenStep(6);
+    else setOpenStep(7);
+  }, [gametagConfirmed, opponentAddedConfirmed, streamingStep1Complete, streamingStep2Complete, streamingStep3Complete, streamingStep4Complete]);
 
   const StepHeader = ({ 
     num, 
@@ -249,14 +282,83 @@ export function MatchRoomStreamPrep({
 
       {/* Stepper Container */}
       <div className="flex flex-col gap-3">
-        
-        {/* Step 1 */}
-        <Collapsible 
-          open={openStep === 1} 
-          onOpenChange={() => setOpenStep(1)} 
+
+        {/* Step 1: Confirm gametag */}
+        <Collapsible
+          open={openStep === 1}
+          onOpenChange={() => setOpenStep(1)}
           className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
         >
-          <StepHeader num={1} title="Choose streaming platform" icon={Tv} isComplete={step1Complete} isOpen={openStep === 1} onClick={() => setOpenStep(1)} />
+          <StepHeader num={1} title="Confirm your gametag" icon={Gamepad2} isComplete={gametagConfirmed} isOpen={openStep === 1} onClick={() => setOpenStep(1)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Your opponent will use your <strong className="text-foreground">EA / PSN ID</strong> to add you on EA FC. Confirm it&apos;s correct before kick off.
+              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-muted/30 border border-border/50 p-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your gametag</p>
+                  <p className="truncate text-base font-black text-foreground">{myGametag || "Not set yet"}</p>
+                </div>
+                {gametagConfirmed ? (
+                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 self-start sm:self-auto"><CheckCircle2 className="size-3 mr-1" /> Confirmed</Badge>
+                ) : (
+                  <Button type="button" onClick={() => setGametagModalOpen(true)} className="font-bold shrink-0">
+                    <Gamepad2 className="size-4 mr-2" /> {myGametag ? "Confirm gametag" : "Add gametag"}
+                  </Button>
+                )}
+              </div>
+              {gametagConfirmed && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setGametagModalOpen(true)} className="font-bold text-muted-foreground hover:text-foreground">
+                  Change gametag
+                </Button>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Step 2: Add opponent on FC */}
+        <Collapsible 
+          open={openStep === 2} 
+          onOpenChange={() => setOpenStep(2)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+        >
+          <StepHeader num={2} title="Add opponent on FC" icon={UserPlus} isComplete={opponentAddedConfirmed} isOpen={openStep === 2} onClick={() => setOpenStep(2)} />
+          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Add your opponent on EA FC before the match starts so you can invite each other quickly.
+              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-primary/5 border border-primary/20 p-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Opponent EA / PSN ID</p>
+                  <p className="truncate text-xl font-black font-heading text-foreground">{opponentGametag}</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => void copyOpponentGametag()} className="font-bold shrink-0 rounded-xl">
+                  <Copy className="size-4 mr-2" /> Copy
+                </Button>
+              </div>
+              {opponentAddedConfirmed ? (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="size-4 shrink-0" />
+                  Opponent added on FC
+                </div>
+              ) : (
+                <Button type="button" onClick={() => setOpponentAddedConfirmed(true)} className="font-bold rounded-xl">
+                  <CheckCircle2 className="size-4 mr-2" /> I've added my opponent on FC
+                </Button>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Step 3 */}
+        <Collapsible 
+          open={openStep === 3} 
+          onOpenChange={() => setOpenStep(3)} 
+          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+        >
+          <StepHeader num={3} title="Choose streaming platform" icon={Tv} isComplete={streamingStep1Complete} isOpen={openStep === 3} onClick={() => setOpenStep(3)} />
           <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
               {my?.activated ? (
@@ -294,13 +396,13 @@ export function MatchRoomStreamPrep({
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Step 2 */}
+        {/* Step 4 */}
         <Collapsible 
-          open={openStep === 2} 
-          onOpenChange={() => setOpenStep(2)} 
+          open={openStep === 4} 
+          onOpenChange={() => setOpenStep(4)} 
           className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
         >
-          <StepHeader num={2} title="Show code on broadcast" icon={Eye} isComplete={step2Complete} isOpen={openStep === 2} onClick={() => setOpenStep(2)} />
+          <StepHeader num={4} title="Show code on broadcast" icon={Eye} isComplete={streamingStep2Complete} isOpen={openStep === 4} onClick={() => setOpenStep(4)} />
           <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
               <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-primary/5 border border-primary/20">
@@ -323,25 +425,25 @@ export function MatchRoomStreamPrep({
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Step 3 */}
+        {/* Step 5 */}
         <Collapsible 
-          open={openStep === 3} 
-          onOpenChange={() => setOpenStep(3)} 
+          open={openStep === 5} 
+          onOpenChange={() => setOpenStep(5)} 
           className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
         >
-          <StepHeader num={3} title="Select sides on broadcast" icon={Swords} isComplete={step3Complete} isOpen={openStep === 3} onClick={() => setOpenStep(3)} />
+          <StepHeader num={5} title="Select sides on broadcast" icon={Swords} isComplete={streamingStep3Complete} isOpen={openStep === 5} onClick={() => setOpenStep(5)} />
           <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
             <MatchRoomStreamPresentation roomCode={roomCode} room={room} userId={userId} />
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Step 4 */}
+        {/* Step 6 */}
         <Collapsible 
-          open={openStep === 4} 
-          onOpenChange={() => setOpenStep(4)} 
+          open={openStep === 6} 
+          onOpenChange={() => setOpenStep(6)} 
           className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
         >
-          <StepHeader num={4} title="Check active stream" icon={Activity} isComplete={step4Complete} isOpen={openStep === 4} onClick={() => setOpenStep(4)} />
+          <StepHeader num={6} title="Check active stream" icon={Activity} isComplete={streamingStep4Complete} isOpen={openStep === 6} onClick={() => setOpenStep(6)} />
           <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -393,7 +495,7 @@ export function MatchRoomStreamPrep({
         
       </div>
 
-      {/* Step 5: Start Match Button */}
+      {/* Step 7: Start Match Button */}
       <div className="flex flex-col items-center gap-3 pt-4 border-t border-border/50">
         <Button
           onClick={onStartMatch}
@@ -412,12 +514,28 @@ export function MatchRoomStreamPrep({
           )}
           {canStartMatch ? "Start Match" : "Complete Steps to Start"}
         </Button>
-        {!presentationReady && (
+        {!gametagConfirmed && (
+          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
+            Confirm your gametag so your opponent can add you on EA FC.
+          </p>
+        )}
+        {gametagConfirmed && !opponentAddedConfirmed && (
+          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
+            Add {opponentGametag} on FC and confirm before starting.
+          </p>
+        )}
+        {gametagConfirmed && opponentAddedConfirmed && !presentationReady && (
           <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
             {presentationHint}
           </p>
         )}
       </div>
+
+      <MatchRoomGametagDialog
+        open={gametagModalOpen}
+        onOpenChange={setGametagModalOpen}
+        onConfirmed={() => setGametagConfirmed(true)}
+      />
     </div>
   );
 }
