@@ -51,6 +51,7 @@ import {
 } from "@/types/league";
 import type { SkillTier } from "@/types";
 import { MATCH_ROOM_JOIN_WINDOW_MS } from "@/lib/constants/match-room";
+import { MatchChatDialog } from "@/components/match-room/MatchChatDialog";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
@@ -2032,6 +2033,13 @@ const LeagueDetails = () => {
                                                                 {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                                             </span>
                                                             <div className="flex items-center gap-2">
+                                                                {isMyFixture && user?.id && match.status !== "COMPLETED" && (
+                                                                    <MatchChatDialog
+                                                                        matchId={match.id}
+                                                                        currentUserId={user.id}
+                                                                        opponentName={match.player1Id === user.id ? p2Name : p1Name}
+                                                                    />
+                                                                )}
                                                                 {match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE" ? (
                                                                     <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
                                                                         LIVE

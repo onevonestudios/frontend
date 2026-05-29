@@ -1,0 +1,231 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MessageCircle, Send, ShieldCheck, Loader2 } from "lucide-react";
+import {
+  useGetMatchChatQuery,
+  useSendMatchChatMutation,
+  type MatchRoomChatMessageDto,
+} from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+interface MatchChatDialogProps {
+  matchId: string;
+  currentUserId: string;
+  /** Opponent's display name, shown in the dialog header. */
+  opponentName?: string;
+}
+
+const MAX_LENGTH = 2000;
+const POLL_INTERVAL_MS = 4000;
+
+function mergeMessages(
+  existing: MatchRoomChatMessageDto[],
+  incoming: MatchRoomChatMessageDto[],
+): MatchRoomChatMessageDto[] {
+  const byId = new Map<string, MatchRoomChatMessageDto>();
+  for (const m of existing) byId.set(m.id, m);
+  for (const m of incoming) byId.set(m.id, m);
+  return Array.from(byId.values()).sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+  );
+}
+
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Pre-match chat with the opponent, launched from a fixture card. Backed by the same
+ * match-room chat thread (keyed by matchId), so the conversation continues seamlessly
+ * once players enter the match room. Polls while open for near-real-time delivery.
+ */
+export function MatchChatDialog({ matchId, currentUserId, opponentName }: MatchChatDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<MatchRoomChatMessageDto[]>([]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const { data, isLoading } = useGetMatchChatQuery(
+    { matchId, limit: 50 },
+    { skip: !isOpen, pollingInterval: isOpen ? POLL_INTERVAL_MS : 0 },
+  );
+  const [sendMessage, { isLoading: isSending }] = useSendMatchChatMutation();
+
+  useEffect(() => {
+    if (data?.messages) {
+      setMessages((prev) => mergeMessages(prev, data.messages));
+    }
+  }, [data]);
+
+  useEffect(() => {
+    if (isOpen) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [isOpen, messages.length]);
+
+  const orderedMessages = useMemo(() => messages, [messages]);
+
+  const submit = useCallback(async () => {
+    const text = draft.trim();
+    if (!text || isSending) return;
+    try {
+      const created = await sendMessage({ matchId, text }).unwrap();
+      setMessages((prev) => mergeMessages(prev, [created]));
+      setDraft("");
+    } catch (err) {
+      const e = err as { data?: { message?: string } };
+      toast.error(e?.data?.message || "Could not send message");
+    }
+  }, [draft, isSending, sendMessage, matchId]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={opponentName ? `Chat with ${opponentName}` : "Chat with opponent"}
+          title="Chat with opponent"
+          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+        >
+          <MessageCircle className="size-3.5" />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="flex h-[34rem] max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+        <DialogHeader className="shrink-0 border-b border-border/50 bg-muted/30 px-4 py-3 space-y-0 text-left">
+          <DialogTitle className="flex items-center gap-2 text-sm font-bold">
+            <span className="size-7 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
+              <MessageCircle className="size-3.5 text-primary" />
+            </span>
+            <span className="truncate">
+              {opponentName ? `Chat with ${opponentName}` : "Match Chat"}
+            </span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
+          {isLoading && messages.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-muted-foreground">
+              <Loader2 className="size-6 animate-spin text-primary/50" />
+            </div>
+          ) : orderedMessages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center space-y-3">
+              <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+                <MessageCircle className="size-6 text-muted-foreground/50" />
+              </div>
+              <p className="text-sm font-medium text-muted-foreground max-w-[14rem]">
+                No messages yet. Coordinate kick-off with your opponent.
+              </p>
+            </div>
+          ) : (
+            orderedMessages.map((m, i) => {
+              const mine = m.senderId === currentUserId;
+              const showHeader = i === 0 || orderedMessages[i - 1].senderId !== m.senderId;
+              return (
+                <div
+                  key={m.id}
+                  className={cn(
+                    "flex w-full",
+                    mine ? "justify-end" : "justify-start",
+                    !showHeader && "mt-1",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex max-w-[85%] flex-col gap-1",
+                      mine ? "items-end" : "items-start",
+                    )}
+                  >
+                    {showHeader && (
+                      <span
+                        className={cn(
+                          "flex items-center gap-1 px-1 text-[10px] font-bold uppercase tracking-wider",
+                          m.isAdmin
+                            ? "text-amber-600 dark:text-amber-400"
+                            : mine
+                              ? "text-primary"
+                              : "text-muted-foreground",
+                        )}
+                      >
+                        {m.isAdmin ? <ShieldCheck className="size-3" /> : null}
+                        {mine ? "You" : m.senderName}
+                        {m.isAdmin ? " · Admin" : ""}
+                      </span>
+                    )}
+                    <div
+                      className={cn(
+                        "px-4 py-2.5 shadow-sm text-sm leading-relaxed whitespace-pre-wrap break-words",
+                        m.isAdmin
+                          ? "rounded-2xl rounded-bl-sm border border-amber-300/60 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+                          : mine
+                            ? "rounded-2xl rounded-br-sm bg-primary text-primary-foreground"
+                            : "rounded-2xl rounded-bl-sm border border-border/50 bg-muted/50 text-foreground",
+                      )}
+                    >
+                      {m.text}
+                    </div>
+                    <span className="px-1 text-[9px] font-medium text-muted-foreground/60">
+                      {formatTime(m.createdAt)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        <div className="shrink-0 border-t border-border/50 bg-muted/30 p-3">
+          <div className="relative flex items-center">
+            <Input
+              value={draft}
+              onChange={(ev) => setDraft(ev.target.value)}
+              onKeyDown={(ev) => {
+                if (ev.key === "Enter" && !ev.shiftKey) {
+                  ev.preventDefault();
+                  void submit();
+                }
+              }}
+              placeholder="Type a message..."
+              maxLength={MAX_LENGTH}
+              disabled={isSending}
+              className="h-10 w-full rounded-xl border-border/50 bg-background pl-3 pr-10 text-sm focus-visible:ring-1 focus-visible:ring-primary"
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={isSending || !draft.trim()}
+              onClick={() => void submit()}
+              aria-label="Send message"
+              className="absolute right-1 top-1 bottom-1 size-8 shrink-0 rounded-lg transition-transform active:scale-95"
+            >
+              {isSending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Send className="size-4 text-primary" />
+              )}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

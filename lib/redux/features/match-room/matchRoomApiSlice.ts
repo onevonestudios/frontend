@@ -164,7 +164,9 @@ export type ChatSenderRole = "USER" | "ADMIN" | "SUPER_ADMIN";
 /** A private match-room chat message (players + admins). Matches backend MatchRoomChatMessagePayload. */
 export interface MatchRoomChatMessageDto {
   id: string;
-  matchRoomId: string;
+  matchId: string;
+  /** Null for messages sent before a match room existed. */
+  matchRoomId: string | null;
   text: string;
   senderId: string;
   senderName: string;
@@ -417,6 +419,34 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       transformResponse: transformResponse<MatchRoomChatMessageDto>,
     }),
 
+    // Match-id keyed chat (league fixtures list — works before a room exists, and
+    // shares the same thread/storage as the room-code endpoints above).
+    getMatchChat: builder.query<
+      MatchRoomChatListResponse,
+      { matchId: string; limit?: number; before?: string }
+    >({
+      query: ({ matchId, limit, before }) => {
+        const params = new URLSearchParams();
+        if (limit != null) params.set("limit", String(limit));
+        if (before) params.set("before", before);
+        const qs = params.toString();
+        return `/matches/${matchId}/chat${qs ? `?${qs}` : ""}`;
+      },
+      transformResponse: transformResponse<MatchRoomChatListResponse>,
+    }),
+
+    sendMatchChat: builder.mutation<
+      MatchRoomChatMessageDto,
+      { matchId: string; text: string }
+    >({
+      query: ({ matchId, text }) => ({
+        url: `/matches/${matchId}/chat`,
+        method: "POST",
+        body: { text },
+      }),
+      transformResponse: transformResponse<MatchRoomChatMessageDto>,
+    }),
+
     submitMatchRoomFeedback: builder.mutation<
       { submitted: boolean; duplicate?: boolean },
       {
@@ -460,5 +490,7 @@ export const {
   useGetProofsForRoomQuery,
   useGetMatchRoomChatQuery,
   useSendMatchRoomChatMutation,
+  useGetMatchChatQuery,
+  useSendMatchChatMutation,
   useSubmitMatchRoomFeedbackMutation,
 } = matchRoomApiSlice;
