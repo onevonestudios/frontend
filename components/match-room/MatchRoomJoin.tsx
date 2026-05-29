@@ -321,7 +321,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       displayForfeit.forfeitWinnerId &&
       displayForfeit.forfeitWinnerId !== meId;
     return (
-      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 shadow-sm">
         <div className="size-16 rounded-2xl bg-amber-500/10 flex items-center justify-center">
           {isMutual ? (
             <ShieldAlert className="size-8 text-amber-500" />
@@ -361,7 +361,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
 
   if (isExpired && joined && !isPendingProof && !isInfoRequested) {
     return (
-      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl shadow-sm">
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-destructive/30 bg-destructive/5 shadow-sm">
         <div className="size-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
           <AlertTriangle className="size-8 text-destructive" />
         </div>
@@ -378,7 +378,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
 
   if (bothReady) {
     return (
-      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+      <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm">
         <div className="size-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
           <CheckCircle2 className="size-8 text-emerald-500" />
         </div>
@@ -392,7 +392,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   }
 
   return (
-    <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+    <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-xl font-black font-heading tracking-tight">Match Room</h3>
         {countdown && (
@@ -421,7 +421,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
             <Button 
               onClick={handleJoin} 
               disabled={isJoining || roomCode.length < 6}
-              className="h-14 px-8 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-primary/20"
+              className="h-14 px-8 rounded-xl font-bold"
             >
               {isJoining ? <Loader2 className="size-5 animate-spin" /> : "Join"}
             </Button>

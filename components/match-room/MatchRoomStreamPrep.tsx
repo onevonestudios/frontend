@@ -204,6 +204,17 @@ export function MatchRoomStreamPrep({
     else setOpenStep(7);
   }, [gametagConfirmed, opponentAddedConfirmed, streamingStep1Complete, streamingStep2Complete, streamingStep3Complete, streamingStep4Complete]);
 
+  const steps = [
+    { id: 1, complete: gametagConfirmed },
+    { id: 2, complete: opponentAddedConfirmed },
+    { id: 3, complete: streamingStep1Complete },
+    { id: 4, complete: streamingStep2Complete },
+    { id: 5, complete: streamingStep3Complete },
+    { id: 6, complete: streamingStep4Complete },
+  ];
+  const completedStepsCount = steps.filter(s => s.complete).length;
+  const progressPercentage = (completedStepsCount / steps.length) * 100;
+
   const StepHeader = ({ 
     num, 
     title, 
@@ -223,53 +234,83 @@ export function MatchRoomStreamPrep({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center justify-between gap-3 p-4 transition-colors focus:outline-none group",
-        isOpen ? "bg-primary/5" : "hover:bg-muted/50"
+        "flex w-full items-center justify-between gap-4 p-5 transition-all focus:outline-none group",
+        isOpen ? "bg-primary/[0.02]" : "hover:bg-muted/30"
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <div className={cn(
-          "flex size-8 items-center justify-center rounded-full border-2 transition-colors",
-          isComplete ? "bg-emerald-500 border-emerald-500 text-white shadow-sm shadow-emerald-500/20" : 
-          isOpen ? "border-primary text-primary" : "border-muted-foreground/30 text-muted-foreground"
+          "flex size-10 items-center justify-center rounded-xl transition-all duration-300",
+          isComplete ? "bg-emerald-500 text-white shadow-sm scale-110" : 
+          isOpen ? "bg-primary/10 text-primary border border-primary/20" : "bg-muted text-muted-foreground border border-border/50"
         )}>
-          {isComplete ? <CheckCircle2 className="size-4" /> : <span className="text-xs font-black">{num}</span>}
+          {isComplete ? <CheckCircle2 className="size-5" /> : <span className="text-sm font-bold">{num}</span>}
         </div>
         <div className="text-left flex flex-col">
           <span className={cn(
-            "text-sm font-bold",
+            "text-base font-bold tracking-tight transition-colors",
             isComplete ? "text-foreground" : isOpen ? "text-primary" : "text-muted-foreground"
           )}>{title}</span>
         </div>
       </div>
       <div className="flex items-center gap-3">
-        {isComplete && <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-bold text-[10px] uppercase">Done</Badge>}
-        <ChevronDown className={cn(
-          "size-4 shrink-0 transition-transform duration-300",
-          isOpen ? "rotate-180 text-primary" : "text-muted-foreground",
-          isComplete && !isOpen ? "opacity-0" : "opacity-100"
-        )} />
+        {isComplete && <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-bold text-[10px] uppercase tracking-widest hidden sm:inline-flex">Done</Badge>}
+        <div className={cn(
+          "flex items-center justify-center size-8 rounded-full transition-all duration-300",
+          isOpen ? "bg-primary/10" : "bg-transparent group-hover:bg-muted"
+        )}>
+          <ChevronDown className={cn(
+            "size-4 shrink-0 transition-transform duration-300",
+            isOpen ? "rotate-180 text-primary" : "text-muted-foreground",
+            isComplete && !isOpen ? "opacity-0" : "opacity-100"
+          )} />
+        </div>
       </div>
     </button>
   );
 
   return (
-    <div className="flex flex-col gap-6 p-6 sm:p-8 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
-      <div className="text-center space-y-3 mb-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
-          <Tv className="size-4" />
-          Pre-match Checklist
+    <div className="flex flex-col gap-0 overflow-hidden rounded-[2rem] border border-border/50 bg-card shadow-sm">
+      {/* Header Section */}
+      <div className="relative p-6 sm:p-8 border-b border-border/50 bg-muted/30 overflow-hidden">
+        
+        <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest">
+              <Tv className="size-3.5" />
+              Pre-match Checklist
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black font-heading tracking-tight text-foreground">
+              Verify & Go Live
+            </h3>
+            <p className="text-muted-foreground text-sm max-w-lg">
+              Complete these steps to unlock kick off. At least one player must stream the match.
+            </p>
+          </div>
+          
+          <div className="flex flex-col items-start md:items-end gap-1 shrink-0">
+            <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+              Progress
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-2xl font-bold tabular-nums text-foreground">
+                {completedStepsCount}<span className="text-muted-foreground/50 text-lg">/6</span>
+              </span>
+            </div>
+          </div>
         </div>
-        <h3 className="text-2xl font-black font-heading tracking-tight">
-          Verify & Go Live
-        </h3>
-        <p className="text-muted-foreground font-medium text-sm max-w-lg mx-auto leading-relaxed">
-          Complete these steps to unlock kick off. At least one player must stream the match.
-        </p>
+
+        {/* Progress Bar */}
+        <div className="relative z-10 h-1.5 w-full bg-muted rounded-full mt-6 overflow-hidden">
+          <div 
+            className="absolute top-0 left-0 h-full bg-primary transition-all duration-700 ease-out"
+            style={{ width: `${progressPercentage}%` }}
+          />
+        </div>
       </div>
 
       {gate?.streamSetupExpired && (
-        <div className="flex items-start gap-3 p-4 rounded-2xl border border-destructive/30 bg-destructive/5 animate-in fade-in slide-in-from-bottom-2">
+        <div className="m-6 flex items-start gap-3 p-5 rounded-2xl border border-destructive/30 bg-destructive/5 animate-in fade-in slide-in-from-bottom-2 shadow-sm">
           <AlertTriangle className="size-5 shrink-0 text-destructive mt-0.5" />
           <div>
             <p className="font-bold text-destructive text-sm">Stream setup time expired</p>
@@ -281,29 +322,32 @@ export function MatchRoomStreamPrep({
       )}
 
       {/* Stepper Container */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col divide-y divide-border/50">
 
         {/* Step 1: Confirm gametag */}
         <Collapsible
           open={openStep === 1}
           onOpenChange={() => setOpenStep(1)}
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 1 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={1} title="Confirm your gametag" icon={Gamepad2} isComplete={gametagConfirmed} isOpen={openStep === 1} onClick={() => setOpenStep(1)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-2xl bg-muted/20 border border-border/50 p-5">
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Your opponent will use your <strong className="text-foreground">EA / PSN ID</strong> to add you on EA FC. Confirm it&apos;s correct before kick off.
               </p>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-muted/30 border border-border/50 p-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-background border border-border/50 p-4 shadow-sm">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your gametag</p>
-                  <p className="truncate text-base font-black text-foreground">{myGametag || "Not set yet"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Your gametag</p>
+                  <p className="truncate text-xl font-black font-heading text-foreground">{myGametag || "Not set yet"}</p>
                 </div>
                 {gametagConfirmed ? (
-                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 self-start sm:self-auto"><CheckCircle2 className="size-3 mr-1" /> Confirmed</Badge>
+                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 self-start sm:self-auto py-1.5 px-3"><CheckCircle2 className="size-3.5 mr-1.5" /> Confirmed</Badge>
                 ) : (
-                  <Button type="button" onClick={() => setGametagModalOpen(true)} className="font-bold shrink-0">
+                  <Button type="button" onClick={() => setGametagModalOpen(true)} className="font-bold shrink-0 rounded-xl shadow-sm">
                     <Gamepad2 className="size-4 mr-2" /> {myGametag ? "Confirm gametag" : "Add gametag"}
                   </Button>
                 )}
@@ -321,30 +365,33 @@ export function MatchRoomStreamPrep({
         <Collapsible 
           open={openStep === 2} 
           onOpenChange={() => setOpenStep(2)} 
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 2 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={2} title="Add opponent on FC" icon={UserPlus} isComplete={opponentAddedConfirmed} isOpen={openStep === 2} onClick={() => setOpenStep(2)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-2xl bg-muted/20 border border-border/50 p-5">
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Add your opponent on EA FC before the match starts so you can invite each other quickly.
               </p>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-primary/5 border border-primary/20 p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-primary/5 border border-primary/20 p-5 shadow-inner">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Opponent EA / PSN ID</p>
-                  <p className="truncate text-xl font-black font-heading text-foreground">{opponentGametag}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Opponent EA / PSN ID</p>
+                  <p className="truncate text-2xl font-black font-heading text-foreground">{opponentGametag}</p>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => void copyOpponentGametag()} className="font-bold shrink-0 rounded-xl">
+                <Button type="button" variant="outline" size="sm" onClick={() => void copyOpponentGametag()} className="font-bold shrink-0 rounded-xl bg-background">
                   <Copy className="size-4 mr-2" /> Copy
                 </Button>
               </div>
               {opponentAddedConfirmed ? (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="size-4 shrink-0" />
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="size-5 shrink-0" />
                   Opponent added on FC
                 </div>
               ) : (
-                <Button type="button" onClick={() => setOpponentAddedConfirmed(true)} className="font-bold rounded-xl">
+                <Button type="button" onClick={() => setOpponentAddedConfirmed(true)} className="font-bold rounded-xl shadow-sm w-full sm:w-auto">
                   <CheckCircle2 className="size-4 mr-2" /> I've added my opponent on FC
                 </Button>
               )}
@@ -356,38 +403,41 @@ export function MatchRoomStreamPrep({
         <Collapsible 
           open={openStep === 3} 
           onOpenChange={() => setOpenStep(3)} 
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 3 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={3} title="Choose streaming platform" icon={Tv} isComplete={streamingStep1Complete} isOpen={openStep === 3} onClick={() => setOpenStep(3)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-2xl bg-muted/20 border border-border/50 p-5">
               {my?.activated ? (
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center justify-between gap-4 bg-background p-4 rounded-xl border border-border/50 shadow-sm">
                   <div>
                     <p className="text-sm font-bold text-foreground">You are activated on <span className="text-primary">{my.platform}</span></p>
                     <p className="text-xs text-muted-foreground mt-1">{my.subject}</p>
                   </div>
-                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20"><CheckCircle2 className="size-3 mr-1"/> Ready</Badge>
+                  <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 py-1 px-2"><CheckCircle2 className="size-3.5 mr-1.5"/> Ready</Badge>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Link <Link href="/profile" className="text-primary font-bold hover:underline inline-flex items-center gap-1">Twitch or YouTube <ExternalLink className="size-3" /></Link> before choosing a platform here. Only one player is required to stream.
+                    Link <Link href="/profile" target="_blank" rel="noopener noreferrer" className="text-primary font-bold hover:underline inline-flex items-center gap-1">Twitch or YouTube <ExternalLink className="size-3" /></Link> before choosing a platform here. Only one player is required to stream.
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" onClick={() => handleActivate("TWITCH")} disabled={isActivating} className="font-bold bg-[#6441a5] hover:bg-[#6441a5]/90 text-white">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button type="button" onClick={() => handleActivate("TWITCH")} disabled={isActivating} className="flex-1 font-bold bg-[#6441a5] hover:bg-[#6441a5]/90 text-white h-12 rounded-xl shadow-sm">
                       {isActivating && <Loader2 className="size-4 animate-spin mr-2" />} Use Twitch
                     </Button>
-                    <Button type="button" onClick={() => handleActivate("YOUTUBE")} disabled={isActivating} className="font-bold bg-[#ff0000] hover:bg-[#ff0000]/90 text-white">
+                    <Button type="button" onClick={() => handleActivate("YOUTUBE")} disabled={isActivating} className="flex-1 font-bold bg-[#ff0000] hover:bg-[#ff0000]/90 text-white h-12 rounded-xl shadow-sm">
                       {isActivating && <Loader2 className="size-4 animate-spin mr-2" />} Use YouTube
                     </Button>
                   </div>
                 </div>
               )}
               {their?.activated && !my?.activated && (
-                <div className="mt-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center gap-2">
-                  <ShieldCheck className="size-4 text-amber-600" />
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
+                  <ShieldCheck className="size-5 text-amber-600 shrink-0 mt-0.5" />
+                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
                     <strong className="font-bold">{isPlayer1 ? p2Name : p1Name}</strong> has activated their stream. You don't have to broadcast unless you want to.
                   </p>
                 </div>
@@ -400,24 +450,27 @@ export function MatchRoomStreamPrep({
         <Collapsible 
           open={openStep === 4} 
           onOpenChange={() => setOpenStep(4)} 
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 4 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={4} title="Show code on broadcast" icon={Eye} isComplete={streamingStep2Complete} isOpen={openStep === 4} onClick={() => setOpenStep(4)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
-              <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-primary/5 border border-primary/20">
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-5 rounded-2xl bg-muted/20 border border-border/50 p-5">
+              <div className="flex flex-col items-center justify-center gap-2 p-6 rounded-xl bg-primary/5 border border-primary/20 shadow-inner">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Verification Code</p>
-                <p className="text-3xl font-mono font-black tracking-[0.2em] text-primary">{verificationCode}</p>
+                <p className="text-4xl sm:text-5xl font-mono font-black tracking-[0.2em] text-primary drop-shadow-sm">{verificationCode}</p>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed text-center max-w-md mx-auto">
                 Include this code in your <strong className="text-foreground">stream title</strong>, <strong className="text-foreground">squad name</strong>, or as an <strong className="text-foreground">on-screen overlay</strong> for the first 15 seconds of the match.
               </p>
               
-              <div className="flex flex-wrap items-center gap-3">
-                <Button type="button" variant="outline" size="sm" onClick={() => void copyObsOverlayUrl()} disabled={overlayBusy} className="font-bold">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={() => void copyObsOverlayUrl()} disabled={overlayBusy} className="font-bold w-full sm:w-auto rounded-xl h-11 bg-background">
                   {overlayBusy ? <Loader2 className="size-4 animate-spin mr-2" /> : <Copy className="size-4 mr-2" />} Copy Overlay URL
                 </Button>
-                <Button type="button" onClick={() => setCodeAcknowledged(true)} className="font-bold">
+                <Button type="button" onClick={() => setCodeAcknowledged(true)} className="font-bold w-full sm:w-auto rounded-xl h-11 shadow-sm">
                   <CheckCircle2 className="size-4 mr-2" /> I've added the code
                 </Button>
               </div>
@@ -429,11 +482,16 @@ export function MatchRoomStreamPrep({
         <Collapsible 
           open={openStep === 5} 
           onOpenChange={() => setOpenStep(5)} 
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 5 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={5} title="Select sides on broadcast" icon={Swords} isComplete={streamingStep3Complete} isOpen={openStep === 5} onClick={() => setOpenStep(5)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <MatchRoomStreamPresentation roomCode={roomCode} room={room} userId={userId} />
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="rounded-2xl bg-muted/20 border border-border/50 p-5">
+              <MatchRoomStreamPresentation roomCode={roomCode} room={room} userId={userId} />
+            </div>
           </CollapsibleContent>
         </Collapsible>
 
@@ -441,29 +499,32 @@ export function MatchRoomStreamPrep({
         <Collapsible 
           open={openStep === 6} 
           onOpenChange={() => setOpenStep(6)} 
-          className="rounded-2xl border border-border/50 bg-background/50 overflow-hidden shadow-sm transition-all"
+          className={cn(
+            "transition-all duration-300",
+            openStep === 6 ? "bg-card" : "bg-transparent"
+          )}
         >
           <StepHeader num={6} title="Check active stream" icon={Activity} isComplete={streamingStep4Complete} isOpen={openStep === 6} onClick={() => setOpenStep(6)} />
-          <CollapsibleContent className="p-4 pt-0 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="space-y-4 rounded-xl bg-background border border-border/50 p-4">
+          <CollapsibleContent className="px-5 pb-6 pt-0 sm:px-16 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="space-y-4 rounded-2xl bg-muted/20 border border-border/50 p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-3 rounded-lg border border-border/50 bg-muted/30">
-                  <p className="text-xs font-bold text-muted-foreground mb-2">You</p>
+                <div className="p-4 rounded-xl border border-border/50 bg-background shadow-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">You</p>
                   {my?.activated ? (
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm font-bold">{my.platform}</span>
-                      <Badge variant={my.isLive ? "default" : "secondary"} className={my.isLive ? "bg-emerald-500" : ""}>{my.isLive ? "Live" : "Offline"}</Badge>
+                      <Badge variant={my.isLive ? "default" : "secondary"} className={cn("py-1 px-2", my.isLive ? "bg-emerald-500" : "")}>{my.isLive ? "Live" : "Offline"}</Badge>
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground italic">Not activated</p>
                   )}
                 </div>
-                <div className="p-3 rounded-lg border border-border/50 bg-muted/30">
-                  <p className="text-xs font-bold text-muted-foreground mb-2">Opponent</p>
+                <div className="p-4 rounded-xl border border-border/50 bg-background shadow-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Opponent</p>
                   {their?.activated ? (
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm font-bold">{their.platform}</span>
-                      <Badge variant={their.isLive ? "default" : "secondary"} className={their.isLive ? "bg-emerald-500" : ""}>{their.isLive ? "Live" : "Offline"}</Badge>
+                      <Badge variant={their.isLive ? "default" : "secondary"} className={cn("py-1 px-2", their.isLive ? "bg-emerald-500" : "")}>{their.isLive ? "Live" : "Offline"}</Badge>
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground italic">Not activated</p>
@@ -472,21 +533,21 @@ export function MatchRoomStreamPrep({
               </div>
 
               {!gate?.streamStable ? (
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-sm font-medium">
-                  <Loader2 className="size-4 animate-spin shrink-0" />
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-sm font-medium">
+                  <Loader2 className="size-5 animate-spin shrink-0" />
                   {gate?.atLeastOneLive ? "Analyzing stream stability (~25s remaining)..." : "Waiting for an activated channel to go live..."}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-sm font-bold">
-                  <CheckCircle2 className="size-5 shrink-0" />
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-sm font-bold shadow-sm">
+                  <CheckCircle2 className="size-6 shrink-0" />
                   Stream is stable and ready!
                 </div>
               )}
 
               {deadlineLabel && !gate?.streamSetupExpired && (
-                <div className="flex items-center justify-center gap-2 mt-4 text-xs font-bold text-muted-foreground bg-background py-2 rounded-full border border-border/50">
-                  <Clock className="size-3" />
-                  Time remaining: <span className="text-foreground tabular-nums">{deadlineLabel}</span>
+                <div className="flex items-center justify-center gap-2 mt-2 text-xs font-bold text-muted-foreground bg-background py-2.5 rounded-xl border border-border/50 shadow-sm">
+                  <Clock className="size-4" />
+                  Time remaining: <span className="text-foreground tabular-nums text-sm">{deadlineLabel}</span>
                 </div>
               )}
             </div>
@@ -496,12 +557,11 @@ export function MatchRoomStreamPrep({
       </div>
 
       {/* Step 7: Start Match Button */}
-      <div className="flex flex-col items-center gap-3 pt-4 border-t border-border/50">
+      <div className="flex flex-col items-center gap-3 pt-6 pb-4 border-t border-border/50">
         <Button
           onClick={onStartMatch}
           disabled={!canStartMatch || isStarting}
-          size="lg"
-          className="h-14 px-10 w-full sm:w-auto rounded-2xl font-black uppercase tracking-wider transition-all duration-300 shadow-xl"
+          className="h-14 px-10 w-full sm:w-auto rounded-xl font-bold transition-all duration-300"
           style={{
             backgroundColor: canStartMatch ? 'hsl(var(--primary))' : undefined,
             opacity: canStartMatch ? 1 : 0.5,
@@ -514,21 +574,23 @@ export function MatchRoomStreamPrep({
           )}
           {canStartMatch ? "Start Match" : "Complete Steps to Start"}
         </Button>
-        {!gametagConfirmed && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
-            Confirm your gametag so your opponent can add you on EA FC.
-          </p>
-        )}
-        {gametagConfirmed && !opponentAddedConfirmed && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
-            Add {opponentGametag} on FC and confirm before starting.
-          </p>
-        )}
-        {gametagConfirmed && opponentAddedConfirmed && !presentationReady && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
-            {presentationHint}
-          </p>
-        )}
+        <div className="h-5 mt-1">
+          {!gametagConfirmed && (
+            <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
+              Confirm your gametag so your opponent can add you on EA FC.
+            </p>
+          )}
+          {gametagConfirmed && !opponentAddedConfirmed && (
+            <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
+              Add {opponentGametag} on FC and confirm before starting.
+            </p>
+          )}
+          {gametagConfirmed && opponentAddedConfirmed && !presentationReady && (
+            <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 text-center max-w-md animate-pulse">
+              {presentationHint}
+            </p>
+          )}
+        </div>
       </div>
 
       <MatchRoomGametagDialog

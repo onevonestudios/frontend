@@ -112,22 +112,19 @@ export function MatchRoomStreamPresentation({
   );
 
   return (
-    <Collapsible className="rounded-[1.25rem] border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-xl shadow-lg p-4 space-y-3 group/collapsible overflow-hidden relative">
-      {/* Subtle glassmorphic gradients */}
-      <div className="absolute inset-0 bg-gradient-to-br from-violet-500/10 via-transparent to-cyan-500/10 pointer-events-none -z-10" />
-
+    <Collapsible className="rounded-2xl border border-border/40 bg-card p-5 space-y-4 group/collapsible overflow-hidden relative shadow-sm">
       <CollapsibleTrigger asChild>
         <button type="button" className="flex w-full items-center justify-between gap-2 focus:outline-none group">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-violet-500/20 text-violet-600 dark:text-violet-400">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <LayoutPanelLeft className="size-4" />
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest text-foreground/80 text-left drop-shadow-sm">
+            <p className="text-sm font-bold uppercase tracking-widest text-foreground text-left">
               Your side on the broadcast
             </p>
           </div>
-          <div className="p-1 rounded-full bg-white/20 dark:bg-white/10 backdrop-blur-sm">
-            <ChevronDown className="size-4 shrink-0 text-foreground/60 transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180" />
+          <div className="p-1 rounded-full bg-muted/50 border border-border/40">
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180" />
           </div>
         </button>
       </CollapsibleTrigger>
@@ -137,23 +134,23 @@ export function MatchRoomStreamPresentation({
           {/* Left Column: Sides */}
           <div className="space-y-3 flex flex-col justify-center">
             {/* You */}
-            <div className="rounded-xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-black/30 backdrop-blur-md p-3 relative overflow-hidden shadow-sm">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">You</p>
+            <div className="rounded-xl border border-border/40 bg-muted/20 p-4 relative overflow-hidden shadow-sm">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">You</p>
               {matchStarted && !mySide && canStillSetSide && (
-                <p className="text-[10px] text-amber-600 dark:text-amber-400 rounded-md bg-amber-500/10 px-2 py-1 mb-2 border border-amber-500/20 leading-tight">
+                <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400 rounded-md bg-amber-500/10 px-2.5 py-1.5 mb-3 border border-amber-500/20 leading-tight">
                   Set home/away before submitting proof.
                 </p>
               )}
               {!canStillSetSide ? (
-                <p className="text-xs font-semibold text-foreground">{sideLabel(mySide)}</p>
+                <p className="text-sm font-bold text-foreground">{sideLabel(mySide)}</p>
               ) : (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
                       size="sm"
-                      variant={mySide === "HOME" ? "default" : "secondary"}
-                      className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all ${mySide === "HOME" ? "shadow-md" : "bg-white/50 dark:bg-white/5 hover:bg-white/60 dark:hover:bg-white/10"}`}
+                      variant={mySide === "HOME" ? "default" : "outline"}
+                      className={`h-8 px-4 text-xs font-bold rounded-lg transition-all ${mySide === "HOME" ? "shadow-sm" : "bg-background"}`}
                       disabled={isLoading || !canPickHome}
                       onClick={() => void saveSide("HOME")}
                     >
@@ -162,8 +159,8 @@ export function MatchRoomStreamPresentation({
                     <Button
                       type="button"
                       size="sm"
-                      variant={mySide === "AWAY" ? "default" : "secondary"}
-                      className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all ${mySide === "AWAY" ? "shadow-md" : "bg-white/50 dark:bg-white/5 hover:bg-white/60 dark:hover:bg-white/10"}`}
+                      variant={mySide === "AWAY" ? "default" : "outline"}
+                      className={`h-8 px-4 text-xs font-bold rounded-lg transition-all ${mySide === "AWAY" ? "shadow-sm" : "bg-background"}`}
                       disabled={isLoading || !canPickAway}
                       onClick={() => void saveSide("AWAY")}
                     >
@@ -171,42 +168,42 @@ export function MatchRoomStreamPresentation({
                     </Button>
                   </div>
                   {(opponentTookHome || opponentTookAway) && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">
+                    <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">
                       {opponentTookHome && `${opponentName} chose home.`}
                       {opponentTookAway && `${opponentName} chose away.`}
                     </p>
                   )}
-                  <p className="text-[10px] text-muted-foreground">
-                    Current: <span className="font-semibold text-foreground/80">{sideLabel(mySide)}</span>
+                  <p className="text-[10px] font-medium text-muted-foreground">
+                    Current: <span className="font-bold text-foreground">{sideLabel(mySide)}</span>
                   </p>
                 </div>
               )}
             </div>
 
             {/* Opponent */}
-            <div className="rounded-xl border border-white/10 dark:border-white/5 bg-white/20 dark:bg-black/10 backdrop-blur-md p-3 relative overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Opponent</p>
-                <p className="text-[10px] font-medium truncate opacity-70">{opponentName}</p>
+            <div className="rounded-xl border border-border/40 bg-muted/10 p-4 relative overflow-hidden">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Opponent</p>
+                <p className="text-xs font-bold truncate text-foreground/70">{opponentName}</p>
               </div>
-              <p className="text-xs font-semibold text-foreground/80">{sideLabel(theirSide)}</p>
-              <div className="flex items-center gap-1.5 pt-1.5 mt-1.5 border-t border-white/10 dark:border-white/5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Kit</span>
+              <p className="text-sm font-bold text-foreground/90">{sideLabel(theirSide)}</p>
+              <div className="flex items-center gap-2 pt-3 mt-3 border-t border-border/40">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Kit</span>
                 {theirKit?.trim() ? (
-                  <div className="flex items-center gap-1.5 bg-background/30 rounded-md px-1.5 py-0.5">
+                  <div className="flex items-center gap-2 bg-background rounded-md px-2 py-1 border border-border/40 shadow-sm">
                     {theirKitSwatchStyle ? (
                       <span
-                        className="size-3.5 shrink-0 rounded-[3px] border border-border shadow-sm"
+                        className="size-4 shrink-0 rounded-[4px] border border-border/50 shadow-sm"
                         style={theirKitSwatchStyle}
                         aria-hidden
                       />
                     ) : null}
-                    <span className="text-[10px] font-semibold text-foreground">
+                    <span className="text-xs font-bold text-foreground">
                       {theirKitPresetLabel ?? "Custom"}
                     </span>
                   </div>
                 ) : (
-                  <span className="text-[10px] font-medium text-muted-foreground italic">Not shared</span>
+                  <span className="text-xs font-medium text-muted-foreground italic">Not shared</span>
                 )}
               </div>
             </div>
@@ -214,7 +211,7 @@ export function MatchRoomStreamPresentation({
 
           {/* Right Column: Kit Color Picker */}
           {!matchStarted && (
-            <div className="rounded-xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-black/30 backdrop-blur-md p-3 shadow-sm flex flex-col h-full">
+            <div className="rounded-xl border border-border/40 bg-muted/20 p-4 shadow-sm flex flex-col h-full">
               <KitColorPicker
                 kitDraft={kitDraft}
                 isLoading={isLoading}

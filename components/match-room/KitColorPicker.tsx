@@ -36,8 +36,8 @@ export function KitColorPicker({
               variant={selected ? "default" : "outline"}
               className={`h-auto py-1 px-2 gap-1.5 font-normal rounded-lg transition-all ${
                 selected
-                  ? "shadow-md bg-primary text-primary-foreground border-transparent"
-                  : "bg-background/40 backdrop-blur-sm border-border/40 hover:bg-background/60"
+                  ? "shadow-sm bg-primary text-primary-foreground border-transparent"
+                  : "bg-background border-border/40 hover:bg-muted"
               }`}
               disabled={isLoading}
               onClick={() => onPickPreset(p.hex)}

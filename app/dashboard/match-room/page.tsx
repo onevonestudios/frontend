@@ -37,32 +37,31 @@ function MatchRoomContent() {
   const resolvedCode = codeFromUrl || roomByMatch?.roomCode || undefined;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-muted/10 font-display selection:bg-primary/20">
+    <div className="flex h-screen overflow-hidden bg-background font-display selection:bg-primary/20">
       <DashboardSidebar
         isCollapsed={isLeftCollapsed}
         setIsCollapsed={setIsLeftCollapsed}
         isNewUser={isNewUser}
         activePath="/dashboard/match-room"
       />
-      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth scroll-pt-20">
+      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth scroll-pt-20 bg-muted/10">
         <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
         
         {/* Decorative Background */}
-        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/10 via-primary/5 to-transparent pointer-events-none -z-10" />
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 blur-[120px] rounded-full pointer-events-none -z-10" />
+        <div className="absolute top-0 left-0 w-full h-[300px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
 
-        <div className="p-6 lg:p-10 flex-1 space-y-10 max-w-[1600px] mx-auto w-full">
+        <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1400px] mx-auto w-full">
           {/* Header Section */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
-                <Swords className="size-4" />
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest">
+                <Swords className="size-3.5" />
                 Live Match
               </div>
-              <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-foreground">
+              <h1 className="text-3xl md:text-4xl font-black font-heading tracking-tight text-foreground">
                 Match Room
               </h1>
-              <p className="text-muted-foreground mt-2 text-base md:text-lg max-w-2xl leading-relaxed">
+              <p className="text-muted-foreground text-sm max-w-xl">
                 Connect with your opponent, report scores, and submit proof.
               </p>
             </div>
@@ -78,27 +77,24 @@ function MatchRoomContent() {
               !codeFromUrl &&
               !isLoadingRoom &&
               roomByMatch == null ? (
-              <div className="relative overflow-hidden flex flex-col items-center justify-center py-24 text-center rounded-[2.5rem] border border-primary/20 bg-card/40 backdrop-blur-xl px-8 shadow-2xl shadow-primary/5">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
-                
-                <div className="relative z-10 size-20 rounded-[1.5rem] bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 shadow-inner">
+              <div className="relative overflow-hidden flex flex-col items-center justify-center py-20 text-center rounded-[2rem] border border-border/50 bg-card px-8 shadow-sm">
+                <div className="relative z-10 size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-5">
                   <div className="relative flex items-center justify-center">
-                    <Loader2 className="size-10 animate-spin text-primary opacity-30 absolute" />
-                    <Clock className="size-5 text-primary animate-pulse" />
+                    <Loader2 className="size-8 animate-spin text-primary opacity-30 absolute" />
+                    <Clock className="size-4 text-primary animate-pulse" />
                   </div>
                 </div>
                 
-                <h3 className="relative z-10 text-2xl md:text-3xl font-black font-heading tracking-tight text-foreground mb-3">
+                <h3 className="relative z-10 text-xl md:text-2xl font-black font-heading tracking-tight text-foreground mb-2">
                   Preparing Match Room
                 </h3>
-                <p className="relative z-10 text-muted-foreground text-sm md:text-base max-w-md leading-relaxed font-medium">
-                  Match rooms open <span className="font-black text-foreground">20 minutes</span> before kickoff. 
+                <p className="relative z-10 text-muted-foreground text-sm max-w-md">
+                  Match rooms open <span className="font-bold text-foreground">20 minutes</span> before kickoff. 
                   <br className="hidden sm:block" />
                   This page refreshes automatically.
                 </p>
                 
-                <div className="relative z-10 mt-8 flex items-center gap-2 px-4 py-2 rounded-full bg-background/50 border border-border/50 text-xs font-bold text-muted-foreground uppercase tracking-widest shadow-sm">
+                <div className="relative z-10 mt-6 flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   <RefreshCw className="size-3 animate-[spin_3s_linear_infinite] text-primary" />
                   Polling for updates...
                 </div>
@@ -111,18 +107,15 @@ function MatchRoomContent() {
               roomByMatch.review?.additionalProofDeadline &&
               new Date(roomByMatch.review.additionalProofDeadline) > new Date()
             ) ? (
-              <div className="relative overflow-hidden flex flex-col items-center justify-center py-20 text-center rounded-[2.5rem] border border-destructive/30 bg-destructive/5 backdrop-blur-xl px-8 shadow-2xl shadow-destructive/5">
-                <div className="absolute inset-0 bg-gradient-to-br from-destructive/10 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-destructive/10 blur-[80px] rounded-full pointer-events-none" />
-                
-                <div className="relative z-10 size-20 rounded-[1.5rem] bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-6 shadow-inner">
-                  <AlertTriangle className="size-10 text-destructive" />
+              <div className="relative overflow-hidden flex flex-col items-center justify-center py-16 text-center rounded-[2rem] border border-destructive/20 bg-destructive/5 px-8 shadow-sm">
+                <div className="relative z-10 size-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-5">
+                  <AlertTriangle className="size-8 text-destructive" />
                 </div>
                 
-                <h3 className="relative z-10 text-2xl md:text-3xl font-black font-heading tracking-tight text-foreground mb-3">
+                <h3 className="relative z-10 text-xl md:text-2xl font-black font-heading tracking-tight text-foreground mb-2">
                   Room Expired
                 </h3>
-                <p className="relative z-10 text-muted-foreground text-sm md:text-base max-w-md leading-relaxed font-medium">
+                <p className="relative z-10 text-muted-foreground text-sm max-w-md">
                   The match room for this fixture has expired. If the match is still scheduled or ongoing, a new room will be created automatically.
                 </p>
               </div>
@@ -151,7 +144,7 @@ export default function MatchRoomPage() {
       <SocketProvider>
         <Suspense
           fallback={
-            <div className="flex h-screen items-center justify-center bg-muted/10 font-display">
+            <div className="flex h-screen items-center justify-center bg-background font-display">
               <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card px-6 py-4 shadow-sm">
                 <Loader2 className="size-5 animate-spin text-primary" />
                 <span className="text-sm font-bold text-muted-foreground uppercase tracking-widest font-heading">

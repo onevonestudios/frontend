@@ -105,7 +105,7 @@ export function MatchRoomFeedbackCard({
     return (
       <div
         id="match-room-feedback"
-        className="relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-violet-500/25 bg-gradient-to-br from-violet-500/10 via-card/95 to-primary/5 p-8 shadow-lg backdrop-blur-xl"
+        className="relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-violet-500/25 bg-violet-500/5 p-8 shadow-sm"
       >
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-primary to-fuchsia-500 opacity-90" />
         <div className="flex flex-col items-center gap-3 text-center pt-2">
@@ -124,7 +124,7 @@ export function MatchRoomFeedbackCard({
   return (
     <div
       id="match-room-feedback"
-      className="relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-violet-500/25 bg-gradient-to-br from-violet-500/[0.07] via-card/95 to-primary/[0.06] p-6 sm:p-8 shadow-lg backdrop-blur-xl"
+      className="relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-violet-500/25 bg-violet-500/5 p-6 sm:p-8 shadow-sm"
     >
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-primary to-fuchsia-500 opacity-90" />
 
@@ -271,7 +271,7 @@ export function MatchRoomFeedbackCard({
             size="lg"
             disabled={isLoading}
             onClick={() => void handleSubmit()}
-            className="h-12 sm:h-14 rounded-2xl font-black uppercase tracking-wider shadow-lg shadow-violet-500/15 bg-gradient-to-r from-violet-600 to-primary hover:from-violet-500 hover:to-primary/90 px-8"
+            className="h-12 sm:h-14 rounded-xl font-bold px-8"
           >
             {isLoading ? (
               <>

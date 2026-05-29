@@ -160,56 +160,54 @@ function ScoreConfirmationCard({
   }, [deadline]);
 
   return (
-    <div className="flex flex-col gap-6 p-8 lg:p-10 rounded-[2rem] border border-blue-500/30 bg-blue-500/5 backdrop-blur-xl shadow-sm relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-primary to-blue-500" />
-
+    <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm">
       <div className="flex flex-col items-center gap-3">
-        <div className="size-16 rounded-full bg-blue-500/10 flex items-center justify-center">
+        <div className="size-16 rounded-xl bg-blue-500/10 flex items-center justify-center">
           <Users className="size-8 text-blue-500" />
         </div>
-        <h3 className="text-xl font-black font-heading tracking-tight text-center">
+        <h3 className="text-2xl font-black font-heading tracking-tight text-center">
           Confirm Final Score
         </h3>
-        <p className="text-sm text-muted-foreground font-medium text-center max-w-md">
+        <p className="text-sm text-muted-foreground text-center max-w-md">
           Both players must agree on the score. If you both confirm the same result, the match is
           instantly verified — no VOD review needed.
         </p>
         {deadline && timeLeft && (
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-2">
             Time remaining: <span className="font-mono text-foreground">{timeLeft}</span>
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-6">
+      <div className="flex items-center justify-center gap-8">
         <div className="flex items-center gap-2">
           <span
-            className={`size-3 rounded-full ${myConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
+            className={`size-2.5 rounded-full ${myConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
           />
-          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             You {myConfirmedAt ? "confirmed" : "pending"}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`size-3 rounded-full ${opponentConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
+            className={`size-2.5 rounded-full ${opponentConfirmedAt ? "bg-emerald-500" : "bg-muted-foreground/30"}`}
           />
-          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             Opponent {opponentConfirmedAt ? "confirmed" : "pending"}
           </span>
         </div>
       </div>
 
       {!myConfirmedAt && opponentConfirmedAt && (
-        <p className="text-sm font-medium text-center text-foreground/90 max-w-md -mt-2">
+        <p className="text-sm font-medium text-center text-amber-600 dark:text-amber-400 max-w-md -mt-2 bg-amber-500/10 py-2 px-4 rounded-lg border border-amber-500/20">
           Your opponent submitted this result. Confirm the score below or change it if you disagree.
         </p>
       )}
 
       {!myConfirmedAt ? (
         <>
-          <div className="grid grid-cols-2 gap-6 max-w-sm mx-auto w-full">
-            <div className="space-y-2 text-center">
+          <div className="grid grid-cols-2 gap-6 max-w-md mx-auto w-full">
+            <div className="space-y-3 text-center">
               <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                 {player1Name}
               </label>
@@ -219,10 +217,10 @@ function ScoreConfirmationCard({
                 value={confirmP1Score}
                 onChange={(e) => setConfirmP1Score(e.target.value)}
                 placeholder="0"
-                className="h-16 text-center text-3xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
+                className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
               />
             </div>
-            <div className="space-y-2 text-center">
+            <div className="space-y-3 text-center">
               <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                 {player2Name}
               </label>
@@ -232,20 +230,19 @@ function ScoreConfirmationCard({
                 value={confirmP2Score}
                 onChange={(e) => setConfirmP2Score(e.target.value)}
                 placeholder="0"
-                className="h-16 text-center text-3xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
+                className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-blue-500/20"
               />
             </div>
           </div>
 
-          <div className="flex justify-center">
+          <div className="flex justify-center mt-4">
             <Button
               onClick={onConfirm}
               disabled={
                 isConfirmingScore ||
                 !canSubmitEndMatchScores(confirmP1Score, confirmP2Score)
               }
-              size="lg"
-              className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-blue-500/20 w-full max-w-sm"
+              className="h-14 px-10 rounded-xl font-bold w-full max-w-sm text-base"
             >
               {isConfirmingScore ? (
                 <Loader2 className="size-5 animate-spin mr-2" />
@@ -874,25 +871,25 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     return (
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
         <div className="xl:col-span-8 flex flex-col gap-6 min-w-0">
-          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
+          <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm text-center">
             <div
-              className={`size-20 rounded-full flex items-center justify-center mb-2 ${
+              className={`size-16 rounded-xl flex items-center justify-center mb-2 ${
                 isForfeit ? "bg-amber-500/10" : "bg-emerald-500/10"
               }`}
             >
               {isForfeit ? (
-                <AlertTriangle className="size-10 text-amber-500" />
+                <AlertTriangle className="size-8 text-amber-500" />
               ) : (
-                <CheckCircle2 className="size-10 text-emerald-500" />
+                <CheckCircle2 className="size-8 text-emerald-500" />
               )}
             </div>
             <div>
-              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">
+              <h3 className="text-xl font-black font-heading tracking-tight mb-1">
                 {isForfeit ? "Match resolved (forfeit)" : "Match complete"}
               </h3>
-              <p className="text-muted-foreground font-medium max-w-sm">
+              <p className="text-muted-foreground text-sm max-w-sm">
                 Final score:{" "}
-                <span className="font-black text-foreground">
+                <span className="font-bold text-foreground">
                   {r.player1Score} – {r.player2Score}
                 </span>
                 {isForfeit && (
@@ -905,11 +902,10 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
             {room.match.leagueId && (
               <Link href={`/league/${room.match.leagueId}`}>
                 <Button
-                  size="lg"
-                  className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl gap-2"
+                  className="mt-2 h-12 px-6 rounded-xl font-bold gap-2"
                 >
                   Go to League Page
-                  <ArrowRight className="size-5" />
+                  <ArrowRight className="size-4" />
                 </Button>
               </Link>
             )}
@@ -926,51 +922,77 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
       {/* Left Column - Main Content */}
       <div className="xl:col-span-8 flex flex-col gap-6 min-w-0">
-        <div className="flex items-center justify-between p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm xl:sticky xl:top-20 xl:z-30 ring-1 ring-border/30">
-          <div className="flex items-center gap-4">
-            <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
-              <Shield className="size-6 text-primary" />
+        <div className="flex flex-col items-center justify-center py-6 sm:py-12">
+          <div className="flex items-center gap-3 mb-8 sm:mb-12">
+            <Badge
+              variant={
+                phase === "verified"
+                  ? "default"
+                  : phase === "grace_expired"
+                    ? "destructive"
+                    : phase === "score_confirmation"
+                      ? "outline"
+                      : phase === "processing_vod"
+                        ? "secondary"
+                        : phase === "proof_submission"
+                          ? proofSubmitted || hasServerRecordedMyProof
+                            ? "default"
+                            : "secondary"
+                          : "outline"
+              }
+              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest"
+            >
+              {phase === "ready" && "Ready to Start"}
+              {phase === "in_progress" && `Live • ${matchElapsed}`}
+              {phase === "submit_scores" && "Enter Scores"}
+              {phase === "score_confirmation" && "Confirm Score"}
+              {phase === "proof_submission" &&
+                (proofSubmitted || hasServerRecordedMyProof ? "Proof submitted" : "Submit Proof")}
+              {phase === "grace_expired" && "Submit Result"}
+              {phase === "processing_vod" && "Verifying"}
+              {phase === "verified" && "Verified"}
+            </Badge>
+            <div className="h-4 w-px bg-border/50" />
+            <span className="font-mono text-[10px] font-bold text-muted-foreground tracking-widest uppercase">
+              Room {roomCode}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between w-full max-w-3xl px-4 sm:px-0">
+            {/* Player 1 */}
+            <div className="flex flex-col items-center flex-1">
+              <div className="size-20 sm:size-28 rounded-full bg-muted/30 flex items-center justify-center mb-4 sm:mb-5 border border-border/50">
+                <span className="text-2xl sm:text-4xl font-black font-heading text-foreground/40">{player1Name.substring(0, 2).toUpperCase()}</span>
+              </div>
+              <p className="font-bold text-base sm:text-xl tracking-tight text-center line-clamp-1">{player1Name}</p>
             </div>
-            <div>
-              <p className="font-black font-heading tracking-tight text-lg">
-                {player1Name} <span className="text-muted-foreground mx-1">vs</span> {player2Name}
-              </p>
-              <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mt-1">Room: <span className="font-mono text-foreground">{roomCode}</span></p>
+            
+            {/* Center VS / Score */}
+            <div className="flex flex-col items-center justify-center shrink-0 px-4 sm:px-8">
+              {phase === "in_progress" ? (
+                <div className="flex items-center gap-4 sm:gap-8">
+                  <span className="text-5xl sm:text-7xl font-black font-heading tabular-nums text-foreground tracking-tighter">{p1Score}</span>
+                  <span className="text-3xl sm:text-4xl font-light text-muted-foreground/20">-</span>
+                  <span className="text-5xl sm:text-7xl font-black font-heading tabular-nums text-foreground tracking-tighter">{p2Score}</span>
+                </div>
+              ) : (
+                <span className="text-sm sm:text-base font-bold text-muted-foreground/30 uppercase tracking-[0.4em]">VS</span>
+              )}
+            </div>
+
+            {/* Player 2 */}
+            <div className="flex flex-col items-center flex-1">
+              <div className="size-20 sm:size-28 rounded-full bg-muted/30 flex items-center justify-center mb-4 sm:mb-5 border border-border/50">
+                <span className="text-2xl sm:text-4xl font-black font-heading text-foreground/40">{player2Name.substring(0, 2).toUpperCase()}</span>
+              </div>
+              <p className="font-bold text-base sm:text-xl tracking-tight text-center line-clamp-1">{player2Name}</p>
             </div>
           </div>
-          <Badge
-            variant={
-              phase === "verified"
-                ? "default"
-                : phase === "grace_expired"
-                  ? "destructive"
-                  : phase === "score_confirmation"
-                    ? "outline"
-                    : phase === "processing_vod"
-                      ? "secondary"
-                      : phase === "proof_submission"
-                        ? proofSubmitted || hasServerRecordedMyProof
-                          ? "default"
-                          : "secondary"
-                        : "outline"
-            }
-            className="px-4 py-1.5 text-xs font-black uppercase tracking-widest"
-          >
-            {phase === "ready" && "Ready"}
-            {phase === "in_progress" && `Live ${matchElapsed}`}
-            {phase === "submit_scores" && "Enter Scores"}
-            {phase === "score_confirmation" && "Confirm Score"}
-            {phase === "proof_submission" &&
-              (proofSubmitted || hasServerRecordedMyProof ? "Proof submitted" : "Submit Proof")}
-            {phase === "grace_expired" && "Submit Result"}
-            {phase === "processing_vod" && "Verifying"}
-            {phase === "verified" && "Verified"}
-          </Badge>
         </div>
 
         {showMatchRoomFeedback && (
           <div
-            className="flex flex-col gap-3 rounded-2xl border border-violet-500/35 bg-gradient-to-r from-violet-500/[0.12] via-card/90 to-primary/[0.08] p-4 shadow-md backdrop-blur-xl ring-1 ring-violet-500/20 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            className="flex flex-col gap-3 rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             role="region"
             aria-label="Pilot feedback reminder"
           >
@@ -979,10 +1001,10 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 <Sparkles className="size-5 text-violet-600 dark:text-violet-400" />
               </div>
               <div className="min-w-0">
-                <p className="font-black font-heading text-sm tracking-tight text-foreground">
+                <p className="font-bold text-sm text-foreground">
                   Pilot feedback is ready
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   The full form is further down this page — jump to it so you don&apos;t miss it.
                 </p>
               </div>
@@ -991,7 +1013,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               type="button"
               size="sm"
               variant="secondary"
-              className="h-10 shrink-0 border-violet-500/40 bg-background/90 font-black uppercase tracking-wider hover:bg-violet-500/10"
+              className="h-9 shrink-0 font-bold"
               onClick={scrollToMatchRoomFeedback}
             >
               Jump to form
@@ -1000,15 +1022,15 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {showStreamReplayCard && room && (
-          <div className="p-6 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm">
+          <div className="p-6 rounded-[2rem] border border-border/50 bg-card shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
                   <Video className="size-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-black font-heading tracking-tight">Stream replays</p>
-                  <p className="text-sm text-muted-foreground font-medium mt-1 max-w-lg">
+                  <p className="font-bold tracking-tight">Stream replays</p>
+                  <p className="text-sm text-muted-foreground mt-1 max-w-lg">
                     After the match, ensure to end your stream and Twitch turns the broadcast into a VOD (if enabled on the channel).
                     YouTube live streams usually stay on the same watch link as the archive.
                   </p>
@@ -1018,15 +1040,14 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="shrink-0 font-bold uppercase tracking-wider"
+                className="shrink-0 font-bold"
                 onClick={handleRefreshReplays}
                 disabled={isRefreshingReplays}
               >
                 {isRefreshingReplays ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  "Refresh links"
-                )}
+                  <Loader2 className="size-4 animate-spin mr-2" />
+                ) : null}
+                Refresh links
               </Button>
             </div>
             <div className="mt-5 space-y-3 border-t border-border/40 pt-5">
@@ -1087,11 +1108,11 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {room?.teamDetectionConfirmSuggestion && room.matchEndedAt && (
-          <div className="p-6 rounded-[2rem] border border-cyan-500/30 bg-cyan-500/5 backdrop-blur-xl shadow-sm space-y-4">
+          <div className="p-6 rounded-[2rem] border border-cyan-500/30 bg-cyan-500/5 shadow-sm space-y-4">
             <div className="flex items-start gap-3">
               <Shield className="size-5 text-cyan-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-black font-heading tracking-tight text-sm">
+                <p className="font-bold tracking-tight text-sm">
                   Confirm your club
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
@@ -1118,10 +1139,9 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 className="font-bold shrink-0"
               >
                 {isConfirmingTeam ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  "Save club"
-                )}
+                  <Loader2 className="size-4 animate-spin mr-2" />
+                ) : null}
+                Save club
               </Button>
             </div>
           </div>
@@ -1140,31 +1160,34 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {phase === "in_progress" && (
-          <div className="flex flex-col gap-8 p-8 lg:p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-primary to-emerald-500 animate-pulse" />
+          <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm">
             
             <div className="flex flex-col items-center justify-center gap-3">
-              <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-background border border-border/50 shadow-inner">
+              <div className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-muted/50 border border-border/50">
                 <Timer className="size-6 text-primary animate-pulse" />
-                <span className="text-4xl font-mono font-black tracking-widest">{matchElapsed}</span>
+                <span className="text-4xl font-mono font-black tracking-widest text-foreground">{matchElapsed}</span>
               </div>
-              <p className="text-center font-bold text-muted-foreground uppercase tracking-widest text-xs mt-2">
+              <p className="text-center font-bold text-primary text-xs flex items-center gap-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                </span>
                 Match in progress
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-6 max-w-md mx-auto w-full">
-              <div className="space-y-3 text-center">
-                <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player1Name}</label>
-                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/40 bg-background/60 px-3 py-2 min-h-10">
+            <div className="grid grid-cols-2 gap-6 max-w-2xl mx-auto w-full mt-4">
+              <div className="space-y-4 text-center">
+                <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">{player1Name}</label>
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 min-h-12">
                   {inProgressP1KitSwatch ? (
                     <span
-                      className="size-6 rounded-md border border-border/60 shadow-sm shrink-0 ring-1 ring-black/5"
+                      className="size-8 rounded-md border border-border/60 shrink-0"
                       style={inProgressP1KitSwatch}
                       aria-hidden
                     />
                   ) : null}
-                  <p className="text-[11px] font-semibold text-foreground/90 leading-snug text-center">
+                  <p className="text-xs font-bold text-foreground/90 leading-snug text-center">
                     {sideAndKitLine(room?.player1Side, room?.player1KitColor)}
                   </p>
                 </div>
@@ -1174,20 +1197,20 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   value={p1Score}
                   onChange={(e) => handleP1ScoreChange(e.target.value)}
                   placeholder="0"
-                  className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
+                  className="h-24 text-center text-5xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/30"
                 />
               </div>
-              <div className="space-y-3 text-center">
-                <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{player2Name}</label>
-                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/40 bg-background/60 px-3 py-2 min-h-10">
+              <div className="space-y-4 text-center">
+                <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">{player2Name}</label>
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 min-h-12">
                   {inProgressP2KitSwatch ? (
                     <span
-                      className="size-6 rounded-md border border-border/60 shadow-sm shrink-0 ring-1 ring-black/5"
+                      className="size-8 rounded-md border border-border/60 shrink-0"
                       style={inProgressP2KitSwatch}
                       aria-hidden
                     />
                   ) : null}
-                  <p className="text-[11px] font-semibold text-foreground/90 leading-snug text-center">
+                  <p className="text-xs font-bold text-foreground/90 leading-snug text-center">
                     {sideAndKitLine(room?.player2Side, room?.player2KitColor)}
                   </p>
                 </div>
@@ -1197,18 +1220,17 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                   value={p2Score}
                   onChange={(e) => handleP2ScoreChange(e.target.value)}
                   placeholder="0"
-                  className="h-20 text-center text-4xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/20"
+                  className="h-24 text-center text-5xl font-black font-heading rounded-2xl bg-background border-border/50 focus-visible:ring-primary/30"
                 />
               </div>
             </div>
 
-            <div className="flex justify-center mt-4">
+            <div className="flex justify-center mt-6">
               <Button
                 onClick={handleEnd}
                 disabled={isEnding || !canSubmitEndMatchScores(p1Score, p2Score)}
                 variant="destructive"
-                size="lg"
-                className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-rose-500/20 w-full max-w-md"
+                className="h-14 px-10 rounded-xl font-bold w-full max-w-md text-base"
               >
                 {isEnding ? (
                   <Loader2 className="size-5 animate-spin mr-2" />
@@ -1239,7 +1261,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         {phase === "proof_submission" && room && !proofSubmitted && !hasServerRecordedMyProof && (
           <>
             {isInfoRequested && room.review?.notes && (
-              <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+              <div className="flex items-start gap-3 p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 shadow-sm">
                 <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
                 <div>
                   <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
@@ -1248,7 +1270,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               </div>
             )}
             {isInfoRequested && !room.review?.notes && (
-              <div className="flex items-start gap-3 p-5 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm">
+              <div className="flex items-start gap-3 p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 shadow-sm">
                 <AlertTriangle className="size-5 mt-0.5 shrink-0 text-amber-500" />
                 <div>
                   <p className="text-sm font-bold text-amber-600 dark:text-amber-400">Admin requested additional proof</p>
@@ -1291,13 +1313,13 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {showProofSubmittedSummary && (
-          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
-            <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
-              <CheckCircle2 className="size-10 text-emerald-500" />
+          <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm text-center">
+            <div className="size-16 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2">
+              <CheckCircle2 className="size-8 text-emerald-500" />
             </div>
             <div>
-              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Submitted</h3>
-              <p className="text-muted-foreground font-medium max-w-sm">
+              <h3 className="text-xl font-black font-heading tracking-tight mb-1">Proof Submitted</h3>
+              <p className="text-muted-foreground text-sm max-w-sm">
                 Your proof is being verified. You'll be notified of the result shortly.
               </p>
             </div>
@@ -1305,24 +1327,23 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {phase === "grace_expired" && room && (
-          <div className="flex flex-col items-center gap-6 p-10 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 backdrop-blur-xl shadow-sm text-center">
-            <div className="size-20 rounded-full bg-amber-500/10 flex items-center justify-center mb-2">
-              <FileText className="size-10 text-amber-500" />
+          <div className="flex flex-col items-center gap-6 p-8 rounded-[2rem] border border-amber-500/30 bg-amber-500/5 shadow-sm text-center">
+            <div className="size-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-2">
+              <FileText className="size-8 text-amber-500" />
             </div>
             <div>
-              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Proof Window Closed</h3>
-              <p className="text-muted-foreground font-medium max-w-sm">
+              <h3 className="text-xl font-black font-heading tracking-tight mb-1">Proof Window Closed</h3>
+              <p className="text-muted-foreground text-sm max-w-sm">
                 The proof submission grace period has ended. You can still submit your match result manually on the league page — one player submits the score and the other confirms or disputes.
               </p>
             </div>
             {room.match?.leagueId && (
               <Link href={`/league/${room.match.leagueId}`}>
                 <Button
-                  size="lg"
-                  className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider shadow-xl shadow-amber-500/20 bg-amber-600 hover:bg-amber-500 gap-2"
+                  className="h-12 px-8 rounded-xl font-bold bg-amber-600 hover:bg-amber-500 gap-2"
                 >
                   Go to League Page
-                  <ArrowRight className="size-5" />
+                  <ArrowRight className="size-4" />
                 </Button>
               </Link>
             )}
@@ -1330,21 +1351,21 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {phase === "processing_vod" && room && (
-          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-primary/30 bg-primary/5 backdrop-blur-xl shadow-sm text-center">
-            <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-2">
-              <Loader2 className="size-10 text-primary animate-spin" />
+          <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-primary/30 bg-primary/5 shadow-sm text-center">
+            <div className="size-16 rounded-xl bg-primary/10 flex items-center justify-center mb-2">
+              <Loader2 className="size-8 text-primary animate-spin" />
             </div>
             <div>
-              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Verifying Stream Replay</h3>
-              <p className="text-muted-foreground font-medium max-w-sm">
+              <h3 className="text-xl font-black font-heading tracking-tight mb-1">Verifying Stream Replay</h3>
+              <p className="text-muted-foreground text-sm max-w-sm">
                 The match result has been submitted. Stream VOD analysis is running &mdash; the result will be confirmed shortly.
               </p>
               {(room.livePlayer1Score != null || room.match?.result) && (
-                <p className="mt-3 text-lg font-black text-foreground">
+                <p className="mt-4 text-lg font-black text-foreground">
                   {room.match?.result
                     ? `${room.match.result.player1Score} – ${room.match.result.player2Score}`
                     : `${room.livePlayer1Score ?? 0} – ${room.livePlayer2Score ?? 0}`}
-                  <span className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                  <span className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
                     Provisional score
                   </span>
                 </p>
@@ -1354,13 +1375,13 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
         )}
 
         {phase === "verified" && (
-          <div className="flex flex-col items-center gap-4 p-10 rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm text-center">
-            <div className="size-20 rounded-full bg-emerald-500/10 flex items-center justify-center mb-2">
-              <CheckCircle2 className="size-10 text-emerald-500" />
+          <div className="flex flex-col items-center gap-4 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm text-center">
+            <div className="size-16 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2">
+              <CheckCircle2 className="size-8 text-emerald-500" />
             </div>
             <div>
-              <h3 className="text-2xl font-black font-heading tracking-tight mb-2">Match Verified</h3>
-              <p className="text-muted-foreground font-medium max-w-sm">
+              <h3 className="text-xl font-black font-heading tracking-tight mb-1">Match Verified</h3>
+              <p className="text-muted-foreground text-sm max-w-sm">
                 This match has been verified successfully and standings have been updated.
               </p>
             </div>

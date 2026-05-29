@@ -28,10 +28,10 @@ export function showTwitchVodSetupToast(twitchLogin: string): void {
             if (!open) handleClose();
           }}
         >
-          <DialogContent className="max-w-2xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl">
-            <div className="relative flex flex-col flex-1 overflow-hidden">
+          <DialogContent className="max-w-4xl sm:max-w-3xl md:max-w-4xl w-[95vw] bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl max-h-[90dvh] flex flex-col">
+            <div className="relative flex flex-col sm:flex-row flex-1 overflow-y-auto overflow-x-hidden">
               {/* Header Section */}
-              <div className="relative p-8 sm:p-10 pb-8 border-b border-border/50 bg-[#9146FF]/5 shrink-0 overflow-hidden">
+              <div className="relative p-6 sm:p-10 border-b sm:border-b-0 sm:border-r border-border/50 bg-[#9146FF]/5 shrink-0 sm:w-2/5 flex flex-col justify-center overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-[#9146FF]/10 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#9146FF]/10 blur-[80px] rounded-full pointer-events-none" />
                 
@@ -40,17 +40,17 @@ export function showTwitchVodSetupToast(twitchLogin: string): void {
                     <Twitch className="size-4" />
                     Twitch Setup
                   </div>
-                  <DialogTitle className="text-3xl sm:text-4xl font-black font-heading tracking-tight text-foreground">
+                  <DialogTitle className="text-2xl sm:text-4xl font-black font-heading tracking-tight text-foreground">
                     Enable Twitch VODs
                   </DialogTitle>
-                  <DialogDescription className="text-muted-foreground text-base max-w-lg leading-relaxed">
+                  <DialogDescription className="text-muted-foreground text-sm sm:text-base leading-relaxed">
                     To participate in matches with Twitch, you need to enable VOD storage and publishing in your Twitch settings so we can verify your gameplay.
                   </DialogDescription>
                 </div>
               </div>
 
               {/* Body Section */}
-              <div className="p-8 sm:p-10 bg-background/50 relative z-10 space-y-8">
+              <div className="p-6 sm:p-10 bg-background/50 relative z-10 space-y-6 sm:space-y-8 sm:w-3/5 flex flex-col justify-between">
                 <div className="space-y-4 text-sm">
                   <p className="font-bold text-foreground uppercase tracking-widest text-[10px]">Instructions</p>
                   <ol className="ml-5 list-decimal space-y-3 text-muted-foreground">

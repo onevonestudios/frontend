@@ -111,24 +111,24 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
   return (
     <div className="fixed right-5 top-24 z-50 flex flex-col items-end gap-4 print:hidden">
       {isOpen && (
-        <div className="flex h-[32rem] w-[min(92vw,24rem)] flex-col overflow-hidden rounded-[24px] border border-border/50 bg-card/95 backdrop-blur-2xl shadow-2xl shadow-black/10 animate-in slide-in-from-bottom-4 fade-in duration-200">
-          <div className="flex shrink-0 items-center justify-between border-b border-border/50 bg-gradient-to-r from-primary/10 via-transparent to-transparent px-5 py-4">
+        <div className="flex h-[36rem] w-[min(92vw,24rem)] flex-col overflow-hidden rounded-2xl border border-border/50 bg-card shadow-xl animate-in slide-in-from-bottom-4 fade-in duration-200">
+          <div className="flex shrink-0 items-center justify-between border-b border-border/50 bg-muted/30 px-4 py-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
-                <MessageCircle className="size-5 text-primary" />
+              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
+                <MessageCircle className="size-4 text-primary" />
               </div>
               <div className="min-w-0">
-                <h3 className="truncate text-base font-black tracking-tight text-foreground leading-none mb-1">
+                <h3 className="truncate text-sm font-bold text-foreground leading-none mb-1">
                   Match Chat
                 </h3>
                 <div className="flex items-center gap-1.5">
                   <span
                     className={cn(
                       "inline-block size-1.5 rounded-full",
-                      connected ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-muted-foreground/40",
+                      connected ? "bg-emerald-500" : "bg-muted-foreground/40",
                     )}
                   />
-                  <p className="truncate text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                  <p className="truncate text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
                     {connected ? "Live" : "Connecting..."}
                   </p>
                 </div>
@@ -140,7 +140,7 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
               size="icon"
               onClick={() => setIsOpen(false)}
               aria-label="Close chat"
-              className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="size-8 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
               <X className="size-4" />
             </Button>
@@ -221,7 +221,7 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
             <div ref={bottomRef} />
           </div>
 
-          <div className="shrink-0 border-t border-border/50 bg-background/50 backdrop-blur-md p-3">
+          <div className="shrink-0 border-t border-border/50 bg-muted/30 p-3">
             <div className="relative flex items-center">
               <Input
                 value={draft}
@@ -235,20 +235,21 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
                 placeholder="Type a message..."
                 maxLength={MAX_LENGTH}
                 disabled={isSending}
-                className="h-11 w-full rounded-full border-border/50 bg-muted/50 pl-4 pr-12 text-sm shadow-inner focus-visible:ring-1 focus-visible:ring-primary"
+                className="h-10 w-full rounded-xl border-border/50 bg-background pl-3 pr-10 text-sm focus-visible:ring-1 focus-visible:ring-primary"
               />
               <Button
                 type="button"
                 size="icon"
+                variant="ghost"
                 disabled={isSending || !draft.trim()}
                 onClick={() => void submit()}
                 aria-label="Send message"
-                className="absolute right-1 top-1 bottom-1 size-9 shrink-0 rounded-full transition-transform active:scale-95"
+                className="absolute right-1 top-1 bottom-1 size-8 shrink-0 rounded-lg transition-transform active:scale-95"
               >
                 {isSending ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  <Send className="size-4 ml-0.5" />
+                  <Send className="size-4 text-primary" />
                 )}
               </Button>
             </div>
@@ -260,18 +261,18 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="group relative flex h-14 items-center gap-3 rounded-full bg-primary pl-5 pr-6 text-sm font-bold text-primary-foreground shadow-2xl shadow-primary/30 transition-all hover:scale-105 hover:bg-primary/90 active:scale-95"
+          className="group relative flex h-12 items-center gap-2.5 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:bg-primary/90 active:scale-95"
           aria-label="Open match chat"
         >
           <div className="relative flex items-center justify-center">
-            <MessageCircle className="size-6 transition-transform group-hover:scale-110" />
+            <MessageCircle className="size-5 transition-transform group-hover:scale-110" />
             {unread > 0 && (
-              <span className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full border-2 border-primary bg-destructive text-[10px] font-black text-destructive-foreground animate-in zoom-in">
+              <span className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full border-2 border-primary bg-destructive text-[9px] font-bold text-destructive-foreground animate-in zoom-in">
                 {unread > 9 ? "9+" : unread}
               </span>
             )}
           </div>
-          <span className="tracking-wide">Match Chat</span>
+          <span>Match Chat</span>
         </button>
       )}
     </div>

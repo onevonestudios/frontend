@@ -268,6 +268,10 @@ const Dashboard = () => {
 
   const displayEligibility = myEligibility ?? (isDummyDataEnabled() ? DUMMY_ELIGIBILITY : null);
 
+  const liveMatchHubHref = nextMatch?.match?.id
+    ? `/dashboard/match-room?matchId=${encodeURIComponent(String(nextMatch.match.id))}`
+    : "/dashboard/match-room";
+
   // Primary league for Current Standing (prefer nextMatch league, else first myLeague)
   const primaryLeague = useMemo(() => {
     const isDummy = nextMatch?.leagueId === "dummy-league-id";
@@ -445,7 +449,7 @@ const Dashboard = () => {
                     {nextMatch?.isLive ? (
                       <div className="flex flex-wrap items-center gap-4">
                         <Button className={cn("h-14 px-8 rounded-2xl font-black uppercase tracking-wide text-sm hover:-translate-y-1 transition-all", nextMatch.isLive ? "bg-emerald-500 hover:bg-emerald-400 text-white" : "bg-white text-black hover:bg-white/90")} asChild>
-                          <Link href={nextMatch.isChampionsLeague ? `/champions-league/bracket?championsLeagueId=${nextMatch.championsLeagueId}` : `/league/${nextMatch.leagueId}`}>
+                          <Link href={liveMatchHubHref}>
                             {nextMatch.isLive ? "Enter Match Hub" : "View Match Details"}
                           </Link>
                         </Button>

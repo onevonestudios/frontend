@@ -77,7 +77,7 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
     <div className="flex flex-col gap-6">
       {/* Stream Embed Section */}
       {showEmbed && gate?.featuredEmbed ? (
-        <div className="rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm overflow-hidden flex flex-col">
+        <div className="rounded-[2rem] border border-border/50 bg-card shadow-sm overflow-hidden flex flex-col">
           <div className="p-4 border-b border-border/50 bg-muted/20 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Video className="size-4 text-primary" />
@@ -141,7 +141,7 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
           </p>
         </div>
       ) : (
-        <div className="rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[240px]">
+        <div className="rounded-[2rem] border border-border/50 bg-card shadow-sm p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[240px]">
           <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center">
             <Video className="size-5 text-muted-foreground" />
           </div>
@@ -155,82 +155,42 @@ export function MatchRoomSidebar({ room, gate, isGateLoading }: MatchRoomSidebar
       )}
 
       {/* Match Details Section */}
-      <div className="rounded-[2rem] border border-border/50 bg-card/90 backdrop-blur-xl shadow-sm p-6 space-y-6">
-        <div className="flex items-center gap-2">
-          <Info className="size-5 text-primary" />
-          <h3 className="font-black font-heading tracking-tight text-lg">Match Info</h3>
-        </div>
+      <div className="flex flex-col gap-5 p-6 sm:p-8 rounded-[2rem] border border-border/40 bg-card shadow-sm">
+        <h3 className="text-xl font-black font-heading tracking-tight">Match Info</h3>
 
         {showStreamSetupInInfo && streamSetupLabel && (
-          <div
-            className={`rounded-2xl border px-4 py-3 flex items-center gap-3 ${
-              streamSetupLabel === "Expired" || gate?.streamSetupExpired
-                ? "border-destructive/40 bg-destructive/10"
-                : "border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/15"
-            }`}
-          >
-            <Clock
-              className={`size-6 shrink-0 ${
-                streamSetupLabel === "Expired" || gate?.streamSetupExpired
-                  ? "text-destructive"
-                  : "text-amber-700 dark:text-amber-400"
-              }`}
-              aria-hidden
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Stream setup time left
-              </p>
-              <p
-                className={`font-black font-heading tracking-tight tabular-nums leading-none mt-1 ${
-                  streamSetupLabel === "Expired" || gate?.streamSetupExpired
-                    ? "text-lg text-destructive"
-                    : "text-3xl text-foreground"
-                }`}
-              >
-                {streamSetupLabel === "Expired" || gate?.streamSetupExpired
-                  ? "Expired"
-                  : streamSetupLabel}
-              </p>
-            </div>
+          <div className="flex items-center justify-between py-3 border-b border-border/40">
+            <span className="text-sm font-medium text-muted-foreground">Stream setup</span>
+            <span className={`font-mono font-bold ${streamSetupLabel === "Expired" || gate?.streamSetupExpired ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+              {streamSetupLabel === "Expired" || gate?.streamSetupExpired ? "Expired" : streamSetupLabel}
+            </span>
           </div>
         )}
 
-        <div className="space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
-              Verification Code
-            </p>
-            <p className="font-mono font-black text-xl tracking-[0.2em] text-primary">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Verification Code</span>
+            <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
               {gate?.verificationCode ?? room.verificationCode ?? "—"}
-            </p>
+            </span>
+          </div>
+          
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Format</span>
+            <span className="text-sm font-bold text-foreground">1v1</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
-                Format
-              </p>
-              <p className="text-sm font-medium">1v1</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
-                Platform
-              </p>
-              <p className="text-sm font-medium">Crossplay</p>
-            </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Platform</span>
+            <span className="text-sm font-bold text-foreground">Crossplay</span>
           </div>
 
           {gate && (
-            <div className="pt-4 border-t border-border/50">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                  Trust Level
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="size-4 text-emerald-600" />
-                  <span className="text-sm font-bold">{gate.trustLevel}</span>
-                </div>
+            <div className="flex items-center justify-between pt-4 border-t border-border/40">
+              <span className="text-sm font-medium text-muted-foreground">Trust Level</span>
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck className="size-4 text-emerald-500" />
+                <span className="text-sm font-bold text-foreground">{gate.trustLevel}</span>
               </div>
             </div>
           )}

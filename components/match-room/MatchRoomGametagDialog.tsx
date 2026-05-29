@@ -100,42 +100,24 @@ export function MatchRoomGametagDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md overflow-hidden rounded-2xl border-border/50 bg-card p-0 shadow-2xl sm:max-w-lg">
-        <div className="relative border-b border-border/50 bg-gradient-to-br from-primary/10 via-background to-background px-6 py-6">
-          <div className="absolute right-14 top-6 rounded-full border border-primary/15 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary">
-            Required
-          </div>
-          <DialogHeader className="max-w-[82%] text-left">
-            <div className="mb-3 flex size-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-sm">
-              <Gamepad2 className="size-6" />
-            </div>
-            <DialogTitle className="font-heading text-2xl font-black tracking-tight">
-              {showEditor ? (hasGametag ? "Update your gametag" : "Add your gametag") : "Confirm your gametag"}
-            </DialogTitle>
-            <DialogDescription className="pt-1 text-sm font-medium leading-relaxed text-muted-foreground">
-              Your opponent needs this EA FC handle to add you before kick off.
-            </DialogDescription>
-          </DialogHeader>
-        </div>
+      <DialogContent className="max-w-md overflow-hidden rounded-[2rem] border-border/40 bg-background p-6 sm:p-8 shadow-2xl sm:max-w-lg">
+        <DialogHeader className="text-left space-y-3">
+          <DialogTitle className="text-2xl font-black font-heading tracking-tight">
+            {showEditor ? (hasGametag ? "Update your gametag" : "Add your gametag") : "Confirm your gametag"}
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+            Your opponent needs this EA FC handle to add you before kick off. Please double-check your spelling and symbols.
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="space-y-5 px-6 py-5">
-          <div className="flex gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm">
-            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div>
-              <p className="font-bold text-foreground">Double-check spelling and symbols.</p>
-              <p className="mt-1 text-muted-foreground">
-                This should be your exact <strong className="text-foreground">EA / PSN ID</strong>, with no spaces.
-              </p>
-            </div>
-          </div>
-
+        <div className="py-2">
           {isLoading ? (
-            <div className="flex items-center justify-center rounded-2xl border border-border/50 bg-muted/20 py-10">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
             </div>
           ) : showEditor ? (
             <div className="space-y-3">
-              <label htmlFor="match-room-gametag" className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+              <label htmlFor="match-room-gametag" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 EA / PSN ID
               </label>
               <input
@@ -149,34 +131,32 @@ export function MatchRoomGametagDialog({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSave();
                 }}
-                className="h-14 w-full rounded-2xl border-2 border-border/60 bg-background px-4 text-base font-black tracking-tight shadow-sm transition-all placeholder:text-muted-foreground/60 focus:border-primary focus:ring-0"
+                className="h-14 w-full rounded-xl border border-border/50 bg-transparent px-4 text-lg font-medium transition-all placeholder:text-muted-foreground/40 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
                 placeholder="Your Gamertag"
                 aria-invalid={!!error}
               />
               <div className="flex items-center justify-between gap-3 text-xs">
-                <p className={error ? "font-bold text-destructive" : "font-medium text-muted-foreground"}>
-                  {error ?? "2-50 characters. Spaces are not allowed."}
+                <p className={error ? "font-medium text-destructive" : "text-muted-foreground"}>
+                  {error ?? "No spaces allowed."}
                 </p>
-                <span className="shrink-0 font-mono font-bold text-muted-foreground">
+                <span className="shrink-0 font-mono text-muted-foreground">
                   {value.trim().length}/{GAMETAG_MAX_LEN}
                 </span>
               </div>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-border/50 bg-background shadow-sm">
-              <div className="border-b border-border/50 bg-muted/30 px-4 py-3">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Current EA / PSN ID</p>
-              </div>
-              <div className="flex items-center justify-between gap-3 p-4">
-                <p className="min-w-0 truncate font-heading text-2xl font-black tracking-tight text-foreground">{currentGametag}</p>
+            <div className="flex flex-col gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Current EA / PSN ID</p>
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-border/40 bg-muted/10 px-5 py-4">
+                <p className="min-w-0 truncate text-xl font-bold tracking-tight text-foreground">{currentGametag}</p>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setIsEditing(true)}
-                  className="shrink-0 rounded-xl font-bold"
+                  className="shrink-0 rounded-lg font-bold text-muted-foreground hover:text-foreground"
                 >
-                  <Pencil className="size-4 mr-1" /> Edit
+                  <Pencil className="size-3.5 mr-1.5" /> Edit
                 </Button>
               </div>
             </div>
@@ -184,31 +164,31 @@ export function MatchRoomGametagDialog({
         </div>
 
         {!isLoading && (
-          <DialogFooter className="gap-2 border-t border-border/50 bg-muted/20 px-6 py-4 sm:gap-2">
+          <DialogFooter className="gap-3 sm:gap-3 pt-4">
             {showEditor ? (
               <>
                 {hasGametag && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     onClick={() => {
                       setIsEditing(false);
                       setError(null);
                     }}
                     disabled={isSaving}
-                    className="rounded-xl font-bold"
+                    className="rounded-xl font-bold h-12 px-6"
                   >
                     Cancel
                   </Button>
                 )}
-                <Button type="button" onClick={() => void handleSave()} disabled={isSaving} className="rounded-xl font-bold shadow-sm">
-                  {isSaving ? <Loader2 className="size-4 animate-spin mr-2" /> : <UserPlus className="size-4 mr-2" />}
+                <Button type="button" onClick={() => void handleSave()} disabled={isSaving} className="rounded-xl font-bold h-12 px-8 w-full sm:w-auto">
+                  {isSaving ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                   Save gametag
                 </Button>
               </>
             ) : (
-              <Button type="button" onClick={handleConfirm} className="w-full rounded-xl font-black shadow-sm sm:w-auto">
-                <CheckCircle2 className="size-4 mr-2" /> Yes, this is correct
+              <Button type="button" onClick={handleConfirm} className="w-full rounded-xl font-bold h-14 text-base">
+                Yes, this is correct
               </Button>
             )}
           </DialogFooter>
