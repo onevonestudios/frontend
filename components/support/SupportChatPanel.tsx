@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
     useGetMySupportConversationQuery,
     useSendSupportMessageMutation,
+    useMarkMySupportConversationReadMutation,
     type SupportMessage as SupportMessageType,
 } from "@/lib/redux/features/support/supportApiSlice";
 import { format } from "date-fns";
@@ -33,12 +34,21 @@ export function SupportChatPanel({
         pollingInterval: skipConversation ? 0 : 10_000,
     });
     const [sendMessage, { isLoading: isSending }] = useSendSupportMessageMutation();
+    const [markRead] = useMarkMySupportConversationReadMutation();
 
     useEffect(() => {
         if (!skipConversation && conversation?.messages?.length) {
             messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
         }
     }, [skipConversation, conversation?.messages?.length]);
+
+    // While the panel is visible, mark staff replies as read so the unread badge clears.
+    const unreadCount = conversation?.unreadCount ?? 0;
+    useEffect(() => {
+        if (!skipConversation && unreadCount > 0) {
+            markRead();
+        }
+    }, [skipConversation, unreadCount, markRead]);
 
     const handleSend = async () => {
         const body = inputValue.trim();

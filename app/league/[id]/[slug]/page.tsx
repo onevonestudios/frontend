@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -404,6 +404,14 @@ const LeagueDetails = () => {
         requesterName: string;
     } | null>(null);
 
+    // Deep-linking to a specific fixture (e.g. from a reschedule email/notification
+    // link like ?tab=matches&matchId=<id>): scroll to + highlight the match card,
+    // and auto-open the reschedule review when the user is the opponent who must respond.
+    const matchIdFromUrl = searchParams.get("matchId");
+    const matchCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+    const [highlightedMatchId, setHighlightedMatchId] = useState<string | null>(null);
+    const handledMatchDeepLinkRef = useRef<string | null>(null);
+
     // Admin edit form state (initialized from league)
     const [editStatus, setEditStatus] = useState<string>("");
     const [editSeasonStart, setEditSeasonStart] = useState<Date | undefined>(undefined);
@@ -786,6 +794,62 @@ const LeagueDetails = () => {
             return fixtureSortOrder === "asc" ? dA - dB : dB - dA;
         });
     }, [matches, showMyFixturesOnly, user?.id, fixtureSortOrder]);
+
+    useEffect(() => {
+        if (!matchIdFromUrl) return;
+        if (handledMatchDeepLinkRef.current === matchIdFromUrl) return;
+        const target = (matches as any[]).find((m: any) => m.id === matchIdFromUrl);
+        if (!target) return; // matches not loaded yet, or not in this league
+
+        handledMatchDeepLinkRef.current = matchIdFromUrl;
+
+        // Ensure the fixture is actually rendered: land on the Matches tab and, if
+        // the default "my fixtures" filter would hide it (e.g. an admin), show all.
+        setMainTab("matches");
+        const isMine =
+            user?.id && (target.player1Id === user.id || target.player2Id === user.id);
+        if (!isMine) setShowMyFixturesOnly(false);
+
+        // If the user is the opponent of a still-pending request, open the review
+        // dialog straight away so they can approve/decline without hunting for it.
+        const pendingRequest = (target.rescheduleRequests as any[])?.[0];
+        const requesterId =
+            pendingRequest?.requestedById ?? pendingRequest?.requestedBy?.id;
+        const isOpponent = Boolean(
+            pendingRequest && user?.id && requesterId && requesterId !== user.id,
+        );
+        if (pendingRequest && isOpponent) {
+            setRescheduleReviewOpen({
+                requestId: pendingRequest.id,
+                currentScheduledIso: String(
+                    target.scheduledDate ?? target.scheduledAt ?? "",
+                ),
+                proposedScheduledIso: String(
+                    pendingRequest.proposedScheduledDate ?? "",
+                ),
+                requesterName:
+                    pendingRequest.requestedBy?.profile?.displayName?.trim() ||
+                    "Your opponent",
+            });
+        }
+
+        // Scroll to + highlight the card once the tab/list has rendered.
+        setHighlightedMatchId(matchIdFromUrl);
+        const scrollTimer = setTimeout(() => {
+            matchCardRefs.current[matchIdFromUrl]?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+        }, 250);
+        const clearHighlightTimer = setTimeout(
+            () => setHighlightedMatchId(null),
+            4000,
+        );
+        return () => {
+            clearTimeout(scrollTimer);
+            clearTimeout(clearHighlightTimer);
+        };
+    }, [matchIdFromUrl, matches, user?.id]);
 
     const canRegenerateFixtures =
         isAdmin &&
@@ -1953,9 +2017,14 @@ const LeagueDetails = () => {
                                                 return (
                                                     <div
                                                         key={match.id}
+                                                        id={`match-${match.id}`}
+                                                        ref={(el) => {
+                                                            matchCardRefs.current[match.id] = el;
+                                                        }}
                                                         className={cn(
                                                             "group relative flex flex-col rounded-2xl border bg-card/40 backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/60 hover:-translate-y-1 overflow-hidden",
-                                                            isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50"
+                                                            isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50",
+                                                            highlightedMatchId === match.id && "ring-2 ring-amber-500 border-amber-500/60 animate-pulse"
                                                         )}
                                                     >
                                                         <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">

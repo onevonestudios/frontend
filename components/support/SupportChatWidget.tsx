@@ -5,12 +5,20 @@ import { MessageSquare } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track";
 import { usePathname } from "next/navigation";
 import { SupportChatPanel } from "./SupportChatPanel";
+import { useGetMySupportConversationQuery } from "@/lib/redux/features/support/supportApiSlice";
 
 const OPEN_SUPPORT_CHAT_EVENT = "open-support-chat";
 
 export function SupportChatWidget() {
     const [open, setOpen] = useState(false);
     const pathname = usePathname() ?? "";
+
+    // Poll for unread staff replies so the closed FAB can show a badge. Reading
+    // the conversation does not mark anything read — that only happens in the panel.
+    const { data: conversation } = useGetMySupportConversationQuery(undefined, {
+        pollingInterval: open ? 0 : 30_000,
+    });
+    const unreadCount = conversation?.unreadCount ?? 0;
 
     useEffect(() => {
         const handler = () => {
@@ -44,7 +52,13 @@ export function SupportChatWidget() {
                 >
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/20 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity" />
                     <MessageSquare className="size-7" />
-                    <div className="absolute -top-1 -right-1 size-4 bg-rose-500 rounded-full border-2 border-background flex items-center justify-center animate-pulse" />
+                    {unreadCount > 0 && (
+                        <div className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-rose-500 rounded-full border-2 border-background flex items-center justify-center animate-pulse">
+                            <span className="text-[10px] font-bold leading-none text-white">
+                                {unreadCount > 9 ? "9+" : unreadCount}
+                            </span>
+                        </div>
+                    )}
                 </button>
             )}
         </div>

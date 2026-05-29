@@ -10,6 +10,7 @@ import {
     useGetSupportConversationsQuery,
     useGetSupportConversationByIdQuery,
     useReplySupportConversationMutation,
+    useMarkSupportConversationReadMutation,
     type SupportConversationListItem,
     type SupportMessage as SupportMessageType,
 } from "@/lib/redux/features/support/supportApiSlice";
@@ -41,12 +42,21 @@ export default function AdminSupportPage() {
         { skip: !selectedId, pollingInterval: selectedId ? 5_000 : 0 }
     );
     const [reply, { isLoading: isSending }] = useReplySupportConversationMutation();
+    const [markRead] = useMarkSupportConversationReadMutation();
 
     useEffect(() => {
         if (conversation?.messages?.length) {
             messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
         }
     }, [conversation?.messages?.length]);
+
+    // Mark the user's messages as read once an admin opens the conversation.
+    const selectedUnread = conversation?.unreadCount ?? 0;
+    useEffect(() => {
+        if (selectedId && selectedUnread > 0) {
+            markRead(selectedId);
+        }
+    }, [selectedId, selectedUnread, markRead]);
 
     const handleSend = async () => {
         const body = inputValue.trim();
@@ -274,16 +284,25 @@ function ConversationListItem({
                         )}>
                             {item.userDisplayName}
                         </span>
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap flex-shrink-0 mt-0.5">
-                            {item.lastMessageAt
-                                ? format(new Date(item.lastMessageAt), "MMM d")
-                                : format(new Date(item.updatedAt), "MMM d")}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-shrink-0 mt-0.5">
+                            {item.unreadCount > 0 && (
+                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                                    {item.unreadCount > 9 ? "9+" : item.unreadCount}
+                                </span>
+                            )}
+                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                {item.lastMessageAt
+                                    ? format(new Date(item.lastMessageAt), "MMM d")
+                                    : format(new Date(item.updatedAt), "MMM d")}
+                            </span>
+                        </div>
                     </div>
 
                     <p className={cn(
                         "text-xs line-clamp-2 leading-relaxed",
-                        isSelected ? "text-foreground/80" : "text-muted-foreground"
+                        item.unreadCount > 0 && !isSelected
+                            ? "text-foreground font-semibold"
+                            : isSelected ? "text-foreground/80" : "text-muted-foreground"
                     )}>
                         {item.lastMessagePreview ?? "No messages"}
                     </p>

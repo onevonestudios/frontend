@@ -7,6 +7,8 @@ export interface SupportMessage {
     senderId: string;
     isFromStaff: boolean;
     senderDisplayName: string | null;
+    readAt: string | null;
+    isRead: boolean;
 }
 
 export interface SupportConversation {
@@ -16,6 +18,8 @@ export interface SupportConversation {
     createdAt: string;
     updatedAt: string;
     userDisplayName?: string | null;
+    /** Messages awaiting the viewer's attention (staff replies for users, user messages for staff). */
+    unreadCount: number;
     messages: SupportMessage[];
 }
 
@@ -28,6 +32,8 @@ export interface SupportConversationListItem {
     userDisplayName: string;
     lastMessagePreview: string | null;
     lastMessageAt: string | null;
+    /** Number of messages from the user that staff have not read yet. */
+    unreadCount: number;
 }
 
 export interface SupportConversationsListResult {
@@ -56,6 +62,18 @@ export const supportApiSlice = apiSlice.injectEndpoints({
             }),
             transformResponse: transformResponse<SupportConversation>,
             invalidatesTags: ['Support', 'AdminActionQueue'],
+        }),
+
+        markMySupportConversationRead: builder.mutation<SupportConversation | null, void>({
+            query: () => ({
+                url: '/support/conversation/read',
+                method: 'POST',
+            }),
+            transformResponse: (response: { status: boolean; message: string; data: SupportConversation | null }) => {
+                if (response.status) return response.data ?? null;
+                throw new Error(response.message || 'API request failed');
+            },
+            invalidatesTags: ['Support'],
         }),
 
         getSupportConversations: builder.query<
@@ -110,13 +128,42 @@ export const supportApiSlice = apiSlice.injectEndpoints({
                 }
             },
         }),
+
+        markSupportConversationRead: builder.mutation<SupportConversation, string>({
+            query: (conversationId) => ({
+                url: `/support/conversations/${conversationId}/read`,
+                method: 'POST',
+            }),
+            transformResponse: transformResponse<SupportConversation>,
+            invalidatesTags: (_result, _error, conversationId) => [
+                'Support',
+                'AdminActionQueue',
+                { type: 'Support' as const, id: conversationId },
+            ],
+            async onQueryStarted(conversationId, { dispatch, queryFulfilled }) {
+                try {
+                    const { data } = await queryFulfilled;
+                    dispatch(
+                        supportApiSlice.util.updateQueryData(
+                            'getSupportConversationById',
+                            conversationId,
+                            () => data
+                        )
+                    );
+                } catch {
+                    // Refetch will happen via invalidation on error
+                }
+            },
+        }),
     }),
 });
 
 export const {
     useGetMySupportConversationQuery,
     useSendSupportMessageMutation,
+    useMarkMySupportConversationReadMutation,
     useGetSupportConversationsQuery,
     useGetSupportConversationByIdQuery,
     useReplySupportConversationMutation,
+    useMarkSupportConversationReadMutation,
 } = supportApiSlice;
