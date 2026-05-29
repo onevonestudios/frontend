@@ -46,7 +46,9 @@ export function middleware(request: NextRequest) {
     // Unauthenticated access to /admin/* (excluding /admin/signin) → redirect to admin signin
     const isAdminRoute = pathname.startsWith('/admin');
     const signInUrl = new URL(isAdminRoute ? '/admin/signin' : '/signin', request.url);
-    signInUrl.searchParams.set('redirect', pathname);
+    // Preserve the query string (e.g. a reschedule email's ?tab=matches&matchId=...)
+    // so the deep link survives the sign-in round-trip. (Hash never reaches the server.)
+    signInUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(signInUrl);
   }
 

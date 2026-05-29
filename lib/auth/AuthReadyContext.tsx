@@ -9,9 +9,9 @@ import {
     type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
-import { API_BASE_URL } from "@/lib/redux/api/apiSlice";
-import { getMemoryAccessToken, setMemoryAccessToken } from "@/lib/auth/accessTokenMemory";
+import { getMemoryAccessToken } from "@/lib/auth/accessTokenMemory";
 import { isGuestAuthPath } from "@/lib/auth/guestAuthRoutes";
+import { refreshAccessToken } from "@/lib/auth/refreshManager";
 
 const AuthReadyContext = createContext(false);
 
@@ -33,30 +33,24 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
             return;
         }
 
+        let cancelled = false;
         void (async () => {
-            try {
-                if (!getMemoryAccessToken()) {
-                    const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-                        method: "POST",
-                        credentials: "include",
-                        headers: { "Content-Type": "application/json" },
-                        body: "{}",
-                    });
-                    const json = (await res.json()) as {
-                        status?: boolean;
-                        data?: { accessToken?: string };
-                    };
-                    if (json?.status && json?.data?.accessToken) {
-                        setMemoryAccessToken(json.data.accessToken);
-                        window.dispatchEvent(new CustomEvent("auth-token-set"));
-                    }
-                }
-            } catch {
-                /* ignore */
-            } finally {
+            // Only restore if we don't already have a token. refreshAccessToken()
+            // is single-flighted, so a pathname change mid-bootstrap (e.g. the
+            // /league/[id] → slug redirect from a reschedule email link) reuses the
+            // in-flight request instead of firing a second refresh that would trip
+            // the backend's refresh-token reuse-detection and log the user out.
+            if (!getMemoryAccessToken()) {
+                await refreshAccessToken();
+            }
+            if (!cancelled) {
                 setAuthReady(true);
             }
         })();
+
+        return () => {
+            cancelled = true;
+        };
     }, [pathname]);
 
     const value = useMemo(() => authReady, [authReady]);

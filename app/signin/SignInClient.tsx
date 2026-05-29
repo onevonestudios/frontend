@@ -62,7 +62,12 @@ function SignInContent() {
         description: "You have successfully signed in.",
       });
 
-      const redirectUrl = searchParams.get("redirect") || "/dashboard";
+      // Only honor same-origin relative redirects (blocks //evil.com and absolute URLs).
+      const rawRedirect = searchParams.get("redirect");
+      const redirectUrl =
+        rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+          ? rawRedirect
+          : "/dashboard";
       router.push(redirectUrl);
 
       queueMicrotask(() => {

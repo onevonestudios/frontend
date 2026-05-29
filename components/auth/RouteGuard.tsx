@@ -23,6 +23,20 @@ function hasAnyPermission(permissions: string[] | undefined, required: string[])
 }
 
 /**
+ * Reads the `?redirect=` param from the current URL, returning it only when it is
+ * a safe same-origin relative path (blocks `//evil.com` and absolute URLs). Used
+ * so signing in from a guarded deep link (e.g. a reschedule email) returns the
+ * user to the page they originally requested instead of the default dashboard.
+ */
+function getSafeRedirectTarget(): string | null {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("redirect");
+    if (!raw) return null;
+    if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+    return raw;
+}
+
+/**
  * Client-side route guard component
  * - requireAuth: Redirects to signin if not authenticated
  * - requireGuest: Redirects to /dashboard (users) or /admin/dashboard (admins) if authenticated
@@ -70,7 +84,12 @@ export function RouteGuard({
         // If route requires authentication and user is not authenticated
         if (requireAuth && !auth) {
             const base = pathname?.startsWith("/admin") ? "/admin/signin" : "/signin";
-            const signInUrl = `${base}?redirect=${encodeURIComponent(pathname)}`;
+            // Preserve query + hash (e.g. a reschedule email's ?tab=matches&matchId=...)
+            // so the deep link survives the sign-in redirect and the target page can
+            // act on it (auto-open the reschedule review, scroll to the fixture, etc.).
+            const search = typeof window !== "undefined" ? window.location.search + window.location.hash : "";
+            const target = `${pathname ?? ""}${search}`;
+            const signInUrl = `${base}?redirect=${encodeURIComponent(target)}`;
             router.push(signInUrl);
             return;
         }
@@ -91,9 +110,15 @@ export function RouteGuard({
             return;
         }
 
-        // If route requires guest (auth pages) and user is authenticated
-        // Redirect admins to admin dashboard, regular users to user dashboard
+        // If route requires guest (auth pages) and user is authenticated:
+        // honor an explicit ?redirect= target (e.g. a deep link the user was sent
+        // to sign in for), otherwise fall back to the role's default dashboard.
         if (requireGuest && auth) {
+            const redirectTarget = getSafeRedirectTarget();
+            if (redirectTarget) {
+                router.push(redirectTarget);
+                return;
+            }
             // Wait for user data to decide where to redirect
             if (isUserLoading) return;
             if (isAdmin) {

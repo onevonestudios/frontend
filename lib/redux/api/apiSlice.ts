@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery, BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import { getMemoryAccessToken, setMemoryAccessToken } from '@/lib/auth/accessTokenMemory';
+import { refreshAccessToken } from '@/lib/auth/refreshManager';
 
 // Use relative path in browser so Next.js rewrites proxy to backend (avoids CORS).
 // Server-side fetches use full URL when NEXT_PUBLIC_API_URL is set.
@@ -60,7 +61,10 @@ export const clearTokensAndRedirect = (): void => {
     const pathname = window.location.pathname;
     const isAdminRoute = pathname.startsWith('/admin');
     const base = isAdminRoute ? '/admin/signin' : '/signin';
-    const signInUrl = pathname && pathname !== base ? `${base}?redirect=${encodeURIComponent(pathname)}` : base;
+    // Preserve the full target (path + query + hash) so deep links such as a
+    // reschedule email's ?tab=matches&matchId=... survive the sign-in round-trip.
+    const target = `${pathname}${window.location.search}${window.location.hash}`;
+    const signInUrl = pathname && pathname !== base ? `${base}?redirect=${encodeURIComponent(target)}` : base;
 
     const accessToken = getMemoryAccessToken();
 
@@ -105,10 +109,6 @@ const baseQuery = fetchBaseQuery({
     },
 });
 
-// Mutex to prevent multiple simultaneous refresh attempts
-let isRefreshing = false;
-let refreshPromise: Promise<boolean> | null = null;
-
 function isGetNotificationsRequest(args: string | FetchArgs): boolean {
     if (typeof args === 'string') {
         return args.startsWith('/notifications') && !args.includes('/unread-count') && !args.includes('/read');
@@ -143,60 +143,18 @@ const baseQueryWithReauth: BaseQueryFn<
             errorData?.message?.toLowerCase().includes('unauthorized');
 
         if (isTokenExpired) {
-            if (isRefreshing && refreshPromise) {
-                const refreshSuccess = await refreshPromise;
-                if (refreshSuccess) {
-                    result = await baseQuery(args, api, extraOptions);
-                }
-                return result;
-            }
-
-            isRefreshing = true;
-            refreshPromise = (async () => {
-                try {
-                    const refreshResult = await baseQuery(
-                        {
-                            url: '/auth/refresh',
-                            method: 'POST',
-                            body: {},
-                        },
-                        api,
-                        extraOptions
-                    );
-
-                    if (refreshResult.data) {
-                        const wrapped = refreshResult.data as BackendApiResponse<{
-                            accessToken: string;
-                        }>;
-
-                        if (wrapped.status && wrapped.data?.accessToken) {
-                            setTokens(wrapped.data.accessToken);
-                            api.dispatch(apiSlice.util.invalidateTags(['User', 'Leagues']));
-                            return true;
-                        }
-                    }
-
-                    if (hadAccessToken) {
-                        console.log('[Auth] Token refresh failed, logging out');
-                        clearTokensAndRedirect();
-                    }
-                    return false;
-                } catch (error) {
-                    console.error('[Auth] Token refresh error:', error);
-                    if (hadAccessToken) {
-                        clearTokensAndRedirect();
-                    }
-                    return false;
-                } finally {
-                    isRefreshing = false;
-                    refreshPromise = null;
-                }
-            })();
-
-            const refreshSuccess = await refreshPromise;
+            // Shared single-flight refresh (see refreshManager): prevents this
+            // re-auth and the session bootstrap from firing concurrent
+            // /auth/refresh calls, which would trip the backend's refresh-token
+            // reuse-detection and revoke the whole session.
+            const refreshSuccess = await refreshAccessToken();
 
             if (refreshSuccess) {
+                api.dispatch(apiSlice.util.invalidateTags(['User', 'Leagues']));
                 result = await baseQuery(args, api, extraOptions);
+            } else if (hadAccessToken) {
+                console.log('[Auth] Token refresh failed, logging out');
+                clearTokensAndRedirect();
             }
         } else {
             if (hadAccessToken) {

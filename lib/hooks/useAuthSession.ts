@@ -4,10 +4,9 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
     getAccessToken,
-    setTokens,
     clearTokensAndRedirect,
-    API_BASE_URL,
 } from "@/lib/redux/api/apiSlice";
+import { refreshAccessToken } from "@/lib/auth/refreshManager";
 
 const INACTIVITY_MS = 9 * 60 * 1000;
 const INACTIVITY_CHECK_MS = 60 * 1000;
@@ -23,11 +22,6 @@ function isInactivityExemptRoute(pathname: string): boolean {
     return false;
 }
 
-interface BackendApiResponse<T> {
-    status: boolean;
-    data: T | null;
-}
-
 function getAccessTokenExpiryMs(token: string): number | null {
     try {
         const parts = token.split(".");
@@ -41,28 +35,6 @@ function getAccessTokenExpiryMs(token: string): number | null {
     } catch {
         return null;
     }
-}
-
-async function refreshAccessToken(): Promise<boolean> {
-    try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: "{}",
-        });
-        const data = (await res.json()) as BackendApiResponse<{
-            accessToken: string;
-        }>;
-        if (data?.status && data?.data?.accessToken) {
-            setTokens(data.data.accessToken);
-            return true;
-        }
-    } catch {
-        // ignore
-    }
-    clearTokensAndRedirect();
-    return false;
 }
 
 /**
@@ -91,7 +63,12 @@ export function useAuthSession() {
         if (!accessToken) return;
         const expMs = getAccessTokenExpiryMs(accessToken);
         if (expMs != null && expMs - Date.now() < JWT_EXPIRY_BUFFER_MS) {
-            void refreshAccessToken();
+            // Shared single-flight refresh so this proactive refresh never races the
+            // session bootstrap / RTK Query re-auth (concurrent /auth/refresh calls
+            // trip the backend's refresh-token reuse-detection and log the user out).
+            void refreshAccessToken().then((ok) => {
+                if (!ok) clearTokensAndRedirect();
+            });
         }
     }, []);
 
