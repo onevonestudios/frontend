@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import Link from "next/link";
 import {
     Share2, Trophy, Users, Calendar, Monitor, Gamepad2, Info, Loader2, AlertCircle, ArrowLeft,
-    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, MessageCircle, Wallet, MoreVertical, Swords, Clock, Upload
+    CheckCircle, XCircle, ListOrdered, ShieldCheck, Settings2, CalendarPlus, ArrowUpDown, User, Send, Check, RefreshCw, CreditCard, ImageIcon, Megaphone, CalendarClock, Globe, Layers, Crown, Target, Award, Flame, Zap, Wallet, Swords
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/redux/features/leagues/leaguesApiSlice";
 import { useGetMyPromotionalCardsQuery } from "@/lib/redux/features/promotional-cards/promotionalCardsApiSlice";
 import { useSubmitResultMutation, useConfirmResultMutation, useFileDisputeMutation, useCreateRescheduleRequestMutation, useRespondToRescheduleRequestMutation, useLazyGetAdminMatchTrackingQuery } from "@/lib/redux/features/matches/matchesApiSlice";
+import { useGetMyMatchChatUnreadCountsQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyFollowingQuery } from "@/lib/redux/features/follows/followsApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
@@ -49,8 +50,7 @@ import {
     type RegistrationPayment,
 } from "@/types/league";
 import type { SkillTier } from "@/types";
-import { MATCH_ROOM_JOIN_WINDOW_MS } from "@/lib/constants/match-room";
-import { MatchChatDialog } from "@/components/match-room/MatchChatDialog";
+import { LeagueFixtureCard } from "@/components/league/LeagueFixtureCard";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
@@ -97,95 +97,15 @@ import { FollowActionButton } from "@/components/social/FollowActionButton";
 import { AdminMatchTrackingDialog } from "@/components/admin/AdminMatchTrackingDialog";
 import { PlayerProfileQuickActions } from "@/components/social/PlayerProfileQuickActions";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
-import { isFixtureAutoBadge } from "@/lib/utils/match-result-auto";
+import {
+    LEAGUE_SCHEDULE_DATETIME_FMT,
+    getResultScreenshotUrl,
+    getResultActorName,
+    getPlayerDisplayName,
+} from "@/lib/utils/league-fixture";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
-const OCR_AUTO_DISPUTE_WINDOW_MS = 60 * 60 * 1000;
-
-/** Registration period + season schedule (league page) — always show date and time in the user’s timezone. */
-const LEAGUE_SCHEDULE_DATETIME_FMT: Intl.DateTimeFormatOptions = {
-    dateStyle: "medium",
-    timeStyle: "short",
-};
-
-type MatchResultUiState = {
-    id?: string;
-    status?: string;
-    screenshotUrl?: string | null;
-    submittedBy?: string | null;
-    submittedAt?: string | null;
-    confirmedBy?: string | null;
-    confirmedAt?: string | null;
-    ocrDetectedScore?: string | null;
-    ocrDetectedPlayer1?: string | null;
-    ocrDetectedPlayer2?: string | null;
-    ocrFailureReason?: string | null;
-    player1Score?: number;
-    player2Score?: number;
-};
-
-function getResultScreenshotUrl(result?: MatchResultUiState | null): string | null {
-    if (!result?.screenshotUrl) {
-        return null;
-    }
-
-    if (result.screenshotUrl.startsWith("http")) {
-        return result.screenshotUrl;
-    }
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-    return `${apiUrl}${result.screenshotUrl.startsWith("/") ? "" : "/"}${result.screenshotUrl}`;
-}
-
-function isAdminOverridden(result?: MatchResultUiState | null): boolean {
-    return result?.status === "ADMIN_OVERRIDE";
-}
-
-function isFinalScoreOnFixtures(result?: MatchResultUiState | null): boolean {
-    return (
-        result?.status === "CONFIRMED" ||
-        result?.status === "ADMIN_OVERRIDE" ||
-        result?.status === "FORFEIT"
-    );
-}
-
-/** Treat as final only after replay/VOD pipeline has settled (not while `pipelineProcessing`). */
-function isDisplayedFixtureFinal(match: {
-    result?: MatchResultUiState | null;
-    pipelineProcessing?: boolean;
-}): boolean {
-    return isFinalScoreOnFixtures(match.result) && !match.pipelineProcessing;
-}
-
-function isResolvedFixtureResult(result?: MatchResultUiState | null): boolean {
-    return isFinalScoreOnFixtures(result);
-}
-
-function hasOcrDetails(result?: MatchResultUiState | null): boolean {
-    return Boolean(
-        result?.ocrDetectedScore ||
-        result?.ocrDetectedPlayer1 ||
-        result?.ocrDetectedPlayer2 ||
-        result?.ocrFailureReason
-    );
-}
-
-function getResultActorName(match: any, userId?: string | null): string {
-    if (!userId) {
-        return "—";
-    }
-
-    if (userId === match?.player1?.id) {
-        return match?.player1?.profile?.displayName ?? match?.player1?.firstName ?? "Player 1";
-    }
-
-    if (userId === match?.player2?.id) {
-        return match?.player2?.profile?.displayName ?? match?.player2?.firstName ?? "Player 2";
-    }
-
-    return userId;
-}
 
 function resolveLeagueMainTabFromSearchParam(tab: string | null, isAdminUser: boolean): string {
     const publicTabs = ["overview", "matches", "standings", "participants"];
@@ -199,24 +119,6 @@ function resolveLeagueMainTabFromSearchParam(tab: string | null, isAdminUser: bo
     }
 
     return "overview";
-}
-
-/** OCR self-confirm or match-room / VOD pipeline auto (see backend `isAutoConfirmedResultEligibleForDispute`). */
-function canDisputeAutoConfirmedResult(result: MatchResultUiState | null | undefined, userId?: string): boolean {
-    if (!userId || !result?.id || !isFixtureAutoBadge(result) || !result.confirmedAt) {
-        return false;
-    }
-
-    if (result.submittedBy === userId) {
-        return false;
-    }
-
-    const confirmedAtMs = new Date(result.confirmedAt).getTime();
-    if (Number.isNaN(confirmedAtMs)) {
-        return false;
-    }
-
-    return Date.now() - confirmedAtMs <= OCR_AUTO_DISPUTE_WINDOW_MS;
 }
 
 function LeaguePaymentForm({
@@ -300,6 +202,14 @@ const LeagueDetails = () => {
         skip: !leagueId,
         pollingInterval: leagueId ? 30_000 : 0,
     });
+    // Single page-level poll of every match's per-viewer unread chat count, so
+    // each fixture card can render its badge without making its own request.
+    // Same cadence as the league poll above.
+    const { data: chatUnreadData } = useGetMyMatchChatUnreadCountsQuery(undefined, {
+        skip: !user,
+        pollingInterval: user ? 30_000 : 0,
+    });
+    const chatUnreadCounts = chatUnreadData?.counts ?? {};
     const { data: myLeagues } = useGetMyLeaguesQuery();
     const { data: myPromoCards = [] } = useGetMyPromotionalCardsQuery(undefined, { skip: !user });
     const [selectedPromoCardId, setSelectedPromoCardId] = useState<string>("none");
@@ -681,7 +591,6 @@ const LeagueDetails = () => {
         setOcrDetailsMatch(match);
     };
 
-    const RESCHEDULE_WINDOW_MS = 6 * 60 * 60 * 1000;
     const openRescheduleModal = (match: any) => {
         setRescheduleModalMatch(match);
         const d = match.scheduledDate ? new Date(match.scheduledDate) : new Date();
@@ -1104,9 +1013,6 @@ const LeagueDetails = () => {
             });
         }
     };
-
-    const getPlayerDisplayName = (player: any) =>
-        player?.profile?.displayName || player?.email || "Unknown";
 
     return (
         <RouteGuard requireAuth>
@@ -2082,425 +1988,31 @@ const LeagueDetails = () => {
                                         </div>
                                     ) : (
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                            {sortedAndFilteredMatches.map((match: any) => {
-                                                const isMyFixture = user?.id && (match.player1Id === user.id || match.player2Id === user.id);
-                                                const matchDate = new Date(match.scheduledDate ?? match.scheduledAt);
-                                                const proofGraceExpired = match.status === "PENDING_PROOF"
-                                                    && match.matchRoom?.proofDeadline
-                                                    && (new Date(match.matchRoom.proofDeadline).getTime() + 20 * 60 * 1000) < Date.now();
-                                                const canSubmitOrConfirm = isMyFixture && league?.status === "IN_PROGRESS" && (match.status === "COMPLETED" || proofGraceExpired);
-                                                const p1Name = getPlayerDisplayName(match.player1);
-                                                const p2Name = getPlayerDisplayName(match.player2);
-                                                const resultScreenshotUrl = getResultScreenshotUrl(match.result);
-                                                const ocrAutoConfirmed =
-                                                    isFixtureAutoBadge(match.result) && !match.pipelineProcessing;
-                                                const canDisputeAutoConfirmed =
-                                                    canDisputeAutoConfirmedResult(match.result, user?.id) &&
-                                                    !match.pipelineProcessing;
-                                                const showAdminOcrDetails = isAdmin && hasOcrDetails(match.result);
-
-                                                return (
-                                                    <div
-                                                        key={match.id}
-                                                        id={`match-${match.id}`}
-                                                        ref={(el) => {
-                                                            matchCardRefs.current[match.id] = el;
-                                                        }}
-                                                        className={cn(
-                                                            "group relative flex flex-col rounded-2xl border bg-card/40 backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/60 hover:-translate-y-1 overflow-hidden",
-                                                            isMyFixture ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50",
-                                                            highlightedMatchId === match.id && "ring-2 ring-amber-500 border-amber-500/60 animate-pulse"
-                                                        )}
-                                                    >
-                                                        <div className="flex items-center justify-between border-b border-border/10 bg-muted/30 px-4 py-3">
-                                                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                                {formatInTimezone(matchDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                            </span>
-                                                            <div className="flex items-center gap-2">
-                                                                {isMyFixture && user?.id && match.status !== "COMPLETED" && (
-                                                                    <MatchChatDialog
-                                                                        matchId={match.id}
-                                                                        currentUserId={user.id}
-                                                                        opponentName={match.player1Id === user.id ? p2Name : p1Name}
-                                                                    />
-                                                                )}
-                                                                {match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE" ? (
-                                                                    <Badge variant="default" className="bg-emerald-600/80 text-emerald-300 hover:bg-emerald-600/90 border-none text-[9px] px-1.5 animate-pulse">
-                                                                        LIVE
-                                                                    </Badge>
-                                                                ) : match.pipelineProcessing ? (
-                                                                    <Badge variant="default" className="bg-sky-600/85 text-sky-100 hover:bg-sky-600/90 border-none text-[9px] px-1.5 animate-pulse">
-                                                                        PROCESSING
-                                                                    </Badge>
-                                                                ) : match.status === "PENDING_PROOF" && match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
-                                                                    <Badge variant="default" className="bg-rose-600/80 text-rose-200 hover:bg-rose-600/90 border-none text-[9px] px-1.5">
-                                                                        MORE INFO NEEDED
-                                                                    </Badge>
-                                                                ) : match.status === "PENDING_PROOF" && match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id) ? (
-                                                                    <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
-                                                                        FINISHED
-                                                                    </Badge>
-                                                                ) : match.status === "PENDING_PROOF" && !proofGraceExpired ? (
-                                                                    <Badge variant="default" className="bg-amber-600/80 text-amber-200 hover:bg-amber-600/90 border-none text-[9px] px-1.5">
-                                                                        PROOF NEEDED
-                                                                    </Badge>
-                                                                ) : match.status === "COMPLETED" || proofGraceExpired ? (
-                                                                    <Badge variant="secondary" className="bg-slate-600/80 text-slate-300 hover:bg-slate-600/90 border-none text-[9px] px-1.5">
-                                                                        FINISHED
-                                                                    </Badge>
-                                                                ) : (
-                                                                    <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted border-none text-[9px] px-1.5">
-                                                                        {match.status}
-                                                                    </Badge>
-                                                                )}
-                                                                {resultScreenshotUrl && (
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            <a href={resultScreenshotUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-white transition-colors">
-                                                                                <ImageIcon className="size-3.5" />
-                                                                            </a>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>View Screenshot</TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {isAdmin && (
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => setTrackingMatchId(match.id)}
-                                                                                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                                                                                aria-label="View match tracking"
-                                                                            >
-                                                                                <Info className="size-3.5" />
-                                                                            </button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>Match tracking</TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {showAdminOcrDetails && (
-                                                                    <DropdownMenu>
-                                                                        <Tooltip>
-                                                                            <TooltipTrigger asChild>
-                                                                                <DropdownMenuTrigger asChild>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                                                                    >
-                                                                                        <MoreVertical className="size-3.5" />
-                                                                                    </button>
-                                                                                </DropdownMenuTrigger>
-                                                                            </TooltipTrigger>
-                                                                            <TooltipContent>OCR details</TooltipContent>
-                                                                        </Tooltip>
-                                                                        <DropdownMenuContent align="end">
-                                                                            <DropdownMenuItem onClick={() => openOcrDetailsModal(match)}>
-                                                                                View OCR details
-                                                                            </DropdownMenuItem>
-                                                                        </DropdownMenuContent>
-                                                                    </DropdownMenu>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex flex-1 flex-col justify-center p-5">
-                                                            <div className="flex items-center justify-between gap-4">
-                                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                    <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player1Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
-                                                                        {p1Name.substring(0, 2).toUpperCase()}
-                                                                    </div>
-                                                                    <Link
-                                                                        href={`/players/${match.player1Id}`}
-                                                                        className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
-                                                                        title={p1Name}
-                                                                    >
-                                                                        {p1Name}
-                                                                    </Link>
-                                                                </div>
-
-                                                                <div className="flex flex-col items-center">
-                                                                    {match.pipelineProcessing ? (
-                                                                        <div className="flex flex-col items-center gap-1.5 py-0.5">
-                                                                            <Loader2 className="size-5 animate-spin text-sky-500" />
-                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-sky-500/40 text-sky-500 font-black uppercase tracking-wider">
-                                                                                PROCESSING
-                                                                            </Badge>
-                                                                            <span className="text-[9px] text-muted-foreground text-center max-w-[9rem] leading-tight">
-                                                                                Confirming stream / VOD checks…
-                                                                            </span>
-                                                                            {match.pipelineScorePreview ? (
-                                                                                <div className="flex flex-col items-center gap-0.5 pt-1">
-                                                                                    <div className="flex items-center gap-2 text-lg font-black font-heading tabular-nums">
-                                                                                        <span>{match.pipelineScorePreview.player1Score}</span>
-                                                                                        <span className="text-muted-foreground/40">-</span>
-                                                                                        <span>{match.pipelineScorePreview.player2Score}</span>
-                                                                                    </div>
-                                                                                    <span className="text-[8px] font-bold uppercase tracking-wide text-sky-600/90 dark:text-sky-400/90 text-center max-w-[10rem] leading-tight">
-                                                                                        {match.pipelineScorePreview.source === "vod"
-                                                                                            ? "From stream check (provisional)"
-                                                                                            : "Room score (provisional)"}
-                                                                                    </span>
-                                                                                </div>
-                                                                            ) : null}
-                                                                        </div>
-                                                                    ) : isDisplayedFixtureFinal(match) ? (
-                                                                        <div className="flex flex-col items-center gap-1">
-                                                                            <div className="flex items-center gap-2 text-xl font-black font-heading">
-                                                                                <span className={match.result.player1Score > match.result.player2Score ? "text-primary" : "text-muted-foreground"}>{match.result.player1Score}</span>
-                                                                                <span className="text-muted-foreground/30">-</span>
-                                                                                <span className={match.result.player2Score > match.result.player1Score ? "text-primary" : "text-muted-foreground"}>{match.result.player2Score}</span>
-                                                                            </div>
-                                                                            {ocrAutoConfirmed && (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => showAdminOcrDetails && openOcrDetailsModal(match)}
-                                                                                    className={cn(showAdminOcrDetails ? "cursor-pointer" : "cursor-default")}
-                                                                                    disabled={!showAdminOcrDetails}
-                                                                                >
-                                                                                    <Badge variant="outline" className="text-[8px] py-0 h-4 border-emerald-500/30 text-emerald-500">
-                                                                                        AUTO
-                                                                                    </Badge>
-                                                                                </button>
-                                                                            )}
-                                                                            {isAdminOverridden(match.result) && (
-                                                                                <Badge variant="outline" className="text-[8px] py-0 h-4 border-primary/40 text-primary">
-                                                                                    OFFICIAL
-                                                                                </Badge>
-                                                                            )}
-                                                                            {match.result?.status === "FORFEIT" && (
-                                                                                <Badge
-                                                                                    variant="outline"
-                                                                                    className={cn(
-                                                                                        "text-[8px] py-0 h-4 border-orange-500/30 text-orange-500",
-                                                                                        isAdmin && "cursor-pointer hover:bg-orange-500/10 transition-colors",
-                                                                                    )}
-                                                                                    onClick={isAdmin ? () => setTrackingMatchId(match.id) : undefined}
-                                                                                >
-                                                                                    FORFEIT
-                                                                                </Badge>
-                                                                            )}
-                                                                        </div>
-                                                                    ) : match.result?.status === "PENDING" ? (
-                                                                        <div className="flex flex-col items-center gap-1">
-                                                                            <div className="flex items-center gap-2 text-base font-bold text-muted-foreground opacity-70">
-                                                                                <span>{match.result.player1Score}</span>
-                                                                                <span>-</span>
-                                                                                <span>{match.result.player2Score}</span>
-                                                                            </div>
-                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-amber-500/30 text-amber-500">PENDING</Badge>
-                                                                        </div>
-                                                                    ) : match.result?.status === "DISPUTED" ? (
-                                                                        <div className="flex flex-col items-center gap-1">
-                                                                            <div className="flex items-center gap-2 text-base font-bold text-muted-foreground opacity-70">
-                                                                                <span>{match.result.player1Score}</span>
-                                                                                <span>-</span>
-                                                                                <span>{match.result.player2Score}</span>
-                                                                            </div>
-                                                                            <Badge variant="outline" className="text-[8px] py-0 h-4 border-rose-500/30 text-rose-500">DISPUTED</Badge>
-                                                                        </div>
-                                                                    ) : (
-                                                                        <div className="size-8 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black text-muted-foreground/50">VS</div>
-                                                                    )}
-                                                                </div>
-
-                                                                <div className="flex flex-col items-center gap-2 flex-1 min-w-0">
-                                                                    <div className={cn("size-10 rounded-xl flex items-center justify-center text-xs font-black", match.player2Id === user?.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "bg-muted text-muted-foreground")}>
-                                                                        {p2Name.substring(0, 2).toUpperCase()}
-                                                                    </div>
-                                                                    <Link
-                                                                        href={`/players/${match.player2Id}`}
-                                                                        className="text-xs font-bold text-center w-full truncate hover:text-primary transition-colors"
-                                                                        title={p2Name}
-                                                                    >
-                                                                        {p2Name}
-                                                                    </Link>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Actions */}
-                                                        {isMyFixture && (() => {
-                                                            const msUntilKickOffForRoom = matchDate.getTime() - Date.now();
-                                                            const canJoinMatchRoomEarly =
-                                                                match.status === "SCHEDULED" &&
-                                                                msUntilKickOffForRoom <= MATCH_ROOM_JOIN_WINDOW_MS;
-                                                            const showLiveMatchRoomActions =
-                                                                ["ROOM_ACTIVE", "IN_PROGRESS", "PENDING_PROOF"].includes(match.status) &&
-                                                                (match.matchRoom?.review?.decision === "INFO_REQUESTED" ||
-                                                                    (!proofGraceExpired &&
-                                                                        !(match.status === "PENDING_PROOF" &&
-                                                                            match.matchRoom?.proofs?.some((p: { playerId: string }) => p.playerId === user?.id))));
-
-                                                            const joinRoomExpired = match.matchRoom
-                                                                ? (() => {
-                                                                      const mr = match.matchRoom;
-                                                                      const expired = mr.status === "EXPIRED" || new Date(mr.expiresAt).getTime() < Date.now();
-                                                                      if (!expired) return false;
-                                                                      if (mr.matchStartedAt && !mr.matchEndedAt) {
-                                                                          return new Date(mr.expiresAt).getTime() + 10 * 60 * 1000 < Date.now();
-                                                                      }
-                                                                      return true;
-                                                                  })()
-                                                                : false;
-
-                                                            if (!canJoinMatchRoomEarly && !showLiveMatchRoomActions) return null;
-
-                                                            return (
-                                                            <div className="border-t border-border/10 bg-muted/30 p-3">
-                                                                {canJoinMatchRoomEarly ? (
-                                                                    joinRoomExpired ? (
-                                                                        <Button size="sm" disabled className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
-                                                                            <Clock className="size-3" /> Room Expired
-                                                                        </Button>
-                                                                    ) : (
-                                                                        <Link href={`/dashboard/match-room?matchId=${match.id}`}>
-                                                                            <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
-                                                                                <Swords className="size-3" /> Join Match Room
-                                                                            </Button>
-                                                                        </Link>
-                                                                    )
-                                                                ) : match.matchRoom?.review?.decision === "INFO_REQUESTED" ? (
-                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
-                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-rose-600 hover:bg-rose-500">
-                                                                            <Upload className="size-3" /> Upload More Proof
-                                                                        </Button>
-                                                                    </Link>
-                                                                ) : match.status === "PENDING_PROOF" ? (
-                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
-                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-amber-600 hover:bg-amber-500">
-                                                                            <Swords className="size-3" /> Submit Proof
-                                                                        </Button>
-                                                                    </Link>
-                                                                ) : joinRoomExpired ? (
-                                                                    <Button size="sm" disabled className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 opacity-60">
-                                                                        <Clock className="size-3" /> Room Expired
-                                                                    </Button>
-                                                                ) : (
-                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`}>
-                                                                        <Button size="sm" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider gap-1.5 bg-emerald-600 hover:bg-emerald-500">
-                                                                            <Swords className="size-3" /> Join Match Room
-                                                                        </Button>
-                                                                    </Link>
-                                                                )}
-                                                            </div>
-                                                            );
-                                                        })()}
-                                                        {(canSubmitOrConfirm ||
-                                                            (isMyFixture && match.status === "SCHEDULED") ||
-                                                            (isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT")) && (
-                                                            <div className="border-t border-border/10 bg-muted/30 p-3">
-                                                                {isMyFixture && match.status === "COMPLETED" && match.result?.status === "FORFEIT" && (
-                                                                    <Link href={`/dashboard/match-room?matchId=${match.id}`} className="block mb-2">
-                                                                        <Button
-                                                                            size="sm"
-                                                                            variant="outline"
-                                                                            className="w-full h-8 text-[10px] font-bold uppercase tracking-wider border-orange-500/30 text-orange-600 hover:bg-orange-500/10"
-                                                                        >
-                                                                            <Swords className="size-3 mr-1.5" />
-                                                                            View outcome
-                                                                        </Button>
-                                                                    </Link>
-                                                                )}
-                                                                {isMyFixture && match.status === "SCHEDULED" && (() => {
-                                                                    const msUntilKickOff = matchDate.getTime() - Date.now();
-                                                                    const canRequestReschedule = msUntilKickOff >= RESCHEDULE_WINDOW_MS;
-                                                                    const pendingRequest = (match.rescheduleRequests as any[])?.[0];
-                                                                    const requesterId =
-                                                                        pendingRequest?.requestedById ?? pendingRequest?.requestedBy?.id;
-                                                                    const isOpponent =
-                                                                        Boolean(pendingRequest && user?.id && requesterId && requesterId !== user.id);
-
-                                                                    if (pendingRequest) {
-                                                                        const requesterLabel =
-                                                                            pendingRequest.requestedBy?.profile?.displayName?.trim() ||
-                                                                            "Your opponent";
-                                                                        const proposedWhen = pendingRequest.proposedScheduledDate
-                                                                            ? formatInTimezone(
-                                                                                  new Date(pendingRequest.proposedScheduledDate),
-                                                                                  userTimezone,
-                                                                                  LEAGUE_SCHEDULE_DATETIME_FMT,
-                                                                              )
-                                                                            : "—";
-                                                                        return (
-                                                                            <div className="space-y-2">
-                                                                                <p className="text-[10px] text-center text-muted-foreground font-medium uppercase tracking-wider">
-                                                                                    Reschedule requested
-                                                                                </p>
-                                                                                {isOpponent ? (
-                                                                                    <>
-                                                                                        <Button
-                                                                                            type="button"
-                                                                                            size="sm"
-                                                                                            variant="outline"
-                                                                                            className="w-full h-8 text-[10px] font-bold uppercase tracking-wider border-amber-500/30 text-amber-700 hover:bg-amber-500/10"
-                                                                                            onClick={() =>
-                                                                                                setRescheduleReviewOpen({
-                                                                                                    requestId: pendingRequest.id,
-                                                                                                    currentScheduledIso: String(
-                                                                                                        match.scheduledDate ?? match.scheduledAt ?? "",
-                                                                                                    ),
-                                                                                                    proposedScheduledIso: String(
-                                                                                                        pendingRequest.proposedScheduledDate ?? "",
-                                                                                                    ),
-                                                                                                    requesterName: requesterLabel,
-                                                                                                })
-                                                                                            }
-                                                                                        >
-                                                                                            <CalendarClock className="mr-2 size-3" />
-                                                                                            View request
-                                                                                        </Button>
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <p className="text-[10px] text-center text-foreground/90 leading-snug px-1">
-                                                                                        You proposed{" "}
-                                                                                        <span className="font-semibold text-foreground">{proposedWhen}</span>.
-                                                                                        Your opponent must approve or decline.
-                                                                                    </p>
-                                                                                )}
-                                                                            </div>
-                                                                        );
-                                                                    }
-                                                                    if (canRequestReschedule) {
-                                                                        return (
-                                                                            <Button variant="ghost" size="sm" onClick={() => openRescheduleModal(match)} className="w-full h-8 text-[10px] font-bold uppercase tracking-wider hover:bg-muted">
-                                                                                <CalendarClock className="mr-2 size-3" /> Reschedule
-                                                                            </Button>
-                                                                        );
-                                                                    }
-                                                                    return null;
-                                                                })()}
-
-                                                                {canSubmitOrConfirm &&
-                                                                    !isResolvedFixtureResult(match.result) &&
-                                                                    match.result?.status !== "DISPUTED" && (
-                                                                    <div className="flex gap-2">
-                                                                        {match.result?.status === "PENDING" && match.result.submittedBy !== user?.id ? (
-                                                                            <>
-                                                                                <Button size="sm" onClick={() => handleConfirmResultClick(match.result.id)} disabled={isConfirmingResult} className="flex-1 h-8 text-[10px] bg-emerald-600 hover:bg-emerald-500 font-bold uppercase tracking-wider">
-                                                                                    Confirm
-                                                                                </Button>
-                                                                                <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="flex-1 h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider">
-                                                                                    Dispute
-                                                                                </Button>
-                                                                            </>
-                                                                        ) : (
-                                                                            <Button size="sm" onClick={() => openSubmitModal(match)} variant="default" className="w-full h-8 text-[10px] font-bold uppercase tracking-wider">
-                                                                                {match.result?.status === "PENDING" ? "Update Result" : "Submit Result"}
-                                                                            </Button>
-                                                                        )}
-                                                                    </div>
-                                                                )}
-
-                                                                {canSubmitOrConfirm && canDisputeAutoConfirmed && match.result && (
-                                                                    <Button size="sm" variant="outline" onClick={() => setDisputeResult({ resultId: match.result.id, reportedScore: `${match.result.player1Score} – ${match.result.player2Score}` })} className="w-full h-8 text-[10px] border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold uppercase tracking-wider mt-2">
-                                                                        Dispute auto-confirmed result
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
+                                            {sortedAndFilteredMatches.map((match: any) => (
+                                                <LeagueFixtureCard
+                                                    key={match.id}
+                                                    match={match}
+                                                    currentUserId={user?.id}
+                                                    isAdmin={isAdmin}
+                                                    leagueStatus={league?.status}
+                                                    userTimezone={userTimezone}
+                                                    isHighlighted={highlightedMatchId === match.id}
+                                                    isConfirmingResult={isConfirmingResult}
+                                                    unreadChatCount={chatUnreadCounts[match.id] ?? 0}
+                                                    cardRef={(el) => {
+                                                        matchCardRefs.current[match.id] = el;
+                                                    }}
+                                                    onOpenTracking={setTrackingMatchId}
+                                                    onOpenOcrDetails={openOcrDetailsModal}
+                                                    onOpenReschedule={openRescheduleModal}
+                                                    onOpenRescheduleReview={setRescheduleReviewOpen}
+                                                    onConfirmResult={handleConfirmResultClick}
+                                                    onDispute={({ resultId, reportedScore }) =>
+                                                        setDisputeResult({ resultId, reportedScore })
+                                                    }
+                                                    onOpenSubmit={openSubmitModal}
+                                                />
+                                            ))}
                                         </div>
                                     )}
                                 </TabsContent>

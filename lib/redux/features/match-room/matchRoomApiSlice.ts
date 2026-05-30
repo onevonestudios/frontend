@@ -167,17 +167,32 @@ export interface MatchRoomChatMessageDto {
   matchId: string;
   /** Null for messages sent before a match room existed. */
   matchRoomId: string | null;
-  text: string;
+  /** Message body. Null for image-only messages. */
+  text: string | null;
+  /** Public URL of the attached image (S3/R2). Null for text-only messages. */
+  imageUrl: string | null;
   senderId: string;
   senderName: string;
   senderRole: ChatSenderRole;
   isAdmin: boolean;
   createdAt: string;
+  /** ISO timestamp when a non-sender player first opened the chat. Null = still unread. */
+  readAt: string | null;
+  /** Convenience flag (= `readAt !== null`) for read-receipt UI. */
+  isRead: boolean;
 }
 
 export interface MatchRoomChatListResponse {
   messages: MatchRoomChatMessageDto[];
   hasMore: boolean;
+  /** Messages from non-viewers in this match still unread by the requesting viewer. */
+  unreadCount: number;
+}
+
+/** Backend response shape for `GET /matches/me/chat-unread-counts`. */
+export interface MatchChatUnreadCountsResponse {
+  /** Map of `matchId -> unread count`. Entries with zero unread are omitted. */
+  counts: Record<string, number>;
 }
 
 export interface ProofSubmitResponse {
@@ -405,6 +420,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         return `/match-rooms/${roomCode}/chat${qs ? `?${qs}` : ""}`;
       },
       transformResponse: transformResponse<MatchRoomChatListResponse>,
+      providesTags: ["MatchChatUnread"],
     }),
 
     sendMatchRoomChat: builder.mutation<
@@ -417,6 +433,33 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         body: { text },
       }),
       transformResponse: transformResponse<MatchRoomChatMessageDto>,
+      invalidatesTags: ["MatchChatUnread"],
+    }),
+
+    /**
+     * Send an image attachment in a match-room chat. The file is uploaded
+     * multipart to the backend, validated (PNG/JPG, size-capped), and
+     * resized via the shared `FileUploadService` pipeline. `caption` is
+     * optional and joins the message body text when present.
+     */
+    sendMatchRoomChatImage: builder.mutation<
+      MatchRoomChatMessageDto,
+      { roomCode: string; file: File; caption?: string }
+    >({
+      query: ({ roomCode, file, caption }) => {
+        const formData = new FormData();
+        formData.append("file", file);
+        if (caption && caption.trim()) {
+          formData.append("text", caption.trim());
+        }
+        return {
+          url: `/match-rooms/${roomCode}/chat/image`,
+          method: "POST",
+          body: formData,
+        };
+      },
+      transformResponse: transformResponse<MatchRoomChatMessageDto>,
+      invalidatesTags: ["MatchChatUnread"],
     }),
 
     // Match-id keyed chat (league fixtures list — works before a room exists, and
@@ -433,6 +476,7 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         return `/matches/${matchId}/chat${qs ? `?${qs}` : ""}`;
       },
       transformResponse: transformResponse<MatchRoomChatListResponse>,
+      providesTags: ["MatchChatUnread"],
     }),
 
     sendMatchChat: builder.mutation<
@@ -445,6 +489,64 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
         body: { text },
       }),
       transformResponse: transformResponse<MatchRoomChatMessageDto>,
+      invalidatesTags: ["MatchChatUnread"],
+    }),
+
+    /** Match-id keyed parallel to {@link sendMatchRoomChatImage}; same semantics. */
+    sendMatchChatImage: builder.mutation<
+      MatchRoomChatMessageDto,
+      { matchId: string; file: File; caption?: string }
+    >({
+      query: ({ matchId, file, caption }) => {
+        const formData = new FormData();
+        formData.append("file", file);
+        if (caption && caption.trim()) {
+          formData.append("text", caption.trim());
+        }
+        return {
+          url: `/matches/${matchId}/chat/image`,
+          method: "POST",
+          body: formData,
+        };
+      },
+      transformResponse: transformResponse<MatchRoomChatMessageDto>,
+      invalidatesTags: ["MatchChatUnread"],
+    }),
+
+    /**
+     * Mark every non-self message in a match's chat thread as read by the
+     * current user. Called when the user opens the chat dialog or the in-room
+     * chat panel — clears the per-fixture badge and prevents the 2-minute
+     * unread-email escalation from firing.
+     */
+    markMatchChatRead: builder.mutation<{ unreadCount: number }, { matchId: string }>({
+      query: ({ matchId }) => ({
+        url: `/matches/${matchId}/chat/read`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<{ unreadCount: number }>,
+      invalidatesTags: ["MatchChatUnread"],
+    }),
+
+    /** Room-code parallel to {@link markMatchChatRead}; same semantics. */
+    markMatchRoomChatRead: builder.mutation<{ unreadCount: number }, { roomCode: string }>({
+      query: ({ roomCode }) => ({
+        url: `/match-rooms/${roomCode}/chat/read`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<{ unreadCount: number }>,
+      invalidatesTags: ["MatchChatUnread"],
+    }),
+
+    /**
+     * Per-fixture unread chat counts for the current user, keyed by `matchId`.
+     * Polled by the league page so each fixture card can render an unread
+     * badge on its Chat trigger without each card making its own request.
+     */
+    getMyMatchChatUnreadCounts: builder.query<MatchChatUnreadCountsResponse, void>({
+      query: () => `/matches/me/chat-unread-counts`,
+      transformResponse: transformResponse<MatchChatUnreadCountsResponse>,
+      providesTags: ["MatchChatUnread"],
     }),
 
     submitMatchRoomFeedback: builder.mutation<
@@ -490,7 +592,12 @@ export const {
   useGetProofsForRoomQuery,
   useGetMatchRoomChatQuery,
   useSendMatchRoomChatMutation,
+  useSendMatchRoomChatImageMutation,
   useGetMatchChatQuery,
   useSendMatchChatMutation,
+  useSendMatchChatImageMutation,
+  useMarkMatchChatReadMutation,
+  useMarkMatchRoomChatReadMutation,
+  useGetMyMatchChatUnreadCountsQuery,
   useSubmitMatchRoomFeedbackMutation,
 } = matchRoomApiSlice;

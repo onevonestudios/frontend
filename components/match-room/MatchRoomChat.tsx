@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle, Send, ShieldCheck, X, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { MessageCircle, Send, ShieldCheck, X, Loader2, Check, CheckCheck, ImagePlus } from "lucide-react";
 import { useSocket } from "@/lib/socket/SocketProvider";
 import {
   useGetMatchRoomChatQuery,
   useSendMatchRoomChatMutation,
+  useSendMatchRoomChatImageMutation,
+  useMarkMatchRoomChatReadMutation,
   type MatchRoomChatMessageDto,
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { Button } from "@/components/ui/button";
@@ -19,6 +22,8 @@ interface MatchRoomChatProps {
 }
 
 const MAX_LENGTH = 2000;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const ACCEPTED_IMAGE_MIMES = ["image/png", "image/jpeg", "image/jpg"];
 
 function mergeMessages(
   existing: MatchRoomChatMessageDto[],
@@ -49,6 +54,8 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
   const [unread, setUnread] = useState(0);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<MatchRoomChatMessageDto[]>([]);
+  const [pendingImage, setPendingImage] = useState<{ file: File; previewUrl: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useGetMatchRoomChatQuery(
@@ -56,6 +63,9 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
     { skip: !roomCode },
   );
   const [sendMessage, { isLoading: isSending }] = useSendMatchRoomChatMutation();
+  const [sendImage, { isLoading: isSendingImage }] = useSendMatchRoomChatImageMutation();
+  const [markChatRead] = useMarkMatchRoomChatReadMutation();
+  const isBusy = isSending || isSendingImage;
 
   // Seed local state from the REST history once it loads.
   useEffect(() => {
@@ -63,6 +73,26 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
       setMessages((prev) => mergeMessages(prev, data.messages));
     }
   }, [data]);
+
+  // While closed, surface the server's unread count on the floating button so
+  // the badge reflects messages that arrived in earlier sessions (not just
+  // socket pushes received during this mount).
+  useEffect(() => {
+    if (isOpen) return;
+    if (typeof data?.unreadCount === "number") {
+      setUnread(data.unreadCount);
+    }
+  }, [isOpen, data?.unreadCount]);
+
+  // When opened, ask the server to mark every non-self message as read so the
+  // 2-minute unread-email cron skips them and other surfaces (fixture-card
+  // badge in the league page) clear immediately.
+  useEffect(() => {
+    if (!isOpen || !roomCode) return;
+    void markChatRead({ roomCode }).unwrap().catch(() => {
+      // Transient: the next open / poll tick will retry.
+    });
+  }, [isOpen, roomCode, markChatRead]);
 
   // Ensure this socket is a member of the room so it receives `room:chat` events.
   // We intentionally do not emit `room:leave` here: the surrounding match-room view
@@ -95,18 +125,60 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
 
   const orderedMessages = useMemo(() => messages, [messages]);
 
+  useEffect(() => {
+    return () => {
+      if (pendingImage) URL.revokeObjectURL(pendingImage.previewUrl);
+    };
+  }, [pendingImage]);
+
+  const handleFileSelected = useCallback((file: File | null) => {
+    if (!file) return;
+    if (!ACCEPTED_IMAGE_MIMES.includes(file.type)) {
+      toast.error("Only PNG or JPG images are supported");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(`Image must be at most ${MAX_IMAGE_BYTES / (1024 * 1024)}MB`);
+      return;
+    }
+    setPendingImage((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return { file, previewUrl: URL.createObjectURL(file) };
+    });
+  }, []);
+
+  const clearPendingImage = useCallback(() => {
+    setPendingImage((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, []);
+
   const submit = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || isSending) return;
+    if (isBusy) return;
+    const caption = draft.trim();
     try {
-      const created = await sendMessage({ roomCode, text }).unwrap();
+      if (pendingImage) {
+        const created = await sendImage({
+          roomCode,
+          file: pendingImage.file,
+          caption: caption || undefined,
+        }).unwrap();
+        setMessages((prev) => mergeMessages(prev, [created]));
+        setDraft("");
+        clearPendingImage();
+        return;
+      }
+      if (!caption) return;
+      const created = await sendMessage({ roomCode, text: caption }).unwrap();
       setMessages((prev) => mergeMessages(prev, [created]));
       setDraft("");
     } catch (err) {
       const e = err as { data?: { message?: string } };
       toast.error(e?.data?.message || "Could not send message");
     }
-  }, [draft, isSending, sendMessage, roomCode]);
+  }, [draft, isBusy, pendingImage, sendMessage, sendImage, roomCode, clearPendingImage]);
 
   return (
     <div className="fixed right-5 top-24 z-50 flex flex-col items-end gap-4 print:hidden">
@@ -200,7 +272,7 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
                       )}
                       <div
                         className={cn(
-                          "px-4 py-2.5 shadow-sm text-sm leading-relaxed whitespace-pre-wrap break-words",
+                          "overflow-hidden shadow-sm text-sm leading-relaxed",
                           m.isAdmin
                             ? "rounded-2xl rounded-bl-sm border border-amber-300/60 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
                             : mine
@@ -208,10 +280,42 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
                               : "rounded-2xl rounded-bl-sm border border-border/50 bg-muted/50 text-foreground",
                         )}
                       >
-                        {m.text}
+                        {m.imageUrl ? (
+                          <a
+                            href={m.imageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label="Open image in new tab"
+                          >
+                            <Image
+                              src={m.imageUrl}
+                              alt={m.text ? m.text : "Chat image attachment"}
+                              width={320}
+                              height={320}
+                              unoptimized
+                              className="block h-auto max-h-72 w-full object-cover"
+                            />
+                          </a>
+                        ) : null}
+                        {m.text ? (
+                          <div className="whitespace-pre-wrap break-words px-4 py-2.5">
+                            {m.text}
+                          </div>
+                        ) : null}
                       </div>
-                      <span className="px-1 text-[9px] font-medium text-muted-foreground/60">
+                      <span className="flex items-center gap-1 px-1 text-[9px] font-medium text-muted-foreground/60">
                         {formatTime(m.createdAt)}
+                        {mine && !m.isAdmin ? (
+                          m.isRead ? (
+                            <CheckCheck
+                              className="size-3 text-primary"
+                              aria-label="Read by opponent"
+                            />
+                          ) : (
+                            <Check className="size-3" aria-label="Sent" />
+                          )
+                        ) : null}
                       </span>
                     </div>
                   </div>
@@ -221,8 +325,58 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
             <div ref={bottomRef} />
           </div>
 
-          <div className="shrink-0 border-t border-border/50 bg-muted/30 p-3">
-            <div className="relative flex items-center">
+          <div className="shrink-0 border-t border-border/50 bg-muted/30 p-3 space-y-2">
+            {pendingImage ? (
+              <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background p-2">
+                <Image
+                  src={pendingImage.previewUrl}
+                  alt="Selected attachment preview"
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className="h-12 w-12 rounded-md object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium">{pendingImage.file.name}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {(pendingImage.file.size / 1024).toFixed(0)} KB · add an optional caption below
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={clearPendingImage}
+                  aria-label="Remove selected image"
+                  className="size-7 shrink-0 rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            ) : null}
+            <div className="relative flex items-center gap-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_MIMES.join(",")}
+                className="hidden"
+                onChange={(ev) => {
+                  handleFileSelected(ev.target.files?.[0] ?? null);
+                  ev.target.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isBusy}
+                aria-label="Attach image"
+                title="Attach image"
+                className="size-9 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary"
+              >
+                <ImagePlus className="size-4" />
+              </Button>
               <Input
                 value={draft}
                 onChange={(ev) => setDraft(ev.target.value)}
@@ -232,21 +386,21 @@ export function MatchRoomChat({ roomCode, currentUserId }: MatchRoomChatProps) {
                     void submit();
                   }
                 }}
-                placeholder="Type a message..."
+                placeholder={pendingImage ? "Add a caption..." : "Type a message..."}
                 maxLength={MAX_LENGTH}
-                disabled={isSending}
+                disabled={isBusy}
                 className="h-10 w-full rounded-xl border-border/50 bg-background pl-3 pr-10 text-sm focus-visible:ring-1 focus-visible:ring-primary"
               />
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                disabled={isSending || !draft.trim()}
+                disabled={isBusy || (!draft.trim() && !pendingImage)}
                 onClick={() => void submit()}
                 aria-label="Send message"
                 className="absolute right-1 top-1 bottom-1 size-8 shrink-0 rounded-lg transition-transform active:scale-95"
               >
-                {isSending ? (
+                {isBusy ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
                   <Send className="size-4 text-primary" />
