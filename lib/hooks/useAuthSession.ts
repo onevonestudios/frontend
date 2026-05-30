@@ -8,9 +8,12 @@ import {
 } from "@/lib/redux/api/apiSlice";
 import { refreshAccessToken } from "@/lib/auth/refreshManager";
 
-const INACTIVITY_MS = 9 * 60 * 1000;
+// Session policy: avoid overly aggressive auto-logout while still protecting idle sessions.
+// Previous behavior logged users out after ~10 minutes (9m idle + 1m prompt), which was
+// too frequent for normal play/browsing flows.
+const INACTIVITY_MS = 30 * 60 * 1000;
 const INACTIVITY_CHECK_MS = 60 * 1000;
-const PROMPT_RESPONSE_MS = 60 * 1000;
+const PROMPT_RESPONSE_MS = 2 * 60 * 1000;
 const PROACTIVE_REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 const JWT_EXPIRY_BUFFER_MS = 5 * 60 * 1000;
 
@@ -67,7 +70,12 @@ export function useAuthSession() {
             // session bootstrap / RTK Query re-auth (concurrent /auth/refresh calls
             // trip the backend's refresh-token reuse-detection and log the user out).
             void refreshAccessToken().then((ok) => {
-                if (!ok) clearTokensAndRedirect();
+                // Do not force-logout on a proactive refresh miss (temporary network hiccup,
+                // server warm-up, etc.). Protected API calls still use RTK re-auth and will
+                // perform a real refresh/logout flow when required.
+                if (!ok) {
+                    // Intentionally no redirect here.
+                }
             });
         }
     }, []);
