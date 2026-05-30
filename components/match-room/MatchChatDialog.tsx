@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -71,6 +71,7 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
   const [messages, setMessages] = useState<MatchRoomChatMessageDto[]>([]);
   const [pendingImage, setPendingImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useGetMatchChatQuery(
@@ -140,6 +141,21 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, []);
 
+  // Auto-resize textarea
+  const handleInput = useCallback((ev: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setDraft(ev.target.value);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (draft === "" && textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+  }, [draft]);
+
   const submit = useCallback(async () => {
     if (isBusy) return;
     const caption = draft.trim();
@@ -179,15 +195,20 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
           </button>
         )}
       </DialogTrigger>
-      <DialogContent className="flex h-[34rem] max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-        <DialogHeader className="shrink-0 border-b border-border/50 bg-muted/30 px-4 py-3 space-y-0 text-left">
-          <DialogTitle className="flex items-center gap-2 text-sm font-bold">
-            <span className="size-7 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
-              <MessageCircle className="size-3.5 text-primary" />
-            </span>
-            <span className="truncate">
-              {opponentName ? `Chat with ${opponentName}` : "Match Chat"}
-            </span>
+      <DialogContent className="flex h-[36rem] max-h-[85dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md bg-slate-50 dark:bg-slate-950">
+        <DialogHeader className="shrink-0 border-b border-border/40 bg-background px-4 py-3.5 space-y-0 text-left shadow-sm z-10">
+          <DialogTitle className="flex items-center gap-3 text-base font-semibold">
+            <div className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <MessageCircle className="size-5" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="truncate text-foreground">
+                {opponentName ? opponentName : "Match Chat"}
+              </span>
+              <span className="truncate text-xs font-normal text-muted-foreground">
+                {opponentName ? "Match Chat" : "Coordinate your match"}
+              </span>
+            </div>
           </DialogTitle>
         </DialogHeader>
 
@@ -198,7 +219,7 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
             </div>
           ) : orderedMessages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center space-y-3">
-              <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+              <div className="size-12 rounded-full bg-background border border-border/50 shadow-sm flex items-center justify-center">
                 <MessageCircle className="size-6 text-muted-foreground/50" />
               </div>
               <p className="text-sm font-medium text-muted-foreground max-w-[14rem]">
@@ -215,39 +236,42 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
                   className={cn(
                     "flex w-full",
                     mine ? "justify-end" : "justify-start",
-                    !showHeader && "mt-1",
+                    !showHeader ? "mt-1" : "mt-4",
                   )}
                 >
                   <div
                     className={cn(
-                      "flex max-w-[85%] flex-col gap-1",
+                      "flex max-w-[85%] flex-col",
                       mine ? "items-end" : "items-start",
                     )}
                   >
                     {showHeader && (
                       <span
                         className={cn(
-                          "flex items-center gap-1 px-1 text-[10px] font-bold uppercase tracking-wider",
+                          "mb-1 flex items-center gap-1.5 px-1 text-[11px] font-medium tracking-wide",
                           m.isAdmin
                             ? "text-amber-600 dark:text-amber-400"
                             : mine
-                              ? "text-primary"
-                              : "text-muted-foreground",
+                              ? "text-muted-foreground"
+                              : "text-foreground/70",
                         )}
                       >
-                        {m.isAdmin ? <ShieldCheck className="size-3" /> : null}
+                        {m.isAdmin ? <ShieldCheck className="size-3.5" /> : null}
                         {mine ? "You" : m.senderName}
                         {m.isAdmin ? " · Admin" : ""}
                       </span>
                     )}
                     <div
                       className={cn(
-                        "overflow-hidden shadow-sm text-sm leading-relaxed",
+                        "relative overflow-hidden shadow-sm text-[15px] leading-relaxed",
                         m.isAdmin
-                          ? "rounded-2xl rounded-bl-sm border border-amber-300/60 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+                          ? "rounded-2xl border border-amber-200/60 bg-amber-50/80 text-amber-950 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-100"
                           : mine
-                            ? "rounded-2xl rounded-br-sm bg-primary text-primary-foreground"
-                            : "rounded-2xl rounded-bl-sm border border-border/50 bg-muted/50 text-foreground",
+                            ? "rounded-2xl bg-primary text-primary-foreground"
+                            : "rounded-2xl border border-border/40 bg-card text-card-foreground",
+                        mine 
+                          ? (showHeader ? "rounded-br-sm" : "rounded-r-sm") 
+                          : (showHeader ? "rounded-bl-sm" : "rounded-l-sm")
                       )}
                     >
                       {m.imageUrl ? (
@@ -255,36 +279,44 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
                           href={m.imageUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
                           aria-label="Open image in new tab"
                         >
                           <Image
                             src={m.imageUrl}
                             alt={m.text ? m.text : "Chat image attachment"}
-                            width={320}
-                            height={320}
+                            width={400}
+                            height={400}
                             unoptimized
-                            className="block h-auto max-h-72 w-full object-cover"
+                            className={cn(
+                              "block h-auto max-h-80 w-full object-cover transition-transform hover:scale-[1.02]",
+                              m.text ? "border-b border-border/10" : ""
+                            )}
                           />
                         </a>
                       ) : null}
                       {m.text ? (
-                        <div className="whitespace-pre-wrap break-words px-4 py-2.5">
+                        <div className="whitespace-pre-wrap break-words px-3.5 py-2">
                           {m.text}
                         </div>
                       ) : null}
                     </div>
-                    <span className="flex items-center gap-1 px-1 text-[9px] font-medium text-muted-foreground/60">
+                    <span 
+                      className={cn(
+                        "mt-1 flex items-center gap-1 px-1 text-[10px] font-medium text-muted-foreground/60",
+                        mine ? "justify-end" : "justify-start"
+                      )}
+                    >
                       {formatTime(m.createdAt)}
                       {mine && !m.isAdmin ? (
                         m.isRead ? (
                           <CheckCheck
-                            className="size-3 text-primary"
+                            className="size-3.5 text-primary"
                             aria-label="Read by opponent"
                           />
                         ) : (
                           <Check
-                            className="size-3"
+                            className="size-3.5"
                             aria-label="Sent"
                           />
                         )
@@ -298,21 +330,22 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
           <div ref={bottomRef} />
         </div>
 
-        <div className="shrink-0 border-t border-border/50 bg-muted/30 p-3 space-y-2">
+        <div className="shrink-0 border-t border-border/40 bg-background p-3 sm:p-4 z-10 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
           {pendingImage ? (
-            <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background p-2">
-              <Image
-                src={pendingImage.previewUrl}
-                alt="Selected attachment preview"
-                width={48}
-                height={48}
-                unoptimized
-                className="h-12 w-12 rounded-md object-cover"
-              />
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-border/50 bg-muted/30 p-2 pr-3">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border/50">
+                <Image
+                  src={pendingImage.previewUrl}
+                  alt="Selected attachment preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium">{pendingImage.file.name}</p>
-                <p className="text-[10px] text-muted-foreground">
-                  {(pendingImage.file.size / 1024).toFixed(0)} KB · add an optional caption below
+                <p className="truncate text-sm font-medium text-foreground">{pendingImage.file.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {(pendingImage.file.size / 1024).toFixed(0)} KB
                 </p>
               </div>
               <Button
@@ -321,13 +354,13 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
                 variant="ghost"
                 onClick={clearPendingImage}
                 aria-label="Remove selected image"
-                className="size-7 shrink-0 rounded-md text-muted-foreground hover:text-foreground"
+                className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               >
                 <X className="size-4" />
               </Button>
             </div>
           ) : null}
-          <div className="relative flex items-center gap-1.5">
+          <div className="flex items-end gap-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -335,7 +368,6 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
               className="hidden"
               onChange={(ev) => {
                 handleFileSelected(ev.target.files?.[0] ?? null);
-                // Reset the value so re-selecting the same file still fires onChange.
                 ev.target.value = "";
               }}
             />
@@ -347,39 +379,47 @@ export function MatchChatDialog({ matchId, currentUserId, opponentName, customTr
               disabled={isBusy}
               aria-label="Attach image"
               title="Attach image"
-              className="size-9 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary"
+              className="mb-0.5 size-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <ImagePlus className="size-4" />
+              <ImagePlus className="size-5" />
             </Button>
-            <Input
-              value={draft}
-              onChange={(ev) => setDraft(ev.target.value)}
-              onKeyDown={(ev) => {
-                if (ev.key === "Enter" && !ev.shiftKey) {
-                  ev.preventDefault();
-                  void submit();
-                }
-              }}
-              placeholder={pendingImage ? "Add a caption..." : "Type a message..."}
-              maxLength={MAX_LENGTH}
-              disabled={isBusy}
-              className="h-10 w-full rounded-xl border-border/50 bg-background pl-3 pr-10 text-sm focus-visible:ring-1 focus-visible:ring-primary"
-            />
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              disabled={isBusy || (!draft.trim() && !pendingImage)}
-              onClick={() => void submit()}
-              aria-label="Send message"
-              className="absolute right-1 top-1 bottom-1 size-8 shrink-0 rounded-lg transition-transform active:scale-95"
-            >
-              {isBusy ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Send className="size-4 text-primary" />
-              )}
-            </Button>
+            <div className="relative flex-1">
+              <Textarea
+                ref={textareaRef}
+                value={draft}
+                onChange={handleInput}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" && !ev.shiftKey) {
+                    ev.preventDefault();
+                    void submit();
+                  }
+                }}
+                placeholder={pendingImage ? "Add a caption..." : "Type a message..."}
+                maxLength={MAX_LENGTH}
+                disabled={isBusy}
+                className="min-h-[44px] max-h-[120px] w-full resize-none rounded-2xl border-border/50 bg-muted/50 py-3 pl-4 pr-12 text-sm focus-visible:ring-1 focus-visible:ring-primary scrollbar-thin"
+                rows={1}
+              />
+              <Button
+                type="button"
+                size="icon"
+                disabled={isBusy || (!draft.trim() && !pendingImage)}
+                onClick={() => void submit()}
+                aria-label="Send message"
+                className={cn(
+                  "absolute bottom-1.5 right-1.5 size-8 shrink-0 rounded-full transition-all duration-200",
+                  draft.trim() || pendingImage 
+                    ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-95" 
+                    : "bg-muted text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {isBusy ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Send className="size-4" style={{ marginLeft: draft.trim() || pendingImage ? '2px' : '0' }} />
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>
