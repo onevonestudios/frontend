@@ -51,6 +51,7 @@ import {
 } from "@/types/league";
 import type { SkillTier } from "@/types";
 import { LeagueFixtureCard } from "@/components/league/LeagueFixtureCard";
+import { LeagueStandingsShareButton } from "@/components/league/LeagueStandingsShareButton";
 import { useGetMyEligibilityQuery } from "@/lib/redux/features/promotionRelegation/promotionRelegationApiSlice";
 import type { LeagueStatus } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
@@ -1713,7 +1714,16 @@ const LeagueDetails = () => {
                                             </div>
                                             <h2 className="text-lg sm:text-xl font-bold font-heading uppercase tracking-wide truncate">League Standings</h2>
                                         </div>
-                                        {isAdmin && (
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                            {standings.length > 0 && league && (
+                                                <LeagueStandingsShareButton
+                                                    leagueName={league.name}
+                                                    leaguePath={`${pathname}?tab=standings`}
+                                                    standings={standings}
+                                                    currentUserId={user?.id}
+                                                />
+                                            )}
+                                            {isAdmin && (
                                             <Button
                                                 onClick={async () => {
                                                     try {
@@ -1731,7 +1741,8 @@ const LeagueDetails = () => {
                                                 {isRecalculatingStats ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <RefreshCw className="mr-2 size-3.5" />}
                                                 Recalculate Stats
                                             </Button>
-                                        )}
+                                            )}
+                                        </div>
                                     </div>
 
                                     {standings.length === 0 ? (
