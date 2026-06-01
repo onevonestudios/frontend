@@ -176,6 +176,27 @@ export interface GetAllUsersResponse {
     };
 }
 
+/** Mirrors backend `StreamCheckResult` from `users/me/stream-check`. */
+export interface StreamCheckResult {
+    twitch: {
+        linked: boolean;
+        login: string | null;
+        displayName: string | null;
+        currentlyLive: boolean;
+        /** `null` = unknown (no past broadcasts at all to infer from). */
+        hasArchivedVods: boolean | null;
+        latestVodAt: string | null;
+        error: string | null;
+    };
+    youtube: {
+        linked: boolean;
+        channelId: string | null;
+        displayName: string | null;
+        currentlyLive: null;
+    };
+    checkedAt: string;
+}
+
 export const usersApiSlice = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         getMe: builder.query<GetMeResponse, void>({
@@ -275,6 +296,17 @@ export const usersApiSlice = apiSlice.injectEndpoints({
             }),
             transformResponse: transformResponse<GetMeResponse>,
             invalidatesTags: ['User'],
+        }),
+
+        /**
+         * Profile-page "Test my stream" check. Returns a snapshot of Twitch
+         * live status + VOD presence (and YouTube linked status) so players
+         * can verify their setup outside an active match. `lazy` query — the
+         * profile only runs it on demand when the user clicks the button.
+         */
+        getStreamCheck: builder.query<StreamCheckResult, void>({
+            query: () => '/users/me/stream-check',
+            transformResponse: transformResponse<StreamCheckResult>,
         }),
 
         getAllUsers: builder.query<
@@ -390,6 +422,7 @@ export const {
     useSetPasswordMutation,
     useRequestDeletionMutation,
     useCancelDeletionMutation,
+    useLazyGetStreamCheckQuery,
     useGetAllUsersQuery,
     useSetUserSkillTierMutation,
     useSetBulkUserSkillTierMutation,

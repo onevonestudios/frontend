@@ -149,8 +149,52 @@ export const matchesApiSlice = apiSlice.injectEndpoints({
             query: (matchId) => `/matches/admin/${matchId}/tracking`,
             transformResponse: transformResponse<AdminMatchTrackingDto>,
         }),
+
+        /**
+         * Self-report availability for an upcoming match. Idempotent — the
+         * backend upserts on `(matchId, userId)` so the player can change
+         * their mind ("Available" -> "Running late") any time before kickoff.
+         */
+        setMatchAvailability: builder.mutation<
+            MatchAvailabilityConfirmationDto,
+            { matchId: string; status: MatchAvailabilityStatus; note?: string | null }
+        >({
+            query: ({ matchId, status, note }) => ({
+                url: `/matches/${matchId}/availability`,
+                method: 'PUT',
+                body: { status, note: note ?? null },
+            }),
+            transformResponse: transformResponse<MatchAvailabilityConfirmationDto>,
+            invalidatesTags: ['Matches'],
+        }),
+
+        getMatchAvailability: builder.query<MatchAvailabilityPairDto, string>({
+            query: (matchId) => `/matches/${matchId}/availability`,
+            transformResponse: transformResponse<MatchAvailabilityPairDto>,
+            providesTags: ['Matches'],
+        }),
     }),
 });
+
+export type MatchAvailabilityStatus =
+    | 'AVAILABLE'
+    | 'RUNNING_LATE'
+    | 'TENTATIVE'
+    | 'UNAVAILABLE';
+
+export interface MatchAvailabilityConfirmationDto {
+    matchId: string;
+    userId: string;
+    status: MatchAvailabilityStatus;
+    note: string | null;
+    updatedAt: string;
+}
+
+export interface MatchAvailabilityPairDto {
+    match: { id: string; scheduledDate: string };
+    player1: MatchAvailabilityConfirmationDto | null;
+    player2: MatchAvailabilityConfirmationDto | null;
+}
 
 export interface RescheduleRequestDto {
     id: string;
@@ -360,4 +404,6 @@ export const {
     useRespondToRescheduleRequestMutation,
     useLazyGetRoomForfeitDetailQuery,
     useLazyGetAdminMatchTrackingQuery,
+    useSetMatchAvailabilityMutation,
+    useGetMatchAvailabilityQuery,
 } = matchesApiSlice;

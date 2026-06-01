@@ -62,6 +62,7 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { AvatarEditorDialog } from "@/components/profile/AvatarEditorDialog";
 import { twitchDashboardStreamSettingsUrl } from "@/lib/twitch";
 import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
+import { StreamSetupCheckCard } from "@/components/profile/StreamSetupCheckCard";
 
 
 const recentForm = ["W", "W", "L", "W", "W"];
@@ -807,6 +808,14 @@ const ProfileContent = () => {
                                         )}
                                     </div>
                                 </div>
+
+                                <hr className="border-border/30" />
+
+                                {/* Pre-match streaming readiness check — players can run this
+                                    outside of an actual match to verify Twitch + VOD setup
+                                    before kickoff, addressing the recurring "stream not live"
+                                    no-show feedback. */}
+                                <StreamSetupCheckCard />
 
                                 <hr className="border-border/30" />
 

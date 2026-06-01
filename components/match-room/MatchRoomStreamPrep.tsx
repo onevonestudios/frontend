@@ -9,6 +9,7 @@ import {
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { MatchRoomStreamPresentation } from "./MatchRoomStreamPresentation";
 import { MatchRoomGametagDialog } from "./MatchRoomGametagDialog";
+import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
 import type { MatchRoomDto, StreamGateSnapshotDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,6 @@ import { toast } from "sonner";
 import {
   Loader2,
   Play,
-  ShieldCheck,
   Clock,
   AlertTriangle,
   ExternalLink,
@@ -69,6 +69,10 @@ export function MatchRoomStreamPrep({
 
   const { data: me } = useGetMeQuery();
   const myGametag = me?.profile?.displayName?.trim() ?? "";
+  const twitchLogin =
+    me?.oauthAccounts?.find(
+      (account) => account.provider?.toLowerCase() === "twitch",
+    )?.username ?? null;
 
   const [codeAcknowledged, setCodeAcknowledged] = useState(false);
   const [gametagConfirmed, setGametagConfirmed] = useState(false);
@@ -161,11 +165,23 @@ export function MatchRoomStreamPrep({
             ? "Twitch channel locked for this match"
             : "YouTube channel locked for this match",
         );
+        if (platform === "TWITCH") {
+          if (twitchLogin) {
+            showTwitchVodSetupToast(twitchLogin);
+          } else {
+            // We still honour the "selected Twitch" behaviour, but if no login
+            // is available we cannot build the Twitch dashboard deep link.
+            toast.info("Enable Twitch VODs in Creator Dashboard", {
+              description:
+                "Open your Twitch stream settings and turn on Store past broadcasts + Always Publish VODs.",
+            });
+          }
+        }
       } catch (err) {
         toast.error(parseApiError(err));
       }
     },
-    [activateStream, roomCode],
+    [activateStream, roomCode, twitchLogin],
   );
 
   const copyOpponentGametag = useCallback(async () => {
@@ -432,14 +448,6 @@ export function MatchRoomStreamPrep({
                       {isActivating && <Loader2 className="size-4 animate-spin mr-2" />} Use YouTube
                     </Button>
                   </div>
-                </div>
-              )}
-              {their?.activated && !my?.activated && (
-                <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-                  <ShieldCheck className="size-5 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
-                    <strong className="font-bold">{isPlayer1 ? p2Name : p1Name}</strong> has activated their stream. You don't have to broadcast unless you want to.
-                  </p>
                 </div>
               )}
             </div>

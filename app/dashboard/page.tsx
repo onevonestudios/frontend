@@ -48,6 +48,7 @@ import {
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardRightSidebar } from "@/components/dashboard/DashboardRightSidebar";
+import { CurrentMatchPrompt } from "@/components/dashboard/CurrentMatchPrompt";
 import { format } from "date-fns";
 import { getLeaguePath } from "@/types/league";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -157,6 +158,14 @@ const Dashboard = () => {
     user.role !== "ADMIN" &&
     user.role !== "SUPER_ADMIN" &&
     completedChecklistCount < 4;
+
+  // The time-sensitive `CurrentMatchPrompt` modal must take precedence over
+  // the (intentionally non-dismissible) onboarding checklist Dialog: two
+  // Radix modal Dialogs mounted at once let the later-mounted one win focus
+  // but visually stack their overlays, which players reported as the match
+  // popup "not showing". We track the popup's visibility here and suspend
+  // the checklist while it's on screen, then restore it on dismiss.
+  const [isMatchPromptOpen, setIsMatchPromptOpen] = useState(false);
 
   // Data Aggregation
   const nextMatch = useMemo(() => {
@@ -741,6 +750,30 @@ const Dashboard = () => {
         />
       </div>
 
+      {/* Current match prompt — appears 15 min before kickoff or once the room/match is live.
+          Sessions remember dismissals per matchId + phase so the popup re-shows when the state
+          escalates (e.g. user dismissed at T-10, popup reappears once the match goes live).
+
+          Always rendered when there's a fixture to consider — the prompt's internal logic
+          handles phase + per-session dismissals. The `onVisibilityChange` callback lets
+          this page step the onboarding checklist Dialog out of the way while the prompt
+          is on screen so it never gets stuck behind the checklist's overlay. */}
+      {(nextMatch?.match?.id &&
+        (nextMatch?.isLive || !!nextMatch?.match?.scheduledDate)) && (
+        <CurrentMatchPrompt
+          match={{
+            matchId: String(nextMatch.match.id),
+            scheduledDate: nextMatch.match.scheduledDate ?? null,
+            isLive: !!nextMatch.isLive,
+            opponentName: nextMatch.match.opponent?.profile?.displayName ?? null,
+            leagueName: nextMatch.leagueName ?? null,
+            selfUserId: user?.id ?? null,
+            opponentUserId: nextMatch.match.opponent?.id ?? null,
+          }}
+          onVisibilityChange={setIsMatchPromptOpen}
+        />
+      )}
+
       {/* Announcement Modal */}
       <Dialog open={!!selectedAnnouncement} onOpenChange={(open) => !open && setSelectedAnnouncement(null)}>
         <DialogContent className="max-w-2xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl">
@@ -783,8 +816,11 @@ const Dashboard = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Onboarding checklist */}
-      <Dialog open={showChecklist} onOpenChange={() => {}}>
+      {/* Onboarding checklist — non-dismissible by design, but yields to the
+          time-sensitive `CurrentMatchPrompt` so it doesn't trap focus behind
+          its own overlay. The checklist re-opens automatically the moment the
+          match popup is dismissed or its phase no longer qualifies. */}
+      <Dialog open={showChecklist && !isMatchPromptOpen} onOpenChange={() => {}}>
         <DialogContent className="w-[95vw] max-w-5xl bg-card border-border/50 rounded-[2.5rem] p-0 overflow-hidden outline-none shadow-2xl max-h-[90vh] flex flex-col gap-0">
           <div className="relative flex flex-col flex-1 overflow-hidden">
             {/* Header Section */}

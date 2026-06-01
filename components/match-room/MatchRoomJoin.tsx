@@ -2,13 +2,30 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSocket } from "@/lib/socket/SocketProvider";
-import { useJoinRoomMutation, useLeaveRoomMutation, useGetRoomByCodeQuery, type MatchRoomDto } from "@/lib/redux/features/match-room/matchRoomApiSlice";
+import {
+  useJoinRoomMutation,
+  useLeaveRoomMutation,
+  useGetRoomByCodeQuery,
+  useNudgeOpponentMutation,
+  type MatchRoomDto,
+} from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Clock, Users, Loader2, CheckCircle2, AlertTriangle, LogOut, ShieldAlert, Trophy } from "lucide-react";
+import {
+  Clock,
+  Users,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  LogOut,
+  ShieldAlert,
+  Trophy,
+  BellRing,
+} from "lucide-react";
+import { MatchAvailabilityControl } from "@/components/match/MatchAvailabilityControl";
 
 interface MatchRoomJoinProps {
   roomCode?: string;
@@ -81,6 +98,9 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   const meId = me?.id;
   const [joinRoom, { isLoading: isJoining }] = useJoinRoomMutation();
   const [leaveRoom, { isLoading: isLeaving }] = useLeaveRoomMutation();
+  const [nudgeOpponent, { isLoading: isNudging }] = useNudgeOpponentMutation();
+  const [nudgeCooldownUntil, setNudgeCooldownUntil] = useState<number>(0);
+  const [nudgeCountdown, setNudgeCountdown] = useState<number>(0);
   const { data: room } = useGetRoomByCodeQuery(roomCode, {
     skip: !roomCode || !joined,
     pollingInterval: 5000,
@@ -220,6 +240,23 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       setForfeitResult(data);
     };
 
+    const handleOpponentNudge = (data: {
+      targetUserId?: string;
+      senderName?: string;
+    }) => {
+      // Both players are in the room channel — only show the toast to the
+      // intended recipient. Outside the room (room:opponent-nudge fired via
+      // `emitToUser`) the payload omits `targetUserId` and is already scoped
+      // to the right user by socket id.
+      if (data.targetUserId && data.targetUserId !== meId) return;
+      toast.info(
+        data.senderName
+          ? `${data.senderName} is waiting for you — return to the match room`
+          : "Your opponent is waiting for you in the match room",
+        { duration: 6000, icon: "👋" },
+      );
+    };
+
     socket.on("room:player-joined", handlePlayerJoined);
     socket.on("room:both-ready", handleBothReady);
     socket.on("room:match-started", handleMatchStarted);
@@ -227,6 +264,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
     socket.on("room:assigned", handleRoomAssigned);
     socket.on("room:player-left", handlePlayerLeft);
     socket.on("room:forfeit", handleForfeit);
+    socket.on("room:opponent-nudge", handleOpponentNudge);
 
     return () => {
       socket.off("room:player-joined", handlePlayerJoined);
@@ -236,8 +274,53 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       socket.off("room:assigned", handleRoomAssigned);
       socket.off("room:player-left", handlePlayerLeft);
       socket.off("room:forfeit", handleForfeit);
+      socket.off("room:opponent-nudge", handleOpponentNudge);
     };
-  }, [socket, onBothReady, joined, roomCode]);
+  }, [socket, onBothReady, joined, roomCode, meId]);
+
+  // Tick down the local cooldown so the button label stays accurate without
+  // hitting the API for the canonical value.
+  useEffect(() => {
+    if (nudgeCooldownUntil <= 0) {
+      setNudgeCountdown(0);
+      return;
+    }
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((nudgeCooldownUntil - Date.now()) / 1000));
+      setNudgeCountdown(remaining);
+      if (remaining === 0) setNudgeCooldownUntil(0);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [nudgeCooldownUntil]);
+
+  const handleNudge = useCallback(async () => {
+    if (!roomCode) return;
+    try {
+      const result = await nudgeOpponent({ roomCode }).unwrap();
+      if (result.sent) {
+        // Cooldown locally for the same 60s the backend enforces so the user
+        // sees an accurate "try again in Ns" hint instead of an error toast.
+        setNudgeCooldownUntil(Date.now() + 60_000);
+        toast.success(
+          result.reachedVia === "socket"
+            ? "Opponent pinged in the room"
+            : result.reachedVia === "dashboard"
+              ? "Opponent pinged — they're online and got a popup"
+              : "Notification sent. We'll keep trying when they're online.",
+        );
+      } else {
+        setNudgeCooldownUntil(Date.now() + result.retryAfterSeconds * 1000);
+        toast.info(`Hold on — you can nudge again in ${result.retryAfterSeconds}s`);
+      }
+    } catch (err) {
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Could not nudge opponent right now";
+      toast.error(msg);
+    }
+  }, [roomCode, nudgeOpponent]);
 
   const handleJoin = useCallback(async () => {
     if (!roomCode.trim()) return;
@@ -440,6 +523,48 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
             <div className="size-2 bg-emerald-500 rounded-full animate-pulse" />
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">You're in</span>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleNudge}
+            disabled={isNudging || nudgeCountdown > 0}
+            className="gap-2 rounded-xl border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
+            aria-label="Nudge opponent to join the match room"
+          >
+            {isNudging ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <BellRing className="size-4" />
+            )}
+            {nudgeCountdown > 0
+              ? `Nudge again in ${nudgeCountdown}s`
+              : "Nudge opponent"}
+          </Button>
+
+          {/* Availability self-report — lets each player flag whether they're
+              still on track. Surfaces opponent status under the chips so the
+              waiting player isn't left guessing. */}
+          {room?.match?.id && meId && (
+            <div className="w-full max-w-md mt-1 p-4 rounded-2xl bg-muted/20 border border-border/40">
+              <MatchAvailabilityControl
+                matchId={room.match.id}
+                selfUserId={meId}
+                opponentUserId={
+                  room.match.player1Id === meId
+                    ? room.match.player2Id
+                    : room.match.player1Id
+                }
+                opponentName={
+                  (room.match.player1Id === meId
+                    ? room.match.player2?.profile?.displayName
+                    : room.match.player1?.profile?.displayName) ?? "Opponent"
+                }
+                size="sm"
+              />
+            </div>
+          )}
 
           {forfeitCountdown && (
             <div className="w-full mt-1 flex flex-col items-center gap-1.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-center">

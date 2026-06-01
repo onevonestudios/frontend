@@ -20,6 +20,7 @@ import { ProofSubmission } from "./ProofSubmission";
 import { MatchRoomFeedbackCard } from "./MatchRoomFeedbackCard";
 import { MatchRoomStreamPrep } from "./MatchRoomStreamPrep";
 import { MatchRoomSidebar } from "./MatchRoomSidebar";
+import { ReportDisconnectButton } from "./ReportDisconnectButton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,18 @@ type RoomScoreConfirmedSocket = {
   player2ConfirmedP1Score?: number | null;
   player2ConfirmedP2Score?: number | null;
 };
+
+/**
+ * Parse the `M:SS` elapsed-time string maintained by the live timer effect
+ * back into a whole number of minutes for the disconnect-policy preview. We
+ * don't need second precision in the UI label, and the backend recomputes
+ * elapsed time authoritatively from `matchStartedAt`.
+ */
+function parseElapsedMinutes(elapsed: string): number {
+  const [m] = elapsed.split(":");
+  const n = parseInt(m ?? "0", 10);
+  return Number.isFinite(n) ? n : 0;
+}
 
 function canSubmitEndMatchScores(p1: string, p2: string): boolean {
   const s1 = parseInt(String(p1).trim(), 10);
@@ -1225,7 +1238,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               </div>
             </div>
 
-            <div className="flex justify-center mt-6">
+            <div className="flex flex-col items-center gap-3 mt-6">
               <Button
                 onClick={handleEnd}
                 disabled={isEnding || !canSubmitEndMatchScores(p1Score, p2Score)}
@@ -1239,6 +1252,12 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                 )}
                 End Match & Submit Scores
               </Button>
+              {/* Mid-match disconnect escape hatch — applies the platform policy
+                  (replay vs VOD-derive depending on elapsed time). */}
+              <ReportDisconnectButton
+                roomCode={roomCode}
+                elapsedMinutes={parseElapsedMinutes(matchElapsed)}
+              />
             </div>
           </div>
         )}

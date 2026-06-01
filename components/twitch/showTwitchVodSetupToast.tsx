@@ -94,7 +94,17 @@ export function showTwitchVodSetupToast(twitchLogin: string): void {
                     type="button"
                     className="w-full gap-2 bg-[#9146FF] text-white hover:bg-[#772ce8] sm:w-auto rounded-xl font-bold h-12 px-8 shadow-lg shadow-[#9146FF]/20 transition-all hover:scale-[1.02]"
                     onClick={() => {
-                      window.open(vodUrl, "_blank", "noopener,noreferrer");
+                      const popup = window.open(
+                        vodUrl,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
+                      // Some browsers/extensions block popups even on button
+                      // clicks inside custom toast dialogs. Fall back to same-tab
+                      // navigation so the CTA always works.
+                      if (!popup) {
+                        window.location.assign(vodUrl);
+                      }
                     }}
                   >
                     <ExternalLink className="size-4" aria-hidden />

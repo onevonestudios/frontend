@@ -195,6 +195,28 @@ export interface MatchChatUnreadCountsResponse {
   counts: Record<string, number>;
 }
 
+export type DisconnectResolutionStatus =
+  | "PENDING_REPLAY"
+  | "PENDING_VOD_ANALYSIS"
+  | "RESOLVED_BY_VOD"
+  | "RESOLVED_BY_PROOF"
+  | "RESOLVED_MANUAL_REVIEW";
+
+export type DisconnectNextAction =
+  | "REPLAY_AGREED"
+  | "REQUEST_MANUAL_REVIEW"
+  | "WAIT_FOR_VOD_ANALYSIS"
+  | "SUBMIT_PROOF_SCREENSHOT"
+  | "REQUEST_RESCHEDULE";
+
+export interface DisconnectReportResultDto {
+  resolution: DisconnectResolutionStatus;
+  minutesElapsed: number;
+  thresholdMinutes: number;
+  policyMessage: string;
+  nextActions: DisconnectNextAction[];
+}
+
 export interface ProofSubmitResponse {
   proofId: string;
   fileUrl: string;
@@ -549,6 +571,46 @@ export const matchRoomApiSlice = apiSlice.injectEndpoints({
       providesTags: ["MatchChatUnread"],
     }),
 
+    /**
+     * Nudge the opponent (in-app notification + realtime push). Rate-limited
+     * per (sender, room) on the backend — when `sent` is false the caller
+     * should disable the button for `retryAfterSeconds` seconds.
+     */
+    nudgeOpponent: builder.mutation<
+      {
+        sent: boolean;
+        retryAfterSeconds: number;
+        reachedVia: "socket" | "dashboard" | "notification_only";
+      },
+      { roomCode: string }
+    >({
+      query: ({ roomCode }) => ({
+        url: `/match-rooms/${roomCode}/nudge`,
+        method: "POST",
+      }),
+      transformResponse: transformResponse<{
+        sent: boolean;
+        retryAfterSeconds: number;
+        reachedVia: "socket" | "dashboard" | "notification_only";
+      }>,
+    }),
+
+    /**
+     * Report a mid-match disconnect. Backend returns the platform policy
+     * decision: before 70 minutes of wall-clock elapsed players are offered
+     * replay/reschedule/manual review; at/after 70 minutes the platform
+     * commits to a VOD-derived score with manual review fallback.
+     */
+    reportDisconnect: builder.mutation<DisconnectReportResultDto, { roomCode: string; reason?: string | null }>({
+      query: ({ roomCode, reason }) => ({
+        url: `/match-rooms/${roomCode}/report-disconnect`,
+        method: "POST",
+        body: { reason: reason ?? null },
+      }),
+      transformResponse: transformResponse<DisconnectReportResultDto>,
+      invalidatesTags: ["Matches"],
+    }),
+
     submitMatchRoomFeedback: builder.mutation<
       { submitted: boolean; duplicate?: boolean },
       {
@@ -599,5 +661,7 @@ export const {
   useMarkMatchChatReadMutation,
   useMarkMatchRoomChatReadMutation,
   useGetMyMatchChatUnreadCountsQuery,
+  useNudgeOpponentMutation,
+  useReportDisconnectMutation,
   useSubmitMatchRoomFeedbackMutation,
 } = matchRoomApiSlice;
