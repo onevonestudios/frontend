@@ -30,7 +30,7 @@ const wordmarkCompact =
     "h-8 w-auto max-w-[min(104px,30vw)] object-contain object-center";
 
 /**
- * Full wordmark from {@link BRAND_LOGO_URL} (S3 SVG).
+ * Full wordmark from {@link BRAND_LOGO_URL} (`public/onevone-studios-logo.svg`).
  */
 export function Logo({ size = "md", showText = true, className }: LogoProps) {
     return (

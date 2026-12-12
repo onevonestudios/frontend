@@ -1,9 +1,8 @@
 /**
  * Site-wide configuration and metadata
  */
-/** Full-color wordmark (SVG); hosted on S3 */
-export const BRAND_LOGO_URL =
-    "https://onevonestudioss.s3.us-east-1.amazonaws.com/assets/onevone-studios-logo.svg" as const;
+/** Full-color wordmark (SVG) served from `frontend/public/`. */
+export const BRAND_LOGO_URL = "/onevone-studios-logo.svg" as const;
 
 export const SITE_CONFIG = {
     name: "oneVoneStudios",
