@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --disable-source-maps",
-    "dev:maps": "next dev",
+    "dev": "next dev --port 3001 --disable-source-maps",
+    "dev:maps": "next dev --port 3001",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --port 3001",
     "lint": "eslint",
     "postinstall": "echo 'Using Bun for package management. Run: bun install'"
   },
