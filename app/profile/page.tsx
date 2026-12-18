@@ -1,16 +1,18 @@
 "use client";
 
+import { PlayerIdentity } from "@/components/profile/PlayerIdentity";
+import s from "@/components/profile/profile.module.css";
 import { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
 import {
-    Fingerprint, CheckCircle2, Link2, Lock,
-    Gamepad2, BarChart3, User,
-    Save, Loader2, AlertCircle, Trash2, Plus, X, Monitor,
-    Twitch, Github, Youtube, Mail, Globe, MessageSquare, PlayCircle,
-    BookOpen, Check, ChevronsUpDown, ExternalLink,
+    CheckCircle2, Link2,
+    Gamepad2, BarChart3,
+    Save, Loader2, AlertCircle, Trash2, Plus, Monitor,
+    Twitch, Youtube, Globe, MessageSquare,
+    Check, ChevronsUpDown, ExternalLink, Smartphone,
 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { format } from "date-fns";
@@ -24,6 +26,7 @@ import {
     useRequestDeletionMutation,
     type Platform,
     type Gender,
+    type UpdateProfileRequest,
     type GamingPlatformLink
 } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
@@ -58,20 +61,19 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { AvatarEditorDialog } from "@/components/profile/AvatarEditorDialog";
 import { twitchDashboardStreamSettingsUrl } from "@/lib/twitch";
 import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
 import { StreamSetupCheckCard } from "@/components/profile/StreamSetupCheckCard";
 
 
-const recentForm = ["W", "W", "L", "W", "W"];
-
 // Platform display configurations
 const platformConfig: Record<Platform, { name: string; color: string; icon: typeof Gamepad2 }> = {
     PC: { name: "PC (EA App)", color: "bg-blue-600", icon: Monitor },
     PS5: { name: "PlayStation 5", color: "bg-blue-500", icon: Gamepad2 },
     XBOX: { name: "Xbox", color: "bg-green-600", icon: Gamepad2 },
+    ANDROID: { name: "Android", color: "bg-emerald-500", icon: Smartphone },
+    IOS: { name: "iOS", color: "bg-slate-800", icon: Smartphone },
 };
 
 // Social/Linked Accounts Config
@@ -295,7 +297,7 @@ const ProfileContent = () => {
     // Save profile changes
     const handleSaveProfile = async () => {
         try {
-            const updateData: any = {};
+            const updateData: UpdateProfileRequest = {};
 
             if (formState.firstName) updateData.firstName = formState.firstName;
             if (formState.lastName) updateData.lastName = formState.lastName;
@@ -312,7 +314,8 @@ const ProfileContent = () => {
             toast.success("Profile Updated", {
                 description: "Your profile changes have been saved successfully.",
             });
-        } catch (error: any) {
+        } catch (cause) {
+            const error = cause as { data?: { message?: string } };
             toast.error("Update Failed", {
                 description: error?.data?.message || "Failed to update profile. Please try again.",
             });
@@ -341,7 +344,8 @@ const ProfileContent = () => {
             toast.success("Platform Linked", {
                 description: "Your gaming platform has been successfully linked.",
             });
-        } catch (error: any) {
+        } catch (cause) {
+            const error = cause as { data?: { message?: string } };
             toast.error("Link Failed", {
                 description: error?.data?.message || "Failed to link platform. Please try again.",
             });
@@ -426,7 +430,7 @@ const ProfileContent = () => {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className={s.page}>
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -435,103 +439,66 @@ const ProfileContent = () => {
                 />
 
                 {/* Main Content */}
-                <main className="flex-1 overflow-y-auto overflow-x-hidden">
+                <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 md:p-10 lg:p-12 flex flex-1 justify-center">
-                        <div className="flex flex-col max-w-[1000px] flex-1 w-full mx-auto relative z-10">
-                            {/* Page Header */}
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                    <div className={s.body}>
+                        <div className={s.content}>
+                            <div className={s.heading}>
                                 <div>
-                                    <h1 className="text-3xl md:text-4xl font-black font-heading tracking-tight">Account Settings</h1>
-                                    <p className="text-muted-foreground mt-2 font-medium">Manage your identity, gaming profiles, and linked accounts.</p>
+                                    <p>Player settings</p>
+                                    <h1>My profile<span>.</span></h1>
                                 </div>
                                 <button
                                     onClick={handleSaveProfile}
                                     disabled={isUpdating}
-                                    className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 h-14 px-10 rounded-full bg-primary text-primary-foreground font-black hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 text-sm uppercase tracking-wider border-2 border-primary-foreground/10"
+                                    className={s.primary}
                                 >
                                     {isUpdating ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
                                     Save Changes
                                 </button>
                             </div>
-
-                            <div className="space-y-12 pb-24">
+                            <PlayerIdentity user={user} onEdit={() => setShowAvatarEditor(true)} />
+                            <nav className={s.profileIndex} aria-label="Profile settings">
+                                <a href="#public-profile">Public profile</a>
+                                <a href="#details">Details</a>
+                                <a href="#platforms">Platforms</a>
+                                <a href="#connections">Connections</a>
+                                <a href="#stream">Streaming</a>
+                                <a href="#security">Security</a>
+                            </nav>
+                            <div className={s.sections}>
                                 {/* Profile Picture & Public Info */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
-                                        <h2 className="text-lg font-bold font-heading text-foreground">Public Profile</h2>
-                                        <p className="text-sm text-muted-foreground font-medium">This information will be displayed publicly to other players.</p>
-                                        {user?.id ? (
-                                            <Button asChild variant="outline" className="mt-3 rounded-xl font-bold">
-                                                <Link href={`/players/${user.id}`}>
-                                                    View Public Profile
-                                                </Link>
-                                            </Button>
-                                        ) : null}
+                                <div className={s.setting} id="public-profile">
+                                    <div className="space-y-2">
+                                        <h2>Public Profile</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Your gamertag and bio appear on your player page.</p>
                                     </div>
-                                    <div className="lg:w-2/3 space-y-6">
-                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start shadow-sm">
-                                            {/* Avatar */}
-                                            <div className="flex flex-col items-center gap-4 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowAvatarEditor(true)}
-                                                    className="relative group/avatar cursor-pointer rounded-full border-0 bg-transparent p-0 text-left"
-                                                >
-                                                    <div className="size-32 rounded-full border-4 border-background bg-muted/50 shadow-xl overflow-hidden relative ring-2 ring-border/50 group-hover/avatar:ring-primary/50 transition-all">
-                                                        <ProfileAvatar
-                                                            avatarUrl={user?.profile?.avatarUrl}
-                                                            label={user?.profile?.displayName || user?.email || "Player"}
-                                                            className="size-full rounded-full"
-                                                            fallbackClassName="size-full bg-gradient-to-br from-primary/10 to-primary/5 text-3xl text-primary/70"
-                                                        />
-                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center transition-all backdrop-blur-sm gap-1 pointer-events-none">
-                                                            <User className="size-5 text-white" />
-                                                            <span className="text-white text-[10px] font-bold uppercase tracking-widest">Update</span>
-                                                        </div>
-                                                    </div>
-                                                    {user?.skillTier && (
-                                                        <div className="absolute bottom-0 right-0 bg-primary text-primary-foreground px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border-4 border-background shadow-sm">
-                                                            Tier {user.skillTier}
-                                                        </div>
-                                                    )}
-                                                </button>
-                                                {!isNewUser && (
-                                                    <p className="text-xs font-bold text-muted-foreground tabular-nums">
-                                                        {(user?.rankPoints ?? 0).toLocaleString()} rank pts
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            {/* Inputs */}
-                                            <div className="flex-1 w-full space-y-5">
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">EA / PSN ID</label>
-                                                    <input
-                                                        name="displayName"
-                                                        value={formState.displayName}
-                                                        onChange={handleInputChange}
-                                                        className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
-                                                        placeholder="Your Gamertag"
-                                                    />
-                                                </div>
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Bio</label>
-                                                    <textarea
-                                                        name="bio"
-                                                        value={formState.bio}
-                                                        onChange={handleInputChange}
-                                                        rows={4}
-                                                        className="w-full rounded-xl border-2 border-border/50 bg-background p-4 text-sm font-medium focus:border-primary focus:ring-0 transition-all resize-none"
-                                                        placeholder="Tell others about yourself..."
-                                                    />
-                                                </div>
-                                            </div>
+                                    <div className={`${s.box} space-y-5`}>
+                                        <div className="flex flex-col gap-2">
+                                            <label htmlFor="displayName">EA / PSN ID</label>
+                                            <input
+                                                id="displayName" name="displayName"
+                                                value={formState.displayName}
+                                                onChange={handleInputChange}
+                                                className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
+                                                placeholder="Your Gamertag"
+                                            />
+                                        </div>
+                                        <div className="flex flex-col gap-2">
+                                            <label htmlFor="bio">Bio</label>
+                                            <textarea
+                                                id="bio" name="bio"
+                                                value={formState.bio}
+                                                onChange={handleInputChange}
+                                                rows={4}
+                                                className="w-full rounded-xl border-2 border-border/50 bg-background p-4 text-sm font-medium focus:border-primary focus:ring-0 transition-all resize-none"
+                                                placeholder="What’s your play style?"
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -539,17 +506,17 @@ const ProfileContent = () => {
                                 <hr className="border-border/30" />
 
                                 {/* Personal Details */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
-                                        <h2 className="text-lg font-bold font-heading text-foreground">Personal Details</h2>
-                                        <p className="text-sm text-muted-foreground font-medium">Manage your private information and preferences.</p>
+                                <div className={s.setting} id="details">
+                                    <div className="space-y-2">
+                                        <h2>Personal Details</h2>
+                                        <p className="text-sm text-muted-foreground font-medium">Set your contact details, preferred game and local time zone.</p>
                                     </div>
-                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className={s.box}>
+                                        <div className={s.fields}>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">First Name</label>
+                                                <label htmlFor="firstName">First Name</label>
                                                 <input
-                                                    name="firstName"
+                                                    id="firstName" name="firstName"
                                                     value={formState.firstName}
                                                     onChange={handleInputChange}
                                                     className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
@@ -557,9 +524,9 @@ const ProfileContent = () => {
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Last Name</label>
+                                                <label htmlFor="lastName">Last Name</label>
                                                 <input
-                                                    name="lastName"
+                                                    id="lastName" name="lastName"
                                                     value={formState.lastName}
                                                     onChange={handleInputChange}
                                                     className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
@@ -567,9 +534,9 @@ const ProfileContent = () => {
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Phone Number</label>
+                                                <label htmlFor="phone">Phone Number</label>
                                                 <input
-                                                    name="phone"
+                                                    id="phone" name="phone"
                                                     value={formState.phone}
                                                     onChange={handleInputChange}
                                                     className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
@@ -585,9 +552,9 @@ const ProfileContent = () => {
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Gender</label>
+                                                <label htmlFor="gender">Gender</label>
                                                 <select
-                                                    name="gender"
+                                                    id="gender" name="gender"
                                                     value={formState.gender}
                                                     onChange={handleInputChange}
                                                     className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
@@ -608,9 +575,9 @@ const ProfileContent = () => {
                                                         <div className="w-0.5 h-6 bg-gradient-to-b from-primary to-transparent" />
                                                     </div>
                                                 )}
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Preferred Game</label>
+                                                <label htmlFor="preferredGameVersion">Preferred Game</label>
                                                 <select
-                                                    name="preferredGameVersion"
+                                                    id="preferredGameVersion" name="preferredGameVersion"
                                                     value={formState.preferredGameVersion}
                                                     onChange={handleInputChange}
                                                     className={cn(
@@ -625,11 +592,12 @@ const ProfileContent = () => {
                                                 </select>
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Timezone</label>
+                                                <label htmlFor="timezone">Timezone</label>
                                                 <Popover open={timezoneOpen} onOpenChange={setTimezoneOpen}>
                                                     <PopoverTrigger asChild>
                                                         <Button
                                                             variant="outline"
+                                                            id="timezone"
                                                             role="combobox"
                                                             aria-expanded={timezoneOpen}
                                                             className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold hover:bg-background hover:border-primary focus:border-primary focus:ring-0 transition-all justify-between"
@@ -677,16 +645,16 @@ const ProfileContent = () => {
                                 <hr className="border-border/30" />
 
                                 {/* Gaming Platforms */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
-                                        <h2 className="text-lg font-bold font-heading text-foreground">Gaming Platforms</h2>
+                                <div className={s.setting} id="platforms">
+                                    <div className="space-y-2">
+                                        <h2>Gaming Platforms</h2>
                                         <p className="text-sm text-muted-foreground font-medium">Link your platform accounts to participate in tournaments and leagues.</p>
                                     </div>
-                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                    <div className={s.box}>
                                         <div className="space-y-4">
                                             {user?.gamingPlatformLinks && user.gamingPlatformLinks.length > 0 ? (
                                                 user.gamingPlatformLinks.map((link: GamingPlatformLink) => {
-                                                    const config = platformConfig[link.platform];
+                                                    const config = platformConfig[link.platform] || { name: link.platform, color: "bg-slate-500", icon: Gamepad2 };
                                                     const gameLabel = activeGameVersions.find((g) => g.code === link.gameVersion)?.name ?? link.gameVersion;
                                                     const IconComponent = config.icon;
                                                     return (
@@ -706,8 +674,9 @@ const ProfileContent = () => {
                                                                 </div>
                                                             </div>
                                                             <button
+                                                                aria-label={`Unlink ${config.name}`}
                                                                 onClick={() => setUnlinkPlatformConfirm({ linkId: link.id })}
-                                                                className="size-10 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                                                                className="size-10 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg shrink-0 transition-all"
                                                             >
                                                                 <Trash2 className="size-4" />
                                                             </button>
@@ -723,7 +692,7 @@ const ProfileContent = () => {
                                             )}
                                             <button
                                                 onClick={() => setShowLinkModal(true)}
-                                                className="w-full mt-2 h-14 rounded-xl border-2 border-dashed border-primary/30 hover:border-primary bg-primary/5 hover:bg-primary/10 text-primary font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                                                className="w-full mt-2 h-14 rounded-xl border-2 border-dashed border-primary/30 hover:border-primary bg-[#eff8f6] hover:bg-[#baf4e8] text-[#101d30] font-bold text-sm flex items-center justify-center gap-2 transition-colors"
                                             >
                                                 <Plus className="size-5" />
                                                 Link New Platform
@@ -735,19 +704,19 @@ const ProfileContent = () => {
                                 <hr className="border-border/30" />
 
                                 {/* Linked Accounts (OAuth) */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
-                                        <h2 className="text-lg font-bold font-heading text-foreground">Linked Connections</h2>
+                                <div className={s.setting} id="connections">
+                                    <div className="space-y-2">
+                                        <h2>Connected accounts</h2>
                                         <p className="text-sm text-muted-foreground font-medium">Connect social and external accounts for faster login and identity verification.</p>
                                     </div>
-                                    <div className="lg:w-2/3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm">
+                                    <div className={s.box}>
                                         <div className="space-y-3">
                                             {linkedAccountsConfig.map((account) => {
                                                 const Icon = account.icon;
                                                 const isConnected = user?.oauthAccounts?.some(oauth => oauth.provider.toLowerCase() === account.id);
                                                 const connectedAccount = user?.oauthAccounts?.find(oauth => oauth.provider.toLowerCase() === account.id);
                                                 return (
-                                                    <div key={account.id} className={cn("flex items-center justify-between p-4 rounded-xl border-2 transition-all", isConnected ? "border-border/50 bg-background/50 shadow-sm" : "border-transparent bg-muted/10 hover:bg-muted/20")}>
+                                                    <div key={account.id} className={cn("flex flex-wrap gap-3 items-center justify-between p-3 rounded-xl border transition-all", isConnected ? "border-border/50 bg-background/50 shadow-sm" : "border-transparent bg-muted/10 hover:bg-muted/20")}>
                                                         <div className="flex items-center gap-4">
                                                             <div className={cn("size-10 rounded-lg flex items-center justify-center shadow-sm", isConnected ? account.color : "bg-background border border-border/50 text-muted-foreground")}>
                                                                 <Icon className="size-5" />
@@ -785,7 +754,7 @@ const ProfileContent = () => {
                                                         ) : (
                                                             <button
                                                                 onClick={() => handleOAuthConnect(account.id)}
-                                                                className="h-9 px-4 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground text-xs font-bold transition-colors"
+                                                                className="h-9 px-4 rounded-lg bg-[#baf4e8] hover:bg-primary text-[#101d30] text-xs font-bold transition-colors"
                                                             >
                                                                 Connect
                                                             </button>
@@ -815,21 +784,21 @@ const ProfileContent = () => {
                                     outside of an actual match to verify Twitch + VOD setup
                                     before kickoff, addressing the recurring "stream not live"
                                     no-show feedback. */}
-                                <StreamSetupCheckCard />
+                                <div id="stream" className={s.stream}><StreamSetupCheckCard /></div>
 
                                 <hr className="border-border/30" />
 
                                 {/* Security & Verification */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
-                                        <h2 className="text-lg font-bold font-heading text-foreground">Security & Verification</h2>
+                                <div className={s.setting} id="security">
+                                    <div className="space-y-2">
+                                        <h2>Security & Verification</h2>
                                         <p className="text-sm text-muted-foreground font-medium">
                                             Manage your account status{hasUsedSkillVerificationRequest ? "" : " and one-time skill verification"}.
                                         </p>
                                     </div>
-                                    <div className="lg:w-2/3 flex flex-col gap-6">
+                                    <div className="min-w-0 flex flex-col gap-6">
                                         {/* Email Verification */}
-                                        <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 flex items-center justify-between shadow-sm">
+                                        <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap gap-3 items-center justify-between">
                                             <div className="flex flex-col gap-1">
                                                 <p className="font-bold text-sm">Account Email</p>
                                                 <p className="text-xs font-medium text-muted-foreground">{user?.email}</p>
@@ -845,7 +814,7 @@ const ProfileContent = () => {
 
                                         {/* One-time skill verification — hidden after user has submitted their lifetime request */}
                                         {!hasUsedSkillVerificationRequest && (
-                                            <div id="skill-verification" className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-6 md:p-8 shadow-sm scroll-mt-24 relative">
+                                            <div id="skill-verification" className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm scroll-mt-24 relative">
                                                 {activeHash === "#skill-verification" && (
                                                     <div className="absolute -top-14 left-6 z-10 animate-bounce pointer-events-none flex flex-col items-center">
                                                         <div className="bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg mb-2 shadow-lg shadow-primary/20 whitespace-nowrap">
@@ -878,12 +847,12 @@ const ProfileContent = () => {
                                 <hr className="border-border/30" />
 
                                 {/* Danger Zone */}
-                                <div className="flex flex-col lg:flex-row gap-8">
-                                    <div className="lg:w-1/3 space-y-2">
+                                <div className={s.setting} id="danger">
+                                    <div className="space-y-2">
                                         <h2 className="text-lg font-bold font-heading text-destructive">Danger Zone</h2>
-                                        <p className="text-sm text-muted-foreground font-medium">Irreversible and destructive actions.</p>
+                                        <p className="text-sm text-muted-foreground font-medium">You have seven days to cancel a deletion request.</p>
                                     </div>
-                                    <div className="lg:w-2/3 bg-destructive/5 border border-destructive/20 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
+                                    <div className="min-w-0 bg-destructive/5 border border-destructive/20 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
                                         <div>
                                             <h3 className="font-bold text-destructive text-base mb-1">Delete Account</h3>
                                             <p className="text-xs font-medium text-muted-foreground">Permanently remove your account and all associated data from OnevOne Studios.</p>
@@ -898,6 +867,12 @@ const ProfileContent = () => {
                                     </div>
                                 </div>
                             </div>
+                            <div className="mt-8 flex justify-end border-t pt-6">
+                                <button onClick={handleSaveProfile} disabled={isUpdating} className={s.primary}>
+                                    {isUpdating ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                                    Save changes
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </main>
@@ -911,24 +886,18 @@ const ProfileContent = () => {
                 />
 
                 {/* Link Platform Modal */}
-                {showLinkModal && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                        <div className="bg-card border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-lg font-bold font-heading">Link Gaming Platform</h3>
-                                <button
-                                    onClick={() => setShowLinkModal(false)}
-                                    className="p-2 rounded-lg hover:bg-muted transition-colors"
-                                >
-                                    <X className="size-5" />
-                                </button>
-                            </div>
+                <Dialog open={showLinkModal} onOpenChange={setShowLinkModal}>
+                    <DialogContent className="sm:max-w-md p-6 sm:p-8">
+                        <DialogHeader>
+                            <DialogTitle>Link gaming platform</DialogTitle>
+                            <DialogDescription>Use the ID shown on your gaming account.</DialogDescription>
+                        </DialogHeader>
 
                             <div className="space-y-4">
                                 <div className="flex flex-col gap-2">
-                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Platform</label>
+                                    <label htmlFor="platform" className="text-sm font-semibold">Platform</label>
                                     <select
-                                        name="platform"
+                                        id="platform" name="platform"
                                         value={linkFormState.platform}
                                         onChange={handleLinkInputChange}
                                         className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
@@ -941,9 +910,9 @@ const ProfileContent = () => {
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Game Version</label>
+                                    <label htmlFor="link-version" className="text-sm font-semibold">Game Version</label>
                                     <select
-                                        name="gameVersion"
+                                        id="link-version" name="gameVersion"
                                         value={linkFormState.gameVersion}
                                         onChange={handleLinkInputChange}
                                         className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all appearance-none cursor-pointer"
@@ -956,11 +925,11 @@ const ProfileContent = () => {
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                                    <label htmlFor="platform-id" className="text-sm font-semibold">
                                         {linkFormState.platform === "PS5" ? "PSN ID" : linkFormState.platform === "XBOX" ? "Xbox Gamertag" : "EA ID"}
                                     </label>
                                     <input
-                                        name="platformId"
+                                        id="platform-id" name="platformId"
                                         value={linkFormState.platformId}
                                         onChange={handleLinkInputChange}
                                         className="w-full h-12 rounded-xl border-2 border-border/50 bg-background px-4 text-sm font-bold focus:border-primary focus:ring-0 transition-all"
@@ -990,13 +959,12 @@ const ProfileContent = () => {
                                     Link Platform
                                 </button>
                             </div>
-                        </div>
-                    </div>
-                )}
+                    </DialogContent>
+                </Dialog>
 
                 {/* Unlink platform confirm */}
                 <Dialog open={!!unlinkPlatformConfirm} onOpenChange={(open) => !open && setUnlinkPlatformConfirm(null)}>
-                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogContent className="sm:max-w-md p-6 sm:p-8">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-heading">Unlink platform?</DialogTitle>
                             <DialogDescription>
@@ -1023,7 +991,7 @@ const ProfileContent = () => {
 
                 {/* OAuth linking error popup (e.g. account already linked to another user) */}
                 <Dialog open={!!oauthLinkError} onOpenChange={(open) => !open && setOauthLinkError(null)}>
-                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogContent className="sm:max-w-md p-6 sm:p-8">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-heading flex items-center gap-2">
                                 <AlertCircle className="size-5 text-destructive shrink-0" />
@@ -1045,7 +1013,7 @@ const ProfileContent = () => {
 
                 {/* Delete account confirmation */}
                 <Dialog open={showDeleteAccountDialog} onOpenChange={setShowDeleteAccountDialog}>
-                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogContent className="sm:max-w-md p-6 sm:p-8">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-heading">Delete your account?</DialogTitle>
                             <DialogDescription asChild>
@@ -1098,7 +1066,7 @@ const ProfileContent = () => {
 
                 {/* Disconnect linked account confirm */}
                 <Dialog open={!!unlinkOAuthConfirm} onOpenChange={(open) => !open && setUnlinkOAuthConfirm(null)}>
-                    <DialogContent className="max-w-md bg-card border-border/50 shadow-xl rounded-2xl p-6">
+                    <DialogContent className="sm:max-w-md p-6 sm:p-8">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-heading">
                                 Disconnect {unlinkOAuthConfirm ? linkedAccountsConfig.find((a) => a.id === unlinkOAuthConfirm.provider)?.name ?? unlinkOAuthConfirm.provider : ""}?

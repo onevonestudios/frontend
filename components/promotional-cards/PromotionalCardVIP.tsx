@@ -7,7 +7,7 @@ import { useState, useRef } from "react";
 interface PromotionalCardVIPProps {
     skillTier: string;
     tierType: string;
-    valueCents: number;
+    valueCoins: number;
     currency: string;
     status: string;
     label?: string;
@@ -88,7 +88,7 @@ const NOISE_TEXTURE = `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmln
 export function PromotionalCardVIP({
     skillTier,
     tierType,
-    valueCents,
+    valueCoins,
     currency,
     status,
     label,
@@ -285,7 +285,7 @@ export function PromotionalCardVIP({
                             <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Face Value</span>
                             <div className="flex items-start gap-1 text-2xl sm:text-3xl font-black font-heading tracking-tighter text-white">
                                 <span className={cn("mt-0.5 sm:mt-1 text-sm sm:text-lg", theme.text)}>$</span>
-                                <span>{(valueCents / 100).toFixed(2)}</span>
+                                <span>{valueCoins.toLocaleString()} coins</span>
                                 <span className="mb-0.5 sm:mb-1 ml-1 mt-auto text-[10px] sm:text-xs font-bold uppercase tracking-widest text-white/30">{currency}</span>
                             </div>
                         </div>

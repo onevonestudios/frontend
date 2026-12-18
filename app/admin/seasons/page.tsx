@@ -58,9 +58,9 @@ const SKILL_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER
 const ADMIN_DATETIME_LOCAL_INPUT_CLASS =
     "h-12 rounded-xl border-gray-200 bg-white pr-10 text-gray-900 [color-scheme:light] focus:border-primary focus:ring-primary/20 transition-all font-semibold text-sm [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100";
 
-function formatCentsToDisplay(cents: number, isEntryFee: boolean): string {
-    if (isEntryFee && cents === 0) return "FREE";
-    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+function formatCoinsToDisplay(coins: number, isEntryFee: boolean): string {
+    if (isEntryFee && coins === 0) return "FREE";
+    return coins.toLocaleString("en-US") + " coins";
 }
 
 function SeasonTiersPricing({
@@ -77,8 +77,8 @@ function SeasonTiersPricing({
     tiers: SeasonTierDto[];
     editingTierId: string | null;
     setEditingTierId: (id: string | null) => void;
-    tierEditDraft: { entryFeeCents: number; grandPrizeCents: number };
-    setTierEditDraft: (d: { entryFeeCents: number; grandPrizeCents: number }) => void;
+    tierEditDraft: { entryFeeCoins: number; grandPrizeCoins: number };
+    setTierEditDraft: (d: { entryFeeCoins: number; grandPrizeCoins: number }) => void;
     onSave: (seasonId: string, tier: SeasonTierDto) => Promise<void>;
     isUpdatingTier: boolean;
 }) {
@@ -104,7 +104,7 @@ function SeasonTiersPricing({
                     <tbody>
                         {tiers.map((tier) => {
                             const isEditing = editingTierId === tier.id;
-                            const grandPrizeCents = tier.grandPrizeCents ?? 0;
+                            const grandPrizeCoins = tier.grandPrizeCoins ?? 0;
                             return (
                                 <tr key={tier.id} className="border-b border-border/30 last:border-0 hover:bg-gray-50/50 transition-colors">
                                     <td className="px-5 py-3.5 font-medium">
@@ -116,26 +116,26 @@ function SeasonTiersPricing({
                                         <>
                                             <td className="px-5 py-3.5">
                                                 <div className="relative max-w-[120px]">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">$</span>
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">c</span>
                                                     <Input
                                                         type="number"
                                                         min={0}
                                                         step={1}
-                                                        value={tierEditDraft.entryFeeCents / 100}
-                                                        onChange={(e) => setTierEditDraft({ ...tierEditDraft, entryFeeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                                                        value={tierEditDraft.entryFeeCoins}
+                                                        onChange={(e) => setTierEditDraft({ ...tierEditDraft, entryFeeCoins: Math.round(parseFloat(e.target.value || "0")) })}
                                                         className="h-9 pl-6 text-sm font-semibold rounded-lg focus-visible:ring-primary/30"
                                                     />
                                                 </div>
                                             </td>
                                             <td className="px-5 py-3.5">
                                                 <div className="relative max-w-[120px]">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">$</span>
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">c</span>
                                                     <Input
                                                         type="number"
                                                         min={0}
                                                         step={1}
-                                                        value={tierEditDraft.grandPrizeCents / 100}
-                                                        onChange={(e) => setTierEditDraft({ ...tierEditDraft, grandPrizeCents: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                                                        value={tierEditDraft.grandPrizeCoins}
+                                                        onChange={(e) => setTierEditDraft({ ...tierEditDraft, grandPrizeCoins: Math.round(parseFloat(e.target.value || "0")) })}
                                                         className="h-9 pl-6 text-sm font-semibold rounded-lg focus-visible:ring-primary/30"
                                                     />
                                                 </div>
@@ -164,15 +164,15 @@ function SeasonTiersPricing({
                                         </>
                                     ) : (
                                         <>
-                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCentsToDisplay(tier.entryFeeCents, true)}</td>
-                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCentsToDisplay(grandPrizeCents, false)}</td>
+                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCoinsToDisplay(tier.entryFeeCoins, true)}</td>
+                                            <td className="px-5 py-3.5 font-bold text-gray-700">{formatCoinsToDisplay(grandPrizeCoins, false)}</td>
                                             <td className="px-5 py-3.5 text-right">
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => {
                                                         setEditingTierId(tier.id);
-                                                        setTierEditDraft({ entryFeeCents: tier.entryFeeCents, grandPrizeCents });
+                                                        setTierEditDraft({ entryFeeCoins: tier.entryFeeCoins, grandPrizeCoins });
                                                     }}
                                                     className="h-8 px-3 text-xs font-bold uppercase tracking-wider text-primary hover:text-primary hover:bg-primary/10 rounded-lg"
                                                 >
@@ -248,7 +248,7 @@ export default function AdminSeasonsPage() {
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [editingTierId, setEditingTierId] = useState<string | null>(null);
-    const [tierEditDraft, setTierEditDraft] = useState<{ entryFeeCents: number; grandPrizeCents: number }>({ entryFeeCents: 0, grandPrizeCents: 0 });
+    const [tierEditDraft, setTierEditDraft] = useState<{ entryFeeCoins: number; grandPrizeCoins: number }>({ entryFeeCoins: 0, grandPrizeCoins: 0 });
     const [form, setForm] = useState<CreateSeasonBody>({
         name: "",
         year: new Date().getFullYear(),
@@ -294,9 +294,9 @@ export default function AdminSeasonsPage() {
             const d = tierPricingDollars[tier];
             if (d && (d.entryFee > 0 || d.grandPrize > 0)) {
                 tierEntryFees[tier] = {
-                    entryFeeCents: Math.round((d.entryFee ?? 0) * 100),
-                    grandPrizeCents: Math.round((d.grandPrize ?? 0) * 100),
-                    currency: "USD",
+                    entryFeeCoins: Math.round(d.entryFee ?? 0),
+                    grandPrizeCoins: Math.round(d.grandPrize ?? 0),
+                    currency: "NGN",
                 };
             }
         }
@@ -387,7 +387,7 @@ export default function AdminSeasonsPage() {
             await updateSeasonTier({
                 seasonId,
                 tierId: tier.id,
-                body: { entryFeeCents: tierEditDraft.entryFeeCents, grandPrizeCents: tierEditDraft.grandPrizeCents },
+                body: { entryFeeCoins: tierEditDraft.entryFeeCoins, grandPrizeCoins: tierEditDraft.grandPrizeCoins },
             }).unwrap();
             setEditingTierId(null);
             toast.success("Tier pricing updated");
@@ -963,19 +963,19 @@ export default function AdminSeasonsPage() {
                                     <div className="border-t border-gray-200 pt-6">
                                         <div className="flex items-center gap-2 mb-4">
                                             <DollarSign className="size-5 text-emerald-500" />
-                                            <span className="text-sm font-bold uppercase tracking-widest text-gray-900">Tier Pricing (Optional)</span>
+                                            <span className="text-sm font-bold uppercase tracking-widest text-gray-900">Tier Pricing in coins (optional)</span>
                                         </div>
                                         <div className="space-y-3 bg-gray-50/80 p-5 rounded-2xl border border-gray-200 shadow-inner">
                                             {SKILL_TIERS.map((tier) => (
                                                 <div key={tier} className="grid grid-cols-3 gap-4 items-center">
                                                     <Badge variant="outline" className="justify-center text-[10px] font-bold py-1.5 px-2 bg-white shadow-sm">{tier}</Badge>
                                                     <div className="relative group/input">
-                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-emerald-500 transition-colors">$</span>
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-emerald-500 transition-colors">c</span>
                                                         <Input
                                                             type="number"
                                                             min={0}
-                                                            step={0.01}
-                                                            placeholder="Entry"
+                                                            step={1}
+                                                            placeholder="Entry coins"
                                                             value={tierPricingDollars[tier]?.entryFee ?? ""}
                                                             onChange={(e) => setTierPricingDollars((prev) => ({
                                                                 ...prev,
@@ -985,12 +985,12 @@ export default function AdminSeasonsPage() {
                                                         />
                                                     </div>
                                                     <div className="relative group/input">
-                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-primary transition-colors">$</span>
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium group-focus-within/input:text-primary transition-colors">c</span>
                                                         <Input
                                                             type="number"
                                                             min={0}
-                                                            step={0.01}
-                                                            placeholder="Prize"
+                                                            step={1}
+                                                            placeholder="Prize coins"
                                                             value={tierPricingDollars[tier]?.grandPrize ?? ""}
                                                             onChange={(e) => setTierPricingDollars((prev) => ({
                                                                 ...prev,

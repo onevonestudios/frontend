@@ -111,7 +111,7 @@ export const DUMMY_MY_CHAMPIONS_LEAGUES: MyChampionsLeagueDto[] = [
             id: "dummy-champions-league-id",
             name: "Elite Series 2026 Q2",
             status: "IN_PROGRESS",
-            grandPrizeCents: 50000,
+            grandPrizeCoins: 50000,
         },
         matches: [
             {

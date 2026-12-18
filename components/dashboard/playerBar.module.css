@@ -1,0 +1,85 @@
+.bar {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 clamp(16px, 3.5vw, 54px);
+  min-height: 80px;
+  background: white;
+  border-bottom: 1px solid #e3e9eb;
+  color: #101d30;
+}
+.start, .end, .location, .location a, .location span, .shortcuts, .shortcuts a, .account, .bell, .menu {
+  display: flex;
+  align-items: center;
+}
+.start { gap: 12px; min-width: 0; }
+.end { flex: none; gap: 12px; }
+.location { gap: 14px; min-width: 0; font-size: 14px; font-weight: 650; letter-spacing: -.035em; }
+.location a { gap: 10px; height: 44px; color: #59687b; }
+.location i {
+  width: 21px;
+  height: 16px;
+  transform: skew(-24deg);
+  background: repeating-linear-gradient(90deg, hsl(var(--primary)) 0 5px, transparent 5px 8px);
+}
+.location span { gap: 14px; white-space: nowrap; }
+.location span::before { content: "/"; color: #a5afba; font-weight: 400; }
+.shortcuts { gap: 18px; }
+.shortcuts a { gap: 7px; min-height: 42px; font-size: 13px; font-weight: 650; }
+.watch svg:first-child { color: #bd3748; }
+.watch:hover, .location a:hover { color: #087765; }
+.wallet { background: #e3faf4; padding: 0 16px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.wallet small { font-size: 12px; color: #166455; font-weight: 500; margin-left: -3px; }
+.wallet:hover { background: #c7f5e9; }
+.bell, .menu {
+  position: relative;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #dce3e6;
+}
+.bell:hover, .menu:hover, .account:hover, .bar button[data-state=open] { background: #f1f5f6; }
+.bell span { background: #101d30; color: white; font-weight: 650; }
+.account { gap: 10px; border-radius: 99px; padding: 4px 10px 4px 4px; }
+.account p { max-width: 140px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.account p:first-child { color: #101d30; font-size: 13px; font-weight: 650; }
+.account p + p { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 450; }
+.bar :is(button,a):focus-visible { outline: 2px solid #087765; outline-offset: 3px; }
+.popup {
+  max-width: calc(100vw - 20px);
+  max-height: min(78dvh, var(--radix-dropdown-menu-content-available-height));
+  border-radius: 20px;
+  border: 1px solid #e1e7eb;
+  background: white;
+  color: #101d30;
+  box-shadow: 0 16px 52px #1025351a;
+}
+.popup > div:first-child { background: #effaf7; border-color: transparent; }
+.popup [role=menuitem] { border-radius: 12px; }
+.popup [role=menuitem]:focus { background: #f1f6f6; }
+@container (max-width: 830px) {
+  .account > div:nth-child(2), .account > svg { display: none; }
+  .account { padding: 4px; }
+  .end { gap: 8px; }
+  .shortcuts { gap: 12px; }
+}
+@container (max-width: 660px) {
+  .shortcuts .watch, .location a, .location span::before { display: none; }
+  .location span { display: block; min-width: 0; text-overflow: ellipsis; overflow: hidden; }
+  .wallet { padding-inline: 12px; }
+  .wallet span { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@container (max-width: 460px) {
+  .wallet small { display: none; }
+  .start, .end { gap: 6px; }
+}
+@container (max-width: 380px) {
+  .wallet span { display: none; }
+  .wallet { width: 42px; justify-content: center; }
+}
+@media (max-width: 767px) {
+  .bar { min-height: 68px; gap: 6px; padding-inline: 12px; }
+}

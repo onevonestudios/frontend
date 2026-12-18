@@ -284,10 +284,10 @@ export const leaguesApiSlice = apiSlice.injectEndpoints({
         }),
 
         /**
-         * Register the current user for a league. When league has entry fee, may return clientSecret for Stripe.
+         * Register the current user for a league. Paid entries debit coins into escrow.
          */
         registerForLeague: builder.mutation<
-            { registration?: unknown; clientSecret?: string; amountCents?: number } | unknown,
+            { registration?: unknown } | unknown,
             { leagueId: string; payWithWallet?: boolean; promotionalCardInstanceId?: string }
         >({
             query: ({ leagueId, payWithWallet, promotionalCardInstanceId }) => ({

@@ -27,7 +27,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         skillTier: "ELITE",
         tierType: "LEAGUE",
         verificationCode: "CHAMPION99",
-        valueCents: 10000,
+        valueCoins: 10000,
         currency: "USD",
         status: "OWNED",
         provenance: "EARNED",
@@ -42,7 +42,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         skillTier: "ADVANCED",
         tierType: "CONFERENCE",
         verificationCode: "QURWQU5DRU",
-        valueCents: 2500,
+        valueCoins: 2500,
         currency: "USD",
         status: "OWNED",
         provenance: "EARNED",
@@ -57,7 +57,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         skillTier: "INTERMEDIATE",
         tierType: "REGIONAL",
         verificationCode: "SU5URVJNRU",
-        valueCents: 1500,
+        valueCoins: 1500,
         currency: "USD",
         status: "LISTED",
         provenance: "PURCHASED_STORE",
@@ -66,7 +66,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         catalog: { label: "Intermediate · Regional" },
         marketplaceListing: {
             id: "dummy-listing-owned-by-me",
-            priceCents: 1680,
+            priceCoins: 1680,
             status: "ACTIVE",
         },
         consumedByRegistration: null,
@@ -76,7 +76,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         skillTier: "INTERMEDIATE",
         tierType: "ACADEMY",
         verificationCode: "RSRV123456",
-        valueCents: 1200,
+        valueCoins: 1200,
         currency: "USD",
         status: "RESERVED",
         provenance: "PURCHASED_MARKETPLACE",
@@ -91,7 +91,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
         skillTier: "ELITE",
         tierType: "PREMIER",
         verificationCode: "EL1T3BURNED",
-        valueCents: 5000,
+        valueCoins: 5000,
         currency: "USD",
         status: "RESERVED",
         provenance: "EARNED",
@@ -109,7 +109,7 @@ export const DUMMY_MY_PROMOTIONAL_CARDS: PromotionalCardInstanceDto[] = [
 const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     {
         id: "dummy-listing-elite-premier",
-        priceCents: 5200,
+        priceCoins: 5200,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(3),
@@ -119,7 +119,7 @@ const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ELITE",
             tierType: "PREMIER",
             verificationCode: "MKTP111111",
-            valueCents: 5000,
+            valueCoins: 5000,
             catalog: { label: "Elite · Premier" },
         },
         seller: {
@@ -129,7 +129,7 @@ const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-listing-adv-conf",
-        priceCents: 2750,
+        priceCoins: 2750,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(1),
@@ -139,7 +139,7 @@ const BASE_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ADVANCED",
             tierType: "CONFERENCE",
             verificationCode: "MKTP222222",
-            valueCents: 2500,
+            valueCoins: 2500,
             catalog: { label: "Advanced · Conference" },
         },
         seller: {
@@ -159,7 +159,7 @@ export function getDummyMarketplaceListings(viewerUserId?: string): MarketplaceL
     }
     const yours: MarketplaceListingDto = {
         id: "dummy-listing-viewer-seller",
-        priceCents: 1800,
+        priceCoins: 1800,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(0),
@@ -169,7 +169,7 @@ export function getDummyMarketplaceListings(viewerUserId?: string): MarketplaceL
             skillTier: "INTERMEDIATE",
             tierType: "REGIONAL",
             verificationCode: "MKTP333333",
-            valueCents: 1500,
+            valueCoins: 1500,
             catalog: { label: "Intermediate · Regional" },
         },
         seller: {

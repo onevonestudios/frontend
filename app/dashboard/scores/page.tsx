@@ -30,7 +30,7 @@ export default function DashboardScoresPage() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/10 font-display">
+            <div className="flex h-dvh overflow-hidden bg-white font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -38,7 +38,7 @@ export default function DashboardScoresPage() {
                     activePath="/dashboard/scores"
                 />
 
-                <main className="relative z-0 flex flex-1 flex-col overflow-x-hidden overflow-y-auto pt-0">
+                <main className="relative z-0 flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-0">
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
 
                     <Suspense fallback={<DashboardScoresFallback />}>

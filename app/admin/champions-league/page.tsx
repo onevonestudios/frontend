@@ -86,7 +86,7 @@ const STATUS_LABELS: Record<ChampionsLeagueStatus, string> = {
 
 function formatPrize(cents: number): string {
     if (cents === 0) return "—";
-    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    return cents.toLocaleString("en-US") + " coins";
 }
 
 export default function AdminChampionsLeaguePage() {
@@ -201,7 +201,7 @@ export default function AdminChampionsLeaguePage() {
             await commence({
                 sourceSeasonId: commenceSeasonId,
                 gameVersion: commenceGameVersion || undefined,
-                grandPrizeCents: commenceGrandPrizeCents,
+                grandPrizeCoins: commenceGrandPrizeCents,
                 name: commenceName.trim() || undefined,
                 startDate: commenceStartDate ? new Date(commenceStartDate).toISOString() : undefined,
                 endDate: commenceEndDate ? new Date(commenceEndDate).toISOString() : undefined,
@@ -245,7 +245,7 @@ export default function AdminChampionsLeaguePage() {
     const openManage = (cl: ChampionsLeagueDto) => {
         setManageCl(cl);
         setManageName(cl.name);
-        setManageGrandPrizeCents(cl.grandPrizeCents);
+        setManageGrandPrizeCents(cl.grandPrizeCoins);
         setManageStatus(cl.status);
         setManageStartDate(cl.startDate != null ? String(cl.startDate).slice(0, 10) : "");
         setManageEndDate(cl.endDate != null ? String(cl.endDate).slice(0, 10) : "");
@@ -258,7 +258,7 @@ export default function AdminChampionsLeaguePage() {
                 id: manageCl.id,
                 body: {
                     name: manageName.trim(),
-                    grandPrizeCents: manageGrandPrizeCents,
+                    grandPrizeCoins: manageGrandPrizeCents,
                     status: manageStatus,
                     startDate: manageStartDate ? manageStartDate : null,
                     endDate: manageEndDate ? manageEndDate : null,
@@ -522,7 +522,7 @@ export default function AdminChampionsLeaguePage() {
                                                             </span>
                                                         </TableCell>
                                                         <TableCell className="font-mono font-medium">
-                                                            {formatPrize(cl.grandPrizeCents)}
+                                                            {formatPrize(cl.grandPrizeCoins)}
                                                         </TableCell>
                                                         <TableCell className="text-center">
                                                             <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted/30 border border-border/30 text-xs font-medium">
@@ -686,15 +686,15 @@ export default function AdminChampionsLeaguePage() {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand Prize (USD)</label>
+                                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand Prize (coins)</label>
                                 <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">c</span>
                                     <Input
                                         type="number"
                                         min={0}
-                                        step={100}
-                                        value={commenceGrandPrizeCents / 100}
-                                        onChange={(e) => setCommenceGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
+                                        step={1}
+                                        value={commenceGrandPrizeCents}
+                                        onChange={(e) => setCommenceGrandPrizeCents(Math.round(parseFloat(e.target.value || "0")))}
                                         className="pl-7"
                                     />
                                 </div>
@@ -991,13 +991,13 @@ export default function AdminChampionsLeaguePage() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand prize (USD)</label>
+                                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grand prize (coins)</label>
                                     <Input
                                         type="number"
                                         min={0}
-                                        step={100}
-                                        value={manageGrandPrizeCents / 100}
-                                        onChange={(e) => setManageGrandPrizeCents(Math.round(parseFloat(e.target.value || "0") * 100))}
+                                        step={1}
+                                        value={manageGrandPrizeCents}
+                                        onChange={(e) => setManageGrandPrizeCents(Math.round(parseFloat(e.target.value || "0")))}
                                         disabled={manageCl.status === "COMPLETED"}
                                     />
                                 </div>

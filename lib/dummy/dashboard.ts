@@ -117,7 +117,7 @@ export function condenseStandingsForDashboard<T extends { position: number; play
     if (!standings || standings.length <= 7) return standings;
     const top3 = standings.slice(0, 3);
     const bottom2 = standings.slice(-2);
-    const userRow = standings.find((r) => r.player.id === userId || r.player.displayName === "You");
+    const userRow = standings.find((r) => r.player.id === (userId ?? DUMMY_CURRENT_USER_PLACEHOLDER));
     if (!userRow) return [...top3, ...bottom2] as T[];
     const inTop3 = top3.some((r) => r === userRow);
     const inBottom2 = bottom2.some((r) => r === userRow);

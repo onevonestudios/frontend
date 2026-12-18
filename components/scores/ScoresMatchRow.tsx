@@ -10,6 +10,7 @@ import type { SeasonScoresMatch } from "@/lib/redux/features/leagues/leaguesApiS
 import type { ScoresTheme } from "@/components/scores/theme";
 import { formatInTimezone } from "@/lib/utils/date-time";
 import { cn } from "@/lib/utils";
+import dashboard from "./dashboardScores.module.css";
 
 interface ScoresMatchRowProps {
     match: SeasonScoresMatch;
@@ -59,6 +60,7 @@ export function ScoresMatchRow({
     const p2Avatar = match.player2.profile?.avatarUrl;
 
     const isLight = theme === "light";
+    const inDashboard = scoresHubBasePath === "/dashboard/scores";
     const isLive = match.status === "IN_PROGRESS" || match.status === "ROOM_ACTIVE";
     const isFinished = match.status === "COMPLETED" || match.status === "PENDING_PROOF";
     const hasFinalResult =
@@ -97,6 +99,7 @@ export function ScoresMatchRow({
             )}
         >
         <div className={cn(
+            inDashboard && dashboard.fixture,
             "group grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(5rem,max-content)_3.25rem_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-4 text-sm transition-colors",
             isLight ? "hover:bg-slate-50/50" : "hover:bg-white/[0.02]",
         )}>
@@ -162,6 +165,7 @@ export function ScoresMatchRow({
                     </div>
 
                     <div className={cn(
+                        inDashboard && (isLive || hasFinalResult) && dashboard.score,
                         "flex items-center justify-center gap-1.5 sm:gap-3 rounded-xl py-1 sm:py-2 px-1.5 sm:px-2",
                         isLive
                             ? (isLight ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-emerald-500/5 ring-1 ring-emerald-500/20")

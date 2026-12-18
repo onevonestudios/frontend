@@ -1,0 +1,72 @@
+.header {
+  max-width: 80rem;
+  margin: auto;
+  padding: clamp(36px, 5vw, 76px) 32px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.header h1 {
+  margin-top: 16px;
+  font-size: clamp(46px, 6.2vw, 98px);
+  font-weight: 900;
+  letter-spacing: -.085em;
+  line-height: 1.04;
+}
+.summary, .summary dl { display: flex; align-items: center; gap: 28px; }
+.summary { flex-shrink: 0; }
+.summary dl > div { display: flex; flex-direction: column-reverse; }
+.summary dt {
+  font-weight: 600;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+.summary dd { font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: -.06em; }
+.summary dl > div:last-child dt::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  background: hsl(var(--accent-coral));
+  border-radius: 50%;
+}
+.filters > div:first-child, .filters [role="tablist"] {
+  border-radius: 99px;
+  background: hsl(var(--secondary));
+  box-shadow: none;
+  padding: 4px;
+  height: auto;
+}
+.filters button, .league > div:first-child button {
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -.02em;
+  min-height: 40px;
+  padding-inline: 18px;
+}
+.filters button[aria-pressed="true"], .filters button[data-state="active"] {
+  color: var(--ink);
+  background: var(--mint);
+  box-shadow: none;
+}
+.filters > div:last-child > div:last-child { display: none; }
+.league > div:first-child { background: white; }
+.league > div:first-child h2 { font-size: 24px; letter-spacing: -.05em; }
+@media (max-width: 1023px) {
+  .header { padding-inline: 24px; align-items: stretch; flex-direction: column; gap: 18px; }
+  .header h1 { font-size: clamp(34px, 9.6vw, 76px); }
+  .summary { justify-content: space-between; gap: 10px; }
+  .summary dl { gap: 16px; }
+  .summary a { padding: 12px 14px; font-size: 12px; gap: 4px; }
+}
+@media (max-width: 639px) {
+  .header { padding-inline: 16px; }
+  .filters button { padding-inline: 12px; }
+  .summary { flex-wrap: wrap; }
+}

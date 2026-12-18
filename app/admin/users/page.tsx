@@ -216,14 +216,14 @@ export default function AdminUsersPage() {
         if (!adjustWalletUser) return;
         const amount = parseFloat(adjustAmountDollars);
         if (Number.isNaN(amount) || amount <= 0) return;
-        const amountCents = Math.round(amount * 100);
-        const finalCents = adjustType === "debit" ? -amountCents : amountCents;
+        const amountCoins = Math.round(amount);
+        const finalCoins = adjustType === "debit" ? -amountCoins : amountCoins;
         const description = adjustDescription.trim();
         if (!description) return;
         try {
             await adminAdjustWallet({
                 userId: adjustWalletUser.id,
-                amountCents: finalCents,
+                amountCoins: finalCoins,
                 description,
             }).unwrap();
             toast.success(`Wallet ${adjustType === "credit" ? "credited" : "debited"} successfully.`);

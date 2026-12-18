@@ -527,7 +527,7 @@ const ChampionsLeagueBracketContent = () => {
                                                     </h2>
                                                     <div className="flex items-center justify-center gap-2 mt-4">
                                                         <span className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-lg font-black tracking-tight shadow-sm">
-                                                            {cl ? `$${(cl.grandPrizeCents / 100).toLocaleString()} USD` : "—"}
+                                                            {cl ? `${cl.grandPrizeCoins.toLocaleString()} coins` : "—"}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -628,7 +628,7 @@ const ChampionsLeagueBracketContent = () => {
                                         <div className="flex flex-col">
                                             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Grand Prize</span>
                                             <span className="text-3xl font-black text-primary">
-                                                {`$${(cl.grandPrizeCents / 100).toLocaleString()} USD`}
+                                                {`${cl.grandPrizeCoins.toLocaleString()} coins`}
                                             </span>
                                         </div>
                                         <div className="h-16 w-px bg-border/50"></div>

@@ -16,48 +16,33 @@ interface DashboardRightSidebarProps {
     eligibilityRankKey?: string | null;
 }
 
-const RANK_CONFIG: Record<string, { color: string; icon: any; label: string; bgGradient: string; borderColor: string; shadowColor: string }> = {
+const RANK_CONFIG: Record<string, { color: string; icon: typeof Trophy; borderColor: string }> = {
     ELITE: {
         color: "text-purple-500",
         icon: Crown,
-        label: "Elite",
-        bgGradient: "from-purple-500/10 via-purple-500/5 to-transparent",
         borderColor: "border-purple-500/20",
-        shadowColor: "rgba(168,85,247,0.2)"
     },
     ADVANCED: {
         color: "text-red-500",
         icon: ShieldCheck,
-        label: "Advanced",
-        bgGradient: "from-red-500/10 via-red-500/5 to-transparent",
         borderColor: "border-red-500/20",
-        shadowColor: "rgba(239,68,68,0.2)"
     },
     INTERMEDIATE: {
         color: "text-blue-500",
         icon: Target,
-        label: "Intermediate",
-        bgGradient: "from-blue-500/10 via-blue-500/5 to-transparent",
         borderColor: "border-blue-500/20",
-        shadowColor: "rgba(59,130,246,0.2)"
     },
     BEGINNER: {
         color: "text-emerald-500",
         icon: Award,
-        label: "Beginner",
-        bgGradient: "from-emerald-500/10 via-emerald-500/5 to-transparent",
         borderColor: "border-emerald-500/20",
-        shadowColor: "rgba(16,185,129,0.2)"
     }
 };
 
 const DEFAULT_RANK_CONFIG = {
     color: "text-amber-500",
     icon: Trophy,
-    label: "Rank",
-    bgGradient: "from-amber-500/10 via-amber-500/5 to-transparent",
     borderColor: "border-amber-500/20",
-    shadowColor: "rgba(245,158,11,0.2)"
 };
 
 export function DashboardRightSidebar({
@@ -101,29 +86,15 @@ export function DashboardRightSidebar({
                     <div className="space-y-6">
                         {/* Rank Card */}
                         {!isNewUser && (nextSeasonEligibility || nextSeasonEligibilitySummary) && (
-                            <div className={cn(
-                                "relative overflow-hidden rounded-[2rem] p-6 border group hover: hover:-translate-y-1 transition-all duration-500",
-                                rankConfig.borderColor,
-                                rankConfig.bgGradient
-                            )}
-                                style={{
-
-                                }}
-                            >
-                                <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 mix-blend-overlay" />
-                                <div className={cn("absolute -top-12 -right-12 w-40 h-40 blur-[50px] rounded-full opacity-60 transition-colors group-hover:opacity-80", rankConfig.color.replace('text-', 'bg-'))} />
-
-                                <div className="relative z-10 flex flex-col items-center text-center">
-                                    <div className={cn(
-                                        "p-4 rounded-3xl bg-card mb-4 ring-1 ring-white/10 backdrop-blur-md group-hover:scale-110 transition-transform duration-500",
-                                        rankConfig.borderColor
-                                    )}>
+                            <div className="rounded-2xl bg-[#eff8f6] p-5">
+                                <div className="flex flex-col items-start">
+                                    <div className="mb-4 rounded-full bg-white p-3">
                                         <RankIcon
                                             className={cn("size-10", rankConfig.color)}
 
                                         />
                                     </div>
-                                    <p className={cn("text-[10px] font-black uppercase tracking-[0.2em] mb-1.5 opacity-90", rankConfig.color)}>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] mb-1.5 text-teal-800">
                                         Season registration
                                     </p>
                                     {eligibilitySeasonName && (
@@ -155,10 +126,9 @@ export function DashboardRightSidebar({
                                         <div
                                             key={i}
                                             className={cn(
-                                                "h-12 flex-1 rounded-xl flex items-center justify-center text-xs font-black transition-all hover:scale-105 hover:-translate-y-0.5",
-                                                r === "W" ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border border-emerald-500/50" :
-                                                    r === "L" ? "bg-gradient-to-b from-red-400 to-red-600 text-white border border-red-500/50" :
-                                                        "bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-300 border border-border"
+                                                "size-10 rounded-full flex items-center justify-center text-sm font-bold",
+                                                r === "W" ? "bg-primary/20 text-teal-900" :
+                                                    r === "L" ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"
                                             )}
                                         >
                                             {r}

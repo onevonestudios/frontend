@@ -51,7 +51,7 @@ type FormState = {
   tierType: AdminPromotionalCardCatalogPayload["tierType"];
   label: string;
   isActive: boolean;
-  priceCents: string;
+  priceCoins: string;
   currency: string;
   skuActive: boolean;
 };
@@ -71,7 +71,7 @@ const defaultForm = (): FormState => ({
   tierType: "ACADEMY",
   label: "",
   isActive: true,
-  priceCents: "0",
+  priceCoins: "0",
   currency: "usd",
   skuActive: true,
 });
@@ -103,7 +103,7 @@ function paginate<T>(items: T[], page: number) {
 }
 
 function rowToDraft(row: AdminMarketplaceRateRowDto): RowDraft {
-  const refCents = row.rate?.referencePriceCents ?? 5000;
+  const refCents = row.rate?.referencePriceCoins ?? 5000;
   const marginBps = row.rate?.listingMarginBps ?? 1000;
   const maxH = row.rate?.maxListingWindowHours;
   return {
@@ -127,16 +127,16 @@ function sortDrafts(a: RowDraft, b: RowDraft): number {
 }
 
 function parseDraftToPayload(draft: RowDraft) {
-  const referencePriceCents = Math.round(parseFloat(draft.referenceDollars) * 100);
+  const referencePriceCoins = Math.round(parseFloat(draft.referenceDollars) * 100);
   const marginPct = parseFloat(draft.marginPercent);
   const listingMarginBps = Math.round(marginPct * 100);
   const maxListingWindowHours = draft.maxWindowHours.trim() === "" ? null : parseInt(draft.maxWindowHours, 10);
-  return { referencePriceCents, listingMarginBps, maxListingWindowHours, marginPct };
+  return { referencePriceCoins, listingMarginBps, maxListingWindowHours, marginPct };
 }
 
 function validateDraft(draft: RowDraft): string | null {
-  const { referencePriceCents, marginPct, maxListingWindowHours } = parseDraftToPayload(draft);
-  if (!Number.isFinite(referencePriceCents) || referencePriceCents < 1) {
+  const { referencePriceCoins, marginPct, maxListingWindowHours } = parseDraftToPayload(draft);
+  if (!Number.isFinite(referencePriceCoins) || referencePriceCoins < 1) {
     return "Reference price must be a positive dollar amount";
   }
   if (!Number.isFinite(marginPct) || marginPct < 0 || marginPct > 100) {
@@ -310,7 +310,7 @@ function AdminPromotionalCardsPageContent() {
       tierType: item.tierType as FormState["tierType"],
       label: item.label ?? "",
       isActive: item.isActive,
-      priceCents: String(item.storeSku?.priceCents ?? 0),
+      priceCoins: String(item.storeSku?.priceCoins ?? 0),
       currency: item.storeSku?.currency ?? "usd",
       skuActive: item.storeSku?.isActive ?? true,
     });
@@ -338,8 +338,8 @@ function AdminPromotionalCardsPageContent() {
   };
 
   const saveCatalog = async () => {
-    const priceCents = Number(form.priceCents);
-    if (!Number.isFinite(priceCents) || priceCents < 0) {
+    const priceCoins = Number(form.priceCoins);
+    if (!Number.isFinite(priceCoins) || priceCoins < 0) {
       toast.error("Price must be zero or greater");
       return;
     }
@@ -349,7 +349,7 @@ function AdminPromotionalCardsPageContent() {
         const body: UpdateAdminPromotionalCardCatalogPayload = {
           label: form.label.trim() || null,
           isActive: form.isActive,
-          priceCents,
+          priceCoins,
           currency: form.currency.trim() || "usd",
           skuActive: form.skuActive,
         };
@@ -361,7 +361,7 @@ function AdminPromotionalCardsPageContent() {
           tierType: form.tierType,
           label: form.label.trim() || null,
           isActive: form.isActive,
-          priceCents,
+          priceCoins,
           currency: form.currency.trim() || "usd",
           skuActive: form.skuActive,
         };
@@ -441,10 +441,10 @@ function AdminPromotionalCardsPageContent() {
       toast.error(validationError);
       return;
     }
-    const { referencePriceCents, listingMarginBps, maxListingWindowHours } = parseDraftToPayload(draft);
+    const { referencePriceCoins, listingMarginBps, maxListingWindowHours } = parseDraftToPayload(draft);
     setSavingId(catalogId);
     try {
-      await updateRate({ catalogId, referencePriceCents, listingMarginBps, maxListingWindowHours }).unwrap();
+      await updateRate({ catalogId, referencePriceCoins, listingMarginBps, maxListingWindowHours }).unwrap();
       setBaseline((current) => ({ ...current, [catalogId]: { ...draft } }));
       toast.success("Saved");
     } catch (error) {
@@ -466,11 +466,11 @@ function AdminPromotionalCardsPageContent() {
     }
     let saved = 0;
     for (const draft of pending) {
-      const { referencePriceCents, listingMarginBps, maxListingWindowHours } = parseDraftToPayload(draft);
+      const { referencePriceCoins, listingMarginBps, maxListingWindowHours } = parseDraftToPayload(draft);
       try {
         await updateRate({
           catalogId: draft.catalogId,
-          referencePriceCents,
+          referencePriceCoins,
           listingMarginBps,
           maxListingWindowHours,
         }).unwrap();
@@ -557,7 +557,7 @@ function AdminPromotionalCardsPageContent() {
                       </div>
                       <div className="space-y-2"><Label>Label</Label><Input value={form.label} onChange={(e) => setForm((current) => ({ ...current, label: e.target.value }))} placeholder="Intermediate · Academy" /></div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label>Price (cents)</Label><Input type="number" min="0" value={form.priceCents} onChange={(e) => setForm((current) => ({ ...current, priceCents: e.target.value }))} /></div>
+                        <div className="space-y-2"><Label>Price (cents)</Label><Input type="number" min="0" value={form.priceCoins} onChange={(e) => setForm((current) => ({ ...current, priceCoins: e.target.value }))} /></div>
                         <div className="space-y-2"><Label>Currency</Label><Input value={form.currency} onChange={(e) => setForm((current) => ({ ...current, currency: e.target.value }))} placeholder="usd" /></div>
                       </div>
                       <div className="flex flex-wrap gap-6 rounded-xl border border-border/60 bg-muted/20 p-4">
@@ -585,7 +585,7 @@ function AdminPromotionalCardsPageContent() {
                     <Table>
                       <TableHeader className="bg-muted/10"><TableRow className="hover:bg-transparent border-border/50"><TableHead>Tier</TableHead><TableHead>Division</TableHead><TableHead>Label</TableHead><TableHead>Price</TableHead><TableHead>Catalog</TableHead><TableHead>SKU</TableHead><TableHead className="text-center">Issued</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {isCatalogLoading ? <TableRow><TableCell colSpan={8} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredCatalog.length === 0 ? <TableRow><TableCell colSpan={8} className="py-12 text-center text-muted-foreground">No catalog entries found.</TableCell></TableRow> : paginatedCatalog.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><Badge variant="outline">{pretty(item.skillTier)}</Badge></TableCell><TableCell>{pretty(item.tierType)}</TableCell><TableCell>{item.label ?? "-"}</TableCell><TableCell>{money(item.storeSku?.priceCents, item.storeSku?.currency)}</TableCell><TableCell><Badge variant="outline">{item.isActive ? "Active" : "Inactive"}</Badge></TableCell><TableCell><Badge variant="outline">{item.storeSku?.isActive ? "Active" : "Inactive"}</Badge></TableCell><TableCell className="text-center">{item.instanceCount}</TableCell><TableCell><div className="flex justify-end gap-2"><Button size="icon" variant="outline" disabled={!canManage} onClick={() => startEdit(item)}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="outline" disabled={!canManage || item.instanceCount > 0 || isDeleting} onClick={() => setDeleteConfirm(item)}><Trash2 className="h-4 w-4" /></Button></div></TableCell></TableRow>)}
+                        {isCatalogLoading ? <TableRow><TableCell colSpan={8} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredCatalog.length === 0 ? <TableRow><TableCell colSpan={8} className="py-12 text-center text-muted-foreground">No catalog entries found.</TableCell></TableRow> : paginatedCatalog.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><Badge variant="outline">{pretty(item.skillTier)}</Badge></TableCell><TableCell>{pretty(item.tierType)}</TableCell><TableCell>{item.label ?? "-"}</TableCell><TableCell>{money(item.storeSku?.priceCoins, item.storeSku?.currency)}</TableCell><TableCell><Badge variant="outline">{item.isActive ? "Active" : "Inactive"}</Badge></TableCell><TableCell><Badge variant="outline">{item.storeSku?.isActive ? "Active" : "Inactive"}</Badge></TableCell><TableCell className="text-center">{item.instanceCount}</TableCell><TableCell><div className="flex justify-end gap-2"><Button size="icon" variant="outline" disabled={!canManage} onClick={() => startEdit(item)}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="outline" disabled={!canManage || item.instanceCount > 0 || isDeleting} onClick={() => setDeleteConfirm(item)}><Trash2 className="h-4 w-4" /></Button></div></TableCell></TableRow>)}
                       </TableBody>
                     </Table>
                   </div>
@@ -618,7 +618,7 @@ function AdminPromotionalCardsPageContent() {
                     <Table>
                       <TableHeader className="bg-muted/10"><TableRow className="hover:bg-transparent border-border/50"><TableHead>Holder</TableHead><TableHead>Card</TableHead><TableHead>Code</TableHead><TableHead>Status</TableHead><TableHead>Source</TableHead><TableHead>Value</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {isInstancesLoading ? <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredInstances.length === 0 ? <TableRow><TableCell colSpan={7} className="py-12 text-center text-muted-foreground">No issued cards found.</TableCell></TableRow> : paginatedInstances.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><div className="font-medium">{nameOf(item.user)}</div><div className="text-xs text-muted-foreground">{item.user.email ?? item.user.id}</div></TableCell><TableCell><div className="font-medium">{pretty(item.skillTier)} {pretty(item.tierType)}</div><div className="text-xs text-muted-foreground">{item.catalog?.label ?? item.provenance}</div></TableCell><TableCell className="font-mono text-xs">{item.verificationCode}</TableCell><TableCell><Badge variant="outline">{pretty(item.status)}</Badge></TableCell><TableCell><div className="font-medium">{pretty(item.provenance)}</div><div className="text-xs text-muted-foreground">{item.sourceLeagueSeason?.league.name ?? item.consumedByRegistration?.league.name ?? (item.marketplaceListing ? "Marketplace" : "Direct issue")}</div></TableCell><TableCell>{money(item.valueCents, item.currency)}</TableCell><TableCell><div className="flex justify-end"><Button variant="outline" size="sm" disabled={!canManage || !(item.status === "OWNED" || item.status === "LISTED") || isVoiding} onClick={() => setVoidConfirm(item)}><Ban className="mr-2 h-4 w-4" />Void</Button></div></TableCell></TableRow>)}
+                        {isInstancesLoading ? <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredInstances.length === 0 ? <TableRow><TableCell colSpan={7} className="py-12 text-center text-muted-foreground">No issued cards found.</TableCell></TableRow> : paginatedInstances.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><div className="font-medium">{nameOf(item.user)}</div><div className="text-xs text-muted-foreground">{item.user.email ?? item.user.id}</div></TableCell><TableCell><div className="font-medium">{pretty(item.skillTier)} {pretty(item.tierType)}</div><div className="text-xs text-muted-foreground">{item.catalog?.label ?? item.provenance}</div></TableCell><TableCell className="font-mono text-xs">{item.verificationCode}</TableCell><TableCell><Badge variant="outline">{pretty(item.status)}</Badge></TableCell><TableCell><div className="font-medium">{pretty(item.provenance)}</div><div className="text-xs text-muted-foreground">{item.sourceLeagueSeason?.league.name ?? item.consumedByRegistration?.league.name ?? (item.marketplaceListing ? "Marketplace" : "Direct issue")}</div></TableCell><TableCell>{money(item.valueCoins, item.currency)}</TableCell><TableCell><div className="flex justify-end"><Button variant="outline" size="sm" disabled={!canManage || !(item.status === "OWNED" || item.status === "LISTED") || isVoiding} onClick={() => setVoidConfirm(item)}><Ban className="mr-2 h-4 w-4" />Void</Button></div></TableCell></TableRow>)}
                       </TableBody>
                     </Table>
                   </div>
@@ -649,7 +649,7 @@ function AdminPromotionalCardsPageContent() {
                     <Table>
                       <TableHeader className="bg-muted/10"><TableRow className="hover:bg-transparent border-border/50"><TableHead>Seller</TableHead><TableHead>Buyer</TableHead><TableHead>Card</TableHead><TableHead>Price</TableHead><TableHead>Status</TableHead><TableHead>Owner</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {isListingsLoading ? <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredListings.length === 0 ? <TableRow><TableCell colSpan={7} className="py-12 text-center text-muted-foreground">No marketplace listings found.</TableCell></TableRow> : paginatedListings.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><div className="font-medium">{nameOf(item.seller)}</div><div className="text-xs text-muted-foreground">{item.seller.email ?? item.seller.id}</div></TableCell><TableCell><div className="font-medium">{nameOf(item.buyer)}</div><div className="text-xs text-muted-foreground">{item.buyer?.email ?? "-"}</div></TableCell><TableCell><div className="font-medium">{pretty(item.cardInstance.skillTier)} {pretty(item.cardInstance.tierType)}</div><div className="text-xs text-muted-foreground">{item.cardInstance.catalog?.label ?? item.cardInstance.verificationCode}</div></TableCell><TableCell>{money(item.priceCents, item.currency)}</TableCell><TableCell><Badge variant="outline">{pretty(item.status)}</Badge></TableCell><TableCell><div className="font-medium">{nameOf(item.cardInstance.user)}</div><div className="text-xs text-muted-foreground">{item.cardInstance.status}</div></TableCell><TableCell><div className="flex justify-end"><Button variant="outline" size="sm" disabled={!canManage || item.status !== "ACTIVE" || isCancelling} onClick={() => setListingCancelConfirm(item)}><Store className="mr-2 h-4 w-4" />Cancel</Button></div></TableCell></TableRow>)}
+                        {isListingsLoading ? <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></TableCell></TableRow> : filteredListings.length === 0 ? <TableRow><TableCell colSpan={7} className="py-12 text-center text-muted-foreground">No marketplace listings found.</TableCell></TableRow> : paginatedListings.items.map((item) => <TableRow key={item.id} className="hover:bg-muted/30 border-border/50"><TableCell><div className="font-medium">{nameOf(item.seller)}</div><div className="text-xs text-muted-foreground">{item.seller.email ?? item.seller.id}</div></TableCell><TableCell><div className="font-medium">{nameOf(item.buyer)}</div><div className="text-xs text-muted-foreground">{item.buyer?.email ?? "-"}</div></TableCell><TableCell><div className="font-medium">{pretty(item.cardInstance.skillTier)} {pretty(item.cardInstance.tierType)}</div><div className="text-xs text-muted-foreground">{item.cardInstance.catalog?.label ?? item.cardInstance.verificationCode}</div></TableCell><TableCell>{money(item.priceCoins, item.currency)}</TableCell><TableCell><Badge variant="outline">{pretty(item.status)}</Badge></TableCell><TableCell><div className="font-medium">{nameOf(item.cardInstance.user)}</div><div className="text-xs text-muted-foreground">{item.cardInstance.status}</div></TableCell><TableCell><div className="flex justify-end"><Button variant="outline" size="sm" disabled={!canManage || item.status !== "ACTIVE" || isCancelling} onClick={() => setListingCancelConfirm(item)}><Store className="mr-2 h-4 w-4" />Cancel</Button></div></TableCell></TableRow>)}
                       </TableBody>
                     </Table>
                   </div>
@@ -830,7 +830,7 @@ function AdminPromotionalCardsPageContent() {
                 {deleteConfirm && (
                   <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm">
                     <div className="font-medium">{deleteConfirm.label ?? `${pretty(deleteConfirm.skillTier)} ${pretty(deleteConfirm.tierType)}`}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">{money(deleteConfirm.storeSku?.priceCents, deleteConfirm.storeSku?.currency)}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{money(deleteConfirm.storeSku?.priceCoins, deleteConfirm.storeSku?.currency)}</div>
                   </div>
                 )}
                 <DialogFooter>
@@ -890,7 +890,7 @@ function AdminPromotionalCardsPageContent() {
                   <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm">
                     <div className="font-medium">{listingCancelConfirm.cardInstance.catalog?.label ?? `${pretty(listingCancelConfirm.cardInstance.skillTier)} ${pretty(listingCancelConfirm.cardInstance.tierType)}`}</div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      Seller: {nameOf(listingCancelConfirm.seller)} · {money(listingCancelConfirm.priceCents, listingCancelConfirm.currency)}
+                      Seller: {nameOf(listingCancelConfirm.seller)} · {money(listingCancelConfirm.priceCoins, listingCancelConfirm.currency)}
                     </div>
                   </div>
                 )}

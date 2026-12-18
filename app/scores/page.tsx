@@ -1,16 +1,17 @@
 "use client";
 
 import { Suspense } from "react";
-import Navbar from "@/components/Navbar";
+import LandingNav from "@/components/landing/LandingNav";
+import Footer from "@/components/Footer";
 import { ScoresHub } from "@/components/scores/ScoresHub";
 
 export default function ScoresPage() {
     return (
         <>
-            <Navbar />
+            <LandingNav />
             <Suspense
                 fallback={
-                    <main className="min-h-screen bg-slate-50 pb-24 text-slate-900">
+                    <main className="min-h-screen bg-white pb-24 text-foreground">
                         <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm font-medium text-slate-500">
                             Loading scores…
                         </div>
@@ -19,6 +20,7 @@ export default function ScoresPage() {
             >
                 <ScoresHub basePath="/scores" />
             </Suspense>
+            <Footer />
         </>
     );
 }

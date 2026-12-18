@@ -8,7 +8,7 @@ export interface PromotionalCardCatalogItem {
     isActive: boolean;
     storeSkus: Array<{
         id: string;
-        priceCents: number;
+        priceCoins: number;
         currency: string;
         isActive: boolean;
     }>;
@@ -25,7 +25,7 @@ export interface AdminPromotionalCardCatalogItem {
     instanceCount: number;
     storeSku: {
         id: string;
-        priceCents: number;
+        priceCoins: number;
         currency: string;
         isActive: boolean;
     } | null;
@@ -36,7 +36,7 @@ export interface AdminPromotionalCardCatalogPayload {
     tierType: 'ACADEMY' | 'REGIONAL' | 'CONFERENCE' | 'PREMIER' | 'LEAGUE';
     label?: string | null;
     isActive?: boolean;
-    priceCents: number;
+    priceCoins: number;
     currency?: string;
     skuActive?: boolean;
 }
@@ -44,7 +44,7 @@ export interface AdminPromotionalCardCatalogPayload {
 export interface UpdateAdminPromotionalCardCatalogPayload {
     label?: string | null;
     isActive?: boolean;
-    priceCents?: number;
+    priceCoins?: number;
     currency?: string;
     skuActive?: boolean;
 }
@@ -54,7 +54,7 @@ export interface AdminPromotionalCardInstanceDto {
     skillTier: string;
     tierType: string;
     verificationCode: string;
-    valueCents: number;
+    valueCoins: number;
     currency: string;
     status: string;
     provenance: string;
@@ -67,7 +67,7 @@ export interface AdminPromotionalCardInstanceDto {
     };
     marketplaceListing?: {
         id: string;
-        priceCents: number;
+        priceCoins: number;
         currency: string;
         status: string;
         createdAt: string;
@@ -85,7 +85,7 @@ export interface AdminPromotionalCardInstanceDto {
 
 export interface AdminPromotionalMarketplaceListingDto {
     id: string;
-    priceCents: number;
+    priceCoins: number;
     currency: string;
     status: string;
     createdAt: string;
@@ -106,7 +106,7 @@ export interface AdminPromotionalMarketplaceListingDto {
         skillTier: string;
         tierType: string;
         verificationCode: string;
-        valueCents: number;
+        valueCoins: number;
         status: string;
         catalog?: { label: string | null } | null;
         user: {
@@ -132,7 +132,7 @@ export interface AdminPromotionalCardStoreOrderDto {
     };
     sku: {
         id: string;
-        priceCents: number;
+        priceCoins: number;
         currency: string;
         isActive: boolean;
         catalog: {
@@ -149,7 +149,7 @@ export interface PromotionalCardInstanceDto {
     skillTier: string;
     tierType: string;
     verificationCode: string;
-    valueCents: number;
+    valueCoins: number;
     currency: string;
     status: string;
     provenance: string;
@@ -158,7 +158,7 @@ export interface PromotionalCardInstanceDto {
     catalog?: { label: string | null };
     marketplaceListing?: {
         id: string;
-        priceCents: number;
+        priceCoins: number;
         status: string;
         listingEndsAt?: string | null;
     } | null;
@@ -167,7 +167,7 @@ export interface PromotionalCardInstanceDto {
 
 export interface MarketplaceListingDto {
     id: string;
-    priceCents: number;
+    priceCoins: number;
     currency: string;
     status: string;
     createdAt: string;
@@ -178,7 +178,7 @@ export interface MarketplaceListingDto {
         skillTier: string;
         tierType: string;
         verificationCode: string;
-        valueCents: number;
+        valueCoins: number;
         catalog?: { label: string | null };
     };
     seller: {
@@ -190,7 +190,7 @@ export interface MarketplaceListingDto {
 export interface ListingQuoteDto {
     cardInstanceId: string;
     catalogLabel: string;
-    referencePriceCents: number;
+    referencePriceCoins: number;
     listingMarginBps: number;
     minPriceCents: number;
     maxPriceCents: number;
@@ -206,7 +206,7 @@ export interface AdminMarketplaceRateRowDto {
     label: string | null;
     rate: {
         id: string;
-        referencePriceCents: number;
+        referencePriceCoins: number;
         listingMarginBps: number;
         maxListingWindowHours: number | null;
     } | null;
@@ -332,7 +332,7 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
         }),
         sendListingOtp: builder.mutation<
             { ok: true },
-            { cardInstanceId: string; priceDollars: number; listingWindowHours?: number | null }
+            { cardInstanceId: string; priceCoins: number; listingWindowHours?: number | null }
         >({
             query: (body) => ({
                 url: '/promotional-cards/marketplace/listings/send-otp',
@@ -369,7 +369,7 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<{ ok: true }>,
         }),
         confirmBuyOtp: builder.mutation<
-            { clientSecret: string; paymentIntentId: string },
+            { listingId: string; priceCoins: number; platformFeeCoins: number },
             { listingId: string; otp: string }
         >({
             query: ({ listingId, otp }) => ({
@@ -377,7 +377,7 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
                 body: { otp },
             }),
-            transformResponse: transformResponse<{ clientSecret: string; paymentIntentId: string }>,
+            transformResponse: transformResponse<{ listingId: string; priceCoins: number; platformFeeCoins: number }>,
             invalidatesTags: ['PromotionalCards', 'Wallet'],
         }),
         cancelMarketplaceListing: builder.mutation<void, string>({
@@ -396,7 +396,7 @@ export const promotionalCardsApiSlice = apiSlice.injectEndpoints({
             unknown,
             {
                 catalogId: string;
-                referencePriceCents: number;
+                referencePriceCoins: number;
                 listingMarginBps: number;
                 maxListingWindowHours: number | null;
             }

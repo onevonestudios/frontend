@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { format, formatDistanceToNow } from "date-fns";
-import { ExternalLink, Radio, Video, Loader2, Calendar, VideoOff, WifiOff, History, AlertCircle } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { ExternalLink, Radio, Loader2, Calendar, History, PlayCircle } from "lucide-react";
+import PublicPage from "@/components/landing/PublicPage";
+import s from "@/components/landing/publicPage.module.css";
 import { MatchRoomEmbed } from "@/components/match-room/MatchRoomEmbed";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ function useIntersectLoadMore(
 ) {
     const sentinelRef = useRef<HTMLDivElement>(null);
     const onLoadMoreRef = useRef(onLoadMore);
-    onLoadMoreRef.current = onLoadMore;
+    useEffect(() => { onLoadMoreRef.current = onLoadMore; }, [onLoadMore]);
 
     useEffect(() => {
         if (!enabled || !hasMore) return;
@@ -162,7 +162,7 @@ function LiveStreamCard({ item }: { item: PublicLiveStreamItem }) {
                 <div>
                     <Link
                         href={`/scores/league/${item.league.id}/${item.league.slug}`}
-                        className="text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                        className="text-xs font-bold uppercase tracking-widest text-teal-700 hover:underline"
                     >
                         {item.league.name}
                         {item.seasonName ? ` · ${item.seasonName}` : ""}
@@ -219,6 +219,7 @@ export default function WatchStreamsClient() {
         data: vodItems = [],
         isLoading: vodLoading,
         error: vodError,
+        refetch: refetchVod,
     } = useGetPublicVodStreamsQuery(120);
 
     const [livePage, setLivePage] = useState(1);
@@ -253,208 +254,131 @@ export default function WatchStreamsClient() {
     );
 
     return (
-        <div className="min-h-screen bg-slate-50 selection:bg-primary selection:text-white font-display overflow-x-hidden">
-            <Navbar />
-
-            <div className="fixed inset-0 pointer-events-none z-0 opacity-50">
-                <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px]" />
-            </div>
-
-            <main className="relative z-10 pt-24 pb-20 px-6 max-w-[90rem] mx-auto">
-                <header className="text-center max-w-3xl mx-auto mb-16 md:mb-20">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs tracking-widest uppercase mb-6">
-                        <Radio className="size-3.5" />
-                        Broadcast hub
+        <PublicPage page="watch" intro="Watch league matches live on Twitch and YouTube, or catch up with a replay.">
+            <section className="mb-16" aria-labelledby="live-heading">
+                <div className="flex items-center justify-between gap-3 mb-6">
+                    <h2 id="live-heading" className={s.heading}>
+                        <Radio className="inline mr-2 text-rose-500" /> Live now
+                    </h2>
+                    <Button variant="outline" className="rounded-full" onClick={() => refetchLive()} disabled={liveFetching}>
+                        {liveFetching && <Loader2 className="animate-spin" />} Refresh
+                    </Button>
+                </div>
+                {liveLoading ? (
+                    <div className={s.empty} role="status">Checking live channels…</div>
+                ) : liveError ? (
+                    <div className={s.empty} role="alert">
+                        <h3>Could not load live matches</h3>
+                        <Button variant="outline" className="rounded-full" onClick={() => refetchLive()}>Try again</Button>
                     </div>
-                    <h1 className="text-4xl md:text-6xl font-black leading-[0.95] tracking-tighter mb-6 uppercase font-heading text-slate-900">
-                        Live &amp; <span className="text-primary">On demand</span>
-                    </h1>
-                    <p className="text-lg text-muted-foreground font-medium leading-relaxed">
-                        Watch official league matches as they happen, and catch past broadcasts from competitive 1v1 play.
-                    </p>
-                </header>
-
-                {/* Live */}
-                <section className="mb-20 md:mb-28" aria-labelledby="live-heading">
-                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 md:mb-10">
-                        <div>
-                            <h2 id="live-heading" className="text-2xl md:text-3xl font-black font-heading tracking-tight text-slate-900 flex items-center gap-3">
-                                <Video className="size-8 text-red-600" />
-                                Live gameplay
-                            </h2>
-                            <p className="text-muted-foreground mt-2 font-medium max-w-xl">
-                                Streams are checked in real time when players go live on their linked Twitch or YouTube channels.
-                            </p>
+                ) : !liveItems.length ? (
+                    <div className={s.empty}>
+                        <PlayCircle size={38} strokeWidth={1.5} />
+                        <h3>No live matches right now</h3>
+                        <p>New streams appear here automatically when players go live.</p>
+                        <div className="mt-2 flex flex-wrap justify-center gap-3">
+                            <Button asChild className="rounded-full text-slate-950"><a href="#replays">View replays</a></Button>
+                            <Button asChild variant="outline" className="rounded-full"><Link href="/leagues">Browse leagues</Link></Button>
                         </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="rounded-xl font-bold shrink-0"
-                            onClick={() => refetchLive()}
-                            disabled={liveFetching}
-                        >
-                            {liveFetching ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                            Refresh
-                        </Button>
                     </div>
-
-                    {liveLoading ? (
-                        <div className="flex flex-col items-center justify-center py-24 gap-4 rounded-[2rem] border border-dashed border-slate-200 bg-white">
-                            <Loader2 className="size-10 text-primary animate-spin" />
-                            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Scanning live channels…</p>
+                ) : (
+                    <div className="space-y-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                            {visibleLive.map((item) => (
+                                <LiveStreamCard key={item.matchId} item={item} />
+                            ))}
                         </div>
-                    ) : liveError ? (
-                        <div className="rounded-[2rem] border border-red-200 bg-red-50 p-12 text-center relative overflow-hidden">
-                            <div className="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 border border-red-100 shadow-sm">
-                                <WifiOff className="size-6 text-red-500" />
-                            </div>
-                            <h3 className="text-lg font-bold text-red-900 mb-2">Connection Error</h3>
-                            <p className="text-red-700/80 font-medium max-w-sm mx-auto">
-                                Could not load live streams. Please check your connection and try again.
-                            </p>
-                            <Button onClick={() => refetchLive()} variant="outline" className="mt-6 border-red-200 text-red-700 hover:bg-red-100 hover:text-red-800 rounded-xl font-bold">
-                                Try again
-                            </Button>
-                        </div>
-                    ) : liveItems.length === 0 ? (
-                        <div className="rounded-[2rem] border border-slate-200 bg-white p-12 md:p-16 text-center shadow-sm relative overflow-hidden">
-                            <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-50" />
-                            <div className="relative z-10">
-                                <div className="mx-auto w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-6 border border-slate-100 shadow-sm">
-                                    <VideoOff className="size-8 text-slate-400" />
-                                </div>
-                                <h3 className="text-xl md:text-2xl font-black font-heading text-slate-800 mb-3 tracking-tight">No live league matches right now</h3>
-                                <p className="text-muted-foreground max-w-md mx-auto font-medium leading-relaxed">
-                                    When players start their scheduled matches and go live on Twitch or YouTube, they will appear here automatically.
-                                </p>
-                                <Button asChild className="mt-8 rounded-xl font-bold px-8">
-                                    <Link href="/leagues">Browse leagues</Link>
+                        {liveHasMore ? (
+                            <div className="flex flex-col items-center gap-4">
+                                <div ref={liveSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="rounded-xl font-bold"
+                                    onClick={loadMoreLive}
+                                >
+                                    Load more live ({liveItems.length - visibleLive.length} remaining)
                                 </Button>
                             </div>
-                        </div>
-                    ) : (
-                        <div className="space-y-8">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-                                {visibleLive.map((item) => (
-                                    <LiveStreamCard key={item.matchId} item={item} />
-                                ))}
-                            </div>
-                            {liveHasMore ? (
-                                <div className="flex flex-col items-center gap-4">
-                                    <div ref={liveSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="rounded-xl font-bold"
-                                        onClick={loadMoreLive}
-                                    >
-                                        Load more live ({liveItems.length - visibleLive.length} remaining)
-                                    </Button>
-                                </div>
-                            ) : null}
-                        </div>
-                    )}
-                </section>
-
-                {/* VOD */}
-                <section aria-labelledby="vod-heading">
-                    <div className="mb-8 md:mb-10">
-                        <h2 id="vod-heading" className="text-2xl md:text-3xl font-black font-heading tracking-tight text-slate-900 flex items-center gap-3">
-                            <Video className="size-8 text-primary" />
-                            Video on demand
-                        </h2>
-                        <p className="text-muted-foreground mt-2 font-medium max-w-xl">
-                            Recorded streams from completed match sessions (when available).
-                        </p>
+                        ) : null}
                     </div>
+                )}
+            </section>
 
-                    {vodLoading ? (
-                        <div className="flex justify-center py-16">
-                            <Loader2 className="size-10 text-primary animate-spin" />
-                        </div>
-                    ) : vodError ? (
-                        <div className="rounded-[2rem] border border-red-200 bg-red-50 p-10 text-center">
-                            <div className="mx-auto w-12 h-12 bg-white rounded-full flex items-center justify-center mb-3 border border-red-100 shadow-sm">
-                                <AlertCircle className="size-5 text-red-500" />
-                            </div>
-                            <h3 className="text-base font-bold text-red-900 mb-1">Could not load VODs</h3>
-                            <p className="text-sm text-red-700/80 font-medium">Please try refreshing the page.</p>
-                        </div>
-                    ) : vodItems.length === 0 ? (
-                        <div className="rounded-[2rem] border border-slate-200 bg-white p-12 text-center shadow-sm relative overflow-hidden">
-                            <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-50" />
-                            <div className="relative z-10">
-                                <div className="mx-auto w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100 shadow-sm">
-                                    <History className="size-6 text-slate-400" />
-                                </div>
-                                <h3 className="text-lg font-bold text-slate-800 mb-2">No archived streams yet</h3>
-                                <p className="text-muted-foreground max-w-sm mx-auto font-medium">
-                                    VODs will appear here after live streams are validated and stored for a fixture.
-                                </p>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="space-y-6">
-                            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {visibleVod.map((vod) => (
-                                    <li
-                                        key={vod.id}
-                                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-primary/25 hover:shadow-md transition-all flex flex-col gap-3"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-                                                    {vod.league.name}
-                                                    {vod.seasonName ? ` · ${vod.seasonName}` : ""}
+            <section id="replays" className="scroll-mt-28" aria-labelledby="vod-heading">
+                <h2 id="vod-heading" className={s.heading} style={{ marginBottom: 24 }}>
+                    <History className="inline mr-2 text-purple-600" /> Match replays
+                </h2>
+                {vodLoading ? (
+                    <div className={s.empty} role="status">Loading replays…</div>
+                ) : vodError ? (
+                    <div className={s.empty} role="alert">
+                        <h3>Could not load replays</h3>
+                        <Button variant="outline" className="rounded-full" onClick={() => refetchVod()}>Try again</Button>
+                    </div>
+                ) : !vodItems.length ? (
+                    <div className={s.empty}>
+                        <h3>No replays yet</h3>
+                        <p>Recordings appear here once a completed match has been verified.</p>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {visibleVod.map((vod) => (
+                                <li
+                                    key={vod.id}
+                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-primary/25 hover:shadow-md transition-all flex flex-col gap-3"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-teal-700">
+                                                {vod.league.name}
+                                                {vod.seasonName ? ` · ${vod.seasonName}` : ""}
+                                            </p>
+                                            <p className="font-bold text-slate-900 mt-1 normal-case">
+                                                {formatPlayerDisplayName(vod.player1.displayName)} vs{" "}
+                                                {formatPlayerDisplayName(vod.player2.displayName)}
+                                            </p>
+                                            {vod.broadcasterDisplayName ? (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                    Stream: {vod.broadcasterDisplayName}
                                                 </p>
-                                                <p className="font-bold text-slate-900 mt-1 normal-case">
-                                                    {formatPlayerDisplayName(vod.player1.displayName)} vs{" "}
-                                                    {formatPlayerDisplayName(vod.player2.displayName)}
-                                                </p>
-                                                {vod.broadcasterDisplayName ? (
-                                                    <p className="text-xs text-muted-foreground mt-1">
-                                                        Stream: {vod.broadcasterDisplayName}
-                                                    </p>
-                                                ) : null}
-                                            </div>
-                                            <Badge variant="outline" className="shrink-0 text-[10px] font-bold uppercase">
-                                                {vod.platform}
-                                            </Badge>
-                                        </div>
-                                        <div className="text-xs text-muted-foreground space-y-1">
-                                            {vod.streamEndedAt ? (
-                                                <p>Ended {format(new Date(vod.streamEndedAt), "MMM d, yyyy · h:mm a")}</p>
                                             ) : null}
                                         </div>
-                                        <Button asChild variant="default" className="rounded-xl font-bold w-full mt-auto">
-                                            <a href={vod.streamUrl} target="_blank" rel="noopener noreferrer">
-                                                <ExternalLink className="size-4 mr-2" />
-                                                Open VOD
-                                            </a>
-                                        </Button>
-                                    </li>
-                                ))}
-                            </ul>
-                            {vodHasMore ? (
-                                <div className="flex flex-col items-center gap-4">
-                                    <div ref={vodSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="rounded-xl font-bold"
-                                        onClick={loadMoreVod}
-                                    >
-                                        Load more VODs ({vodItems.length - visibleVod.length} remaining)
+                                        <Badge variant="outline" className="shrink-0 text-[10px] font-bold uppercase">
+                                            {vod.platform}
+                                        </Badge>
+                                    </div>
+                                    <div className="text-xs text-muted-foreground space-y-1">
+                                        {vod.streamEndedAt ? (
+                                            <p>Ended {format(new Date(vod.streamEndedAt), "MMM d, yyyy · h:mm a")}</p>
+                                        ) : null}
+                                    </div>
+                                    <Button asChild variant="default" className="rounded-full text-slate-950 font-bold w-full mt-auto">
+                                        <a href={vod.streamUrl} target="_blank" rel="noopener noreferrer">
+                                            <ExternalLink className="size-4 mr-2" />
+                                            Watch replay
+                                        </a>
                                     </Button>
-                                </div>
-                            ) : null}
-                        </div>
-                    )}
-                </section>
-            </main>
-
-            <Footer />
-        </div>
+                                </li>
+                            ))}
+                        </ul>
+                        {vodHasMore ? (
+                            <div className="flex flex-col items-center gap-4">
+                                <div ref={vodSentinelRef} className="h-px w-full max-w-md shrink-0" aria-hidden />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="rounded-xl font-bold"
+                                    onClick={loadMoreVod}
+                                >
+                                    Load more replays ({vodItems.length - visibleVod.length} remaining)
+                                </Button>
+                            </div>
+                        ) : null}
+                    </div>
+                )}
+            </section>
+        </PublicPage>
     );
 }

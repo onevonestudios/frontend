@@ -7,8 +7,8 @@ export interface SeasonTierDto {
     id: string;
     seasonId: string;
     tier: SkillTier;
-    entryFeeCents: number;
-    grandPrizeCents: number;
+    entryFeeCoins: number;
+    grandPrizeCoins: number;
     currency: string;
     _count?: { leagues: number };
 }
@@ -37,8 +37,8 @@ export interface DivisionDto {
 }
 
 export interface TierFeeInput {
-    entryFeeCents: number;
-    grandPrizeCents?: number;
+    entryFeeCoins: number;
+    grandPrizeCoins?: number;
     currency: string;
 }
 
@@ -120,7 +120,7 @@ export const seasonsApiSlice = apiSlice.injectEndpoints({
 
         updateSeasonTier: builder.mutation<
             SeasonTierDto,
-            { seasonId: string; tierId: string; body: { entryFeeCents?: number; grandPrizeCents?: number; currency?: string } }
+            { seasonId: string; tierId: string; body: { entryFeeCoins?: number; grandPrizeCoins?: number; currency?: string } }
         >({
             query: ({ seasonId, tierId, body }) => ({
                 url: `/seasons/${seasonId}/tiers/${tierId}`,

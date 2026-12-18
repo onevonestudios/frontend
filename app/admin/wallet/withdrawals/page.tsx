@@ -63,7 +63,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
 ];
 
 function formatCents(cents: number): string {
-    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return cents.toLocaleString("en-US") + " coins";
 }
 
 function maskEmail(email: string): string {
@@ -170,8 +170,8 @@ export default function AdminWithdrawalsPage() {
             rows.push([
                 row.createdAt ? format(new Date(row.createdAt), "yyyy-MM-dd HH:mm:ss") : "",
                 getUserDisplay(row),
-                String(row.amountCents),
-                formatCents(row.amountCents),
+                String(row.amountCoins),
+                formatCents(row.amountCoins),
                 row.method,
                 row.payoutEmail,
                 row.status,
@@ -343,7 +343,7 @@ export default function AdminWithdrawalsPage() {
                                                             {getUserDisplay(row)}
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm text-right font-medium">
-                                                            {formatCents(row.amountCents)}
+                                                            {formatCents(row.amountCoins)}
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm capitalize">
                                                             {row.method}
@@ -451,7 +451,7 @@ export default function AdminWithdrawalsPage() {
                                 <>
                                     {confirmationMessages[pendingAction.status].description}
                                     <span className="block mt-2 font-medium text-foreground">
-                                        {getUserDisplay(pendingAction.row)} — {formatCents(pendingAction.row.amountCents)}
+                                        {getUserDisplay(pendingAction.row)} — {formatCents(pendingAction.row.amountCoins)}
                                     </span>
                                 </>
                             )}

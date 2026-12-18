@@ -81,8 +81,8 @@ export default function PromotionalCardsDashboardPage() {
         cardId: string;
         step: 1 | 2;
         /** Dummy mode: approximate value for synthetic bounds */
-        valueCentsForDummy?: number;
-        priceDollars?: number;
+        valueCoinsForDummy?: number;
+        priceCoins?: number;
         listingWindowHours?: number | null;
         otpExpiresAt?: number;
     } | null>(null);
@@ -112,17 +112,17 @@ export default function PromotionalCardsDashboardPage() {
 
     const listingQuote = useMemo(() => {
         if (listingQuoteApi) return listingQuoteApi;
-        if (useDummyCards && listDialog?.valueCentsForDummy != null) {
-            const ref = listDialog.valueCentsForDummy;
+        if (useDummyCards && listDialog?.valueCoinsForDummy != null) {
+            const ref = listDialog.valueCoinsForDummy;
             return {
                 cardInstanceId: listDialog.cardId,
                 catalogLabel: "",
-                referencePriceCents: ref,
+                referencePriceCoins: ref,
                 listingMarginBps: 1000,
                 minPriceCents: Math.max(1, Math.ceil((ref * 9000) / 10000)),
                 maxPriceCents: Math.floor((ref * 11000) / 10000),
-                minPriceDollars: Math.max(0.01, Math.ceil((ref * 9000) / 10000) / 100),
-                maxPriceDollars: Math.floor((ref * 11000) / 10000) / 100,
+                minPriceDollars: Math.max(1, Math.ceil((ref * 9000) / 10000)),
+                maxPriceDollars: Math.floor((ref * 11000) / 10000),
                 maxListingWindowHours: 720,
             };
         }
@@ -280,7 +280,7 @@ export default function PromotionalCardsDashboardPage() {
                                                 <PromotionalCardVIP
                                                     skillTier={c.skillTier}
                                                     tierType={c.tierType}
-                                                    valueCents={c.valueCents}
+                                                    valueCoins={c.valueCoins}
                                                     currency={c.currency}
                                                     status={c.status}
                                                     verificationCode={c.verificationCode}
@@ -297,7 +297,7 @@ export default function PromotionalCardsDashboardPage() {
                                                                     setListDialog({
                                                                         cardId: c.id,
                                                                         step: 1,
-                                                                        valueCentsForDummy: useDummyCards ? c.valueCents : undefined,
+                                                                        valueCoinsForDummy: useDummyCards ? c.valueCoins : undefined,
                                                                     });
                                                                 }}
                                                             >
@@ -388,21 +388,21 @@ export default function PromotionalCardsDashboardPage() {
                                         <Input
                                             id="price"
                                             type="number"
-                                            step="0.01"
+                                            step="1"
                                             min={listingQuote.minPriceDollars}
                                             max={listingQuote.maxPriceDollars}
                                             value={listPrice}
                                             onChange={(e) => setListPrice(e.target.value)}
                                             className="pl-8 h-14 rounded-2xl text-lg font-bold bg-background border-border/50 focus-visible:ring-primary/20"
-                                            placeholder={listingQuote.minPriceDollars.toFixed(2)}
+                                            placeholder={String(listingQuote.minPriceDollars)}
                                         />
                                     </div>
                                     <p className="text-xs text-muted-foreground">
                                         Allowed range:{" "}
                                         <span className="font-bold text-foreground">
-                                            ${listingQuote.minPriceDollars.toFixed(2)} – ${listingQuote.maxPriceDollars.toFixed(2)}
+                                            {listingQuote.minPriceDollars} – {listingQuote.maxPriceDollars} coins
                                         </span>
-                                        {" "}(±{listingQuote.listingMarginBps / 100}% of ${(listingQuote.referencePriceCents / 100).toFixed(2)} reference)
+                                        {" "}(±{listingQuote.listingMarginBps / 100}% of {listingQuote.referencePriceCoins} coins reference)
                                     </p>
                                 </div>
                                 <div className="space-y-2">
@@ -438,9 +438,9 @@ export default function PromotionalCardsDashboardPage() {
                                     onClick={async () => {
                                         if (!listDialog || !listingQuote) return;
                                         if (dummyGuard()) return;
-                                        const priceDollars = parseFloat(listPrice);
-                                        if (Number.isNaN(priceDollars) || priceDollars < listingQuote.minPriceDollars || priceDollars > listingQuote.maxPriceDollars) {
-                                            toast.error(`Price must be between $${listingQuote.minPriceDollars.toFixed(2)} and $${listingQuote.maxPriceDollars.toFixed(2)}`);
+                                        const priceCoins = Math.round(parseFloat(listPrice));
+                                        if (Number.isNaN(priceCoins) || priceCoins < listingQuote.minPriceDollars || priceCoins > listingQuote.maxPriceDollars) {
+                                            toast.error(`Price must be between ${listingQuote.minPriceDollars} and ${listingQuote.maxPriceDollars} coins`);
                                             return;
                                         }
                                         const listingWindowHours =
@@ -454,13 +454,13 @@ export default function PromotionalCardsDashboardPage() {
                                         try {
                                             await sendListingOtp({
                                                 cardInstanceId: listDialog.cardId,
-                                                priceDollars,
+                                                priceCoins,
                                                 listingWindowHours,
                                             }).unwrap();
                                             setListDialog({
                                                 ...listDialog,
                                                 step: 2,
-                                                priceDollars,
+                                                priceCoins,
                                                 listingWindowHours,
                                                 otpExpiresAt: Date.now() + 15 * 60 * 1000,
                                             });
@@ -534,14 +534,14 @@ export default function PromotionalCardsDashboardPage() {
                                 <button
                                     type="button"
                                     className="w-full text-sm text-primary font-semibold hover:underline disabled:opacity-50"
-                                    disabled={sendingListingOtp || listDialog.priceDollars == null}
+                                    disabled={sendingListingOtp || listDialog.priceCoins == null}
                                     onClick={async () => {
-                                        if (!listDialog || listDialog.priceDollars == null) return;
+                                        if (!listDialog || listDialog.priceCoins == null) return;
                                         if (dummyGuard()) return;
                                         try {
                                             await sendListingOtp({
                                                 cardInstanceId: listDialog.cardId,
-                                                priceDollars: listDialog.priceDollars,
+                                                priceCoins: listDialog.priceCoins,
                                                 listingWindowHours: listDialog.listingWindowHours,
                                             }).unwrap();
                                             setListDialog({

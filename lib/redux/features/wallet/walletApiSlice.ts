@@ -1,23 +1,24 @@
 import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 export interface WalletBalance {
-    balanceCents: number;
+    balanceCoins: number;
+    pegKobo?: number;
 }
 
 export interface WalletTransaction {
     id: string;
     userId: string;
-    amountCents: number;
+    amountCoins: number;
     type: string;
     referenceType: string | null;
     referenceId: string | null;
-    balanceCentsAfter: number | null;
+    balanceCoinsAfter: number | null;
     createdAt: string;
     metadata?: { description?: string; leagueName?: string } | null;
 }
 
 export interface AdminAdjustWalletResult {
-    balanceCents: number;
+    balanceCoins: number;
 }
 
 export interface WalletTransactionsResult {
@@ -61,7 +62,9 @@ export interface AdminWalletTransactionsResult {
 export interface AddFundsResult {
     clientSecret: string;
     paymentIntentId: string;
-    amountCents: number;
+    amountNaira?: number;
+    amountKobo?: number;
+    amountCents?: number;
 }
 
 export type WithdrawalStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
@@ -69,7 +72,8 @@ export type WithdrawalStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTE
 export interface WithdrawalRequest {
     id: string;
     userId: string;
-    amountCents: number;
+    amountCoins: number;
+    payoutKobo?: number;
     method: string;
     payoutEmail: string;
     status: WithdrawalStatus;
@@ -183,11 +187,11 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             providesTags: ['Wallet'],
         }),
 
-        addFunds: builder.mutation<AddFundsResult, { amountCents: number; idempotencyKey?: string }>({
-            query: ({ amountCents, idempotencyKey }) => ({
+        addFunds: builder.mutation<AddFundsResult, { amountNaira: number; idempotencyKey?: string }>({
+            query: ({ amountNaira, idempotencyKey }) => ({
                 url: '/wallet/add-funds',
                 method: 'POST',
-                body: { amountCents },
+                body: { amountNaira },
                 headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
             }),
             transformResponse: transformResponse<AddFundsResult>,
@@ -202,7 +206,7 @@ export const walletApiSlice = apiSlice.injectEndpoints({
             transformResponse: transformResponse<AddFundsResult>,
         }),
 
-        sendWithdrawalOtp: builder.mutation<unknown, { amountCents: number; method: string; email: string }>({
+        sendWithdrawalOtp: builder.mutation<unknown, { amountCoins: number; method: string; email: string }>({
             query: (body) => ({
                 url: '/wallet/withdraw/send-otp',
                 method: 'POST',
@@ -371,7 +375,7 @@ export const walletApiSlice = apiSlice.injectEndpoints({
 
         adminAdjustWallet: builder.mutation<
             AdminAdjustWalletResult,
-            { userId: string; amountCents: number; description: string }
+            { userId: string; amountCoins: number; description: string }
         >({
             query: (body) => ({
                 url: '/admin/wallet/adjust',

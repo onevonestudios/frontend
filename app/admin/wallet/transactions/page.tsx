@@ -54,7 +54,7 @@ function maskEmail(email: string): string {
 }
 
 function formatCents(cents: number): string {
-    return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return cents.toLocaleString("en-US") + " coins";
 }
 
 function escapeCsvCell(v: string | number): string {
@@ -131,9 +131,9 @@ export default function AdminWalletTransactionsPage() {
                 tx.createdAt ? format(new Date(tx.createdAt), "yyyy-MM-dd HH:mm:ss") : "",
                 getUserDisplay(tx),
                 tx.type,
-                String(tx.amountCents),
-                formatCents(tx.amountCents),
-                tx.balanceCentsAfter != null ? formatCents(tx.balanceCentsAfter) : "",
+                String(tx.amountCoins),
+                formatCents(tx.amountCoins),
+                tx.balanceCoinsAfter != null ? formatCents(tx.balanceCoinsAfter) : "",
                 tx.referenceType ?? "",
                 tx.referenceId ?? "",
                 (tx.metadata as { description?: string } | null)?.description ?? "",
@@ -266,12 +266,12 @@ export default function AdminWalletTransactionsPage() {
                                                             {tx.type.replace(/_/g, " ")}
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm text-right font-medium">
-                                                            <span className={tx.amountCents >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}>
-                                                                {tx.amountCents >= 0 ? "+" : ""}{formatCents(tx.amountCents)}
+                                                            <span className={tx.amountCoins >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}>
+                                                                {tx.amountCoins >= 0 ? "+" : ""}{formatCents(tx.amountCoins)}
                                                             </span>
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm text-right text-muted-foreground">
-                                                            {tx.balanceCentsAfter != null ? formatCents(tx.balanceCentsAfter) : "—"}
+                                                            {tx.balanceCoinsAfter != null ? formatCents(tx.balanceCoinsAfter) : "—"}
                                                         </TableCell>
                                                         <TableCell className="p-4 text-sm">
                                                             {tx.referenceType === "WALLET_ADJUSTMENT" && tx.referenceId ? (

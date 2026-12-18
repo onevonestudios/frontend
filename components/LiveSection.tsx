@@ -34,7 +34,7 @@ const LiveSection = () => {
           <PromotionalCardVIP
             skillTier="CHAMPIONS"
             tierType="LEAGUE"
-            valueCents={15000}
+            valueCoins={15000}
             currency="USD"
             status="OWNED"
             label="Champions League Pass"
@@ -45,7 +45,7 @@ const LiveSection = () => {
           <PromotionalCardVIP
             skillTier="ELITE"
             tierType="PREMIER"
-            valueCents={5000}
+            valueCoins={5000}
             currency="USD"
             status="LISTED"
             label="Elite Premier Pass"
@@ -56,7 +56,7 @@ const LiveSection = () => {
           <PromotionalCardVIP
             skillTier="ADVANCED"
             tierType="CONFERENCE"
-            valueCents={2500}
+            valueCoins={2500}
             currency="USD"
             status="OWNED"
             label="Advanced Conference Pass"
@@ -67,7 +67,7 @@ const LiveSection = () => {
           <PromotionalCardVIP
             skillTier="INTERMEDIATE"
             tierType="REGIONAL"
-            valueCents={1000}
+            valueCoins={1000}
             currency="USD"
             status="RESERVED"
             label="Intermediate Regional Pass"

@@ -130,7 +130,7 @@ export function CurrentMatchPrompt({
     };
   }, [visible, onVisibilityChange]);
 
-  if (!visible) {
+  if (!visible || !state.phase) {
     return null;
   }
 
@@ -148,16 +148,15 @@ export function CurrentMatchPrompt({
   return (
     <Dialog open onOpenChange={handleDismiss}>
       <DialogContent
-        className="max-w-md bg-card border-border/50 rounded-[2rem] p-0 overflow-hidden outline-none shadow-2xl"
+        className="sm:max-w-md gap-0 p-0 overflow-hidden"
         aria-describedby="current-match-prompt-description"
       >
-        <div className="relative p-6 pb-4 border-b border-border/50 bg-emerald-500/5">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent pointer-events-none" />
+        <div className="relative p-6 bg-[#eff8f6]">
           <div className="relative z-10 flex flex-col gap-3">
             <Badge
               className={
                 state.phase === "live"
-                  ? "bg-emerald-500 text-white border-none animate-pulse w-fit px-3 py-1 text-[10px] uppercase tracking-widest"
+                  ? "bg-primary text-slate-950 border-none w-fit px-3 py-1 text-[10px] uppercase tracking-widest"
                   : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 w-fit px-3 py-1 text-[10px] uppercase tracking-widest"
               }
             >

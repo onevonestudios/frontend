@@ -343,9 +343,9 @@ const LeagueDetails = () => {
     const isNewUser = !user?.profile?.displayName;
 
     const pricing = league ? getLeaguePricing(league) : null;
-    const entryFeeCents = pricing?.entryFeeCents ?? 0;
-    const balanceCents = wallet?.balanceCents ?? 0;
-    const canPayWithWallet = entryFeeCents > 0 && balanceCents >= entryFeeCents;
+    const entryFeeCoins = pricing?.entryFeeCoins ?? 0;
+    const balanceCoins = wallet?.balanceCoins ?? 0;
+    const canPayWithWallet = entryFeeCoins > 0 && balanceCoins >= entryFeeCoins;
 
     useEffect(() => {
         if (!league) return;
@@ -396,25 +396,12 @@ const LeagueDetails = () => {
                 selectedPromoCardId && selectedPromoCardId !== "none" ? selectedPromoCardId : undefined;
             const result = await registerForLeague({
                 leagueId,
-                payWithWallet: entryFeeCents > 0 ? payWithWallet : undefined,
+                payWithWallet: entryFeeCoins > 0 ? payWithWallet : undefined,
                 promotionalCardInstanceId,
             }).unwrap();
-            const data = result as {
-                registration?: { id?: string | null };
-                clientSecret?: string;
-                amountCents?: number;
-            };
-            if (data?.clientSecret && data?.amountCents != null) {
-                setStripeClientSecret({
-                    clientSecret: data.clientSecret,
-                    amountCents: data.amountCents,
-                    registrationId: data.registration?.id ?? null,
-                });
-                return;
-            }
             toast.success("Registration Successful!", {
-                description: entryFeeCents > 0
-                    ? "Payment succeeded. Your registration is approved."
+                description: entryFeeCoins > 0
+                    ? "Entry coins were taken from your wallet. Your registration is approved."
                     : "Your registration is pending admin approval. You'll be notified once approved.",
             });
             refetch();
@@ -928,8 +915,8 @@ const LeagueDetails = () => {
     );
     const paymentSucceeded =
         (activeUserRegistration as { payment?: { status?: string } } | undefined)?.payment?.status === "SUCCEEDED";
-    const isUserRegistered = !!activeUserRegistration && (entryFeeCents === 0 || paymentSucceeded);
-    const hasPendingPayment = !!activeUserRegistration && entryFeeCents > 0 && !paymentSucceeded;
+    const isUserRegistered = !!activeUserRegistration && (entryFeeCoins === 0 || paymentSucceeded);
+    const hasPendingPayment = !!activeUserRegistration && entryFeeCoins > 0 && !paymentSucceeded;
     const promoSelected =
         selectedPromoCardId && selectedPromoCardId !== "none" ? selectedPromoCardId : undefined;
     const promoGateOk =
@@ -1169,7 +1156,7 @@ const LeagueDetails = () => {
                                                                         <SelectItem key={c.id} value={c.id}>
                                                                             {(c.catalog?.label ??
                                                                                 `${c.skillTier} · ${c.tierType}`) +
-                                                                                ` — $${(c.valueCents / 100).toFixed(2)}`}
+                                                                                ` — ${c.valueCoins.toLocaleString()} coins`}
                                                                         </SelectItem>
                                                                     ))}
                                                                 </SelectContent>
@@ -1221,7 +1208,7 @@ const LeagueDetails = () => {
                                                                 <CheckCircle className="mr-2 size-4" /> Registered
                                                             </Button>
                                                         )
-                                                    ) : entryFeeCents > 0 ? (
+                                                    ) : entryFeeCoins > 0 ? (
                                                         <div className="flex flex-col gap-2">
                                                             {canPayWithWallet && (
                                                                 <Button
@@ -1646,7 +1633,7 @@ const LeagueDetails = () => {
                                                                     isFollowing={following?.followedPlayerIds.includes(player?.id ?? "") ?? false}
                                                                     showFollow={player?.id !== user?.id && !isAdmin}
                                                                 />
-                                                                {isAdmin && entryFeeCents > 0 && (
+                                                                {isAdmin && entryFeeCoins > 0 && (
                                                                     <div className="flex flex-col items-end mr-2">
                                                                         {(registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" ? (
                                                                             <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-500 px-1.5 py-0">Paid</Badge>
@@ -1660,19 +1647,19 @@ const LeagueDetails = () => {
 
                                                                 {isAdmin && (
                                                                     <>
-                                                                        {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
+                                                                        {entryFeeCoins > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "PENDING" && (
                                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setConfirmPaymentRegistrationId(registration.id)} disabled={isConfirmingPayment} title="Confirm Payment">
                                                                                 {isConfirmingPayment ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
                                                                             </Button>
                                                                         )}
 
-                                                                        {entryFeeCents > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" && (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED")) && (
+                                                                        {entryFeeCoins > 0 && (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED" && (registration.status === "WITHDRAWN" || (registration.status === "APPROVED" && league?.status === "CANCELLED")) && (
                                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-red-400 hover:bg-red-500/10 hover:text-red-400" onClick={() => handleRefundWithdrawn(registration.id)} disabled={isRefunding} title="Refund">
                                                                                 {isRefunding ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
                                                                             </Button>
                                                                         )}
 
-                                                                        {(isPending || isRejected) && (entryFeeCents === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
+                                                                        {(isPending || isRejected) && (entryFeeCoins === 0 || (registration as { payment?: RegistrationPayment | null }).payment?.status === "SUCCEEDED") && (
                                                                             <>
                                                                                 <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-400" onClick={() => handleApproveRegistration(registration.id)} disabled={isApproving || isRejecting} title="Approve">
                                                                                     {isApproving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}

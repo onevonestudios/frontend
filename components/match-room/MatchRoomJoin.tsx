@@ -11,7 +11,8 @@ import {
 } from "@/lib/redux/features/match-room/matchRoomApiSlice";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { RoomPass } from "./RoomPass";
+import styles from "./room.module.css";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
@@ -475,9 +476,9 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
   }
 
   return (
-    <div className="flex flex-col gap-6 p-8 rounded-[2rem] border border-border/50 bg-card shadow-sm">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xl font-black font-heading tracking-tight">Match Room</h3>
+    <div className={joined ? styles.waiting : undefined}>
+      <div className="flex flex-wrap items-center justify-between gap-2 empty:hidden">
+        {joined && <h2 className="text-2xl font-extrabold tracking-tight">Your lobby</h2>}
         {countdown && (
           <div className={`flex items-center gap-2 text-sm font-bold px-3 py-1.5 rounded-lg border ${
             isExpired
@@ -491,28 +492,10 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
       </div>
 
       {!joined ? (
-        <div className="flex flex-col gap-4">
-          <p className="text-muted-foreground text-sm">Enter the 6-character code to join the match room.</p>
-          <div className="flex gap-3">
-            <Input
-              value={roomCode}
-              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-              placeholder="Enter room code"
-              maxLength={6}
-              className="h-14 rounded-2xl font-mono text-center text-xl tracking-[0.2em] uppercase bg-background border-border/50 focus-visible:ring-primary/20"
-            />
-            <Button 
-              onClick={handleJoin} 
-              disabled={isJoining || roomCode.length < 6}
-              className="h-14 px-8 rounded-xl font-bold"
-            >
-              {isJoining ? <Loader2 className="size-5 animate-spin" /> : "Join"}
-            </Button>
-          </div>
-        </div>
+        <RoomPass code={roomCode} joining={isJoining} onChange={setRoomCode} onJoin={handleJoin} />
       ) : (
         <div className="flex flex-col items-center gap-5 py-6">
-          <Badge variant="secondary" className="text-2xl px-8 py-3 font-mono tracking-[0.2em] border border-border/50 shadow-inner">
+          <Badge className="text-2xl px-8 py-3 font-mono tracking-[0.2em] bg-[#101d30] text-white hover:bg-[#101d30]">
             {roomCode}
           </Badge>
           <div className="flex items-center gap-3 text-muted-foreground bg-muted/30 px-4 py-2 rounded-xl border border-border/50">
@@ -521,7 +504,7 @@ export function MatchRoomJoin({ roomCode: initialCode, onBothReady }: MatchRoomJ
           </div>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
             <div className="size-2 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">You're in</span>
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">You&apos;re in</span>
           </div>
 
           <Button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ListOrdered } from "lucide-react";
@@ -10,6 +10,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HeadToHeadDialog } from "@/components/scores/HeadToHeadDialog";
 import { ScoresMatchRow } from "@/components/scores/ScoresMatchRow";
 import { ScoresDateSwitcher } from "@/components/scores/ScoresDateSwitcher";
+import { ScoresHeader } from "./ScoresHeader";
+import { DashboardScoreboard } from "./DashboardScoreboard";
+import dashboard from "./dashboardScores.module.css";
+import story from "@/components/landing/story.module.css";
+import styles from "./publicScores.module.css";
 import { StandingsDialog } from "@/components/scores/StandingsDialog";
 import { getScoresTheme } from "@/components/scores/theme";
 import { useGetAchievementBadgesQuery } from "@/lib/redux/features/achievements/achievementsApiSlice";
@@ -31,6 +36,7 @@ function todayIsoDate() {
 }
 
 const SCORE_TIERS: SkillTier[] = ["ELITE", "ADVANCED", "INTERMEDIATE", "BEGINNER"];
+const subscribeToHydration = () => () => {};
 
 export interface ScoresHubProps {
     /** Path used for URL sync (e.g. `/scores` or `/dashboard/scores`). */
@@ -38,9 +44,9 @@ export interface ScoresHubProps {
 }
 
 export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
+    const isPublic = basePath === "/scores";
     const router = useRouter();
     const searchParams = useSearchParams();
-    const [timezone, setTimezone] = useState("UTC");
     const [headToHeadState, setHeadToHeadState] = useState<{
         player1Id: string;
         player2Id: string;
@@ -55,12 +61,9 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
     const theme = getScoresTheme(searchParams.get("theme"));
     const isLight = theme === "light";
     const { isAuthenticated } = useAuth();
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    const mounted = useSyncExternalStore(subscribeToHydration, () => true, () => false);
     const isAuth = isAuthenticated();
-    /** Avoid hydration mismatch: localStorage tokens are invisible on the server. */
+    /** Keep the first client render consistent with the guest server markup. */
     const isAuthReady = mounted && isAuth;
     const { data: user } = useGetMeQuery(undefined, { skip: !isAuthReady });
     const { data: following } = useGetMyFollowingQuery(undefined, { skip: !isAuthReady });
@@ -93,7 +96,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
     );
 
     const handleMatchStarted = useCallback(
-        (_payload: { matchId: string }) => {
+        () => {
             refetch();
         },
         [refetch],
@@ -112,7 +115,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
     );
 
     const handleResultConfirmed = useCallback(
-        (_payload: { matchId: string }) => {
+        () => {
             refetch();
         },
         [refetch],
@@ -146,15 +149,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
     const errorMessage = getErrorMessage(error, "Scores could not be loaded right now.");
     const hasNoActiveSeason = errorMessage === "No active season found";
 
-    useEffect(() => {
-        if (selectedTimezone) {
-            setTimezone(selectedTimezone);
-        } else if (user?.profile?.timezone) {
-            setTimezone(user.profile.timezone);
-        } else {
-            setTimezone(getBrowserTimezone());
-        }
-    }, [selectedTimezone, user?.profile?.timezone]);
+    const timezone = selectedTimezone || user?.profile?.timezone || (mounted ? getBrowserTimezone() : "UTC");
 
     const availableDates = useMemo(() => {
         if (!data?.availableDates?.length) {
@@ -164,7 +159,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
         return data.availableDates.includes(selectedDate)
             ? data.availableDates
             : [selectedDate, ...data.availableDates].sort();
-    }, [data?.availableDates, selectedDate]);
+    }, [data, selectedDate]);
 
     const updateSearch = (updates: Record<string, string>) => {
         const params = new URLSearchParams(searchParams.toString());
@@ -233,7 +228,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                 }
                 return a.league.name.localeCompare(b.league.name);
             });
-    }, [data?.groups, following?.followedPlayerIds, selectedTier, selectedView]);
+    }, [data, following, selectedTier, selectedView]);
 
     const playerIdsForBadges = useMemo(() => {
         return Array.from(
@@ -255,53 +250,23 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
         ) as Record<string, typeof badgeSummaries[number]["badges"]>;
     }, [badgeSummaries]);
 
+    const Container = isPublic ? "main" : "div";
+    const Header = isPublic ? ScoresHeader : DashboardScoreboard;
     return (
-        <main
+        <Container
             className={cn(
                 "min-h-screen pb-24 lg:pb-12",
-                isLight ? "bg-slate-50 text-slate-900" : "bg-[#06080c] text-white",
+                isPublic ? story.story : dashboard.content,
             )}
         >
-            <div
-                className={cn(
-                    "w-full pt-10 pb-8 px-4 sm:px-8 relative overflow-hidden flex items-end",
-                    isLight ? "bg-white border-b border-slate-200" : "bg-[#0b0f19] border-b border-white/5",
-                )}
-            >
-                <div className="absolute top-0 right-0 w-full h-full bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute -left-32 -bottom-32 w-96 h-96 bg-primary/20 rounded-full blur-[100px] pointer-events-none" />
-
-                <div className="relative z-10 max-w-7xl mx-auto w-full">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div>
-                            <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tighter leading-none mb-2">
-                                Scores & <span className="text-primary">Fixtures</span>
-                            </h1>
-                            <p className={cn("text-sm sm:text-base font-medium", isLight ? "text-slate-500" : "text-white/50")}>
-                                Real-time match updates across all active leagues.
-                            </p>
-                        </div>
-                        {isAuthReady && (
-                            <Link
-                                href="/feed"
-                                className={cn(
-                                    "inline-flex h-12 items-center justify-center rounded-2xl border px-6 text-xs font-black uppercase tracking-widest transition-all",
-                                    isLight
-                                        ? "border-slate-200 bg-white text-slate-700 hover:border-primary hover:text-primary shadow-sm"
-                                        : "border-white/10 bg-white/[0.02] text-white/75 hover:border-primary/50 hover:text-white",
-                                )}
-                            >
-                                Personalized Feed
-                            </Link>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <Header
+                groups={!data || error || (selectedView === "following" && (!isAuthReady || !following)) ? undefined : filteredGroups}
+                signedIn={isAuthReady}
+            />
+            <div className={isPublic ? "mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" : "pt-2"}>
                 {!hasNoActiveSeason && (
                     <div className="flex flex-col gap-6 mb-10 -mt-2">
-                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                        <div className={cn("flex flex-col xl:flex-row xl:items-center justify-between gap-4", isPublic ? styles.filters : dashboard.filters)}>
                             <div
                                 className={cn(
                                     "flex items-center gap-1.5 p-1.5 rounded-[1.25rem] border overflow-x-auto no-scrollbar shrink-0 shadow-sm",
@@ -315,6 +280,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                     return (
                                         <button
                                             key={tier}
+                                            aria-pressed={isActive}
                                             type="button"
                                             onClick={() => updateSearchAndResetPage({ tier })}
                                             className={cn(
@@ -387,7 +353,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                 ? isLight
                                     ? "border-slate-200 bg-white"
                                     : "border-white/10 bg-white/[0.03]"
-                                : "border-red-500/20 bg-red-500/10 text-red-100",
+                                : "border-rose-200 bg-white text-foreground",
                         )}
                     >
                         <div
@@ -407,7 +373,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                         ? isLight
                                             ? "text-slate-400"
                                             : "text-white/50"
-                                        : "text-red-200",
+                                    : "text-rose-600",
                                 )}
                             />
                         </div>
@@ -418,11 +384,16 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                     ? isLight
                                         ? "text-slate-900"
                                         : "text-white"
-                                    : "text-red-100",
+                                    : "text-foreground",
                             )}
                         >
                             {hasNoActiveSeason ? "No active season" : "Scores could not be loaded right now."}
                         </h2>
+                        {!hasNoActiveSeason && (
+                            <button type="button" className={cn(isPublic ? story.cta : dashboard.retry, "mt-5")} onClick={() => refetch()}>
+                                Try again
+                            </button>
+                        )}
                         {hasNoActiveSeason && (
                             <p className={cn("mt-2 text-sm", isLight ? "text-slate-500" : "text-white/60")}>
                                 Scores will appear here once a season becomes active.
@@ -470,6 +441,7 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                                     className={cn(
                                         "overflow-hidden rounded-3xl border shadow-sm transition-all duration-300",
                                         isLight ? "border-slate-200 bg-white hover:border-slate-300" : "border-white/5 bg-[#0b0f19] hover:border-white/10",
+                                        isPublic ? styles.league : dashboard.league,
                                     )}
                                 >
                                     <div
@@ -633,6 +605,6 @@ export function ScoresHub({ basePath = "/scores" }: ScoresHubProps) {
                 league={standingsLeague}
                 theme={theme}
             />
-        </main>
+        </Container>
     );
 }

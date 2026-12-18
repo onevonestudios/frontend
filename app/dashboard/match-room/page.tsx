@@ -9,7 +9,8 @@ import { MatchRoomChat } from "@/components/match-room/MatchRoomChat";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetRoomByMatchIdQuery } from "@/lib/redux/features/match-room/matchRoomApiSlice";
-import { Loader2, Swords, AlertTriangle, Clock, RefreshCw } from "lucide-react";
+import { Loader2, AlertTriangle, Clock, RefreshCw } from "lucide-react";
+import styles from "@/components/match-room/room.module.css";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 
@@ -37,39 +38,25 @@ function MatchRoomContent() {
   const resolvedCode = codeFromUrl || roomByMatch?.roomCode || undefined;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background font-display selection:bg-primary/20">
+    <div className="flex h-dvh overflow-hidden bg-white font-display selection:bg-primary/20">
       <DashboardSidebar
         isCollapsed={isLeftCollapsed}
         setIsCollapsed={setIsLeftCollapsed}
         isNewUser={isNewUser}
         activePath="/dashboard/match-room"
       />
-      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth scroll-pt-20 bg-muted/10">
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth scroll-pt-20">
         <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
         
-        {/* Decorative Background */}
-        <div className="absolute top-0 left-0 w-full h-[300px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
+        <div className={styles.content}>
+          <header className={styles.heading}>
+            <p>Matchday</p>
+            <h1>Match room<span>.</span></h1>
+          </header>
 
-        <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1400px] mx-auto w-full">
-          {/* Header Section */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest">
-                <Swords className="size-3.5" />
-                Live Match
-              </div>
-              <h1 className="text-3xl md:text-4xl font-black font-heading tracking-tight text-foreground">
-                Match Room
-              </h1>
-              <p className="text-muted-foreground text-sm max-w-xl">
-                Connect with your opponent, report scores, and submit proof.
-              </p>
-            </div>
-          </div>
-
-          <div className={`mx-auto w-full ${activeRoomCode && userId ? "max-w-[1400px]" : "max-w-2xl"}`}>
+          <div>
             {matchIdFromUrl && !codeFromUrl && isLoadingRoom ? (
-              <div className="flex flex-col items-center justify-center py-32 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card to-card/50">
+              <div className={styles.notice} role="status">
                 <Loader2 className="size-10 animate-spin text-primary mb-4" />
                 <p className="text-muted-foreground font-medium text-lg">Looking up match room...</p>
               </div>
@@ -77,7 +64,7 @@ function MatchRoomContent() {
               !codeFromUrl &&
               !isLoadingRoom &&
               roomByMatch == null ? (
-              <div className="relative overflow-hidden flex flex-col items-center justify-center py-20 text-center rounded-[2rem] border border-border/50 bg-card px-8 shadow-sm">
+              <div className={styles.notice} role="status">
                 <div className="relative z-10 size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-5">
                   <div className="relative flex items-center justify-center">
                     <Loader2 className="size-8 animate-spin text-primary opacity-30 absolute" />
@@ -86,17 +73,15 @@ function MatchRoomContent() {
                 </div>
                 
                 <h3 className="relative z-10 text-xl md:text-2xl font-black font-heading tracking-tight text-foreground mb-2">
-                  Preparing Match Room
+                  Waiting for kickoff
                 </h3>
                 <p className="relative z-10 text-muted-foreground text-sm max-w-md">
                   Match rooms open <span className="font-bold text-foreground">10 minutes</span> before kickoff.
-                  <br className="hidden sm:block" />
-                  This page refreshes automatically.
                 </p>
                 
                 <div className="relative z-10 mt-6 flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   <RefreshCw className="size-3 animate-[spin_3s_linear_infinite] text-primary" />
-                  Polling for updates...
+                  Checking automatically
                 </div>
               </div>
             ) : roomByMatch && roomByMatch.status === "EXPIRED" && roomByMatch.match?.status !== "COMPLETED" && roomByMatch.match?.status !== "PENDING_PROOF" && !(

@@ -1,21 +1,23 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useSyncExternalStore, useMemo } from "react";
+import { PlayerMenu } from "./PlayerMenu";
+import { PlayerLocation, PlayerShortcuts } from "./PlayerBar";
+import bar from "./playerBar.module.css";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { usePathname } from "next/navigation";
-import { User, Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Search, Command, Menu, Trophy, Ticket, ClipboardList } from "lucide-react";
+import { Wallet, Bell, LogOut, User as UserIcon, ChevronDown, LifeBuoy, Megaphone, CheckCircle, Send, AlertTriangle, Clock, Play, CalendarClock, LogIn, Menu, Trophy, Ticket, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { apiSlice } from "@/lib/redux/api/apiSlice";
-import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
+import { useGetMeQuery, type GetMeResponse } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetChampionsLeaguesQuery } from "@/lib/redux/features/championsLeague/championsLeagueApiSlice";
 import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -48,14 +50,14 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
+const subscribeToHydration = () => () => {};
+
 interface DashboardHeaderProps {
-    user?: any;
+    user?: Partial<GetMeResponse> | null;
     isUserLoading?: boolean;
     isNewUser?: boolean;
     title?: string;
@@ -98,10 +100,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     const [markRead] = useMarkNotificationReadMutation();
     const [markAllRead] = useMarkAllNotificationsReadMutation();
     const [detailNotification, setDetailNotification] = useState<Notification | null>(null);
-    const [hasMounted, setHasMounted] = useState(false);
-    useEffect(() => {
-        setHasMounted(true);
-    }, []);
+    const hasMounted = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
     const openNotificationDetail = (n: Notification) => {
         setDetailNotification(n);
@@ -150,12 +149,14 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
     };
 
     return (
-        <header className="sticky top-0 z-40 flex items-center justify-between px-4 md:px-6 lg:px-8 py-3 bg-card/60 backdrop-blur-2xl border-b border-border/50">
-            <div className="flex items-center flex-1 gap-4 md:gap-6">
+        <header className={cn("sticky top-0 z-40", isAdmin
+            ? "flex items-center justify-between px-4 md:px-6 lg:px-8 py-3 bg-card/60 backdrop-blur-2xl border-b border-border/50"
+            : bar.bar)}>
+            <div className={isAdmin ? "flex items-center flex-1 gap-4 md:gap-6" : bar.start}>
                 <div className="md:hidden flex items-center">
                     <Sheet>
                         <SheetTrigger asChild>
-                            <button className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border/50 transition-all focus:outline-none">
+                            <button aria-label="Open navigation" className={isAdmin ? "p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground border border-border/50" : bar.menu}>
                                 <Menu className="size-5" />
                             </button>
                         </SheetTrigger>
@@ -163,7 +164,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                             <div className="h-[88px] flex items-center px-6 border-b border-border/10 shrink-0">
                                 <Link href="/dashboard" className="flex items-center gap-3.5 w-full">
-                                    <Logo size="md" />
+                                    <Logo size="sm" />
                                 </Link>
                             </div>
                             <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 scrollbar-hide space-y-6">
@@ -202,33 +203,17 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                             ))}
                                     </div>
                                 ) : (
-                                    <div className="space-y-1 w-full">
-                                        {visibleUserNavItems.map((item) => {
-                                            const isActive = pathname === item.href;
-                                            return (
-                                                <Link key={item.label} href={item.href} className={cn("group flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden", isActive ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium")}>
-                                                    {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />}
-                                                    <item.icon className={cn("size-5 shrink-0 transition-all duration-300", isActive ? "text-primary" : "group-hover:text-foreground group-hover:scale-110")} />
-                                                    <p className="text-sm whitespace-nowrap">{item.label}</p>
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
+                                    <PlayerMenu items={visibleUserNavItems} activePath={pathname} newPlayer={isNewUser} mobile />
                                 )}
                             </div>
                         </SheetContent>
                     </Sheet>
                 </div>
-                {/* <button className="hidden md:flex items-center gap-2 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground rounded-xl border border-border/50 transition-all w-64 text-sm group">
- <Search className="size-4 opacity-50 group-hover:opacity-100 transition-opacity"/>
- <span className="flex-1 text-left font-medium">Search anything...</span>
- <kbd className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-background border border-border/50 text-[10px] font-mono font-bold opacity-70">
- <Command className="size-3"/> K
- </kbd>
- </button> */}
+                {!isAdmin && <PlayerLocation path={pathname} label={visibleUserNavItems.find(item => item.href === pathname)?.label} />}
             </div>
 
-            <div className="flex items-center gap-3 md:gap-4">
+            <div className={isAdmin ? "flex items-center gap-3 md:gap-4" : bar.end}>
+                {!isAdmin && user && <PlayerShortcuts balance={wallet?.balanceCoins} />}
                 {isAdmin && adminQueueTotal > 0 && (
                     <Link
                         href="/admin/dashboard#action-center"
@@ -243,7 +228,8 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
 
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <button className="relative p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border/50 transition-all focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        <button aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                            className={isAdmin ? "relative p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground border border-border/50" : bar.bell}>
                             <Bell className="size-5" />
                             {unreadCount > 0 && (
                                 <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-[1.25rem] px-1 rounded-full bg-red-500 text-[10px] font-black text-white flex items-center justify-center border-2 border-card animate-in zoom-in">
@@ -252,7 +238,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             )}
                         </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-80 max-h-[24rem] overflow-hidden flex flex-col rounded-[1.5rem] border-border/50 bg-card/95 backdrop-blur-xl">
+                    <DropdownMenuContent align="end" sideOffset={10} className={cn("w-80 max-h-[24rem] overflow-hidden flex flex-col rounded-[1.5rem] border-border/50 bg-card/95 backdrop-blur-xl", !isAdmin && bar.popup)}>
                         <div className="p-4 border-b border-border/50 flex items-center justify-between bg-muted/20">
                             <div className="flex items-center gap-2">
                                 <span className="font-black font-heading text-sm">Notifications</span>
@@ -331,24 +317,10 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                     <DialogContent className="sm:max-w-md rounded-[2.5rem] p-0 border-border/50 shadow-2xl bg-card overflow-hidden outline-none">
                         {detailNotification && (
                             <div className="relative flex flex-col">
-                                {/* Decorative Background */}
-                                <div className={cn(
-                                    "absolute top-0 left-0 right-0 h-32 opacity-20 pointer-events-none",
-                                    detailNotification.readAt ? "bg-gradient-to-b from-muted to-transparent" : "bg-gradient-to-b from-primary to-transparent"
-                                )} />
-                                
-                                <div className="p-8 sm:p-10 flex flex-col items-center text-center relative z-10">
-                                    <div className={cn(
-                                        "size-20 rounded-[1.5rem] flex items-center justify-center mb-6 shadow-xl border-4 rotate-3 hover:rotate-0 transition-transform duration-300",
-                                        detailNotification.readAt 
-                                            ? "bg-muted border-card text-muted-foreground" 
-                                            : "bg-primary border-card text-primary-foreground shadow-primary/20"
-                                    )}>
-                                        <div className="scale-150">
-                                            {getNotificationIcon(detailNotification.type)}
-                                        </div>
+                                <div className="p-6 sm:p-8 flex flex-col items-start text-left">
+                                    <div className="grid size-12 place-items-center mb-5 rounded-full bg-primary/15">
+                                        {getNotificationIcon(detailNotification.type)}
                                     </div>
-                                    
                                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted/50 text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-4">
                                         <Clock className="size-3" />
                                         {formatDistanceToNow(new Date(detailNotification.createdAt), { addSuffix: true })}
@@ -359,7 +331,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                     </DialogTitle>
                                     
                                     <DialogDescription asChild>
-                                        <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-[40vh] overflow-y-auto subtle-scrollbar w-full px-2">
+                                        <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-[40vh] overflow-y-auto subtle-scrollbar w-full">
                                             {detailNotification.body?.trim() || "No additional details."}
                                         </div>
                                     </DialogDescription>
@@ -392,11 +364,11 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
 
                 {!hasMounted ? (
                     <div
-                        className="flex items-center gap-3 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 min-h-10 min-w-[8.5rem] border border-transparent"
+                        className="flex items-center gap-3 rounded-full p-1 min-h-10 border border-transparent"
                         aria-hidden
                     >
                         <div className="size-9 rounded-full md:rounded-lg bg-muted/60 animate-pulse shrink-0" />
-                        <div className="hidden md:flex flex-col gap-1.5 flex-1 min-w-0">
+                        <div className="hidden xl:flex flex-col gap-1.5 flex-1 min-w-0">
                             <div className="h-3.5 w-24 max-w-full bg-muted/60 rounded animate-pulse" />
                             <div className="h-2.5 w-16 max-w-full bg-muted/50 rounded animate-pulse" />
                         </div>
@@ -406,14 +378,15 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                         <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
-                                className="flex items-center gap-3 outline-none cursor-pointer group focus:ring-2 focus:ring-primary/20 rounded-full md:rounded-xl p-1 md:pr-3 md:pl-1 transition-all hover:bg-muted/50 border border-transparent hover:border-border/50 data-[state=open]:bg-muted/50 data-[state=open]:border-border/50"
+                                aria-label={`Account menu for ${user.profile?.displayName || user.email || "Player"}`}
+                                className={cn("group", isAdmin ? "flex items-center gap-3 rounded-xl p-1 md:pr-3 hover:bg-muted/50" : bar.account)}
                             >
                             <div className="relative">
                                 <ProfileAvatar
                                     avatarUrl={user?.profile?.avatarUrl ?? null}
                                     label={user?.profile?.displayName || user?.email || "Player"}
-                                    className="size-9 shrink-0 rounded-full md:rounded-lg border border-primary/20 transition-colors group-hover:ring-2 group-hover:ring-primary/30"
-                                    fallbackClassName="size-9 rounded-full md:rounded-lg bg-primary/10 text-xs text-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                                    className="size-9 shrink-0 rounded-full border border-primary/20 transition-colors group-hover:ring-2 group-hover:ring-primary/30"
+                                    fallbackClassName="size-9 rounded-full bg-primary/15 text-xs text-teal-800"
                                     alt=""
                                 />
                                 <div className={cn(
@@ -433,7 +406,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                             </button>
                         </DropdownMenuTrigger>
 
-                        <DropdownMenuContent align="end" className="w-72 bg-card/95 backdrop-blur-xl border-border/50 rounded-[1.5rem] p-2 mt-2">
+                        <DropdownMenuContent align="end" sideOffset={10} className={cn("w-72 bg-card/95 backdrop-blur-xl border-border/50 rounded-[1.5rem] p-2 overflow-y-auto", !isAdmin && bar.popup)}>
                             <div className="bg-muted/30 rounded-xl p-4 mb-2 flex items-center gap-4 border border-border/50">
                                 <ProfileAvatar
                                     avatarUrl={user?.profile?.avatarUrl ?? null}
@@ -469,7 +442,7 @@ export function DashboardHeader({ user: userProp, isUserLoading: isUserLoadingPr
                                             <div className="flex flex-col min-w-0 text-left">
                                                 <span className="font-bold text-sm">Wallet</span>
                                                 <span className="text-xs text-muted-foreground font-semibold tabular-nums">
-                                                    ${((wallet?.balanceCents ?? 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    {wallet ? `${wallet.balanceCoins.toLocaleString("en-US")} coins` : "—"}
                                                 </span>
                                             </div>
                                         </Link>

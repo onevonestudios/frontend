@@ -50,7 +50,7 @@ export interface ChampionsLeagueDto {
     name: string;
     sourceSeasonId: string;
     gameVersion: string;
-    grandPrizeCents: number;
+    grandPrizeCoins: number;
     startDate?: string | null;
     endDate?: string | null;
     status: ChampionsLeagueStatus;
@@ -67,7 +67,7 @@ export interface MyChampionsLeagueDto {
         id: string;
         name: string;
         status: ChampionsLeagueStatus;
-        grandPrizeCents?: number;
+        grandPrizeCoins?: number;
     };
     matches?: {
         id: string;
@@ -109,7 +109,7 @@ export interface EligibilityResponse {
 export interface CommenceChampionsLeagueBody {
     sourceSeasonId: string;
     gameVersion?: string;
-    grandPrizeCents: number;
+    grandPrizeCoins: number;
     name?: string;
     startDate?: string;
     endDate?: string;
@@ -119,7 +119,7 @@ export interface CommenceChampionsLeagueBody {
 
 export interface UpdateChampionsLeagueBody {
     name?: string;
-    grandPrizeCents?: number;
+    grandPrizeCoins?: number;
     status?: ChampionsLeagueStatus;
     startDate?: string | null;
     endDate?: string | null;

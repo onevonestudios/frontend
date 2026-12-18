@@ -1,0 +1,116 @@
+.page, .playing {
+  max-width: 1280px;
+  margin: auto;
+  padding: 0 5% 64px;
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 36px 6%;
+  align-items: start;
+}
+.playing { padding-top: 48px; }
+.hero {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  align-items: center;
+  min-height: min(720px, 75svh);
+  padding: 54px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hero h1, .round h1, .board h2 {
+  font-size: clamp(48px, 7.2vw, 102px);
+  line-height: 1.02;
+  font-weight: 900;
+  letter-spacing: -.08em;
+  margin: 18px 0;
+}
+.intro { max-width: 42ch; line-height: 1.65; }
+.mark { position: relative; }
+.mark svg { width: 100%; }
+.ball { position: absolute; top: 73%; left: 36%; width: 28%; aspect-ratio: 1; }
+.entry { margin-top: 32px; max-width: 540px; }
+.entry label { font-size: 14px; font-weight: 600; }
+.entry > div {
+  display: flex;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 50px;
+  box-shadow: 0 12px 34px #2137490d;
+  background: white;
+}
+.entry input { width: 100%; min-width: 0; padding: 0 18px; border-radius: 50px; }
+.entry button { flex: none; justify-content: center; }
+.entry button:disabled, .round button:disabled { opacity: .55; cursor: not-allowed; }
+.round, .board, .note { min-width: 0; overflow-wrap: anywhere; }
+.round { grid-row: span 2; }
+.round h1 { font-size: clamp(42px, 5vw, 72px); }
+.board h2 { font-size: clamp(32px, 3.5vw, 48px); }
+.identity, .board li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 14px 0;
+  font-size: 14px;
+}
+.identity { margin-bottom: 20px; }
+.identity p, .board li span, .note { color: #526074; font-size: 14px; }
+.unlock, .correct, .error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: hsl(var(--primary) / .12);
+  border-radius: 16px;
+}
+.unlock { font-weight: 700; border-radius: 40px; }
+.unlock:hover { background: var(--mint); }
+.error { background: #fff1f2; color: #9f1239; }
+.error svg, .correct svg { flex: none; }
+.progress { display: flex; gap: 6px; margin: 12px 0 24px; }
+.progress span { height: 6px; flex: 1; border-radius: 12px; }
+.options { min-width: 0; margin-bottom: 22px; }
+.options legend { font-size: clamp(23px, 2vw, 32px); font-weight: 700; letter-spacing: -.045em; line-height: 1.2; margin-bottom: 8px; }
+.options label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: white;
+  border: 1px solid hsl(var(--border));
+  border-radius: 20px;
+  padding: 10px 16px 10px 10px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.options label:hover, .options label:has(:checked) { border-color: var(--mint); }
+.options label:focus-within { outline: 2px solid hsl(var(--accent-purple)); outline-offset: 2px; }
+.options b, .board b { display: grid; place-items: center; width: 38px; height: 38px; flex: none; background: hsl(var(--muted)); border-radius: 50%; }
+.options label:has(:checked) b, .board li:first-child b { background: var(--mint); }
+.board li strong:first-of-type { flex: 1; }
+.board li strong:last-child { white-space: nowrap; }
+.result { font-size: 36px; font-weight: 700; }
+.result strong { font-size: 100px; }
+.result p { font-size: 16px; font-weight: 500; line-height: 1.8; }
+.note { padding: 24px; border-radius: 24px; background: hsl(var(--secondary)); line-height: 1.65; }
+.note a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--mint); margin: 18px 0 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mark { animation: enter .65s cubic-bezier(.22,1,.36,1); }
+}
+@keyframes enter { from { opacity: 0; translate: 0 16px; } }
+@media (max-width: 900px) {
+  .page, .playing { grid-template-columns: 1fr; }
+  .hero { display: block; position: relative; min-height: 0; padding: 42px 0; }
+  .hero h1 { font-size: 9vw; }
+  .mark { position: absolute; width: 21%; top: 8%; right: 0; }
+  .intro { margin-top: 32px; }
+}
+@media (max-width: 540px) {
+  .entry > div { display: grid; gap: 12px; padding: 0; border: none; box-shadow: none; background: none; }
+  .entry input { height: 54px; border: 1px solid hsl(var(--border)); }
+  .mark { top: 14%; }
+  .playing { padding-top: 28px; }
+}

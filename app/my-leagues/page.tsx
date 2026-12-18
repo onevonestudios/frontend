@@ -1,9 +1,11 @@
 "use client";
 
+import { ConsoleHeading } from "@/components/dashboard/ConsoleHeading";
+import s from "@/components/dashboard/console.module.css";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
-    Trophy, Calendar, ChevronRight, Loader2, AlertCircle, User, Clock, Radio, LogOut, CalendarPlus, Medal, Activity,
+    Trophy, ChevronRight, Loader2, AlertCircle, CalendarPlus, ArrowUpRight,
 } from "lucide-react";
 import { getAccessToken } from "@/lib/redux/api/apiSlice";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -13,7 +15,7 @@ import { useGetMyChampionsLeaguesQuery } from "@/lib/redux/features/championsLea
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
 import { getMyLeagueTierSortRank } from "@/types/league";
 import { formatInTimezone, getBrowserTimezone } from "@/lib/utils/date-time";
-import { cn } from "@/lib/utils";
+import styles from "@/components/my-leagues/memberships.module.css";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -26,7 +28,7 @@ import {
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+
 import { isDummyDataEnabled } from "@/lib/dummy/dashboard";
 import {
     DUMMY_MY_LEAGUES,
@@ -35,7 +37,14 @@ import {
 import { DUMMY_RECENT_FORM, DUMMY_PERSONAL_STATS } from "@/lib/dummy/dashboard";
 import { MyLeaguesAllSection } from "@/components/my-leagues/MyLeaguesAllSection";
 
-const INITIAL_MATCHES = 2;
+const statusOrder: Record<string, number> = {
+    IN_PROGRESS: 0,
+    REGISTRATION_CLOSED: 1,
+    REGISTRATION_OPEN: 2,
+    COMPLETED: 3,
+    DRAFT: 4,
+    CANCELLED: 5,
+};
 
 const MyLeaguesPage = () => {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
@@ -140,14 +149,6 @@ const MyLeaguesPage = () => {
         }
     };
 
-    const statusOrder: Record<string, number> = {
-        IN_PROGRESS: 0,
-        REGISTRATION_CLOSED: 1,
-        REGISTRATION_OPEN: 2,
-        COMPLETED: 3,
-        DRAFT: 4,
-        CANCELLED: 5,
-    };
     const sortedMyLeagues = useMemo(() => {
         const source = isDummyDataEnabled() && (!myLeagues || myLeagues.length === 0)
             ? DUMMY_MY_LEAGUES
@@ -186,7 +187,7 @@ const MyLeaguesPage = () => {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/10 font-display">
+            <div className={s.page}>
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -201,73 +202,33 @@ const MyLeaguesPage = () => {
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-6 lg:p-10 flex-1 space-y-8 max-w-[1400px] mx-auto w-full">
-                        {/* Header Banner */}
-                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-border/50">
-                            <div>
-                                <h1 className="text-3xl md:text-5xl font-black font-heading tracking-tight mb-2">
-                                    My Leagues
-                                </h1>
-                                <p className="text-muted-foreground font-medium text-sm max-w-lg">
-                                    Track your fixtures, match history, and real-time form across all your active competitions.
-                                </p>
-                            </div>
+                    <div className={`${s.body} space-y-8`}>
+                        <ConsoleHeading page="memberships">
                             <Button
                                 onClick={() => setIsCalendarModalOpen(true)}
-                                className="h-12 px-6 rounded-xl font-bold gap-2 bg-card border border-border/50 hover:bg-muted text-foreground transition-all shrink-0 shadow-sm"
+                                className={s.secondary}
                             >
                                 <CalendarPlus className="size-4 text-primary" />
                                 Sync Calendar
                             </Button>
-                        </div>
+                        </ConsoleHeading>
 
-                        {/* Stats Overview */}
                         {!isNewUser && (
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
-                                    <div className="p-3 bg-primary/10 rounded-xl text-primary">
-                                        <Medal className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Matches Played</p>
-                                        <p className="text-2xl font-black font-heading leading-none">{personalStats?.matchesPlayed ?? "—"}</p>
-                                    </div>
-                                </div>
-                                
-                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
-                                    <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-500">
-                                        <Trophy className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Global Win Rate</p>
-                                        <p className="text-2xl font-black font-heading leading-none">{personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}</p>
+                            <section className={styles.strip} aria-label="Performance">
+                                <div><small>Matches played</small><strong>{personalStats?.matchesPlayed ?? "—"}</strong></div>
+                                <div><small>Global win rate</small><strong>{personalStats?.winRate != null ? `${personalStats.winRate}%` : "—"}</strong></div>
+                                <div>
+                                    <small>Recent form</small>
+                                    <div className={styles.form}>
+                                        {recentForm.length ? recentForm.map((r, i) => (
+                                            <span key={i} data-result={r}>{r}</span>
+                                        )) : "No matches"}
                                     </div>
                                 </div>
-
-                                <div className="bg-card border border-border/50 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-border transition-colors">
-                                    <div className="p-3 bg-orange-500/10 rounded-xl text-orange-500">
-                                        <Activity className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Recent Form</p>
-                                        <div className="flex gap-1.5">
-                                            {recentForm.length > 0 ? recentForm.map((r, i) => (
-                                                <span 
-                                                    key={i} 
-                                                    className={cn(
-                                                        "w-6 h-6 rounded flex items-center justify-center text-[10px] font-black",
-                                                        r === "W" ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : 
-                                                        r === "L" ? "bg-red-500/20 text-red-600 dark:text-red-400" : 
-                                                        "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                                    )}
-                                                >
-                                                    {r}
-                                                </span>
-                                            )) : <span className="text-xs text-muted-foreground italic">No matches</span>}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                                <Link href="/stats" className="flex items-center gap-2 text-sm font-semibold hover:underline">
+                                    My stats <ArrowUpRight size={16} />
+                                </Link>
+                            </section>
                         )}
 
                         {/* Champions League Section — only while loading (live API) or when there are entries */}
@@ -275,12 +236,8 @@ const MyLeaguesPage = () => {
                             (displayChampionsLeagues.length > 0 ||
                                 (isChampionsLeaguesLoading && !isDummyDataEnabled())) && (
                             <section className="space-y-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-8 w-1 bg-gradient-to-b from-amber-400 to-amber-600 rounded-full" />
-                                    <h3 className="text-2xl font-black font-heading uppercase tracking-tight text-foreground flex items-center gap-3">
-                                        Champions League
-                                        <Badge className="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest pointer-events-none">Elite</Badge>
-                                    </h3>
+                                <div className={styles.heading}>
+                                    <h2>Champions League<span>.</span></h2>
                                 </div>
 
                                 {isChampionsLeaguesLoading && !isDummyDataEnabled() && (
@@ -290,57 +247,37 @@ const MyLeaguesPage = () => {
                                 )}
 
                                 {(!isChampionsLeaguesLoading || isDummyDataEnabled()) && displayChampionsLeagues.length > 0 && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div className={styles.grid}>
                                         {displayChampionsLeagues.map((entry) => {
                                             const league = entry.championsLeague;
                                             const matches = entry.matches ?? [];
-                                            const prizeCents = league.grandPrizeCents ?? 0;
+                                            const prizeCents = league.grandPrizeCoins ?? 0;
                                             const nextMatch = matches[0];
                                             const opp = nextMatch ? (nextMatch.player1Id === user?.id ? nextMatch.player2 : nextMatch.player1) : null;
                                             return (
-                                                <div
-                                                    key={league.id}
-                                                    className="bg-card border border-amber-500/30 rounded-2xl p-5 hover:border-amber-500/50 transition-all flex flex-col gap-4 shadow-sm"
-                                                >
-                                                    <div className="flex items-start justify-between">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500">
-                                                                <Trophy className="size-5" />
-                                                            </div>
-                                                            <div>
-                                                                <h3 className="font-black text-lg leading-tight">{league.name}</h3>
-                                                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">
-                                                                    Prize Pool: <span className="text-amber-500">${(prizeCents / 100).toLocaleString()}</span>
-                                                                </p>
-                                                            </div>
+                                                <article key={league.id} className={`${styles.ticket} ${styles.gold}`}>
+                                                    <header>
+                                                        <span className={styles.crest}><Trophy size={24} /></span>
+                                                        <div>
+                                                            <p>Elite · Champions League</p>
+                                                            <h3>{league.name}</h3>
+                                                            <small>Prize pool: {prizeCents.toLocaleString()} coins</small>
                                                         </div>
+                                                    </header>
+                                                    <div className={styles.stub}>
+                                                        {nextMatch ? (
+                                                            <div className={styles.fixture}>
+                                                                <strong>vs {opp?.profile?.displayName ?? "TBD"}</strong>
+                                                                <small>{nextMatch.scheduledDate ? formatInTimezone(nextMatch.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}</small>
+                                                            </div>
+                                                        ) : <small>No upcoming fixtures</small>}
                                                     </div>
-
-                                                    {nextMatch ? (
-                                                        <div className="p-3 bg-muted/50 rounded-xl flex items-center justify-between">
-                                                            <div className="flex items-center gap-2">
-                                                                <User className="size-4 text-muted-foreground" />
-                                                                <span className="text-sm font-bold">vs {opp?.profile?.displayName ?? "TBD"}</span>
-                                                            </div>
-                                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                                                                {nextMatch.scheduledDate ? formatInTimezone(nextMatch.scheduledDate, userTimezone, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "TBD"}
-                                                            </span>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="p-3 bg-muted/30 rounded-xl text-center">
-                                                            <p className="text-xs font-medium text-muted-foreground">No upcoming fixtures</p>
-                                                        </div>
-                                                    )}
-
-                                                    <Link
-                                                        href={`/champions-league/bracket?championsLeagueId=${league.id}`}
-                                                        className="mt-auto"
-                                                    >
-                                                        <Button variant="ghost" className="w-full h-8 text-xs font-bold text-amber-600 hover:text-amber-700 hover:bg-amber-500/10">
-                                                            View Bracket
-                                                        </Button>
-                                                    </Link>
-                                                </div>
+                                                    <footer>
+                                                        <Link href={`/champions-league/bracket?championsLeagueId=${league.id}`} className={styles.action}>
+                                                            View bracket <ArrowUpRight size={16} />
+                                                        </Link>
+                                                    </footer>
+                                                </article>
                                             );
                                         })}
                                     </div>
@@ -362,16 +299,15 @@ const MyLeaguesPage = () => {
             </div>
 
             <Dialog open={!!leaveConfirm} onOpenChange={(open) => !open && setLeaveConfirm(null)}>
-                <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/50 rounded-[2rem] p-0 overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 to-red-600" />
-                    <div className="p-8">
+                <DialogContent className="sm:max-w-md p-0">
+                    <div className="p-5 sm:p-8">
                         <DialogHeader className="mb-6">
-                            <div className="size-16 rounded-[1.5rem] bg-rose-500/10 flex items-center justify-center mb-6 text-rose-500 mx-auto ring-1 ring-rose-500/20">
-                                <AlertCircle className="size-8" />
+                            <div className="mb-4 grid size-12 place-items-center rounded-full bg-rose-50 text-rose-700">
+                                <AlertCircle className="size-6" />
                             </div>
-                            <DialogTitle className="text-2xl font-black font-heading text-center">Leave League?</DialogTitle>
+                            <DialogTitle className="text-2xl font-bold text-left">Leave League?</DialogTitle>
                             <DialogDescription asChild>
-                                <p className="text-muted-foreground text-center pt-3 text-sm font-medium leading-relaxed">
+                                <p className="text-muted-foreground text-left pt-2 text-sm font-medium leading-relaxed">
                                     {leaveConfirm
                                         ? `Are you sure you want to withdraw from `
                                         : ""}
@@ -394,7 +330,7 @@ const MyLeaguesPage = () => {
                                 variant="destructive"
                                 disabled={isWithdrawing}
                                 onClick={() => leaveConfirm && handleLeaveLeague(leaveConfirm.registrationId)}
-                                className="flex-1 rounded-[1rem] font-black uppercase tracking-wider text-xs h-14 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 border-none"
+                                className="flex-1 rounded-[1rem] font-black uppercase tracking-wider text-xs h-14 bg-rose-600 hover:bg-rose-700 text-white border-none"
                             >
                                 {isWithdrawing ? <Loader2 className="size-5 animate-spin" /> : "Confirm Leave"}
                             </Button>
@@ -404,15 +340,15 @@ const MyLeaguesPage = () => {
             </Dialog>
 
             <Dialog open={isCalendarModalOpen} onOpenChange={setIsCalendarModalOpen}>
-                <DialogContent className="max-w-md bg-card border-border/50 rounded-3xl p-0 overflow-hidden shadow-xl">
-                    <div className="p-8">
+                <DialogContent className="sm:max-w-md p-0">
+                    <div className="p-5 sm:p-8">
                         <DialogHeader className="mb-6">
-                            <div className="size-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-6 text-primary mx-auto">
+                            <div className="mb-4 grid size-12 place-items-center rounded-full bg-primary/15 text-teal-800">
                                 <CalendarPlus className="size-6" />
                             </div>
-                            <DialogTitle className="text-2xl font-black font-heading text-center">Sync Calendar</DialogTitle>
+                            <DialogTitle className="text-2xl font-bold text-left">Sync Calendar</DialogTitle>
                             <DialogDescription asChild>
-                                <p className="text-muted-foreground text-center pt-3 text-sm font-medium leading-relaxed">
+                                <p className="text-muted-foreground text-left pt-2 text-sm font-medium leading-relaxed">
                                     Subscribe to your match schedule to see upcoming fixtures directly in your preferred calendar app.
                                 </p>
                             </DialogDescription>

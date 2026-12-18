@@ -1,4 +1,4 @@
-import { Activity, Home, Trophy, Star, Info } from "lucide-react";
+import { Activity, Home, Trophy, Star, Info, CircleHelp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export interface NavLink {
@@ -13,6 +13,7 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
     { href: "/leagues", label: "Leagues", icon: Trophy },
     { href: "/scores", label: "Scores", icon: Activity },
+    { href: "/trivia", label: "Trivia", icon: CircleHelp },
     { href: "/champions-league", label: "Champions League", icon: Star },
     { href: "/how-it-works", label: "How It Works", icon: Info },
 ];

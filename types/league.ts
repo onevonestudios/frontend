@@ -11,7 +11,7 @@ export type GameVersion = string;
 /**
  * Gaming platform
  */
-export type Platform = 'PC' | 'PS5' | 'XBOX';
+export type Platform = 'PC' | 'PS5' | 'XBOX' | 'ANDROID' | 'IOS';
 
 /**
  * League status in lifecycle
@@ -107,7 +107,7 @@ export interface League {
     status: LeagueStatus;
     maxPlayers: number;
     description: string | null;
-    entryFeeCentsAtCreation?: number | null;
+    entryFeeCoinsAtCreation?: number | null;
     createdAt: string;
     updatedAt: string;
     // Computed fields from backend
@@ -123,8 +123,8 @@ export interface League {
     seasonTier?: {
         id: string;
         tier: SkillTier;
-        entryFeeCents: number;
-        grandPrizeCents: number;
+        entryFeeCoins: number;
+        grandPrizeCoins: number;
         currency: string;
         season?: { id: string; name: string };
     };
@@ -176,39 +176,37 @@ export function getLeagueHubPath(
 
 /** Fallback pricing when league has no seasonTier (legacy leagues). */
 export const TIER_PRICING_FALLBACK: Record<SkillTier, { entryFee: string; grandPrize: string }> = {
-    ELITE: { entryFee: "$120", grandPrize: "$2,500" },
-    ADVANCED: { entryFee: "$60", grandPrize: "$1,200" },
-    INTERMEDIATE: { entryFee: "$25", grandPrize: "$500" },
-    BEGINNER: { entryFee: "FREE", grandPrize: "$150" },
+    ELITE: { entryFee: "120 coins", grandPrize: "2,500 coins" },
+    ADVANCED: { entryFee: "60 coins", grandPrize: "1,200 coins" },
+    INTERMEDIATE: { entryFee: "25 coins", grandPrize: "500 coins" },
+    BEGINNER: { entryFee: "FREE", grandPrize: "150 coins" },
 };
 
-function formatCentsToDisplay(cents: number, currency: string, isEntryFee: boolean): string {
-    if (isEntryFee && cents === 0) {
+function formatCoinsToDisplay(coins: number, isEntryFee: boolean): string {
+    if (isEntryFee && coins === 0) {
         return "FREE";
     }
-    const symbol = currency === "USD" ? "$" : currency + " ";
-    return symbol + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    return coins.toLocaleString("en-US") + " coins";
 }
 
 /**
  * Get display pricing for a league. Uses seasonTier when present, otherwise fallback by primary tier.
  */
-export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string; entryFeeCents: number } {
+export function getLeaguePricing(league: League): { entryFee: string; grandPrize: string; entryFeeCoins: number } {
     const primaryTier = league.tiers?.[0] ?? league.seasonTier?.tier ?? "INTERMEDIATE";
     const st = league.seasonTier;
-    const entryFeeCents = league.entryFeeCentsAtCreation ?? st?.entryFeeCents ?? 0;
-    const currency = st?.currency ?? "USD";
-    if (st && typeof st.entryFeeCents === "number" && typeof st.grandPrizeCents === "number") {
+    const entryFeeCoins = league.entryFeeCoinsAtCreation ?? st?.entryFeeCoins ?? 0;
+    if (st && typeof st.entryFeeCoins === "number" && typeof st.grandPrizeCoins === "number") {
         return {
-            entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
-            grandPrize: formatCentsToDisplay(st.grandPrizeCents, currency, false),
-            entryFeeCents,
+            entryFee: formatCoinsToDisplay(entryFeeCoins, true),
+            grandPrize: formatCoinsToDisplay(st.grandPrizeCoins, false),
+            entryFeeCoins,
         };
     }
     return {
-        entryFee: formatCentsToDisplay(entryFeeCents, currency, true),
+        entryFee: formatCoinsToDisplay(entryFeeCoins, true),
         grandPrize: TIER_PRICING_FALLBACK[primaryTier].grandPrize,
-        entryFeeCents,
+        entryFeeCoins,
     };
 }
 
@@ -549,6 +547,8 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
     PC: 'PC',
     PS5: 'PlayStation 5',
     XBOX: 'Xbox Series X|S',
+    ANDROID: 'Android',
+    IOS: 'iOS',
 };
 
 /**

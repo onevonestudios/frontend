@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
     Trophy,
@@ -8,12 +8,11 @@ import {
     LayoutGrid,
     List,
     Search,
-    Sparkles,
     Radio,
     ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import styles from "./memberships.module.css";
 import { Badge } from "@/components/ui/badge";
 import {
     LEAGUE_STATUS_LABELS,
@@ -22,7 +21,7 @@ import {
     type LeagueStatus,
     type MyLeagueWithUpcoming,
 } from "@/types/league";
-import { cn } from "@/lib/utils";
+
 import { LeagueMembershipCard } from "./LeagueMembershipCard";
 import { getDisplayableLiveMatches } from "./leagueLiveMatches";
 
@@ -69,10 +68,6 @@ export function MyLeaguesAllSection({
         });
     }, [leagues, statusFilter, normalizedSearch]);
 
-    useEffect(() => {
-        setVisibleCount(INITIAL_VISIBLE);
-    }, [statusFilter, normalizedSearch]);
-
     const displayed = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
 
     const summary = useMemo(() => {
@@ -113,126 +108,58 @@ export function MyLeaguesAllSection({
 
     if (leagues.length === 0) {
         return (
-            <section className="relative overflow-hidden flex flex-col items-center justify-center py-28 text-center rounded-[2.5rem] border border-border/50 bg-gradient-to-br from-card via-card/80 to-primary/5">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
-                <div className="relative z-10 size-24 rounded-3xl bg-primary/15 flex items-center justify-center mb-8 ring-1 ring-primary/25 shadow-lg shadow-primary/10">
-                    <Trophy className="size-12 text-primary" />
-                </div>
-                <h3 className="text-3xl font-black font-heading mb-3 relative z-10">No leagues yet</h3>
-                <p className="text-muted-foreground font-medium mb-10 max-w-md relative z-10 text-lg leading-relaxed">
-                    Browse open registrations and join a division that fits your skill—your fixtures and match rooms will
-                    show up here.
-                </p>
-                <Link href="/leagues" className="relative z-10">
-                    <Button className="h-14 px-10 rounded-2xl font-black uppercase tracking-wider text-sm bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25">
-                        Discover leagues
-                    </Button>
-                </Link>
+            <section className="flex flex-col items-center gap-4 rounded-3xl bg-[#eff8f6] px-6 py-12 text-center">
+                <Trophy className="size-9 text-teal-700" />
+                <h3 className="text-3xl font-bold">No leagues yet</h3>
+                <p className="max-w-sm text-sm leading-relaxed text-slate-600">Join a division to see your fixtures and match rooms here.</p>
+                <Button asChild className="mt-2 h-12 rounded-full px-6 font-bold text-slate-950">
+                    <Link href="/leagues">Discover leagues ↗</Link>
+                </Button>
             </section>
         );
     }
 
     return (
         <section className="space-y-8">
-            <div className="relative overflow-hidden rounded-[2rem] border border-border/50 bg-gradient-to-br from-card/95 via-card/80 to-primary/5 p-6 md:p-8 shadow-sm">
-                <div className="absolute -right-20 -top-20 size-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
-                <div className="absolute -left-16 bottom-0 size-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-
-                <div className="relative flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-                    <div className="space-y-3">
-                        <div className="inline-flex items-center gap-2 text-primary">
-                            <Sparkles className="size-5" />
-                            <span className="text-xs font-black uppercase tracking-[0.2em]">Your memberships</span>
-                        </div>
-                        <h2 className="text-3xl md:text-4xl font-black font-heading tracking-tight text-foreground">
-                            All leagues
-                        </h2>
-                        <p className="text-muted-foreground text-sm md:text-base max-w-xl leading-relaxed">
-                            Search, filter by status, and switch layout. Leagues with live or proof actions surface at the
-                            top so you never miss a room.
-                        </p>
+            <div>
+                <div className={styles.heading}>
+                    <h2>All leagues<span>.</span></h2>
+                    <Link href="/leagues">Discover leagues ↗</Link>
+                </div>
+                <div className={styles.summary}>
+                    <span><b>{summary.total}</b> enrolled</span>
+                    <span><b>{summary.inProgress}</b> in season</span>
+                    <span><b>{summary.registrationOpen}</b> open for registration</span>
+                    <span><b>{summary.liveActions}</b> live / proof</span>
+                </div>
+                <div className={styles.tools}>
+                    <div className="relative min-w-0 max-w-md flex-[1_1_250px]">
+                        <Search className="absolute left-4 top-3.5 size-4 text-slate-500" />
+                        <input type="search" aria-label="Search leagues" placeholder="League, division or game"
+                            value={search} onChange={event => {
+                                setSearch(event.target.value);
+                                setVisibleCount(INITIAL_VISIBLE);
+                            }} />
                     </div>
-                    <div className="flex flex-wrap gap-2 lg:justify-end">
-                        <SummaryChip label="Enrolled" value={summary.total} accent="bg-primary/15 text-primary border-primary/20" />
-                        <SummaryChip label="In season" value={summary.inProgress} accent="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25" />
-                        <SummaryChip
-                            label="Open reg"
-                            value={summary.registrationOpen}
-                            accent="bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/25"
-                        />
-                        <SummaryChip
-                            label="Live / proof"
-                            value={summary.liveActions}
-                            accent="bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/25"
-                            icon={<Radio className="size-3.5" />}
-                        />
+                    <div className={styles.layout}>
+                        <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}>
+                            <LayoutGrid size={16} /> Grid
+                        </button>
+                        <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
+                            <List size={16} /> List
+                        </button>
                     </div>
                 </div>
-
-                <div className="relative mt-8 flex flex-col gap-4">
-                    <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-                        <div className="relative flex-1 max-w-md">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                            <Input
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search by league, division, or game…"
-                                className="h-12 pl-10 rounded-xl border-border/60 bg-background/80 font-medium"
-                                aria-label="Search leagues"
-                            />
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hidden sm:inline mr-1">
-                                Layout
-                            </span>
-                            <div className="flex rounded-xl border border-border/60 bg-muted/30 p-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setView("grid")}
-                                    className={cn(
-                                        "flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all",
-                                        view === "grid"
-                                            ? "bg-card text-foreground shadow-sm"
-                                            : "text-muted-foreground hover:text-foreground",
-                                    )}
-                                >
-                                    <LayoutGrid className="size-4" />
-                                    Grid
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setView("list")}
-                                    className={cn(
-                                        "flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all",
-                                        view === "list"
-                                            ? "bg-card text-foreground shadow-sm"
-                                            : "text-muted-foreground hover:text-foreground",
-                                    )}
-                                >
-                                    <List className="size-4" />
-                                    List
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin [scrollbar-width:thin]">
-                        {statusPills.map(({ key, label }) => (
-                            <button
-                                key={key || "all"}
-                                type="button"
-                                onClick={() => setStatusFilter(key)}
-                                className={cn(
-                                    "shrink-0 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wide border transition-all",
-                                    statusFilter === key
-                                        ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
-                                        : "bg-background/60 border-border/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                                )}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                <div className={styles.filters}>
+                    {statusPills.map(({ key, label }) => (
+                        <button key={key || "all"} type="button" aria-pressed={statusFilter === key}
+                            onClick={() => {
+                                setStatusFilter(key);
+                                setVisibleCount(INITIAL_VISIBLE);
+                            }}>
+                            {label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -288,7 +215,7 @@ export function MyLeaguesAllSection({
                         Try another status or clear your search to see all {leagues.length} league
                         {leagues.length === 1 ? "" : "s"}.
                     </p>
-                    <Button variant="outline" className="mt-6 rounded-xl font-bold" onClick={() => { setSearch(""); setStatusFilter(""); }}>
+                    <Button variant="outline" className="mt-6 rounded-xl font-bold" onClick={() => { setSearch(""); setStatusFilter(""); setVisibleCount(INITIAL_VISIBLE); }}>
                         Reset filters
                     </Button>
                 </div>
@@ -300,13 +227,7 @@ export function MyLeaguesAllSection({
                             <span className="font-black text-foreground">{filtered.length}</span>
                         </p>
                     </div>
-                    <div
-                        className={cn(
-                            view === "grid"
-                                ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
-                                : "flex flex-col gap-4",
-                        )}
-                    >
+                    <div className={view === "grid" ? styles.grid : styles.list}>
                         {displayed.map((entry) => (
                             <LeagueMembershipCard
                                 key={entry.league.id}
@@ -332,32 +253,5 @@ export function MyLeaguesAllSection({
                 </>
             )}
         </section>
-    );
-}
-
-function SummaryChip({
-    label,
-    value,
-    accent,
-    icon,
-}: {
-    label: string;
-    value: number;
-    accent: string;
-    icon?: ReactNode;
-}) {
-    return (
-        <div
-            className={cn(
-                "flex items-center gap-2 rounded-2xl border px-3 py-2 min-w-[5.5rem]",
-                accent,
-            )}
-        >
-            {icon}
-            <div className="leading-tight">
-                <p className="text-[10px] font-black uppercase tracking-wider opacity-80">{label}</p>
-                <p className="text-lg font-black font-heading tabular-nums">{value}</p>
-            </div>
-        </div>
     );
 }

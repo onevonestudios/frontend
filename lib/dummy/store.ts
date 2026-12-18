@@ -27,7 +27,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Champions League Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-champions-league-active", priceCents: 9999, currency: "USD", isActive: true },
+            { id: "dummy-sku-champions-league-active", priceCoins: 9999, currency: "USD", isActive: true },
         ],
     },
     {
@@ -37,7 +37,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Elite · Premier Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-elite-premier-active", priceCents: 4999, currency: "USD", isActive: true },
+            { id: "dummy-sku-elite-premier-active", priceCoins: 4999, currency: "USD", isActive: true },
         ],
     },
     {
@@ -47,7 +47,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Advanced · Conference Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-advanced-conference-active", priceCents: 2499, currency: "USD", isActive: true },
+            { id: "dummy-sku-advanced-conference-active", priceCoins: 2499, currency: "USD", isActive: true },
         ],
     },
     {
@@ -57,7 +57,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Intermediate · Regional Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-intermediate-regional-active", priceCents: 1499, currency: "USD", isActive: true },
+            { id: "dummy-sku-intermediate-regional-active", priceCoins: 1499, currency: "USD", isActive: true },
         ],
     },
     {
@@ -67,7 +67,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Intermediate · Academy Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-intermediate-academy-active", priceCents: 999, currency: "USD", isActive: true },
+            { id: "dummy-sku-intermediate-academy-active", priceCoins: 999, currency: "USD", isActive: true },
         ],
     },
     {
@@ -77,7 +77,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
         label: "Advanced · Premier Pass",
         isActive: true,
         storeSkus: [
-            { id: "dummy-sku-advanced-premier-active", priceCents: 3499, currency: "USD", isActive: true },
+            { id: "dummy-sku-advanced-premier-active", priceCoins: 3499, currency: "USD", isActive: true },
         ],
     },
 ];
@@ -89,7 +89,7 @@ export const DUMMY_PROMO_CATALOG: PromotionalCardCatalogItem[] = [
 export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     {
         id: "dummy-market-elite-premier",
-        priceCents: 5200,
+        priceCoins: 5200,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(1),
@@ -99,7 +99,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ELITE",
             tierType: "PREMIER",
             verificationCode: "MKT-EP-0001",
-            valueCents: 4999,
+            valueCoins: 4999,
             catalog: { label: "Elite · Premier Pass" },
         },
         seller: {
@@ -113,7 +113,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-market-advanced-conference",
-        priceCents: 2750,
+        priceCoins: 2750,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(2),
@@ -123,7 +123,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ADVANCED",
             tierType: "CONFERENCE",
             verificationCode: "MKT-AC-0002",
-            valueCents: 2499,
+            valueCoins: 2499,
             catalog: { label: "Advanced · Conference Pass" },
         },
         seller: {
@@ -137,7 +137,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-market-intermediate-regional",
-        priceCents: 1650,
+        priceCoins: 1650,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(3),
@@ -147,7 +147,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "INTERMEDIATE",
             tierType: "REGIONAL",
             verificationCode: "MKT-IR-0003",
-            valueCents: 1499,
+            valueCoins: 1499,
             catalog: { label: "Intermediate · Regional Pass" },
         },
         seller: {
@@ -157,7 +157,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-market-champions-league",
-        priceCents: 10500,
+        priceCoins: 10500,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(0),
@@ -167,7 +167,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ELITE",
             tierType: "LEAGUE",
             verificationCode: "MKT-CL-0004",
-            valueCents: 9999,
+            valueCoins: 9999,
             catalog: { label: "Champions League Pass" },
         },
         seller: {
@@ -181,7 +181,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-market-advanced-premier",
-        priceCents: 3750,
+        priceCoins: 3750,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(5),
@@ -191,7 +191,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "ADVANCED",
             tierType: "PREMIER",
             verificationCode: "MKT-AP-0005",
-            valueCents: 3499,
+            valueCoins: 3499,
             catalog: { label: "Advanced · Premier Pass" },
         },
         seller: {
@@ -201,7 +201,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
     },
     {
         id: "dummy-market-intermediate-academy",
-        priceCents: 1100,
+        priceCoins: 1100,
         currency: "usd",
         status: "ACTIVE",
         createdAt: daysAgoIso(4),
@@ -211,7 +211,7 @@ export const DUMMY_MARKETPLACE_LISTINGS: MarketplaceListingDto[] = [
             skillTier: "INTERMEDIATE",
             tierType: "ACADEMY",
             verificationCode: "MKT-IA-0006",
-            valueCents: 999,
+            valueCoins: 999,
             catalog: { label: "Intermediate · Academy Pass" },
         },
         seller: {

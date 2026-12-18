@@ -170,7 +170,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const apiSlice = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
-    tagTypes: ['User', 'Leagues', 'Matches', 'MatchReviewDetail', 'MatchChatUnread', 'Stats', 'Seasons', 'Divisions', 'Wallet', 'WithdrawalRequests', 'AdminWithdrawals', 'Announcements', 'Notifications', 'Audit', 'GameVersions', 'ChampionsLeague', 'SkillVerification', 'Support', 'Ranking', 'Follows', 'Feed', 'Achievements', 'PromotionalCards', 'MarketplaceRates', 'Reputation', 'AdminActionQueue', 'PilotApplications'],
+    tagTypes: ['User', 'Leagues', 'Matches', 'MatchReviewDetail', 'MatchChatUnread', 'Stats', 'Seasons', 'Divisions', 'Wallet', 'WithdrawalRequests', 'AdminWithdrawals', 'Announcements', 'Notifications', 'Audit', 'GameVersions', 'ChampionsLeague', 'SkillVerification', 'Support', 'Ranking', 'Follows', 'Feed', 'Achievements', 'PromotionalCards', 'MarketplaceRates', 'Reputation', 'AdminActionQueue', 'PilotApplications', 'Trivia', 'FcMobile'],
     refetchOnMountOrArgChange: 60,
     refetchOnFocus: true,
     refetchOnReconnect: true,

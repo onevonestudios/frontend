@@ -1,0 +1,78 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #101d30;
+  color: white;
+  border-radius: 22px;
+  padding: 30px 0;
+}
+.strip > div { display: grid; grid-template-rows: 1fr auto auto; gap: 8px; padding-inline: clamp(14px, 3cqw, 42px); }
+.strip > div + div { border-left: 1px solid #ffffff30; }
+.strip small, .table thead, .rivals label, .rivals p {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.strip small, .strip p { color: #c6d4e1; }
+.strip p { font-size: 13px; }
+.strip strong, .record strong { font-size: clamp(32px, 5cqw, 58px); font-weight: 800; letter-spacing: -.065em; line-height: 1; }
+.strip > div:first-child strong { color: #82efd8; }
+.strip > div:last-child strong { color: #ffe5ae; }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 30px;
+  color: #101d30;
+  margin: 38px 0;
+}
+.title { font-size: clamp(26px, 3.5cqw, 35px); font-weight: 800; letter-spacing: -.065em; line-height: 1.1; color: #101d30; margin-bottom: 18px; }
+.title span { color: hsl(var(--primary)); }
+.board { border: 1px solid #dfe5ec; border-radius: 20px; overflow: hidden; }
+.table { width: 100%; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.table thead { background: #eff4f6; color: #49586a; }
+.table :is(th, td) { padding: 15px 8px; }
+.table th:first-child { padding-left: 18px; text-align: left; overflow-wrap: anywhere; }
+.table :is(th, td):last-child { padding-right: 18px; }
+.table a svg { display: inline; }
+.table a:hover, .empty a:hover { text-decoration: underline; }
+.table tbody tr, .pager { border-top: 1px solid #e4eaed; }
+.table tbody tr:hover { background: #effaf8; }
+.table td { white-space: nowrap; }
+.table td:last-child { font-weight: 800; }
+.table b { color: #007463; }
+.table em { color: #ac2447; font-weight: 700; font-style: normal; }
+.pager, .results, .awards { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pager { padding: 10px 16px; font-size: 12px; }
+.pager span { margin-right: auto; }
+.pager button { background: #101d30; color: white; border-radius: 50%; padding: 10px; }
+.pager button:disabled { opacity: .3; }
+.empty { display: grid; justify-items: center; align-content: center; gap: 10px; padding: 28px 14px; min-height: 145px; text-align: center; font-size: 14px; }
+.empty strong { font-size: 20px; letter-spacing: -.045em; }
+.rivals { background: #e3d8ff; padding: 20px; border-radius: 20px; }
+.rivals select { display: block; background: white; padding: 12px; margin-top: 6px; border-radius: 12px; font-size: 14px; font-weight: 600; width: 100%; }
+.record { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 20px 0; text-align: center; font-size: 12px; font-weight: 600; }
+.record strong { display: block; font-size: 34px; margin-bottom: 5px; }
+.results { padding-top: 10px; }
+.results span, .awards small { padding: 7px 12px; font-size: 12px; font-weight: 700; background: white; border-radius: 99px; }
+.results [data-result="win"], .awards small { background: #baf4e8; }
+.results [data-result="loss"] { background: #ffcaca; }
+.awards { justify-content: space-between; margin-bottom: 18px; }
+.awards h2 { margin: 0; }
+.achievements { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.achievements > div { background: #eff8f6; border: none; border-radius: 20px; }
+.achievements > div:nth-child(even) { background: #fff4dc; }
+.achievements h3 { color: #101d30; font-size: 21px; letter-spacing: -.05em; }
+@container (max-width: 810px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 660px) {
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; padding-block: 22px; }
+  .strip > div:nth-child(3) { border: 0; }
+}
+@container (max-width: 440px) {
+  .table { font-size: 12px; }
+  .table :is(th, td) { padding-inline: 4px; }
+  .table th:first-child { padding-left: 10px; }
+  .table :is(th, td):last-child { padding-right: 10px; }
+}

@@ -3,26 +3,12 @@
 import { useState, useMemo, useEffect } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import {
-    Loader2,
-    ShoppingBag,
-    Search,
-    Sparkles,
-    ShieldCheck,
-    Users,
-    Activity,
-    CreditCard,
-    Lock,
-    Flame,
-    Clock,
-    Filter,
-    ShoppingCart,
-    Info,
-    Trophy,
-    Star,
-    Ticket,
-    Crown
-} from "lucide-react";
+import { Loader2, ShieldCheck, Lock, Clock, Ticket } from "lucide-react";
+import { StoreHeading, StoreToolbar, Listings } from "./Marketplace";
+import shell from "@/components/dashboard/console.module.css";
+import styles from "./store.module.css";
+import { useGetWalletQuery } from "@/lib/redux/features/wallet/walletApiSlice";
+import { getDummyWallet, isDummyDataEnabled } from "@/lib/dummy/wallet";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -37,7 +23,6 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogFooter,
 } from "@/components/ui/dialog";
 import {
     // useGetPromotionalCardCatalogQuery,
@@ -62,6 +47,11 @@ type CheckoutCardPreview = {
     currency?: string | null;
     verificationCode?: string | null;
 };
+
+function sellerName(seller: MarketplaceListingDto["seller"]) {
+    const email = "email" in seller && typeof seller.email === "string" ? seller.email : null;
+    return seller.profile?.displayName || email || "Unknown Player";
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
     if (
@@ -182,8 +172,6 @@ function StoreCardPaymentForm({
     );
 }
 
-type TabType = "OFFICIAL" | "MARKETPLACE";
-
 export default function StorePage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
@@ -212,12 +200,13 @@ export default function StorePage() {
     const [sendBuyOtp, { isLoading: sendingBuyOtp }] = useSendBuyOtpMutation();
     const [confirmBuyOtp, { isLoading: confirmingBuyOtp }] = useConfirmBuyOtpMutation();
 
-    const [activeTab, setActiveTab] = useState<TabType>("MARKETPLACE");
+    const { data: wallet } = useGetWalletQuery();
+    const balance = isDummyDataEnabled() ? getDummyWallet().balanceCoins : wallet?.balanceCoins;
     const [search, setSearch] = useState("");
     const [showFilters, setShowFilters] = useState(false);
     const [selectedTiers, setSelectedTiers] = useState<string[]>([]);
     const [selectedDivisions, setSelectedDivisions] = useState<string[]>([]);
-    const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]); // $0 to $1000
+    const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]); // 1000 leaves the upper bound open
 
     const [checkout, setCheckout] = useState<{
         clientSecret: string;
@@ -257,7 +246,7 @@ export default function StorePage() {
     const filteredCatalog = useMemo(() => {
         let result = promoCatalog;
         if (search.trim()) {
-            const q = search.toLowerCase();
+            const q = search.trim().toLowerCase();
             result = result.filter(c =>
                 c.skillTier.toLowerCase().includes(q) ||
                 c.tierType.toLowerCase().includes(q)
@@ -273,7 +262,7 @@ export default function StorePage() {
             result = result.filter(c => {
                 const sku = c.storeSkus.find(s => s.isActive) || c.storeSkus[0];
                 if (!sku) return false;
-                const price = sku.priceCents / 100;
+                const price = sku.priceCoins / 100;
                 return price >= priceRange[0] && price <= priceRange[1];
             });
         }
@@ -284,7 +273,7 @@ export default function StorePage() {
     const filteredMarketplace = useMemo(() => {
         let result = marketplaceListings;
         if (search.trim()) {
-            const q = search.toLowerCase();
+            const q = search.trim().toLowerCase();
             result = result.filter(l =>
                 l.cardInstance.skillTier.toLowerCase().includes(q) ||
                 l.cardInstance.tierType.toLowerCase().includes(q)
@@ -298,7 +287,7 @@ export default function StorePage() {
         }
         if (priceRange[0] > 0 || priceRange[1] < 1000) {
             result = result.filter(l => {
-                const price = l.priceCents / 100;
+                const price = l.priceCoins;
                 return price >= priceRange[0] && price <= priceRange[1];
             });
         }
@@ -355,15 +344,12 @@ export default function StorePage() {
         }
         try {
             setIsProcessing(marketplaceBuy.listing.id);
-            const res = await confirmBuyOtp({
+            await confirmBuyOtp({
                 listingId: marketplaceBuy.listing.id,
                 otp: digits,
             }).unwrap();
-            setMarketplaceBuy({
-                ...marketplaceBuy,
-                step: "pay",
-                clientSecret: res.clientSecret,
-            });
+            toast.success("Pass purchased with coins");
+            setMarketplaceBuy(null);
         } catch (error: unknown) {
             toast.error(getErrorMessage(error, "Invalid or expired code"));
         } finally {
@@ -377,7 +363,7 @@ export default function StorePage() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/10 text-foreground font-display selection:bg-primary/20">
+            <div className={shell.page}>
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -385,121 +371,32 @@ export default function StorePage() {
                     activePath="/store"
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-0 flex flex-col pt-0 scroll-smooth">
-                    {/* Immersive Background Effects */}
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-[500px] bg-gradient-to-b from-primary/5 via-transparent to-transparent blur-[120px] pointer-events-none -z-10" />
-
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-4 md:p-8 lg:p-12 flex-1 w-full max-w-[1920px] mx-auto space-y-12">
-                        {/* Compact Trust Header */}
-                        <div className="relative overflow-hidden rounded-[2.5rem] bg-card border border-border/50 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-                            <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-5 pointer-events-none" />
-                            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none transition-colors duration-1000" />
-
-                            <div className="relative z-10 flex gap-5 items-center">
-                                <div className="p-3 bg-primary/10 rounded-2xl border border-primary/20 shrink-0">
-                                    <ShieldCheck className="size-8 text-primary" />
-                                </div>
-                                <div className="text-left">
-                                    <h1 className="text-2xl md:text-3xl font-black font-heading tracking-tight text-foreground mb-1 flex items-center gap-2">
-                                        Verified VIP Passes
-                                    </h1>
-                                    <p className="text-sm text-muted-foreground max-w-md">
-                                        100% cryptographically guaranteed authentic. Securely acquire directly from the source or trade on the live community market.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="relative z-10 flex w-full md:w-auto gap-4">
-                                <div className="flex-1 bg-muted/30 backdrop-blur-md rounded-2xl p-4 border border-border/50 text-center px-6">
-                                    <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1 flex justify-center items-center gap-1">
-                                        <Activity className="size-3 text-primary" /> Live
-                                    </div>
-                                    <div className="text-xl font-black text-foreground">{marketplaceListings.length}</div>
-                                </div>
-                                {/* Official drops count — disabled for now
-                                <div className="flex-1 bg-muted/30 backdrop-blur-md rounded-2xl p-4 border border-border/50 text-center px-6">
-                                    <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1 flex justify-center items-center gap-1">
-                                        <ShoppingBag className="size-3 text-primary" /> Drops
-                                    </div>
-                                    <div className="text-xl font-black text-foreground">{promoCatalog.length}</div>
-                                </div>
-                                */}
-                            </div>
-                        </div>
-
-                        {/* Navigation & Filters */}
-                        <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-2xl py-4 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 flex flex-col gap-4 border-b border-border/50 mt-6 shadow-sm">
-                            <div className="flex flex-col md:flex-row gap-4 items-center justify-between pointer-events-auto">
-                                <div className="flex bg-muted p-1 rounded-full border border-border w-full md:w-auto h-12">
-                                    {/* Official tab — disabled for now
-                                    <button
-                                        onClick={() => setActiveTab("OFFICIAL")}
-                                        className={cn(
-                                            "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap h-full",
-                                            activeTab === "OFFICIAL"
-                                                ? "bg-background text-foreground shadow-sm border border-border/50"
-                                                : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
-                                        )}
-                                    >
-                                        <ShoppingBag className="size-4" />
-                                        Official
-                                    </button>
-                                    */}
-                                    <button
-                                        onClick={() => setActiveTab("MARKETPLACE")}
-                                        className={cn(
-                                            "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap h-full",
-                                            activeTab === "MARKETPLACE"
-                                                ? "bg-background text-foreground shadow-sm border border-border/50"
-                                                : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
-                                        )}
-                                    >
-                                        <Activity className="size-4" />
-                                        Marketplace
-                                    </button>
-                                </div>
-
-                                <div className="flex w-full md:w-auto gap-3 h-12">
-                                    <div className="relative flex-1 md:w-64 group h-full">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                                        <Input
-                                            placeholder="Search pass..."
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            className="w-full h-full pl-10 rounded-xl bg-card border-border/50 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/20 transition-all font-medium text-sm"
-                                        />
-                                    </div>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => setShowFilters(!showFilters)}
-                                        className={cn(
-                                            "h-full rounded-xl border-border/50 bg-card hover:bg-card/80 text-foreground gap-2 font-bold px-4 transition-all",
-                                            showFilters && "bg-muted/50 border-border"
-                                        )}
-                                    >
-                                        <Filter className="size-4" />
-                                        Filters
-                                        {(selectedTiers.length > 0 || selectedDivisions.length > 0) && (
-                                            <span className="ml-1 bg-primary text-primary-foreground text-[10px] px-1.5 py-0.5 rounded-full">{selectedTiers.length + selectedDivisions.length}</span>
-                                        )}
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Expandable Filter Drawer */}
-                            {showFilters && (
-                                <div className="animate-in slide-in-from-top-4 fade-in duration-200 bg-card border border-border/50 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-8 shadow-sm">
+                    <div className={shell.body}>
+                        <StoreHeading balance={balance} />
+                        <StoreToolbar
+                            total={marketplaceListings.length}
+                            count={filteredMarketplace.length}
+                            search={search}
+                            onSearch={setSearch}
+                            expanded={showFilters}
+                            toggle={() => setShowFilters(!showFilters)}
+                            filters={selectedTiers.length + selectedDivisions.length + Number(priceRange[1] < 1000)}
+                        />
+                        {showFilters && (
+                                <div className={`${styles.filters} rounded-2xl bg-slate-50 p-5 grid grid-cols-1 lg:grid-cols-3 gap-6`}>
                                     <div className="space-y-3">
                                         <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Skill Tier</label>
                                         <div className="flex flex-wrap gap-2">
                                             {["CHAMPIONS", "ELITE", "ADVANCED", "INTERMEDIATE"].map(tier => (
                                                 <button
                                                     key={tier}
+                                                    aria-pressed={selectedTiers.includes(tier)}
                                                     onClick={() => toggleFilter(setSelectedTiers, tier)}
                                                     className={cn(
                                                         "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border",
@@ -520,6 +417,7 @@ export default function StorePage() {
                                             {["LEAGUE", "PREMIER", "CONFERENCE", "REGIONAL", "ACADEMY"].map(div => (
                                                 <button
                                                     key={div}
+                                                    aria-pressed={selectedDivisions.includes(div)}
                                                     onClick={() => toggleFilter(setSelectedDivisions, div)}
                                                     className={cn(
                                                         "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border",
@@ -537,7 +435,7 @@ export default function StorePage() {
                                     <div className="space-y-4">
                                         <div className="flex justify-between items-center">
                                             <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Max Price</label>
-                                            <span className="text-sm font-bold text-foreground">${priceRange[1]}{priceRange[1] === 1000 ? "+" : ""}</span>
+                                            <span className="text-sm font-bold text-foreground">{priceRange[1] === 1000 ? "Any price" : `${priceRange[1]} coins`}</span>
                                         </div>
                                         <Slider
                                             min={0}
@@ -550,10 +448,7 @@ export default function StorePage() {
                                     </div>
                                 </div>
                             )}
-                        </div>
 
-                        {/* Content Area */}
-                        <div className="min-h-[500px]">
                             {/* OFFICIAL DROPS — disabled for now
                             {activeTab === "OFFICIAL" && (
                                 <div className="space-y-8 animate-fade-in">
@@ -595,13 +490,13 @@ export default function StorePage() {
                                                             skillTier={item.skillTier}
                                                             tierType={item.tierType}
                                                             status="AVAILABLE"
-                                                            valueCents={sku.priceCents}
+                                                            valueCoins={sku.priceCoins}
                                                             currency={sku.currency}
                                                             verificationCode="NEW_MINT"
                                                             actionButton={
                                                                 <Button
                                                                     size="sm"
-                                                                    onClick={() => handleBuySku(sku.id, sku.priceCents, item)}
+                                                                    onClick={() => handleBuySku(sku.id, sku.priceCoins, item)}
                                                                     disabled={isProcessing === sku.id}
                                                                     className="rounded-xl h-11 px-5 font-black bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 hover:scale-[1.03] active:scale-95 transition-all w-full"
                                                                 >
@@ -625,85 +520,22 @@ export default function StorePage() {
                             )}
                             */}
 
-                            {/* COMMUNITY MARKET */}
-                            {activeTab === "MARKETPLACE" && (
-                                <div className="space-y-8 animate-fade-in">
-                                    <div className="flex items-center gap-3 mb-8">
-                                        <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-                                            <Activity className="size-5" />
-                                        </div>
-                                        <div>
-                                            <h2 className="text-2xl font-bold text-foreground font-heading tracking-tight">Live Listings</h2>
-                                            <p className="text-muted-foreground text-sm mt-1">Player-to-player trading. Prices set by the community.</p>
-                                        </div>
-                                    </div>
-
-                                    {isMarketLoading ? (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                                            {[...Array(4)].map((_, i) => (
-                                                <div key={i} className="h-[360px] rounded-3xl bg-muted/20 animate-pulse border border-border/50" />
-                                            ))}
-                                        </div>
-                                    ) : filteredMarketplace.length === 0 ? (
-                                        <div className="text-center py-24 bg-muted/20 rounded-[3rem] border border-border/50 border-dashed">
-                                            <Users className="size-12 text-muted-foreground/30 mx-auto mb-4" />
-                                            <h3 className="text-xl font-bold text-foreground mb-2">Market is quiet</h3>
-                                            <p className="text-muted-foreground">No players have listed their passes yet.</p>
-                                        </div>
-                                    ) : (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                                            {filteredMarketplace.map((l, index) => {
-                                                const isOwnListing = !!user?.id && l.seller.id === user.id;
-                                                return (
-                                                <div
-                                                    key={l.id}
-                                                    className="relative animate-fade-in-up group/card"
-                                                    style={{ animationDelay: index * 100 + "ms" }}
-                                                >
-                                                    {index < 2 && (
-                                                        <div className="absolute -top-3 -right-2 z-20 bg-primary text-primary-foreground text-xs font-black px-3 py-1 rounded-full border border-primary/20 shadow-[0_0_15px_rgba(var(--primary-rgb),0.5)] flex items-center gap-1">
-                                                            <Flame className="size-3" /> Trending
-                                                        </div>
-                                                    )}
-                                                    <PromotionalCardVIP
-                                                        skillTier={l.cardInstance.skillTier}
-                                                        tierType={l.cardInstance.tierType}
-                                                        status="LISTED"
-                                                        valueCents={l.priceCents}
-                                                        currency={l.currency}
-                                                        verificationCode={l.cardInstance.verificationCode}
-                                                        onInfoClick={() => setInfoDialog(l)}
-                                                        actionButton={
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={() =>
-                                                                    handleBuyListingStart(l, l.priceCents, l.cardInstance)
-                                                                }
-                                                                disabled={isOwnListing || isProcessing === l.id}
-                                                                title={isOwnListing ? "This is your listing" : undefined}
-                                                                className="rounded-xl h-11 px-5 font-black bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 hover:scale-[1.03] active:scale-95 transition-all w-full disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
-                                                            >
-                                                                {isProcessing === l.id ? (
-                                                                    <Loader2 className="size-4 animate-spin" />
-                                                                ) : isOwnListing ? (
-                                                                    "Your listing"
-                                                                ) : (
-                                                                    <>
-                                                                        <ShoppingCart className="mr-2 size-4" />
-                                                                        {isOwnListing ? "Your Listing" : "Buy Now"}
-                                                                    </>
-                                                                )}
-                                                            </Button>
-                                                        }
-                                                    />
-                                                </div>
-                                            );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                        <Listings
+                            items={filteredMarketplace}
+                            loading={isMarketLoading}
+                            failed={isMarketError && !useDummyMarketplace && !marketplaceListings.length}
+                            filtered={marketplaceListings.length > 0}
+                            viewerId={user?.id}
+                            processing={isProcessing}
+                            details={setInfoDialog}
+                            buy={item => handleBuyListingStart(item, item.priceCoins, item.cardInstance)}
+                            reset={() => {
+                                setSearch("");
+                                setSelectedTiers([]);
+                                setSelectedDivisions([]);
+                                setPriceRange([0, 1000]);
+                            }}
+                        />
                     </div>
                 </main>
 
@@ -718,9 +550,9 @@ export default function StorePage() {
                                         <Ticket className="size-8" />
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-black font-heading tracking-tight text-foreground">
+                                        <DialogTitle className="text-2xl font-black tracking-tight">
                                             {infoDialog.cardInstance.catalog?.label ?? `${infoDialog.cardInstance.skillTier} · ${infoDialog.cardInstance.tierType}`}
-                                        </h2>
+                                        </DialogTitle>
                                         <p className="text-sm text-muted-foreground mt-1">Official Promotional Pass</p>
                                     </div>
                                     <div className="flex items-center gap-2 mt-2">
@@ -740,12 +572,14 @@ export default function StorePage() {
                                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Seller</p>
                                             <div className="flex items-center gap-2">
                                                 <ProfileAvatar
-                                                    url={infoDialog.seller.profile?.avatarUrl}
-                                                    name={infoDialog.seller.profile?.displayName || infoDialog.seller.email || "Unknown"}
-                                                    size="sm"
+                                                    avatarUrl={infoDialog.seller.profile?.avatarUrl}
+                                                    label={sellerName(infoDialog.seller)}
+                                                    className="size-8 shrink-0 rounded-full"
+                                                    fallbackClassName="bg-teal-100 text-xs text-slate-900"
+                                                    alt=""
                                                 />
                                                 <p className="font-bold text-sm text-foreground truncate">
-                                                    {infoDialog.seller.profile?.displayName || infoDialog.seller.email || "Unknown Player"}
+                                                    {sellerName(infoDialog.seller)}
                                                 </p>
                                             </div>
                                         </div>
@@ -794,7 +628,7 @@ export default function StorePage() {
                                 </DialogTitle>
                                 <p className="text-muted-foreground text-sm">
                                     {marketplaceBuy?.step === "otp"
-                                        ? "A verification code has been sent to your email. Enter it below to continue to secure checkout."
+                                        ? "A verification code has been sent to your email. Enter it below to buy this pass with wallet coins."
                                         : "Pay with your card to receive this pass in your vault."}
                                 </p>
                             </DialogHeader>
@@ -811,7 +645,7 @@ export default function StorePage() {
                                                 `${marketplaceBuy.cardData.skillTier} · ${marketplaceBuy.cardData.tierType}`}
                                         </p>
                                         <p className="text-lg font-black tabular-nums">
-                                            ${(marketplaceBuy.cents / 100).toFixed(2)}
+                                            {marketplaceBuy.cents.toLocaleString("en-US")} coins
                                         </p>
                                     </div>
                                     <p className="text-sm text-muted-foreground">
@@ -822,6 +656,7 @@ export default function StorePage() {
                                         inputMode="numeric"
                                         maxLength={6}
                                         autoComplete="one-time-code"
+                                        aria-label="Verification code"
                                         placeholder="6-digit code"
                                         value={marketplaceBuy.otp}
                                         onChange={(e) =>
@@ -903,7 +738,7 @@ export default function StorePage() {
                                             skillTier={checkout.cardData.skillTier}
                                             tierType={checkout.cardData.tierType}
                                             status="OWNED"
-                                            valueCents={checkout.cents}
+                                            valueCoins={checkout.cents}
                                             currency={checkout.cardData.currency || "USD"}
                                             verificationCode={checkout.cardData.verificationCode || "SECURE_MINT"}
                                         />

@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { PlayerMenu, RankPass } from "./PlayerMenu";
+import s from "./console.module.css";
 import Link from "next/link";
 import {
   LayoutDashboard,
   Trophy,
   Medal,
-  Calendar,
   CalendarRange,
-  Settings,
   ShoppingBag,
   Layers,
   Users,
@@ -22,7 +22,6 @@ import {
   ClipboardList,
   TrendingUp,
   ShieldCheck,
-  BookOpen,
   Heart,
   LifeBuoy,
   ArrowUpRight,
@@ -35,6 +34,8 @@ import {
   Activity,
   SlidersHorizontal,
   Rocket,
+  CircleHelp,
+  Smartphone,
 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,7 @@ export const navItems: UserNavItem[] = [
     requiresActiveChampionsLeague: true,
   },
   { icon: TrendingUp, label: "My Stats", href: "/stats" },
-  //  {icon: Calendar, label:"CL Overview", href:"/champions-league"},
+  { icon: CircleHelp, label: "Trivia", href: "/trivia" },
   { icon: Users, label: "Community", href: "/community" },
   { icon: BarChart3, label: "Scores", href: "/dashboard/scores" },
   { icon: Swords, label: "Match Room", href: "/dashboard/match-room" },
@@ -125,6 +126,18 @@ export const adminNavGroups: Array<{
         label: "Champions League",
         href: "/admin/champions-league",
         requiredPermissions: ["MANAGE_CHAMPIONS_LEAGUE"],
+      },
+      {
+        icon: CircleHelp,
+        label: "Trivia",
+        href: "/admin/trivia",
+        requiredPermissions: ["MANAGE_TRIVIA", "VIEW_TRIVIA"],
+      },
+      {
+        icon: Smartphone,
+        label: "FC Mobile",
+        href: "/admin/fc-mobile",
+        requiredPermissions: ["MANAGE_FC_MOBILE", "VIEW_FC_MOBILE"],
       },
       {
         icon: ArrowUpDown,
@@ -289,16 +302,16 @@ export function hasAnyPermission(
   return required.some((p) => permissions.includes(p));
 }
 
+const subscribeToHydration = () => () => {};
+
 export function DashboardSidebar({
   isCollapsed,
   setIsCollapsed,
   isNewUser,
   activePath,
 }: DashboardSidebarProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const { data: user } = useGetMeQuery();
-
-  useEffect(() => setMounted(true), []);
 
   const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   const permissions = user?.permissions ?? [];
@@ -331,11 +344,6 @@ export function DashboardSidebar({
     [hasActiveChampionsLeague],
   );
 
-  const commonLinkClass =
-    "group flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 relative overflow-hidden";
-  const activeLinkClass = "bg-primary text-primary-foreground font-bold";
-  const inactiveLinkClass =
-    "text-muted-foreground hover:bg-muted/50 hover:text-foreground font-medium hover:backdrop-blur-md";
 
   const visibleGroups = adminNavGroups
     .map((group) => ({
@@ -352,7 +360,8 @@ export function DashboardSidebar({
     <aside
       className={cn(
         "hidden md:flex flex-col border-r border-border/50 bg-card/60 backdrop-blur-3xl transition-all duration-300 ease-smooth relative z-30 shrink-0",
-        isCollapsed ? "w-[80px]" : "w-[280px]",
+        !effectiveIsAdmin && s.rail,
+        isCollapsed ? "w-[80px]" : effectiveIsAdmin ? "w-[280px]" : "w-[248px]",
       )}
     >
       {/* Toggle Button - positioned relative to container */}
@@ -365,7 +374,7 @@ export function DashboardSidebar({
       {/* Logo */}
       <div
         className={cn(
-          "h-[88px] flex items-center px-6 transition-all mb-4 mt-2",
+          "h-20 shrink-0 flex items-center px-6 transition-all mb-2",
           isCollapsed ? "justify-center px-0" : "",
         )}
       >
@@ -374,9 +383,9 @@ export function DashboardSidebar({
           className="flex items-center gap-3.5 group cursor-pointer w-full"
         >
           <Logo
-            size={isCollapsed ? "sm" : "md"}
+            size={isCollapsed || !effectiveIsAdmin ? "sm" : "md"}
             showText={!isCollapsed}
-            className={isCollapsed ? "gap-0 mx-auto" : ""}
+            className={isCollapsed ? "mx-auto [&_img]:max-w-[64px]" : ""}
           />
         </Link>
       </div>
@@ -495,123 +504,14 @@ export function DashboardSidebar({
             )}
           </div>
         ) : (
-          /* User Navigation */
-          <nav className="flex flex-col gap-2">
-            {effectiveIsNewUser && (
-              <Link
-                href="/getting-started"
-                title={isCollapsed ? "Getting started" : ""}
-                className={cn(
-                  "group flex items-center gap-3 px-3 py-3 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden",
-                  activePath === "/getting-started"
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 text-primary hover:bg-primary/20 font-bold",
-                  isCollapsed ? "justify-center px-0 size-12 mx-auto" : "",
-                )}
-              >
-                <BookOpen className="size-5 shrink-0" />
-                {!isCollapsed && (
-                  <p className="text-sm whitespace-nowrap">Getting Started</p>
-                )}
-              </Link>
-            )}
-
-            {visibleUserNavItems.map((item) => {
-              const isActive = activePath === item.href;
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  title={isCollapsed ? item.label : ""}
-                  className={cn(
-                    "group flex items-center gap-3 px-3 py-3 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden",
-                    isActive
-                      ? "bg-primary text-primary-foreground font-bold"
-                      : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-medium",
-                    isCollapsed ? "justify-center px-0 size-12 mx-auto" : "",
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      "size-5 shrink-0 transition-all duration-300",
-                      isActive ? "" : "group-hover:scale-110",
-                    )}
-                  />
-                  {!isCollapsed && (
-                    <p className="text-sm whitespace-nowrap">{item.label}</p>
-                  )}
-                  {isActive && !isCollapsed && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent pointer-events-none" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+          <PlayerMenu items={visibleUserNavItems} activePath={activePath}
+            newPlayer={effectiveIsNewUser} collapsed={isCollapsed} />
         )}
       </div>
 
-      {/* Bottom Section (Rank) */}
       {!effectiveIsAdmin && (
-        <div
-          className={cn(
-            "p-5 mt-auto transition-all",
-            isCollapsed ? "p-3 items-center" : "",
-          )}
-        >
-          {!isCollapsed ? (
-            <div className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-card to-muted/30 border border-border/50 p-5 group cursor-default">
-              {/* Texture */}
-              <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10 pointer-events-none" />
-
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                    <Trophy className="size-5" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">
-                      {effectiveIsNewUser ? "Onboarding" : "Current Rank"}
-                    </p>
-                    <p 
-                      className="text-lg font-black font-heading text-foreground tracking-tight leading-none"
-                      suppressHydrationWarning
-                    >
-                      {effectiveIsNewUser
-                        ? "Rookie"
-                        : user?.skillTier
-                          ? user.skillTier.charAt(0) +
-                            user.skillTier.slice(1).toLowerCase()
-                          : "Unranked"}
-                    </p>
-                    {!effectiveIsNewUser && (
-                      <p 
-                        className="text-[14px] font-bold text-muted-foreground mt-1.5 tabular-nums"
-                        suppressHydrationWarning
-                      >
-                        {(user?.rankPoints ?? 0).toLocaleString()} pts
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {effectiveIsNewUser && (
-                  <div className="w-full bg-muted h-2 rounded-full overflow-hidden mt-3 border border-border/50">
-                    <div
-                      className="bg-primary h-full rounded-full"
-                      style={{ width: "15%" }}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-4 py-2">
-              <div className="size-1 w-8 bg-border/40 rounded-full" />
-              <div className="size-12 bg-card border border-border/50 rounded-2xl flex items-center justify-center text-primary cursor-pointer hover:bg-muted/50 hover:scale-105 transition-all">
-                <Trophy className="size-5" />
-              </div>
-            </div>
-          )}
-        </div>
+        <RankPass newPlayer={effectiveIsNewUser} tier={user?.skillTier}
+          points={user?.rankPoints ?? 0} collapsed={isCollapsed} />
       )}
     </aside>
   );

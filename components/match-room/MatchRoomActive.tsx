@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./room.module.css";
+
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
@@ -935,8 +937,8 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
       {/* Left Column - Main Content */}
       <div className="xl:col-span-8 flex flex-col gap-6 min-w-0">
-        <div className="flex flex-col items-center justify-center py-6 sm:py-12">
-          <div className="flex items-center gap-3 mb-8 sm:mb-12">
+        <section className={styles.board} aria-label="Match scoreboard">
+          <div className="flex flex-wrap justify-center items-center gap-3 mb-7">
             <Badge
               variant={
                 phase === "verified"
@@ -953,7 +955,7 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
                             : "secondary"
                           : "outline"
               }
-              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest"
+              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest bg-white text-[#101d30] hover:bg-white"
             >
               {phase === "ready" && "Ready to Start"}
               {phase === "in_progress" && `Live • ${matchElapsed}`}
@@ -966,42 +968,25 @@ export function MatchRoomActive({ roomCode, userId }: MatchRoomActiveProps) {
               {phase === "verified" && "Verified"}
             </Badge>
             <div className="h-4 w-px bg-border/50" />
-            <span className="font-mono text-[10px] font-bold text-muted-foreground tracking-widest uppercase">
+            <span className="font-mono text-xs font-bold tracking-widest uppercase">
               Room {roomCode}
             </span>
           </div>
 
-          <div className="flex items-center justify-between w-full max-w-3xl px-4 sm:px-0">
-            {/* Player 1 */}
-            <div className="flex flex-col items-center flex-1">
-              <div className="size-20 sm:size-28 rounded-full bg-muted/30 flex items-center justify-center mb-4 sm:mb-5 border border-border/50">
-                <span className="text-2xl sm:text-4xl font-black font-heading text-foreground/40">{player1Name.substring(0, 2).toUpperCase()}</span>
-              </div>
-              <p className="font-bold text-base sm:text-xl tracking-tight text-center line-clamp-1">{player1Name}</p>
+          <div className={styles.players}>
+            <div>
+              <span aria-hidden="true">{player1Name.substring(0, 2).toUpperCase()}</span>
+              <p>{player1Name}</p>
             </div>
-            
-            {/* Center VS / Score */}
-            <div className="flex flex-col items-center justify-center shrink-0 px-4 sm:px-8">
-              {phase === "in_progress" ? (
-                <div className="flex items-center gap-4 sm:gap-8">
-                  <span className="text-5xl sm:text-7xl font-black font-heading tabular-nums text-foreground tracking-tighter">{p1Score}</span>
-                  <span className="text-3xl sm:text-4xl font-light text-muted-foreground/20">-</span>
-                  <span className="text-5xl sm:text-7xl font-black font-heading tabular-nums text-foreground tracking-tighter">{p2Score}</span>
-                </div>
-              ) : (
-                <span className="text-sm sm:text-base font-bold text-muted-foreground/30 uppercase tracking-[0.4em]">VS</span>
-              )}
-            </div>
-
-            {/* Player 2 */}
-            <div className="flex flex-col items-center flex-1">
-              <div className="size-20 sm:size-28 rounded-full bg-muted/30 flex items-center justify-center mb-4 sm:mb-5 border border-border/50">
-                <span className="text-2xl sm:text-4xl font-black font-heading text-foreground/40">{player2Name.substring(0, 2).toUpperCase()}</span>
-              </div>
-              <p className="font-bold text-base sm:text-xl tracking-tight text-center line-clamp-1">{player2Name}</p>
+            {phase === "in_progress" ? (
+              <strong>{p1Score} <span>:</span> {p2Score}</strong>
+            ) : <b>VS</b>}
+            <div>
+              <span aria-hidden="true">{player2Name.substring(0, 2).toUpperCase()}</span>
+              <p>{player2Name}</p>
             </div>
           </div>
-        </div>
+        </section>
 
         {showMatchRoomFeedback && (
           <div

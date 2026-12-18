@@ -1,7 +1,7 @@
 import { apiSlice, transformResponse } from '../../api/apiSlice';
 
 // Enums (matching backend Prisma enums)
-export type Platform = 'PC' | 'PS5' | 'XBOX';
+export type Platform = 'PC' | 'PS5' | 'XBOX' | 'ANDROID' | 'IOS';
 /** Game version code from API (e.g. FC25, FC26). Managed via admin game versions. */
 export type GameVersion = string;
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
