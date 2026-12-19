@@ -56,20 +56,20 @@ export function SpectatorChat({
     return (
         <div
             className={cn(
-                "flex min-h-[280px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:min-h-[320px]",
+                "flex min-h-[280px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white max-h-[65vh] sm:min-h-[320px]",
                 "lg:min-h-0 lg:h-full lg:max-h-full",
             )}
         >
-            <div className="shrink-0 border-b border-slate-200 bg-slate-50/80 px-3 py-2 sm:px-4">
+            <div className="shrink-0 border-b border-slate-200 bg-[#101d30] p-4">
                 <p
                     className={cn(
                         "text-[9px] font-black uppercase tracking-[0.2em]",
-                        readOnly ? "text-sky-600" : "text-emerald-600",
+                        readOnly ? "text-[#e3d8ff]" : "text-[#baf4e8]",
                     )}
                 >
                     {readOnly ? "Archive" : "Live"}
                 </p>
-                <h3 className="text-xs font-black uppercase tracking-tight text-slate-900">Match chat</h3>
+                <h3 className="text-2xl font-extrabold normal-case tracking-[-.055em] text-white">Match chat</h3>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
                 {messages.length === 0 ? (
@@ -92,8 +92,8 @@ export function SpectatorChat({
                                 >
                                     <span
                                         className={cn(
-                                            "px-1 text-[8px] font-bold uppercase tracking-wide",
-                                            mine ? "text-primary" : "text-slate-500",
+                                            "px-1 text-[10px] font-bold uppercase tracking-wide",
+                                            mine ? "text-teal-800" : "text-slate-500",
                                         )}
                                     >
                                         {mine ? "You" : (m.displayLabel ?? "Fan")}
@@ -114,11 +114,11 @@ export function SpectatorChat({
                                             className={cn(
                                                 "rounded-2xl border px-2.5 py-1.5 shadow-sm",
                                                 mine
-                                                    ? "rounded-br-md border-primary/25 bg-primary/10 text-right"
-                                                    : "rounded-bl-md border-slate-200 bg-slate-100 text-left",
+                                                    ? "rounded-br-md border-transparent bg-[#baf4e8] text-right"
+                                                    : "rounded-bl-md border-transparent bg-[#e3d8ff] text-left",
                                             )}
                                         >
-                                            <p className="text-xs leading-snug text-slate-800">{m.text}</p>
+                                            <p className="text-sm leading-snug text-[#101d30] [overflow-wrap:anywhere]">{m.text}</p>
                                         </div>
                                     )}
                                 </div>

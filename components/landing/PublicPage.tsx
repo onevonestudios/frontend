@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import s from "./publicPage.module.css";
 
 const pages = {
+  missing: { label: "404 · Out of play", title: "Page not found", icon: Flag, accent: "--accent-coral" },
   watch: { label: "Broadcast studio", title: "Watch matches", icon: Radio, accent: "--accent-coral" },
   rules: { label: "Fair play", title: "Match rules", icon: Flag, accent: "--primary" },
   privacy: { label: "Data protection", title: "Privacy policy", icon: ShieldCheck, accent: "--accent-purple" },

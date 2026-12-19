@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { RecentMatches } from "./RecentMatches";
 import { useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Award, ExternalLink, Trophy, Users, Gamepad2, Activity, CalendarDays, Target } from "lucide-react";
+import { ArrowLeft, Gamepad2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { AchievementBadgeIcons } from "@/components/achievements/AchievementBadgeIcons";
 import { AchievementGrid } from "@/components/achievements/AchievementGrid";
@@ -20,7 +20,7 @@ import { useGetMeQuery, useGetPublicUserProfileQuery } from "@/lib/redux/feature
 import { useAuth } from "@/lib/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
-import { getLeaguePath, PLATFORM_LABELS, SKILL_TIER_CONFIG } from "@/types/league";
+import { PLATFORM_LABELS, SKILL_TIER_CONFIG } from "@/types/league";
 
 const OAUTH_PROVIDER_PUBLIC_LABELS: Record<string, string> = {
     TWITCH: "Twitch",
@@ -96,17 +96,11 @@ export default function PublicPlayerPage() {
         );
     }, [stats]);
 
-    const recentForm = useMemo(() => {
-        return matchHistory
-            .slice(0, 5)
-            .map((entry) => (entry.result === "win" ? "W" : entry.result === "loss" ? "L" : "D"));
-    }, [matchHistory]);
-
     if (isLoading) {
         return (
             <>
                 <Navbar />
-                <main className="min-h-screen bg-slate-100 px-6 py-10">
+                <main className="min-h-screen bg-white text-[#101d30] px-6 py-10">
                     <div className="mx-auto max-w-6xl rounded-[2rem] border border-slate-200 bg-white p-10 text-center text-slate-500">
                         Loading player profile...
                     </div>
@@ -119,7 +113,7 @@ export default function PublicPlayerPage() {
         return (
             <>
                 <Navbar />
-                <main className="min-h-screen bg-slate-100 px-6 py-10">
+                <main className="min-h-screen bg-white text-[#101d30] px-6 py-10">
                     <div className="mx-auto max-w-6xl rounded-[2rem] border border-slate-200 bg-white p-10 text-center">
                         <h1 className="text-2xl font-black text-slate-900">Player not found</h1>
                         <p className="mt-3 text-sm text-slate-500">
@@ -138,8 +132,8 @@ export default function PublicPlayerPage() {
     return (
         <>
             <Navbar />
-            <main className="min-h-screen bg-slate-100 pb-20">
-                <div className="mx-auto max-w-6xl px-6 py-10">
+            <main className="min-h-screen bg-white text-[#101d30] pb-32">
+                <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10">
                     <button
                         type="button"
                         onClick={() => {
@@ -149,106 +143,93 @@ export default function PublicPlayerPage() {
                                 router.push("/scores");
                             }
                         }}
-                        className="mb-6 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-card border border-border/50 px-4 text-sm font-bold text-foreground transition-all hover:bg-muted hover:border-primary/30"
+                        className="mb-6 inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#cfd8df] px-4 text-sm font-bold hover:bg-[#eff8f6]"
                     >
                         <ArrowLeft className="size-4" />
                         Back
                     </button>
 
-                    <section className="relative overflow-hidden rounded-[2.5rem] bg-card border border-border/50 p-8 md:p-12 shadow-sm">
-                        <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-5 pointer-events-none" />
-                        <div className={cn("absolute -top-24 -right-24 w-96 h-96 blur-[100px] rounded-full pointer-events-none opacity-20", tierConfig.bgColor.replace('bg-', 'bg-'))} />
-                        
-                        <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
-                            <div className="flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
-                                <div className="size-24 md:size-32 shrink-0 rounded-full overflow-hidden shadow-xl ring-4 ring-background">
-                                    <ProfileAvatar
-                                        avatarUrl={publicProfile.profile?.avatarUrl}
-                                        label={displayName}
-                                        className="size-full rounded-full"
-                                        fallbackClassName={cn(
-                                            "size-full rounded-full text-4xl md:text-5xl",
-                                            tierConfig.bgColor,
-                                            tierConfig.labelColor,
-                                        )}
-                                        alt={displayName}
-                                    />
-                                </div>
-                                <div className="space-y-4 pt-2">
-                                    <div className="flex flex-col md:flex-row items-center gap-3">
-                                        <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-foreground">{displayName}</h1>
-                                        <AchievementBadgeIcons badges={achievements.slice(0, 3)} />
-                                    </div>
-                                    <div className="flex flex-wrap justify-center md:justify-start items-center gap-2">
-                                        <Badge className={cn("border-none px-3 py-1 text-[10px] font-black uppercase tracking-widest", tierConfig.bgColor, tierConfig.labelColor)}>
-                                            {tierConfig.label}
-                                        </Badge>
-                                        <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground border-border/50">
-                                            {publicProfile.followersCount} followers
-                                        </Badge>
-                                        <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground border-border/50">
-                                            {publicProfile.followingPlayersCount} following
-                                        </Badge>
-                                        <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary border-primary/20 bg-primary/5">
-                                            {publicProfile.rankPoints.toLocaleString()} RP
-                                        </Badge>
-                                    </div>
-                                    {publicProfile.profile?.bio && (
-                                        <p className="max-w-2xl text-sm font-medium text-muted-foreground">
-                                            {publicProfile.profile.bio}
-                                        </p>
+                    <section className="flex flex-col items-start justify-between gap-6 rounded-[20px] bg-[#baf4e8] p-5 sm:p-8 lg:flex-row lg:items-center">
+                        <div className="flex min-w-0 max-w-full flex-col gap-5 sm:flex-row sm:items-center">
+                            <div className="size-20 shrink-0 overflow-hidden rounded-full ring-4 ring-white md:size-28">
+                                <ProfileAvatar
+                                    avatarUrl={publicProfile.profile?.avatarUrl}
+                                    label={displayName}
+                                    className="size-full rounded-full"
+                                    fallbackClassName={cn(
+                                        "size-full rounded-full text-4xl md:text-5xl",
+                                        tierConfig.bgColor,
+                                        tierConfig.labelColor,
                                     )}
-                                </div>
+                                    alt={displayName}
+                                />
                             </div>
-
-                            {!isOwnProfile && !isStaffUser ? (
-                                <div className="flex flex-col w-full md:w-auto gap-3 shrink-0">
-                                    <FollowActionButton
-                                        entityType="player"
-                                        entityId={playerId}
-                                        isFollowing={isFollowing}
-                                        className="h-12 px-8 rounded-2xl w-full md:w-auto"
-                                    />
+                            <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <h1 className="text-4xl font-extrabold leading-none tracking-[-.07em] sm:text-6xl">{displayName}<span className="text-[#087462]">.</span></h1>
+                                    <AchievementBadgeIcons badges={achievements.slice(0, 3)} />
                                 </div>
-                            ) : null}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge className={cn("border-none px-3 py-1 text-[10px] font-black uppercase tracking-widest", tierConfig.bgColor, tierConfig.labelColor)}>
+                                        {tierConfig.label}
+                                    </Badge>
+                                    <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#101d30] border-[#101d30]/20">
+                                        {publicProfile.followersCount} followers
+                                    </Badge>
+                                    <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#101d30] border-[#101d30]/20">
+                                        {publicProfile.followingPlayersCount} following
+                                    </Badge>
+                                    <Badge variant="outline" className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#101d30] border-transparent bg-[#e3d8ff]">
+                                        {publicProfile.rankPoints.toLocaleString()} RP
+                                    </Badge>
+                                </div>
+                                {publicProfile.profile?.bio && (
+                                    <p className="max-w-2xl text-sm font-medium text-[#506072]">
+                                        {publicProfile.profile.bio}
+                                    </p>
+                                )}
+                            </div>
                         </div>
+                        {!isOwnProfile && !isStaffUser ? (
+                            <div className="flex flex-col w-full lg:w-auto gap-3 shrink-0">
+                                <FollowActionButton
+                                    entityType="player"
+                                    entityId={playerId}
+                                    isFollowing={isFollowing}
+                                    className="h-12 px-8 rounded-full w-full lg:w-auto"
+                                />
+                            </div>
+                        ) : null}
                     </section>
 
-                    <section className="mt-8 grid gap-4 grid-cols-2 md:grid-cols-4">
+                    <dl className="mt-5 grid grid-cols-2 gap-y-6 rounded-[20px] bg-[#101d30] py-6 text-white sm:grid-cols-4">
                         {[
-                            { label: "Matches", value: combinedStats?.matchesPlayed ?? statSummary.matchesPlayed, icon: CalendarDays, color: "text-blue-500", bg: "bg-blue-500/10" },
-                            { label: "Wins", value: combinedStats?.wins ?? statSummary.wins, icon: Trophy, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-                            { label: "Goals", value: combinedStats?.goalsFor ?? statSummary.goalsFor, icon: Target, color: "text-amber-500", bg: "bg-amber-500/10" },
-                            { label: "Win Rate", value: `${combinedStats?.winRate ?? 0}%`, icon: Activity, color: "text-primary", bg: "bg-primary/10" },
+                            { label: "Matches", value: combinedStats?.matchesPlayed ?? statSummary.matchesPlayed },
+                            { label: "Wins", value: combinedStats?.wins ?? statSummary.wins },
+                            { label: "Goals", value: combinedStats?.goalsFor ?? statSummary.goalsFor },
+                            { label: "Win Rate", value: `${combinedStats?.winRate ?? 0}%` },
                         ].map((item) => (
-                            <div key={item.label} className="rounded-[2rem] border border-border/50 bg-card p-6 flex flex-col items-center justify-center text-center transition-all hover:border-primary/30 hover:bg-card/60">
-                                <div className={cn("mb-3 rounded-2xl p-3", item.bg, item.color)}>
-                                    <item.icon className="size-5" />
-                                </div>
-                                <p className="text-2xl md:text-3xl font-black font-heading text-foreground">
-                                    {item.value}
-                                </p>
-                                <p className="mt-1 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                                    {item.label}
-                                </p>
+                            <div key={item.label} className="border-white/20 px-5 even:border-l sm:border-l sm:first:border-none sm:px-8">
+                                <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-[#cad5e3]">{item.label}</dt>
+                                <dd className="mt-1 text-3xl font-extrabold tracking-[-.055em] sm:text-4xl">{item.value}</dd>
                             </div>
                         ))}
-                    </section>
+                    </dl>
 
                     <section className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-                        <div className="space-y-8">
-                            <div className="rounded-[2.5rem] border border-border/50 bg-card p-8">
-                                <div className="mb-6 flex items-center justify-between">
-                                    <h2 className="text-2xl font-black font-heading text-foreground">Achievements</h2>
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                        <div className="min-w-0 space-y-6">
+                            <div className="rounded-[20px] border border-[#dfe5ec] p-4 sm:p-6">
+                                <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+                                    <h2 className="text-2xl font-extrabold tracking-[-.055em]">Achievements<span className="text-primary">.</span></h2>
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#506072]">
                                         {achievements.length} unlocked
                                     </span>
                                 </div>
                                 <AchievementGrid achievements={achievements} />
                             </div>
 
-                            <div className="rounded-[2.5rem] border border-border/50 bg-card p-8">
-                                <h2 className="text-2xl font-black font-heading text-foreground mb-6">Platforms</h2>
+                            <div className="rounded-[20px] border border-[#dfe5ec] p-4 sm:p-6">
+                                <h2 className="text-2xl font-extrabold tracking-[-.055em] mb-6">Platforms<span className="text-primary">.</span></h2>
                                 <div className="flex flex-wrap gap-3">
                                     {(() => {
                                         const gameLinks = publicProfile.gamingPlatformLinks ?? [];
@@ -256,7 +237,7 @@ export default function PublicPlayerPage() {
                                         const hasAny = gameLinks.length > 0 || oauth.length > 0;
                                         if (!hasAny) {
                                             return (
-                                                <p className="text-sm font-medium text-muted-foreground">
+                                                <p className="text-sm font-medium text-[#506072]">
                                                     No linked gaming platforms or connected accounts yet.
                                                 </p>
                                             );
@@ -267,9 +248,9 @@ export default function PublicPlayerPage() {
                                                     <Badge
                                                         key={`game-${link.platform}-${link.gameVersion}`}
                                                         variant="secondary"
-                                                        className="px-4 py-2 text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted/80 border-border/50"
+                                                        className="px-4 py-2 text-xs font-black uppercase tracking-widest max-w-full whitespace-normal [overflow-wrap:anywhere] bg-[#f1ecff] text-[#101d30] border-transparent"
                                                     >
-                                                        <Gamepad2 className="mr-2 size-4 text-primary" />
+                                                        <Gamepad2 className="mr-2 size-4 text-[#087462]" />
                                                         {PLATFORM_LABELS[link.platform]} {link.gameVersion}
                                                     </Badge>
                                                 ))}
@@ -281,12 +262,12 @@ export default function PublicPlayerPage() {
                                                         <Badge
                                                             key={`oauth-${o.provider}`}
                                                             variant="secondary"
-                                                            className="px-4 py-2 text-xs font-black uppercase tracking-widest bg-muted/50 hover:bg-muted/80 border-border/50"
+                                                            className="px-4 py-2 text-xs font-black uppercase tracking-widest max-w-full whitespace-normal [overflow-wrap:anywhere] bg-[#f1ecff] text-[#101d30] border-transparent"
                                                         >
-                                                            <Gamepad2 className="mr-2 size-4 text-primary" />
+                                                            <Gamepad2 className="mr-2 size-4 text-[#087462]" />
                                                             {label}
                                                             {sub ? (
-                                                                <span className="ml-1.5 font-mono font-bold normal-case tracking-normal text-muted-foreground">
+                                                                <span className="ml-1.5 font-mono font-bold normal-case tracking-normal text-[#506072]">
                                                                     {sub}
                                                                 </span>
                                                             ) : null}
@@ -300,93 +281,7 @@ export default function PublicPlayerPage() {
                             </div>
                         </div>
 
-                        <div className="space-y-8">
-                            <div className="rounded-[2.5rem] border border-border/50 bg-card p-8">
-                                <div className="flex items-center justify-between gap-4 mb-6">
-                                    <h2 className="text-2xl font-black font-heading text-foreground">Recent Form</h2>
-                                </div>
-                                <div className="flex gap-2">
-                                    {recentForm.length > 0 ? (
-                                        recentForm.map((result, index) => (
-                                            <div
-                                                key={`${result}-${index}`}
-                                                className={cn(
-                                                    "flex-1 h-14 flex items-center justify-center rounded-2xl text-sm font-black transition-transform hover:scale-105",
-                                                    result === "W"
-                                                        ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border border-emerald-500/50 shadow-sm shadow-emerald-500/20"
-                                                        : result === "L"
-                                                          ? "bg-gradient-to-b from-red-400 to-red-600 text-white border border-red-500/50 shadow-sm shadow-red-500/20"
-                                                          : "bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-300 border border-border"
-                                                )}
-                                            >
-                                                {result}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <p className="text-sm font-medium text-muted-foreground w-full text-center py-4">No recent matches yet.</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="rounded-[2.5rem] border border-border/50 bg-card p-8">
-                                <h2 className="mb-6 text-2xl font-black font-heading text-foreground">Recent Results</h2>
-                                <div className="space-y-4">
-                                    {matchHistory.length === 0 ? (
-                                        <p className="text-sm font-medium text-muted-foreground text-center py-8">
-                                            No recent results yet.
-                                        </p>
-                                    ) : (
-                                        matchHistory.map((entry) => {
-                                            const league = entry.match?.league;
-                                            return (
-                                                <div
-                                                    key={entry.id}
-                                                    className="group rounded-2xl border border-border/50 bg-muted/30 p-5 transition-all hover:bg-muted/50 hover:border-primary/30"
-                                                >
-                                                    <div className="flex items-center justify-between gap-4">
-                                                        <div className="min-w-0">
-                                                            <p className="text-sm font-bold text-foreground truncate">
-                                                                {league?.name || "Competition"}
-                                                            </p>
-                                                            <p className="mt-1 text-xs font-medium text-muted-foreground">
-                                                                {new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                                                            </p>
-                                                        </div>
-                                                        <Badge
-                                                            variant="outline"
-                                                            className={cn(
-                                                                "px-3 py-1 text-[10px] font-black uppercase tracking-widest border-none shrink-0",
-                                                                entry.result === "win"
-                                                                    ? "bg-emerald-500/10 text-emerald-500"
-                                                                    : entry.result === "loss"
-                                                                    ? "bg-red-500/10 text-red-500"
-                                                                    : "bg-muted text-muted-foreground",
-                                                            )}
-                                                        >
-                                                            {entry.result}
-                                                        </Badge>
-                                                    </div>
-                                                    <div className="mt-4 flex items-center justify-between">
-                                                        <p className="text-lg font-black font-heading text-foreground">
-                                                            {entry.score || "-"}
-                                                        </p>
-                                                        {league?.id && (
-                                                            <Link
-                                                                href={getLeaguePath(league.id, {})}
-                                                                className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                                                            >
-                                                                View league
-                                                                <ExternalLink className="size-3" />
-                                                            </Link>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </div>
-                        </div>
+                        <RecentMatches matchHistory={matchHistory} />
                     </section>
                 </div>
             </main>

@@ -1,12 +1,11 @@
 "use client";
 
+import { AccessTicket, TicketLink, TicketLoading } from "@/app/auth/AccessTicket";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/hooks/useAuth";
-import { AuthLayout, AuthLogo, AuthCard } from "@/components/auth";
 import { showTwitchVodSetupToast } from "@/components/twitch/showTwitchVodSetupToast";
 
 type CallbackState = "loading" | "success" | "error";
@@ -99,69 +98,25 @@ function AuthCallbackContent() {
     }, [searchParams, setTokens, router]);
 
     return (
-        <AuthLayout>
-            <AuthLogo />
-
-            <AuthCard
-                title={
-                    state === "loading" ? (
-                        "Authenticating..."
-                    ) : state === "success" ? (
-                        <>
-                            Welcome to <span className="text-primary">oneVoneStudios</span>
-                        </>
-                    ) : (
-                        "Authentication Failed"
-                    )
-                }
-                description={
-                    state === "loading"
-                        ? "Please wait while we complete your sign in"
-                        : state === "success"
-                          ? "Redirecting you to your dashboard..."
-                          : errorMessage || "Something went wrong during authentication"
-                }
-            >
-                <div className="flex flex-col items-center justify-center py-8">
-                    {state === "loading" && (
-                        <Loader2 className="h-16 w-16 animate-spin text-primary" />
-                    )}
-
-                    {state === "success" && (
-                        <div className="flex flex-col items-center gap-4">
-                            <CheckCircle2 className="h-16 w-16 text-green-500" />
-                            <p className="text-muted-foreground text-center">
-                                You&apos;ll be redirected shortly...
-                            </p>
-                        </div>
-                    )}
-
-                    {state === "error" && (
-                        <div className="flex flex-col items-center gap-4">
-                            <XCircle className="h-16 w-16 text-destructive" />
-                            <button
-                                onClick={() => router.push("/signin")}
-                                className="text-primary hover:underline font-medium"
-                            >
-                                Return to Sign In
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </AuthCard>
-        </AuthLayout>
+        <AccessTicket label="Player sign in" alert={state === "error"}
+            title={state === "loading" ? "Signing in" : state === "success" ? "Welcome back" : "Sign in failed"}>
+            {state === "error" ? (
+                <>
+                    <p>{errorMessage || "Something went wrong during authentication."}</p>
+                    <TicketLink />
+                </>
+            ) : (
+                <p role="status">
+                    {state === "loading" ? "Please wait while we finish signing you in." : "You’re signed in. Redirecting…"}
+                </p>
+            )}
+        </AccessTicket>
     );
 }
 
 export default function AuthCallbackPage() {
     return (
-        <Suspense
-            fallback={
-                <div className="min-h-screen flex items-center justify-center">
-                    Loading...
-                </div>
-            }
-        >
+        <Suspense fallback={<TicketLoading />}>
             <AuthCallbackContent />
         </Suspense>
     );

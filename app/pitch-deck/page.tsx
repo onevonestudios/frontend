@@ -1,3 +1,5 @@
+import { PitchReader } from "@/components/pitch-deck/PitchReader";
+import { FcMobileSlide } from "@/components/pitch-deck/FcMobileSlide";
 import { CoverSlide } from "@/components/pitch-deck/CoverSlide";
 import { ProblemSlide } from "@/components/pitch-deck/ProblemSlide";
 import { SolutionSlide } from "@/components/pitch-deck/SolutionSlide";
@@ -19,6 +21,7 @@ const SLIDES = [
   { name: "Problem", Component: ProblemSlide },
   { name: "Solution", Component: SolutionSlide },
   { name: "How It Works", Component: HowItWorksSlide },
+  { name: "FC Mobile", Component: FcMobileSlide },
   { name: "Pyramid", Component: PyramidSlide },
   { name: "Market", Component: MarketSlide },
   { name: "Business Model", Component: BusinessModelSlide },
@@ -33,12 +36,12 @@ const SLIDES = [
 
 export default function PitchDeckPage() {
   return (
-    <main className="h-screen w-full overflow-y-auto snap-y snap-mandatory scroll-smooth bg-background">
+    <PitchReader names={SLIDES.map(slide => slide.name)}>
       {SLIDES.map(({ name, Component }, index) => (
         <SlideWrapper key={name} slideName={name} slideNumber={index + 1}>
           <Component />
         </SlideWrapper>
       ))}
-    </main>
+    </PitchReader>
   );
 }

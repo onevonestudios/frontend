@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import styles from "@/components/pitch-deck/deck.module.css";
+
+import React from "react";
+import { DeckControls, useDeck } from "@/components/pitch-deck/DeckControls";
 import {
-    ChevronLeft,
     ChevronRight,
     Maximize,
-    Calendar,
-    CheckCircle2,
-    Clock,
     Zap,
     Users,
-    TrendingUp,
     LayoutDashboard,
     Mail,
     FileText,
@@ -35,9 +33,9 @@ const Slide = ({ children, isActive, direction }: { children: React.ReactNode, i
     if (!isActive) return null;
 
     return (
-        <div className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center p-8 md:p-20 transition-all duration-700 ease-out ${direction > 0 ? 'animate-in fade-in slide-in-from-right-20' : 'animate-in fade-in slide-in-from-left-20'
+        <div className={`absolute inset-0 w-full h-full overflow-auto px-5 md:px-16 py-28 transition-all duration-700 ease-out ${direction > 0 ? 'animate-in fade-in slide-in-from-right-20' : 'animate-in fade-in slide-in-from-left-20'
             }`}>
-            {children}
+            <div className="min-h-full flex flex-col items-center justify-center">{children}</div>
         </div>
     );
 };
@@ -46,9 +44,9 @@ const StatusBadge = ({ status }: { status: string }) => {
     const isLaunched = status === "Launched" || status === "Done";
     const isInProgress = status === "In Progress";
     return (
-        <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${isLaunched ? 'bg-primary/20 text-primary border border-primary/20' :
-            isInProgress ? 'bg-blue-500/20 text-blue-400 border border-blue-500/20' :
-                'bg-white/10 text-white/60 border border-white/10'
+        <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${isLaunched ? 'bg-primary/20 text-teal-800 border border-primary/20' :
+            isInProgress ? 'bg-violet-100 text-violet-800 border border-violet-200' :
+                'bg-slate-100 text-slate-600 border border-slate-200'
             }`}>
             {status}
         </span>
@@ -58,17 +56,14 @@ const StatusBadge = ({ status }: { status: string }) => {
 const SectionSlide = ({ title, subtitle, isActive, direction }: { title: string, subtitle: string, isActive: boolean, direction: number }) => (
     <Slide isActive={isActive} direction={direction}>
         <div className="text-center space-y-6">
-            <span className="text-primary font-black uppercase tracking-[0.4em] text-xs">Section Phase</span>
-            <h2 className="text-7xl md:text-9xl font-black tracking-tighter uppercase font-heading leading-tight">{title}</h2>
-            <p className="text-xl md:text-2xl text-slate-400 font-medium font-display max-w-2xl mx-auto">{subtitle}</p>
+            <span className="text-teal-800 font-black uppercase tracking-[0.4em] text-xs">Section Phase</span>
+            <h2 className="text-[11vw] md:text-8xl font-black tracking-tighter leading-tight">{title}<span className="text-primary">.</span></h2>
+            <p className="text-xl md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto">{subtitle}</p>
         </div>
     </Slide>
 );
 
 const RoadmapPresentation = () => {
-    const [currentSlide, setCurrentSlide] = useState(0);
-    const [direction, setDirection] = useState(0);
-
     const slides = [
         // Slide 0: Title
         { type: 'title' },
@@ -146,55 +141,27 @@ const RoadmapPresentation = () => {
 
     const totalSlides = slides.length;
 
-    const nextSlide = () => {
-        if (currentSlide < totalSlides - 1) {
-            setDirection(1);
-            setCurrentSlide(prev => prev + 1);
-        }
-    };
-
-    const prevSlide = () => {
-        if (currentSlide > 0) {
-            setDirection(-1);
-            setCurrentSlide(prev => prev - 1);
-        }
-    };
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") nextSlide();
-            if (e.key === "ArrowLeft" || e.key === "Backspace") prevSlide();
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [currentSlide]);
+    const { currentSlide, direction, nextSlide, prevSlide, restart } = useDeck(totalSlides);
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c10] text-white font-sans overflow-hidden selection:bg-primary selection:text-white">
+        <div className={`${styles.deck} fixed inset-0 overflow-hidden bg-white`}>
             <title>Rayda Engineering Roadmap</title>
 
-            {/* Background Elements */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/5 blur-[120px] rounded-full" />
-                <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/5 blur-[100px] rounded-full" />
-                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-5" />
-            </div>
-
             {/* Header / Nav */}
-            <div className="absolute top-0 left-0 w-full p-8 flex justify-between items-center z-50">
+            <div className="absolute top-0 left-0 w-full p-4 md:p-8 bg-white border-b flex justify-between items-center z-50">
                 <div className="flex items-center gap-3">
-                    <span className="text-xl font-black uppercase tracking-tighter font-heading">Rayda <span className="text-primary italic">Engineering</span></span>
+                    <span className="text-xl font-black uppercase tracking-tighter">Rayda <span className="text-[#101d30]">Engineering</span></span>
                 </div>
                 <div className="flex items-center gap-6">
                     <div className="hidden md:flex gap-1">
                         {Array.from({ length: totalSlides }).map((_, i) => (
                             <div
                                 key={i}
-                                className={`h-1 transition-all duration-300 rounded-full ${i === currentSlide ? 'w-8 bg-primary' : 'w-2 bg-white/20'}`}
+                                className={`h-1 transition-all duration-300 rounded-full ${i === currentSlide ? 'w-8 bg-teal-600' : 'w-2 bg-slate-200'}`}
                             />
                         ))}
                     </div>
-                    <div className="px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white/40">
+                    <div className="hidden sm:block px-4 py-2 bg-violet-50 border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600">
                         Strategic Roadmap
                     </div>
                 </div>
@@ -209,17 +176,17 @@ const RoadmapPresentation = () => {
                         return (
                             <Slide key={index} isActive={isActive} direction={direction}>
                                 <div className="max-w-4xl text-center space-y-8">
-                                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-[0.2em] border border-primary/20 mb-4 animate-in fade-in zoom-in duration-1000">
+                                    <div className={`${styles.ticket} mb-4 animate-in fade-in zoom-in duration-1000`}>
                                         Strategic Planning Q1 2026
                                     </div>
-                                    <h1 className="text-7xl md:text-9xl font-black tracking-tighter uppercase leading-[0.85] font-heading">
-                                        Rayda <span className="text-primary italic">Engineering</span> <br /> Roadmap
-                                    </h1>
-                                    <p className="text-xl md:text-2xl text-slate-400 font-medium max-w-2xl mx-auto font-display leading-relaxed">
+                                    <h1 className="text-[11vw] md:text-8xl font-black tracking-tighter leading-none">
+                                        Rayda <span className="text-[#101d30]">Engineering</span> <br /> Roadmap<span className="text-primary">.</span>
+            </h1>
+                                    <p className="text-xl md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed">
                                         Powering global commerce with robust remote & vendor infrastructure.
                                     </p>
                                     <div className="pt-8">
-                                        <button onClick={nextSlide} className="group flex items-center gap-3 mx-auto bg-white text-black px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-primary hover:text-white transition-all transform active:scale-95">
+                                        <button onClick={nextSlide} className="group flex items-center gap-3 mx-auto bg-[#101d30] text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-teal-800 transition-all transform active:scale-95">
                                             Begin Presentation
                                             <ChevronRight className="size-5 group-hover:translate-x-1 transition-transform" />
                                         </button>
@@ -236,26 +203,26 @@ const RoadmapPresentation = () => {
                     if (slide.type === 'roadmap') {
                         return (
                             <Slide key={index} isActive={isActive} direction={direction}>
-                                <div className="max-w-7xl w-full space-y-12">
+                                <div className="max-w-7xl w-full space-y-8">
                                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 px-4">
                                         <div className="space-y-4">
-                                            <span className="text-primary font-black uppercase tracking-[0.3em] text-xs">{slide.portal} Portal Phase</span>
-                                            <h2 className="text-6xl md:text-8xl font-black tracking-tighter uppercase font-heading">{slide.month} <span className="text-primary italic">{slide.title}</span></h2>
+                                            <span className="text-teal-800 font-black uppercase tracking-[0.3em] text-xs">{slide.portal} Portal Phase</span>
+                                            <h2 className="text-4xl md:text-6xl font-black tracking-tighter">{slide.month} <span className="text-[#101d30]">{slide.title}</span><span className="text-primary">.</span></h2>
                                         </div>
-                                        <div className="flex items-center gap-3 px-6 py-3 bg-white/5 border border-white/10 rounded-3xl">
-                                            <span className="font-black uppercase text-xs tracking-widest text-white/60">Status:</span>
+                                        <div className="flex items-center gap-3 px-6 py-3 bg-slate-50 border border-slate-200 rounded-3xl">
+                                            <span className="font-black uppercase text-xs tracking-widest text-slate-600">Status:</span>
                                             <StatusBadge status={slide.status!} />
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                         {slide.items?.map((item, i) => (
-                                            <div key={i} className="p-8 rounded-2xl bg-white/5 border border-white/10 space-y-6 hover:bg-white/10 transition-all group">
-                                                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                            <div key={i} className="p-6 rounded-3xl odd:bg-teal-50 even:bg-violet-50 border border-slate-200 space-y-4 hover:bg-teal-50 transition-all group">
+                                                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-teal-800 group-hover:scale-110 transition-transform">
                                                     <item.icon className="size-6" />
                                                 </div>
-                                                <h3 className="text-xl font-bold font-heading uppercase leading-tight">{item.title}</h3>
-                                                <p className="text-slate-400 text-sm font-display font-medium leading-relaxed">{item.desc}</p>
+                                                <h3 className="text-xl font-bold uppercase leading-tight">{item.title}</h3>
+                                                <p className="text-slate-600 text-sm font-medium leading-relaxed">{item.desc}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -267,22 +234,22 @@ const RoadmapPresentation = () => {
                     if (slide.type === 'closing') {
                         return (
                             <Slide key={index} isActive={isActive} direction={direction}>
-                                <div className="max-w-4xl text-center space-y-12">
-                                    <h2 className="text-5xl md:text-7xl font-black tracking-tighter uppercase font-heading leading-none">
-                                        Engineering <span className="text-primary italic">Excellence</span>
-                                    </h2>
-                                    <p className="text-xl md:text-2xl text-slate-400 font-medium font-display leading-relaxed">
+                                <div className="max-w-4xl text-center space-y-8">
+                                    <h2 className="text-5xl md:text-7xl font-black tracking-tighter leading-none">
+                                        Engineering <span className="text-[#101d30]">Excellence</span><span className="text-primary">.</span>
+                                            </h2>
+                                    <p className="text-xl md:text-2xl text-slate-600 font-medium leading-relaxed">
                                         Committed to delivering a high-integrity, global-first ecosystem for Q1 2026.
                                     </p>
                                     <div className="flex flex-col md:flex-row gap-6 justify-center pt-8">
-                                        <button onClick={() => setCurrentSlide(0)} className="px-10 py-5 bg-white text-black rounded-3xl font-black uppercase tracking-widest text-sm hover:bg-primary hover:text-white transition-all transform hover:scale-105">
+                                        <button onClick={restart} className="px-10 py-5 bg-[#101d30] text-white rounded-3xl font-black uppercase tracking-widest text-sm hover:bg-teal-800 transition-all transform hover:scale-105">
                                             Restart Presentation
                                         </button>
-                                        <button className="px-10 py-5 bg-white/10 backdrop-blur-xl border border-white/20 text-white rounded-3xl font-black uppercase tracking-widest text-sm hover:bg-white/20 transition-all">
+                                        <button className="px-10 py-5 bg-slate-100 backdrop-blur-xl border border-slate-200 text-[#101d30] rounded-3xl font-black uppercase tracking-widest text-sm hover:bg-slate-100 transition-all">
                                             Download Roadmap PDF
                                         </button>
                                     </div>
-                                    <div className="pt-20 text-xs font-black uppercase tracking-[0.5em] text-white/40">
+                                    <div className="pt-20 text-xs font-black uppercase tracking-[0.5em] text-slate-600">
                                         Rayda Q1 Strategic Roadmap • Confidential
                                     </div>
                                 </div>
@@ -294,28 +261,7 @@ const RoadmapPresentation = () => {
                 })}
             </main>
 
-            {/* Footer Navigation */}
-            <div className="absolute bottom-0 left-0 w-full p-8 flex justify-between items-center z-50">
-                <div className="text-xs font-black uppercase tracking-widest text-white/40 font-heading">
-                    Slide {currentSlide + 1} <span className="mx-2">/</span> {totalSlides}
-                </div>
-                <div className="flex gap-4">
-                    <button
-                        onClick={prevSlide}
-                        disabled={currentSlide === 0}
-                        className="size-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all disabled:opacity-20 disabled:cursor-not-allowed group"
-                    >
-                        <ChevronLeft className="size-6 text-white group-hover:-translate-x-1 transition-transform" />
-                    </button>
-                    <button
-                        onClick={nextSlide}
-                        disabled={currentSlide === totalSlides - 1}
-                        className="size-14 rounded-2xl bg-primary flex items-center justify-center shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all group"
-                    >
-                        <ChevronRight className="size-6 text-white group-hover:translate-x-1 transition-transform" />
-                    </button>
-                </div>
-            </div>
+            <DeckControls current={currentSlide} total={totalSlides} previous={prevSlide} next={nextSlide} />
         </div>
     );
 };

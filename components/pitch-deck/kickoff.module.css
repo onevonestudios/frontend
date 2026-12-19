@@ -1,0 +1,42 @@
+.cover, .mobile { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 4%; }
+.cover h1 { font-size: clamp(45px, 7.2vw, 133px); line-height: .97; margin: .45em 0 .3em; }
+.cover h1 span, .mobile h2 span { color: hsl(var(--primary)); }
+.cover p, .mobile p { max-width: 40ch; font-size: clamp(17px, 1.5vw, 30px); line-height: 1.5; color: #46576c; }
+.cover a, .mobile a { display: inline-flex; gap: 8px; align-items: center; margin-top: 26px; font-weight: 650; color: #087462; }
+.cover a:hover, .mobile a:hover { text-decoration: underline; }
+.art { position: relative; width: min(100%, 65vh); justify-self: center; }
+.art > svg { width: 100%; }
+.art span {
+  display: flex; align-items: center; gap: .6em;
+  position: absolute; padding: .8em 1.35em;
+  border: 2px solid #101d30; border-radius: 4em;
+  font-weight: 750; font-size: clamp(12px, 1.2vw, 22px);
+  box-shadow: 0 .22em #101d30;
+}
+.art span:first-of-type { top: 9%; left: 2%; background: #101d30; color: white; transform: rotate(-8deg); }
+.art span:last-child { bottom: 12%; right: 0; background: #e3d8ff; transform: rotate(8deg); }
+.mobile p { margin: 18px 0 24px; }
+.mobile dl > div { display: grid; grid-template-columns: 32% 1fr; gap: 3%; border-top: 1px solid #d3dbe3; padding: 15px 0; font-size: clamp(14px, 1.13vw, 20px); }
+.mobile dt { font-weight: 750; }
+.mobile dd { color: #46576c; }
+.studio {
+  display: grid; justify-items: center; gap: 25px; padding: 34px 12px 20px;
+  background: repeating-linear-gradient(115deg,transparent 0 30px,#ffffff35 30px 55px), #e3d8ff;
+  border-radius: 32px;
+}
+.phone { width: min(100%, 18em); padding: 1em; border-radius: 2em; border: .45em solid #101d30; transform: rotate(4deg); background: white; box-shadow: .35em .4em #101d30; font-size: clamp(13px, 1.14vw, 20px); }
+.phone strong, .result, .display div { display: flex; gap: .8em; align-items: center; justify-content: space-between; }
+.display { background: #101d30; color: white; padding: 1.3em; margin: 1em 0; border-radius: 1em; text-align: center; }
+.display div { font-size: 1.8em; letter-spacing: -.06em; font-weight: 800; margin: .25em 0; gap: .2em; }
+.display svg { width: 1.35em; height: 1.35em; stroke: #101d30; }
+.display b { color: #baf4e8; }
+.result { padding: .65em; font-size: .9em; border-radius: .7em; }
+.result b { margin-left: auto; }
+.result:nth-last-child(2) { background: #baf4e8; font-weight: 750; }
+.studio > small { font-size: 12px; font-weight: 600; }
+@media (max-width: 740px) {
+  .cover, .mobile { grid-template-columns: 1fr; gap: 30px; }
+  .cover h1 { font-size: 12vw; }
+  .art { width: min(85%, 350px); }
+  .mobile dl > div { grid-template-columns: 1fr; gap: 5px; }
+}

@@ -1,140 +1,41 @@
+import { Gamepad2, Smartphone } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { projectBall } from "@/components/landing/football";
+import styles from "./deck.module.css";
+import s from "./kickoff.module.css";
 
 export function CoverSlide() {
   return (
-    <section className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-background snap-start shrink-0">
-      {/* Subtle Geometric Football Pitch Background */}
-      <div className="absolute inset-0 z-0 opacity-10 pointer-events-none flex items-center justify-center text-white">
-        <svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 1200 800"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 scale-[1.75]"
-        >
-          {/* Outer Pitch Boundary */}
-          <rect
-            x="100"
-            y="100"
-            width="1000"
-            height="600"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Half-way Line */}
-          <line
-            x1="600"
-            y1="100"
-            x2="600"
-            y2="700"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Center Circle */}
-          <circle
-            cx="600"
-            cy="400"
-            r="100"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Center Spot */}
-          <circle cx="600" cy="400" r="4" fill="currentColor" />
-
-          {/* Left Penalty Area */}
-          <rect
-            x="100"
-            y="250"
-            width="200"
-            height="300"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Left Goal Area */}
-          <rect
-            x="100"
-            y="325"
-            width="60"
-            height="150"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Left Penalty Arc */}
-          <path
-            d="M300 325 A 100 100 0 0 1 300 475"
-            stroke="currentColor"
-            strokeWidth="4"
-            fill="none"
-          />
-          {/* Left Penalty Spot */}
-          <circle cx="220" cy="400" r="4" fill="currentColor" />
-
-          {/* Right Penalty Area */}
-          <rect
-            x="900"
-            y="250"
-            width="200"
-            height="300"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Right Goal Area */}
-          <rect
-            x="1040"
-            y="325"
-            width="60"
-            height="150"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          {/* Right Penalty Arc */}
-          <path
-            d="M900 325 A 100 100 0 0 0 900 475"
-            stroke="currentColor"
-            strokeWidth="4"
-            fill="none"
-          />
-          {/* Right Penalty Spot */}
-          <circle cx="980" cy="400" r="4" fill="currentColor" />
-
-          {/* Corner Arcs */}
-          <path d="M130 100 A 30 30 0 0 0 100 130" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path d="M1070 100 A 30 30 0 0 1 1100 130" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path d="M100 670 A 30 30 0 0 0 130 700" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path d="M1100 670 A 30 30 0 0 1 1070 700" stroke="currentColor" strokeWidth="4" fill="none" />
-        </svg>
-      </div>
-
-      {/* Radial Gradient overlay for premium feel */}
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,transparent_20%,hsl(var(--background))_90%)]"></div>
-
-      <div className="z-10 flex flex-col items-center justify-between w-full max-w-6xl px-8 py-12 h-screen">
-        {/* Top Third: Logo */}
-        <div className="flex-1 flex items-center justify-center w-full mt-12 z-10">
-          <Logo size="lg" className="scale-125 md:scale-150" />
+    <section className={styles.slide}>
+      <div className={s.cover}>
+        <div>
+          <Logo size="md" />
+          <h1>One game<span>.</span><br />Two arenas<span>.</span></h1>
+          <p>Competitive 1v1 football, from season-long console leagues to daily matches on FC Mobile.</p>
+          <a href="https://onevonestudios.com">onevonestudios.com</a>
         </div>
-
-        {/* Center: Main Content */}
-        <div className="flex-[2] flex flex-col items-center justify-center w-full text-center space-y-8 z-10">
-          <h1 className="text-5xl md:text-7xl lg:text-[5.5rem] font-black text-white uppercase tracking-tight leading-[1.1] drop-shadow-2xl max-w-5xl">
-            Bringing the Football League System into Gaming
-          </h1>
-          <p className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-[0.2em] uppercase text-gradient-primary">
-            Play. Compete. Earn.
-          </p>
-        </div>
-
-        {/* Bottom: Contact Info */}
-        <div className="flex-1 w-full flex items-end justify-end pb-8 z-10">
-          <a
-            href="https://onevonestudios.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm md:text-lg font-medium text-muted-foreground hover:text-white transition-colors tracking-wider"
-          >
-            onevonestudios.com
-          </a>
+        <div className={s.art} aria-hidden="true">
+          <svg viewBox="0 0 480 500" fill="none">
+            <g transform="rotate(12 240 250)">
+              <rect x="67" y="36" width="346" height="428" rx="28" fill="#baf4e8" />
+              <g stroke="#fff" strokeWidth="4">
+                <path d="M88 58H392V442H88Z M88 250H392 M154 58V121H326V58 M154 442V379H326V442" />
+                <circle cx="240" cy="250" r="65" />
+              </g>
+            </g>
+            <path d="M365 28L377 58L408 70L377 82L365 113L353 82L322 70L353 58Z" fill="#ff886f" />
+            <g transform="translate(231 244) rotate(-16) scale(1.59)">
+              <circle cy="6" r="101" fill="#101d30" />
+              <circle r="100" fill="white" />
+              {projectBall(0).map((d, i) => (
+                <path key={i} d={d} stroke="#101d30" strokeWidth=".8" strokeLinejoin="round"
+                  fill={i >= 12 ? "none" : i === 5 ? "#e3d8ff" : i % 3 === 1 ? "#24dab9" : "#101d30"} />
+              ))}
+              <text textAnchor="middle" y="3" fontSize="10" fontWeight="800" fill="white">oneVone</text>
+            </g>
+          </svg>
+          <span><Gamepad2 /> Console leagues</span>
+          <span><Smartphone /> FC Mobile</span>
         </div>
       </div>
     </section>

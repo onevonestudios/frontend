@@ -8,8 +8,16 @@ import { Rulebook } from "@/app/rules/Rulebook";
 import Privacy from "@/app/privacy/page";
 import Terms from "@/app/terms/page";
 import Contact from "@/app/contact/page";
+import NotFound from "@/app/not-found";
 
 describe("Public console pages", () => {
+  it("offers a way home from a missing page", () => {
+    const html = render(<NotFound />);
+    expect(html).toContain("404");
+    expect(html).toContain("Page not found");
+    expect(html).toContain(">Back to home</a>");
+  });
+
   it("links every numbered policy entry to its section and preserves update dates", () => {
     for (const [Page, count, date] of [[Privacy, 10, "January 19, 2026"], [Terms, 7, "January 18, 2024"]]) {
       const html = render(<Page />);

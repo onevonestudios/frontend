@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect, Suspense } from "react";
+import { BracketScore } from "./BracketScore";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Share2, Trophy, Loader2, Crown, ChevronDown, Eye, EyeOff, CalendarClock, Check, X } from "lucide-react";
+import { Share2, Trophy, Loader2, ChevronDown, Eye, EyeOff, CalendarClock, Check, X } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { useGetMyMatchHistoryQuery, useGetMyCombinedStatisticsQuery } from "@/lib/redux/features/statistics/statisticsApiSlice";
@@ -87,7 +88,7 @@ function isScheduledDateInPast(scheduledDate: string | null | undefined): boolea
     }
 }
 
-function RescheduleModal({ match, timezone }: { match: ChampionsLeagueMatchDto; timezone: string }) {
+function RescheduleModal({ match }: { match: ChampionsLeagueMatchDto }) {
     const [open, setOpen] = useState(false);
     const [date, setDate] = useState("");
     const [createRequest, { isLoading }] = useCreateChampionsLeagueRescheduleRequestMutation();
@@ -155,18 +156,8 @@ function RescheduleModal({ match, timezone }: { match: ChampionsLeagueMatchDto; 
 }
 
 function MatchCard({ m, currentUserId, isFinal, timezone }: { m: ChampionsLeagueMatchDto; currentUserId?: string; isFinal?: boolean; timezone: string }) {
-    const p1Name = m.player1?.profile?.displayName ?? "TBD";
-    const p2Name = m.player2?.profile?.displayName ?? "TBD";
-    const p1Initials = p1Name.slice(0, 2).toUpperCase();
-    const p2Initials = p2Name.slice(0, 2).toUpperCase();
     const isComplete = m.status === "COMPLETED";
-    const p1Won = isComplete && m.winnerId === m.player1Id;
-    const p2Won = isComplete && m.winnerId === m.player2Id;
-
-    const isMe1 = currentUserId && m.player1Id === currentUserId;
-    const isMe2 = currentUserId && m.player2Id === currentUserId;
-    const isMyMatch = isMe1 || isMe2;
-
+    const isMyMatch = !!currentUserId && (m.player1Id === currentUserId || m.player2Id === currentUserId);
     const pendingRequest = m.rescheduleRequests?.find((r) => r.status === "PENDING");
     const isRequester = pendingRequest?.requestedBy.id === currentUserId;
     const [respondToRequest, { isLoading: isResponding }] = useRespondToChampionsLeagueRescheduleRequestMutation();
@@ -187,70 +178,11 @@ function MatchCard({ m, currentUserId, isFinal, timezone }: { m: ChampionsLeague
 
     return (
         <div className={cn(
-            "bg-card border shadow-sm rounded-xl overflow-hidden transition-all hover:shadow-md min-w-[240px]",
-            isComplete ? "border-l-4 border-l-primary" : isMyMatch ? "border-l-4 border-l-emerald-500 ring-2 ring-emerald-500/20" : "border-border/50"
+            "w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white",
+            isMyMatch && "ring-2 ring-teal-500"
         )}>
-            <div className={cn(
-                "flex items-center justify-between px-4 py-3 border-b border-border/30",
-                p1Won ? "bg-primary/5" : isMe1 ? "bg-emerald-500/10" : "opacity-90"
-            )}>
-                <div className="flex items-center gap-3">
-                    <div className={cn(
-                        "size-6 rounded-md flex items-center justify-center text-[10px] font-bold",
-                        p1Won ? "bg-primary text-primary-foreground" : isMe1 ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"
-                    )}>
-                        {p1Initials}
-                    </div>
-                    <span className={cn(
-                        "font-medium text-sm truncate max-w-[120px]",
-                        p1Won && "text-primary font-bold",
-                        isMe1 && !p1Won && "text-emerald-600 dark:text-emerald-400 font-bold"
-                    )}>
-                        {p1Name} {isMe1 && <span className="text-[9px] ml-1 opacity-70">(You)</span>}
-                    </span>
-                </div>
-                <div className="flex items-center gap-2">
-                    {isFinal && p1Won && <Crown className="size-3 text-amber-500 fill-amber-500" />}
-                    <span className={cn("text-sm font-bold tabular-nums", p1Won ? "text-primary" : "text-muted-foreground")}>
-                        {m.player1Score != null
-                            ? (m.player1PenaltyScore != null && m.player2PenaltyScore != null
-                                ? `${m.player1Score} (${m.player1PenaltyScore})`
-                                : String(m.player1Score))
-                            : (isComplete ? "TBD" : "—")}
-                    </span>
-                </div>
-            </div>
-            <div className={cn(
-                "flex items-center justify-between px-4 py-3",
-                p2Won ? "bg-primary/5" : isMe2 ? "bg-emerald-500/10" : "opacity-90"
-            )}>
-                <div className="flex items-center gap-3">
-                    <div className={cn(
-                        "size-6 rounded-md flex items-center justify-center text-[10px] font-bold",
-                        p2Won ? "bg-primary text-primary-foreground" : isMe2 ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"
-                    )}>
-                        {p2Initials}
-                    </div>
-                    <span className={cn(
-                        "font-medium text-sm truncate max-w-[120px]",
-                        p2Won && "text-primary font-bold",
-                        isMe2 && !p2Won && "text-emerald-600 dark:text-emerald-400 font-bold"
-                    )}>
-                        {p2Name} {isMe2 && <span className="text-[9px] ml-1 opacity-70">(You)</span>}
-                    </span>
-                </div>
-                <div className="flex items-center gap-2">
-                    {isFinal && p2Won && <Crown className="size-3 text-amber-500 fill-amber-500" />}
-                    <span className={cn("text-sm font-bold tabular-nums", p2Won ? "text-primary" : "text-muted-foreground")}>
-                        {m.player2Score != null
-                            ? (m.player2PenaltyScore != null && m.player1PenaltyScore != null
-                                ? `${m.player2Score} (${m.player2PenaltyScore})`
-                                : String(m.player2Score))
-                            : (isComplete ? "TBD" : "—")}
-                    </span>
-                </div>
-            </div>
-            <div className="px-4 py-2 border-t border-border/30 bg-muted/20 flex flex-col gap-1.5">
+            <BracketScore match={m} currentUserId={currentUserId} isFinal={isFinal} />
+            <div className="flex flex-col gap-1.5 border-t border-dashed border-slate-300 bg-slate-50 px-3 py-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
                         {formatMatchDate(m.scheduledDate ?? null, timezone)}
@@ -258,7 +190,7 @@ function MatchCard({ m, currentUserId, isFinal, timezone }: { m: ChampionsLeague
                     <span
                         className={cn(
                             "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md",
-                            m.status === "COMPLETED" && "bg-primary/20 text-primary",
+                            m.status === "COMPLETED" && "bg-[#baf4e8] text-teal-900",
                             m.status === "IN_PLAY" && "bg-amber-500/20 text-amber-600 dark:text-amber-400 animate-pulse",
                             m.status === "SCHEDULED" && "bg-muted text-muted-foreground"
                         )}
@@ -270,7 +202,7 @@ function MatchCard({ m, currentUserId, isFinal, timezone }: { m: ChampionsLeague
                     <>
                         {!pendingRequest && (
                             <div className="flex justify-end">
-                                <RescheduleModal match={m} timezone={timezone} />
+                                <RescheduleModal match={m} />
                             </div>
                         )}
                     </>
@@ -373,13 +305,14 @@ const ChampionsLeagueBracketContent = () => {
         return isDummyDataEnabled() ? DUMMY_PERSONAL_STATS : null;
     }, [combinedStats]);
 
+    const matches = cl?.matches;
     const matchesByRound = useMemo(() => {
-        if (!cl?.matches?.length) return {} as Record<ChampionsLeagueRound, ChampionsLeagueMatchDto[]>;
+        if (!matches?.length) return {} as Record<ChampionsLeagueRound, ChampionsLeagueMatchDto[]>;
         const map: Record<string, ChampionsLeagueMatchDto[]> = {};
         for (const r of ROUND_ORDER) {
             map[r] = [];
         }
-        for (const m of cl.matches) {
+        for (const m of matches) {
             if (!map[m.round]) map[m.round] = [];
             map[m.round].push(m);
         }
@@ -387,7 +320,7 @@ const ChampionsLeagueBracketContent = () => {
             (map[r] as ChampionsLeagueMatchDto[]).sort((a, b) => a.matchOrder - b.matchOrder);
         }
         return map as Record<ChampionsLeagueRound, ChampionsLeagueMatchDto[]>;
-    }, [cl?.matches]);
+    }, [matches]);
 
     const champion = useMemo(() => {
         const finalMatch = matchesByRound["FINAL"]?.[0];
@@ -412,7 +345,7 @@ const ChampionsLeagueBracketContent = () => {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className="flex h-screen overflow-hidden bg-white font-display text-[#101d30]">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -421,19 +354,19 @@ const ChampionsLeagueBracketContent = () => {
                 />
 
                 {/* Main Content */}
-                <main className="flex-1 overflow-y-auto overflow-x-hidden">
+                <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-8 md:p-12 lg:p-16 flex flex-1 justify-center">
-                        <div className="max-w-[1200px] w-full px-4">
-                            <div className="flex flex-col gap-8 p-4 md:flex-row md:items-start md:justify-between">
-                                <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3">
-                                        <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                    <div className="flex justify-center px-4 pb-24 pt-6 sm:px-7">
+                        <div className="w-full min-w-0 max-w-[1200px]">
+                            <div className="mb-6 flex flex-wrap items-start justify-between gap-5">
+                                <div className="flex min-w-0 flex-col gap-4">
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <span className="inline-flex items-center rounded-full bg-[#e3d8ff] px-3 py-1 text-[10px] font-bold uppercase tracking-widest">
                                             Elite Series
                                         </span>
                                         {cl?.status && (
@@ -441,7 +374,7 @@ const ChampionsLeagueBracketContent = () => {
                                                 className={cn(
                                                     "inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
                                                     cl.status === "OPEN" && "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-                                                    cl.status === "IN_PROGRESS" && "border-primary/30 bg-primary/15 text-primary",
+                                                    cl.status === "IN_PROGRESS" && "border-transparent bg-[#baf4e8] text-teal-900",
                                                     cl.status === "COMPLETED" && "border-border/50 bg-muted text-muted-foreground",
                                                     cl.status === "DRAFT" && "border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400"
                                                 )}
@@ -452,8 +385,8 @@ const ChampionsLeagueBracketContent = () => {
                                     </div>
 
                                     <div className="flex flex-col gap-2">
-                                        <h1 className="font-heading text-4xl font-black leading-tight tracking-tight md:text-5xl">
-                                            {cl ? cl.name : "Champions League"}
+                                        <h1 className="text-3xl font-extrabold normal-case leading-tight tracking-[-.065em] [overflow-wrap:anywhere] sm:text-5xl">
+                                            {cl ? cl.name : "Champions League"}<span aria-hidden className="text-primary">.</span>
                                         </h1>
                                         <p className="max-w-2xl text-base font-medium leading-normal text-muted-foreground">
                                             {getClStatusDescription(cl?.status)}
@@ -461,11 +394,12 @@ const ChampionsLeagueBracketContent = () => {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col items-end gap-4 w-full md:w-auto">
+                                <div className="flex w-full min-w-0 max-w-full flex-col gap-3 md:w-80">
                                     {clListForDisplay.length > 1 && (
-                                        <div className="relative w-full md:w-auto">
+                                        <div className="relative w-full">
                                             <select
-                                                className="h-10 w-full appearance-none rounded-xl border border-border/50 bg-card pl-4 pr-10 text-sm font-bold text-foreground shadow-sm transition-all hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/20 md:w-[320px]"
+                                                aria-label="Competition"
+                                                className="h-10 w-full appearance-none rounded-xl border border-border/50 bg-card pl-4 pr-10 text-sm font-bold text-foreground shadow-sm transition-all hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                                 value={selectedClId ?? ""}
                                                 onChange={(e) => {
                                                     const id = e.target.value;
@@ -485,13 +419,13 @@ const ChampionsLeagueBracketContent = () => {
                                         </div>
                                     )}
 
-                                    <div className="flex w-full gap-3 md:w-auto">
-                                        <button className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/50 bg-card px-4 text-sm font-bold text-foreground shadow-sm transition-all hover:bg-muted/50 hover:shadow-md md:flex-none md:min-w-[100px]">
+                                    <div className="flex w-full gap-3">
+                                        <button className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-bold hover:bg-slate-100">
                                             <Share2 className="size-4" /> Share
                                         </button>
                                         <Link
                                             href="/rules"
-                                            className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl border border-border/50 bg-card px-4 text-sm font-bold text-foreground shadow-sm transition-all hover:bg-muted/50 hover:shadow-md md:flex-none md:min-w-[100px]"
+                                            className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-sm font-bold hover:bg-slate-100"
                                         >
                                             View Rules
                                         </Link>
@@ -509,30 +443,24 @@ const ChampionsLeagueBracketContent = () => {
                                 <>
                                     {/* Champion Celebration Banner */}
                                     {champion && (
-                                        <div className="mb-12 relative overflow-hidden rounded-[2rem] border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent p-8 sm:p-12 text-center shadow-2xl shadow-amber-500/10">
-                                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent blur-3xl pointer-events-none" />
-                                            <div className="relative z-10 flex flex-col items-center justify-center gap-6">
-                                                <div className="relative">
-                                                    <div className="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full animate-pulse" />
-                                                    <Trophy className="size-24 text-amber-500 drop-shadow-[0_0_15px_rgba(245,158,11,0.5)]" />
-                                                    <Crown className="absolute -top-6 left-1/2 -translate-x-1/2 size-12 text-amber-400 fill-amber-400 rotate-12" />
-                                                </div>
-                                                
-                                                <div className="space-y-2">
-                                                    <p className="text-sm font-black uppercase tracking-[0.3em] text-amber-600 dark:text-amber-400">
+                                        <div className="mb-6 rounded-[22px] bg-[#101d30] p-6 text-center text-white sm:p-10">
+                                            <div className="flex flex-wrap items-center justify-center gap-6">
+                                                <Trophy className="size-16 text-[#baf4e8]" />
+                                                <div className="min-w-0 space-y-2">
+                                                    <p className="text-xs font-bold uppercase tracking-widest text-[#baf4e8]">
                                                         The Champion
                                                     </p>
-                                                    <h2 className="text-4xl sm:text-6xl font-black font-heading tracking-tight text-foreground">
+                                                    <h2 className="text-3xl font-extrabold normal-case tracking-[-.055em] [overflow-wrap:anywhere] sm:text-5xl">
                                                         {champion.profile?.displayName ?? "Champion"}
                                                     </h2>
                                                     <div className="flex items-center justify-center gap-2 mt-4">
-                                                        <span className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-lg font-black tracking-tight shadow-sm">
+                                                        <span className="rounded-full bg-[#baf4e8] px-4 py-1.5 font-bold text-[#101d30]">
                                                             {cl ? `${cl.grandPrizeCoins.toLocaleString()} coins` : "—"}
                                                         </span>
                                                     </div>
                                                 </div>
 
-                                                <div className="relative size-24 rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl bg-amber-500/10 flex items-center justify-center text-3xl font-black text-amber-700 dark:text-amber-300">
+                                                <div className="grid size-16 place-items-center rounded-2xl bg-[#e3d8ff] text-2xl font-extrabold text-[#101d30]">
                                                     {getInitials(champion.profile?.displayName ?? "Champion")}
                                                 </div>
                                             </div>
@@ -563,16 +491,16 @@ const ChampionsLeagueBracketContent = () => {
 
                                     {/* Bracket: rounds as columns */}
                                     {showBracket && (
-                                    <div className="relative w-full overflow-x-auto pb-16 custom-scrollbar pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
-                                        <div className="flex justify-center gap-16 min-w-max px-8">
+                                    <div role="region" aria-label="Tournament bracket" tabIndex={0} className="w-full overflow-x-auto pb-6 pt-2">
+                                        <div className="flex justify-center gap-8 min-w-max px-1">
                                             {ROUND_ORDER.map((round) => {
                                                 const matches = matchesByRound[round] ?? [];
                                                 if (matches.length === 0) return null;
                                                 const isFinal = round === "FINAL";
                                                 return (
-                                                    <div key={round} className="flex flex-col items-center gap-8 relative">
+                                                    <div key={round} className="flex flex-col items-center gap-4 relative">
                                                         <div className="flex items-center justify-center mb-4">
-                                                            <div className="px-4 py-1.5 rounded-full bg-muted/50 border border-border/50 text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em] shadow-sm">
+                                                            <div className="rounded-full bg-[#e3d8ff] px-4 py-2 text-xs font-bold uppercase tracking-widest">
                                                                 {ROUND_LABELS[round]}
                                                             </div>
                                                         </div>
@@ -583,7 +511,7 @@ const ChampionsLeagueBracketContent = () => {
                                                             {matches.map((m) => (
                                                                 <div key={m.id} className={cn(
                                                                     "relative flex items-center",
-                                                                    isFinal ? "p-1 rounded-[1.5rem] bg-gradient-to-br from-primary/20 via-accent/10 to-primary/20 shadow-xl" : ""
+                                                                    isFinal ? "rounded-[22px] bg-[#baf4e8]" : ""
                                                                 )}>
                                                                     {/* Connector to next round (right side) - skip for Final */}
                                                                     {!isFinal && (
@@ -591,10 +519,10 @@ const ChampionsLeagueBracketContent = () => {
                                                                     )}
                                                                     
                                                                     {isFinal ? (
-                                                                        <div className="bg-card rounded-2xl p-3 w-[280px]">
+                                                                        <div className="rounded-2xl p-3 w-[280px]">
                                                                             <div className="flex items-center justify-center gap-2 mb-3">
-                                                                                <Trophy className="size-5 text-primary" />
-                                                                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">Grand Final</span>
+                                                                                <Trophy className="size-5 text-teal-900" />
+                                                                                <span className="text-[10px] font-black uppercase tracking-widest text-teal-900">Grand Final</span>
                                                                             </div>
                                                                             <MatchCard m={m} currentUserId={user?.id} isFinal={true} timezone={userTimezone} />
                                                                         </div>
@@ -623,18 +551,17 @@ const ChampionsLeagueBracketContent = () => {
 
                             {/* Footer / Status bar - only when showing the selected league */}
                             {isCorrectCl && cl && (
-                                <div className="mt-20 border-t border-border/50 py-12 flex flex-wrap gap-12 items-center justify-between px-4">
-                                    <div className="flex items-center gap-12">
+                                <div className="mt-6 rounded-[20px] bg-[#baf4e8] p-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-5">
                                         <div className="flex flex-col">
-                                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Grand Prize</span>
-                                            <span className="text-3xl font-black text-primary">
+                                            <span className="mb-2 text-[10px] font-bold uppercase tracking-widest">Grand Prize</span>
+                                            <span className="text-2xl font-extrabold tracking-tight">
                                                 {`${cl.grandPrizeCoins.toLocaleString()} coins`}
                                             </span>
                                         </div>
-                                        <div className="h-16 w-px bg-border/50"></div>
                                         <div className="flex flex-col">
-                                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-2">Participants</span>
-                                            <span className="text-3xl font-black">
+                                            <span className="mb-2 text-[10px] font-bold uppercase tracking-widest">Participants</span>
+                                            <span className="text-2xl font-extrabold tracking-tight">
                                                 {cl.participants?.length ?? cl._count?.participants ?? 0} Elite Players
                                             </span>
                                         </div>

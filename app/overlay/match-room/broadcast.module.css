@@ -1,0 +1,13 @@
+/* Only the verification badge should paint over gameplay in a browser source. */
+html:has(.overlay), body:has(.overlay) {
+    background: transparent;
+}
+
+.overlay {
+    display: inline-block;
+    width: min(100%, 300px);
+    overflow-wrap: anywhere;
+    border-radius: 16px;
+    background: rgb(16 29 48 / 92%);
+    vertical-align: top;
+}

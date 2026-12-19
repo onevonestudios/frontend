@@ -1,0 +1,268 @@
+.teal {
+  color: #009e8a;
+}
+
+.report, .sources, .tickets, .strip, .pyramid, .playbook {
+  width: 100%;
+  font-size: clamp(.9rem, 1.14vw, 1.3rem);
+  line-height: 1.45;
+}
+
+.label {
+  display: block;
+  font-size: clamp(.7rem, .85vw, .95rem);
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.report, .pyramid {
+  display: grid;
+  grid-template-columns: 36fr 58fr;
+  gap: 6%;
+  align-items: center;
+}
+
+.incident {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: radial-gradient(circle, transparent 34%, #ffffff20 34% 34.4%, transparent 34.4%),
+    linear-gradient(90deg, transparent 49.8%, #ffffff20 50%, transparent 50.2%), #101d30;
+  color: white;
+}
+
+.score {
+  color: #baf4e8;
+  font-size: clamp(5rem, 8vw, 11rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -.08em;
+}
+
+.incident strong {
+  transform: rotate(-4deg);
+  padding: .3em 1em;
+  background: #e3d8ff;
+  color: #101d30;
+  margin-top: 1em;
+}
+
+.notes dt, .strip b {
+  font-size: 1.38em;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+
+.notes dd {
+  margin-top: .35em;
+  color: #475569;
+}
+
+.notes dd + dt {
+  margin-top: .65em;
+  padding-top: .65em;
+  border-top: 1px solid #c7d2dd;
+}
+
+.sources, .tickets, .strip {
+  display: flex;
+}
+
+.sources {
+  border-top: 2px solid #101d30;
+  padding-top: 1em;
+  gap: 4vw;
+  font-size: clamp(.78rem, 1vw, 1.1rem);
+}
+
+.sources p, .tickets article {
+  flex: 1;
+}
+
+.sources b {
+  color: #007265;
+  font-size: 1.25em;
+}
+
+.sources cite, .caption {
+  color: #526073;
+}
+
+.tickets article {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding: clamp(22px, 2.6vw, 60px);
+  background: #baf4e8;
+  mask: radial-gradient(circle at right, transparent 12px, black 13px);
+}
+
+.tickets article + article {
+  background: #e3d8ff;
+  border-left: 2px dashed #101d3055;
+  mask: radial-gradient(circle at left, transparent 12px, black 13px);
+}
+
+.tickets h3, .playbook h3 {
+  font-size: clamp(1.8rem, 3vw, 4rem);
+  line-height: 1;
+  font-weight: 850;
+}
+
+.tickets strong {
+  margin-top: auto;
+  padding-top: .9em;
+  border-top: 1px solid #101d3055;
+}
+
+.strip {
+  background: #101d30;
+  color: white;
+  padding: 1.15em 2em;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.strip b {
+  color: #baf4e8;
+}
+
+.caption {
+  font-size: clamp(.8rem, 1vw, 1.125rem);
+}
+
+.playbook svg {
+  width: 100%;
+  background: #101d30;
+  color: #ffffff55;
+}
+
+.playbook ol {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: auto auto auto;
+}
+
+.playbook li {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  padding: 1.4em 1.25em 0;
+  gap: 1em;
+  border-left: 1px solid #c7d2dd;
+}
+
+.playbook h3 {
+  font-size: 1.8em;
+}
+
+.playbook b {
+  color: #007265;
+  margin-bottom: .4em;
+}
+
+.playbook p:last-child b {
+  color: #6942a2;
+}
+
+.pyramid {
+  grid-template-columns: 54fr 40fr;
+}
+
+.pyramid figure {
+  text-align: center;
+}
+
+.pyramid ol {
+  margin: 1em 0;
+}
+
+.pyramid li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5em;
+  padding: .75em 1.6em;
+  margin: 4px auto;
+  background: #baf4e8;
+  font-weight: 700;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+}
+
+.pyramid strong {
+  font-size: 1.4em;
+  letter-spacing: -.045em;
+}
+
+.pyramid li:first-child {
+  width: 64%;
+  background: #101d30;
+  color: white;
+}
+
+.pyramid li:nth-child(2) {
+  width: 76%;
+  background: #e3d8ff;
+}
+
+.pyramid li:nth-child(3) {
+  width: 88%;
+  background: #eaf0f6;
+}
+
+@media (max-width: 850px) {
+  .report, .sources, .tickets, .strip, .pyramid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.1em;
+  }
+
+  .tickets article, .tickets article + article {
+    mask: none;
+    border: none;
+  }
+
+  .playbook svg {
+    display: none;
+  }
+
+  .playbook ol {
+    grid-template-columns: 1fr;
+    counter-reset: step;
+  }
+
+  .playbook li {
+    grid-row: auto;
+    grid-template: auto auto / 1fr 1fr;
+    padding: 0 0 1.25em;
+    border: none;
+  }
+
+  .playbook h3 {
+    grid-column: 1 / -1;
+    background: #101d30;
+    color: white;
+    padding: .45em;
+  }
+
+  .playbook h3::before {
+    counter-increment: step;
+    content: "0" counter(step) " / ";
+    color: #baf4e8;
+  }
+
+  .pyramid li {
+    padding: .8em 1em;
+  }
+
+  .pyramid strong {
+    font-size: 1.1em;
+  }
+}

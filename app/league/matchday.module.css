@@ -1,0 +1,84 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16% clamp(250px, 26cqw, 340px);
+  align-items: center;
+  gap: 3cqw;
+  padding: clamp(24px, 4cqw, 54px) 0;
+  color: #101d30;
+}
+.hero a, .labels, .hero ul, .social, .schedule h2, .schedule footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero a { width: fit-content; font-size: 13px; font-weight: 600; color: #526175; }
+.hero a:hover { color: #087462; }
+.labels, .strip dt, .schedule dt { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.labels { margin: 24px 0 14px; flex-wrap: wrap; }
+.labels span { background: #baf4e8; padding: 6px 12px; border-radius: 20px; }
+.hero h1 { font-size: clamp(38px, 5.6cqw, 80px); font-weight: 850; line-height: .99; letter-spacing: -.068em; overflow-wrap: anywhere; }
+.hero h1 span, .title::after { color: hsl(var(--primary)); }
+.hero ul { flex-wrap: wrap; margin-top: 20px; font-size: 14px; color: #526175; }
+.hero li + li { border-left: 1px solid #c7d1dc; padding-left: 10px; }
+.pennant {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  aspect-ratio: .8;
+  background: repeating-linear-gradient(115deg,#ffffff20 0 9%,transparent 9% 18%), #baf4e8;
+  clip-path: polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);
+  transform: rotate(8deg);
+  border-top: .8cqw solid #101d30;
+  padding-bottom: 12%;
+}
+.pennant svg { width: 40%; height: auto; }
+.pennant b { font-size: 5.4cqw; font-weight: 900; letter-spacing: -.08em; line-height: 1.1; }
+.actions { display: grid; gap: 10px; min-width: 0; }
+.actions button { max-width: 100%; }
+.social .secondary { flex: 1; background: white; border: 1px solid #cdd6de; color: #101d30; height: 44px; border-radius: 99px; font-weight: 650; }
+.social .secondary:hover { background: #eff4f6; }
+.strip { display: grid; grid-template-columns: 1.4fr 1.1fr 1fr .8fr; background: #101d30; color: white; padding: 25px 0; border-radius: 21px; }
+.strip div { padding-inline: 3cqw; min-width: 0; }
+.strip div + div { border-left: 1px solid #ffffff35; }
+.strip dt { color: #cad5e3; }
+.strip dd { margin-top: 8px; font-size: clamp(21px, 2.75cqw, 38px); font-weight: 750; line-height: 1.1; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.strip div:first-child dd { color: #baf4e8; }
+.strip small { font-size: .6em; }
+.strip progress, .schedule progress { display: block; width: 100%; height: 6px; border-radius: 20px; overflow: hidden; accent-color: hsl(var(--primary)); }
+.strip progress { margin-top: 10px; }
+.tabRail { padding: 22px 0; overflow-x: auto; }
+.tabRail .tabs { background: transparent; height: auto; gap: 4px; }
+.tabs .tab { padding: 12px clamp(12px, 2.4cqw, 28px); font-size: 14px; font-weight: 650; border-radius: 99px; color: #526175; }
+.tabs .tab:hover { background: #eff4f6; }
+.tabs .tab[data-state="active"] { background: #101d30; color: white; box-shadow: none; }
+.title, .schedule h2 { font-size: clamp(23px, 3cqw, 34px); font-weight: 800; letter-spacing: -.055em; }
+.title::after { content: "."; }
+.schedule { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.schedule article { background: #ddf8f1; border-radius: 20px; overflow: hidden; }
+.schedule article + article { background: #ebe5ff; }
+.schedule h2 { padding: 20px 6% 12px; }
+.schedule dl { padding: 0 6% 18px; }
+.schedule dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.schedule dd { text-align: right; font-weight: 600; font-size: 14px; }
+.schedule footer {
+  padding: 14px 6%;
+  border-top: 1px dashed #101d3040;
+  background: radial-gradient(circle at top left, white 8px,transparent 9px), radial-gradient(circle at top right, white 8px, transparent 9px), #ffffff55;
+  font-size: 13px;
+  font-weight: 600;
+}
+.schedule progress { width: 48%; margin-left: auto; accent-color: #101d30; }
+@container (max-width: 840px) {
+  .hero { grid-template-columns: minmax(0,1fr) 20%; gap: 20px; }
+  .actions { grid-column: 1/-1; grid-template-columns: repeat(auto-fit,minmax(min(235px,100%),1fr)); align-items: end; }
+  .pennant b { font-size: 7cqw; }
+}
+@container (max-width: 680px) {
+  .strip { grid-template-columns: 1fr 1fr; row-gap: 20px; }
+  .strip div { padding-inline: 5cqw; }
+  .strip div:nth-child(3) { border: none; }
+  .schedule { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .tabRail { padding: 14px 0; }
+  .hero h1 { font-size: clamp(30px, 8cqw, 46px); }
+  .hero ul { font-size: 12px; }
+}

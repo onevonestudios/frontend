@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
+import { activeVersion, verificationError } from "./verification";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, Upload, Loader2, CheckCircle2 } from "lucide-react";
 import { RouteGuard } from "@/components/auth/RouteGuard";
@@ -12,25 +13,20 @@ import {
 import { useGetActiveGameVersionsQuery } from "@/lib/redux/features/gameVersions/gameVersionsApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
-import { cn } from "@/lib/utils";
+import { MatchdayHeading } from "@/components/onboarding/Matchday";
+import s from "@/components/onboarding/matchday.module.css";
 import { toast } from "sonner";
 
 export default function ProfileVerifyPage() {
     const { data: user, isLoading: isUserLoading } = useGetMeQuery();
     const { data: activeGameVersions = [] } = useGetActiveGameVersionsQuery();
-    const { data: verifications, refetch: refetchVerifications } = useGetMyVerificationsQuery(undefined, { refetchOnMountOrArgChange: 0 });
+    const { data: verifications } = useGetMyVerificationsQuery(undefined, { refetchOnMountOrArgChange: 0 });
     const [submitVerification, { isLoading: isSubmitting }] = useSubmitVerificationMutation();
 
-    const [gameVersion, setGameVersion] = useState<string>("");
+    const [selectedVersion, setGameVersion] = useState("");
+    const gameVersion = activeVersion(activeGameVersions, selectedVersion);
     const [file, setFile] = useState<File | null>(null);
 
-    useEffect(() => {
-        if (activeGameVersions.length > 0 && !gameVersion) {
-            setGameVersion(activeGameVersions[0].code);
-        } else if (activeGameVersions.length > 0 && gameVersion && !activeGameVersions.some((g) => g.code === gameVersion)) {
-            setGameVersion(activeGameVersions[0].code);
-        }
-    }, [activeGameVersions]); // eslint-disable-line react-hooks/exhaustive-deps -- set initial and when list changes
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -57,9 +53,8 @@ export default function ProfileVerifyPage() {
             toast.success("Submitted for review", {
                 description: "An admin will review your one-time verification request and update your rank if needed.",
             });
-        } catch (err: any) {
-            const msg = err?.data?.message || err?.message || "Failed to submit";
-            toast.error("Submission failed", { description: msg });
+        } catch (err) {
+            toast.error("Submission failed", { description: verificationError(err) });
         }
     };
 
@@ -73,7 +68,7 @@ export default function ProfileVerifyPage() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/30 font-display">
+            <div className="flex h-dvh overflow-hidden bg-white font-display">
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -81,51 +76,44 @@ export default function ProfileVerifyPage() {
                     activePath="/profile"
                 />
 
-                <main className="flex-1 overflow-y-auto overflow-x-hidden">
+                <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
                     <DashboardHeader
                         user={user}
                         isUserLoading={isUserLoading}
                         isNewUser={isNewUser}
                     />
 
-                    <div className="p-8 md:p-12 lg:p-16 max-w-2xl mx-auto">
+                    <div className={s.page}>
                         <Link
                             href="/profile"
-                            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 font-medium"
+                            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm font-semibold"
                         >
                             <ArrowLeft className="size-5" />
                             Back to Profile
                         </Link>
 
-                        <div className="mb-8">
-                            <h1 className="text-3xl font-black tracking-tight font-heading mb-2">
-                                Request skill verification
-                            </h1>
-                            <p className="text-muted-foreground">
-                                Upload a screenshot of your in-game skill rating. This is a one-time lifetime verification request that an admin can review.
-                            </p>
-                        </div>
+                        <MatchdayHeading label="Player ranking" title="Skill verification">
+                            Upload a screenshot of your in-game skill rating for admin review. You can only make one request per account.
+                        </MatchdayHeading>
 
                         {currentTier && (
-                            <div className="mb-8 p-6 rounded-2xl border border-border/50 bg-card">
-                                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">
-                                    Current tier
-                                </p>
-                                <p className="text-xl font-bold">{currentTier}</p>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                    Total rank points: <span className="font-semibold text-foreground">{currentRankPoints}</span>
-                                </p>
-                            </div>
+                            <section className={s.ticket}>
+                                <div className={s.body}>
+                                    <span className={s.crest}><BarChart3 /></span>
+                                    <div><p className={s.label}>Current tier</p><h2>{currentTier}</h2></div>
+                                </div>
+                                <div className={s.stub}>Total rank points: {currentRankPoints}</div>
+                            </section>
                         )}
 
                         {submitSuccess && (
-                            <div className="mb-8 p-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-3">
+                            <div role="status" className="p-6 rounded-2xl bg-[#baf4e8] flex items-center gap-3">
                                 <CheckCircle2 className="size-6 text-emerald-600 shrink-0" />
                                 <div>
-                                    <p className="font-bold text-emerald-800 dark:text-emerald-200">
+                                    <p className="font-bold">
                                         Submitted for review
                                     </p>
-                                    <p className="text-sm text-emerald-700/80 dark:text-emerald-300/80">
+                                    <p className="text-sm">
                                         Your lifetime verification request is now pending admin review.
                                     </p>
                                 </div>
@@ -133,11 +121,11 @@ export default function ProfileVerifyPage() {
                         )}
 
                         {hasLifetimeVerificationRequest && !submitSuccess && (
-                            <div className="mb-8 p-6 rounded-2xl border border-amber-500/30 bg-amber-500/10">
-                                <p className="font-bold text-amber-800 dark:text-amber-200">
+                            <div role="status" className="p-6 rounded-2xl bg-[#e3d8ff]">
+                                <p className="font-bold">
                                     {pendingRequest ? "Your verification request is pending review" : "You have already used your verification request"}
                                 </p>
-                                <p className="text-sm text-amber-700/80 dark:text-amber-300/80 mt-1">
+                                <p className="text-sm mt-1">
                                     {pendingRequest
                                         ? "Wait for an admin to review your request."
                                         : "Your rank will now progress through competitive points and any future admin adjustments."}
@@ -145,13 +133,14 @@ export default function ProfileVerifyPage() {
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="bg-card border border-border/50 rounded-2xl p-8 shadow-sm">
+                        <form onSubmit={handleSubmit} className={s.panel}>
                             <div className="space-y-6">
                                 <div>
-                                    <label className="block text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                                    <label htmlFor="game-version" className="mb-2 block text-sm font-semibold">
                                         Game version
                                     </label>
                                     <select
+                                        id="game-version"
                                         value={gameVersion}
                                         onChange={(e) => setGameVersion(e.target.value)}
                                         className="w-full h-12 rounded-xl border border-border bg-background px-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -165,18 +154,19 @@ export default function ProfileVerifyPage() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                                    <label htmlFor="screenshot" className="mb-2 block text-sm font-semibold">
                                         Screenshot
                                     </label>
                                     <input
+                                        id="screenshot"
                                         ref={fileInputRef}
                                         type="file"
                                         accept="image/*"
                                         onChange={handleFileChange}
-                                        className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-primary file:text-primary-foreground file:font-bold file:cursor-pointer hover:file:bg-primary/90"
+                                        className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-[#e3d8ff] file:text-[#101d30] file:font-bold file:cursor-pointer hover:file:bg-[#baf4e8]"
                                     />
                                     {file && (
-                                        <p className="mt-2 text-sm text-muted-foreground">
+                                        <p className="mt-2 break-all text-sm text-muted-foreground">
                                             Selected: {file.name}
                                         </p>
                                     )}
@@ -185,12 +175,7 @@ export default function ProfileVerifyPage() {
                                 <button
                                     type="submit"
                                     disabled={!file || !gameVersion || isSubmitting || hasLifetimeVerificationRequest}
-                                    className={cn(
-                                        "w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed",
-                                        file && !isSubmitting && !hasLifetimeVerificationRequest
-                                            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                                            : "bg-muted text-muted-foreground cursor-not-allowed"
-                                    )}
+                                    className={`${s.primary} w-full`}
                                 >
                                     {isSubmitting ? (
                                         <Loader2 className="size-4 animate-spin" />

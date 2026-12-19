@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import Link from "next/link";
+import PublicPage from "@/components/landing/PublicPage";
 
 const NotFound = () => {
     const pathname = usePathname();
@@ -12,15 +13,11 @@ const NotFound = () => {
     }, [pathname]);
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-muted">
-            <div className="text-center">
-                <h1 className="mb-4 text-4xl font-bold">404</h1>
-                <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-                <Link href="/" className="text-primary underline hover:text-primary/90">
-                    Return to Home
-                </Link>
-            </div>
-        </div>
+        <PublicPage page="missing" intro="This link may be outdated, or the page may have moved.">
+            <Link href="/" className="inline-flex rounded-full bg-slate-900 px-6 py-3 font-semibold text-white hover:bg-teal-800">
+                Back to home
+            </Link>
+        </PublicPage>
     );
 };
 

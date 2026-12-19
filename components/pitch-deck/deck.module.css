@@ -1,0 +1,104 @@
+.deck {
+  font-family: "Lexend", sans-serif;
+  color: #101d30;
+  background: white;
+}
+
+.deck :is(h1, h2, h3, h4) {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.deck :is(h1, h2) {
+  letter-spacing: -.065em;
+  font-weight: 900;
+}
+
+.ticket {
+  display: inline-flex;
+  align-items: center;
+  padding: .6rem 1rem;
+  border-radius: .6rem;
+  color: #101d30;
+  background: #c7faea;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  mask: radial-gradient(circle at left, transparent 4px, black 4.5px) left / 51% 100% no-repeat,
+        radial-gradient(circle at right, transparent 4px, black 4.5px) right / 51% 100% no-repeat;
+}
+
+.deck > :nth-child(even) > .ticket {
+  background: #e9deff;
+}
+
+.reader { height: 100dvh; overflow-y: auto; scroll-snap-type: y proximity; }
+.reader > div { scroll-snap-align: start; border-top: 1px solid #e2e8f0; }
+.reader > div > .ticket { left: 6vw; top: 22px; }
+.reader > div > button { right: 6vw; top: 22px; }
+.slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 3.4vh, 28px);
+  min-height: 100svh;
+  padding: 80px 6vw 90px;
+  background: white;
+}
+.slide > * { min-width: 0; }
+:where(.slide) h2 { font-size: clamp(32px, 4vw, 76px); line-height: 1.04; }
+.controls {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 94vw;
+  padding: 6px;
+  background: #101d30;
+  color: white;
+  border-radius: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 5px 24px #101d3026;
+}
+.controls button { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: #ffffff1f; }
+.controls button:last-child { background: #baf4e8; color: #101d30; }
+.controls button:hover:not(:disabled) { background: #e3d8ff; color: #101d30; }
+.controls button:disabled { opacity: .42; }
+.controls button svg { width: 18px; }
+.controls label { position: relative; min-width: 0; }
+.controls select { appearance: none; width: 165px; max-width: 100%; text-overflow: ellipsis; background: transparent; padding: 8px 19px 8px 0; cursor: pointer; }
+.controls option { color: #101d30; background: white; }
+.controls label svg { position: absolute; top: 50%; right: 0; transform: translateY(-50%); pointer-events: none; }
+.controls span { white-space: nowrap; color: #cfdae9; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .reader { scroll-behavior: smooth; }
+}
+@media (max-width: 740px) {
+  .reader { scroll-snap-type: none; }
+  .controls { width: min(94vw, 350px); gap: 9px; }
+  .controls label { flex: 1; }
+}
+
+@media print {
+  .reader { height: auto; overflow: visible; }
+  .controls { display: none; }
+  .reader .slide { padding: 70px 4vw 24px; }
+  .reader > div:last-child { break-after: auto; }
+  .deck {
+    print-color-adjust: exact;
+  }
+
+  .deck section {
+    min-height: auto;
+    overflow: visible;
+  }
+}

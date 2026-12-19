@@ -2,10 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 
-type OverlayPayload = {
-    roomCode: string;
-    verificationCode: string;
-};
+import { VerificationBadge, type OverlayPayload } from "./VerificationBadge";
 
 function readOverlayTokenFromHash(): string | null {
     if (typeof window === "undefined") return null;
@@ -53,82 +50,12 @@ function OverlayInner() {
         };
     }, []);
 
-    if (error) {
-        return (
-            <div
-                style={{
-                    color: "#f87171",
-                    fontFamily: "system-ui, sans-serif",
-                    padding: 16,
-                    fontSize: 14,
-                }}
-            >
-                {error}
-            </div>
-        );
-    }
-
-    if (!data) {
-        return (
-            <div
-                style={{
-                    color: "#94a3b8",
-                    fontFamily: "system-ui, sans-serif",
-                    padding: 16,
-                    fontSize: 14,
-                }}
-            >
-                Loading…
-            </div>
-        );
-    }
-
-    return (
-        <div
-            style={{
-                display: "inline-flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "12px 20px",
-                background: "rgba(0,0,0,0.82)",
-                border: "2px solid #22d3ee",
-                borderRadius: 8,
-                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                color: "#f8fafc",
-                minWidth: 280,
-            }}
-        >
-            <div style={{ fontSize: 11, letterSpacing: 2, opacity: 0.85 }}>
-                ONEVONE VERIFY
-            </div>
-            <div style={{ fontSize: 10, marginTop: 6, opacity: 0.7 }}>
-                Room {data.roomCode}
-            </div>
-            <div
-                style={{
-                    fontSize: 28,
-                    fontWeight: 700,
-                    letterSpacing: 4,
-                    marginTop: 8,
-                    color: "#22d3ee",
-                }}
-            >
-                {data.verificationCode}
-            </div>
-        </div>
-    );
+    return <VerificationBadge data={data} error={error} />;
 }
 
 export default function MatchRoomOverlayPage() {
     return (
-        <Suspense
-            fallback={
-                <div style={{ color: "#94a3b8", padding: 16, fontFamily: "system-ui" }}>
-                    Loading…
-                </div>
-            }
-        >
+        <Suspense fallback={<VerificationBadge />}>
             <OverlayInner />
         </Suspense>
     );

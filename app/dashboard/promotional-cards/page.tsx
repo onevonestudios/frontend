@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
+import shell from "@/components/dashboard/console.module.css";
+import { filterPasses, InventoryHeader, type FilterTab } from "./Inventory";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { useGetMeQuery } from "@/lib/redux/features/users/usersApiSlice";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -31,16 +32,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Store, Loader2, Filter, Sparkles, ArrowRight, Search } from "lucide-react";
+import { Loader2, Filter, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import {
     isDummyDataEnabled,
     DUMMY_MY_PROMOTIONAL_CARDS,
 } from "@/lib/dummy/promotional-cards";
 import { PromotionalCardVIP } from "@/components/promotional-cards/PromotionalCardVIP";
-import { cn } from "@/lib/utils";
-
-type FilterTab = "ALL" | "AVAILABLE" | "LISTED" | "USED" | "SOLD";
 
 const CARDS_PER_PAGE = 6;
 const LISTING_WINDOW_PRESETS_HOURS = [24, 72, 168, 720, 2160] as const;
@@ -51,14 +49,11 @@ export default function PromotionalCardsDashboardPage() {
     const isNewUser = !user?.profile?.displayName;
 
     const useDummyCards = isDummyDataEnabled();
-    const { data: apiCards = [], isLoading: isCardsLoading } = useGetMyPromotionalCardsQuery(undefined, {
+    const { data: apiCards = [], isLoading: isCardsLoading, isError: cardsFailed } = useGetMyPromotionalCardsQuery(undefined, {
         skip: !user || useDummyCards,
     });
 
-    const myCardsRaw = useMemo(
-        () => (useDummyCards ? DUMMY_MY_PROMOTIONAL_CARDS : apiCards),
-        [useDummyCards, apiCards],
-    );
+    const myCardsRaw = useDummyCards ? DUMMY_MY_PROMOTIONAL_CARDS : apiCards;
     const showCardsLoading = !useDummyCards && isCardsLoading;
 
     const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
@@ -129,34 +124,8 @@ export default function PromotionalCardsDashboardPage() {
         return null;
     }, [listingQuoteApi, listDialog, useDummyCards]);
 
-    const filteredCards = useMemo(() => {
-        let filtered = myCardsRaw;
-
-        // Apply Tab Filter
-        if (activeTab === "AVAILABLE") {
-            filtered = filtered.filter(c => c.status === "OWNED" || c.status === "RESERVED");
-        } else if (activeTab === "LISTED") {
-            filtered = filtered.filter(c => c.status === "LISTED");
-        } else if (activeTab === "USED") {
-            filtered = filtered.filter(c => c.status === "CONSUMED");
-        } else if (activeTab === "SOLD") {
-            // Note: API currently removes sold cards from 'myCards' as ownership transfers.
-            filtered = [];
-        }
-
-        // Apply Search Filter
-        if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(c => 
-                c.skillTier.toLowerCase().includes(query) ||
-                c.tierType.toLowerCase().includes(query) ||
-                (c.catalog?.label && c.catalog.label.toLowerCase().includes(query))
-            );
-        }
-
-        return filtered;
-    }, [myCardsRaw, activeTab, searchQuery]);
-
+    const filteredCards = filterPasses(myCardsRaw, activeTab, searchQuery);
+    const showError = !useDummyCards && cardsFailed;
     const visibleCards = filteredCards.slice(0, visibleCount);
     const hasMore = visibleCount < filteredCards.length;
 
@@ -166,7 +135,7 @@ export default function PromotionalCardsDashboardPage() {
 
     return (
         <RouteGuard requireAuth>
-            <div className="flex h-screen overflow-hidden bg-muted/10 font-display selection:bg-primary/20">
+            <div className={shell.page}>
                 <DashboardSidebar
                     isCollapsed={isLeftCollapsed}
                     setIsCollapsed={setIsLeftCollapsed}
@@ -175,108 +144,49 @@ export default function PromotionalCardsDashboardPage() {
                 />
                 <main className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col pt-0 relative z-0 scroll-smooth">
                     <DashboardHeader user={user} isUserLoading={isUserLoading} isNewUser={isNewUser} />
-                    
-                    {/* Decorative Background */}
-                    <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/10 via-primary/5 to-transparent pointer-events-none -z-10" />
-                    <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 blur-[120px] rounded-full pointer-events-none -z-10" />
 
-                    <div className="p-6 lg:p-10 flex-1 space-y-10 max-w-[1600px] mx-auto w-full">
-                        {/* Header Section */}
-                        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                            <div className="space-y-4">
-                                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
-                                    <Sparkles className="size-4" />
-                                    Your Assets
-                                </div>
-                                <h1 className="text-4xl md:text-5xl font-black font-heading tracking-tight text-foreground">
-                                    My Inventory
-                                </h1>
-                                <p className="text-muted-foreground mt-2 text-base md:text-lg max-w-2xl leading-relaxed">
-                                    Manage your VIP promotional passes. Use them to offset entry fees for premium leagues or list them on the community marketplace for profit.
-                                </p>
-                            </div>
-                            
-                            <Button asChild size="lg" className="rounded-2xl h-14 px-8 font-bold tracking-wide shadow-xl shadow-primary/20 hover:scale-105 transition-all w-full md:w-auto">
-                                <Link href="/store">
-                                    <Store className="size-5 mr-2" />
-                                    Browse Marketplace
-                                </Link>
-                            </Button>
-                        </div>
-
-                        {/* Controls Section */}
-                        <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-y border-border/50 py-4 -mx-6 px-6 lg:-mx-10 lg:px-10 flex flex-col xl:flex-row justify-between gap-4 xl:items-center">
-                            {/* Tabs */}
-                            <div className="flex overflow-x-auto pb-2 xl:pb-0 hide-scrollbar gap-2">
-                                {([
-                                    { id: "ALL", label: "All Assets" },
-                                    { id: "AVAILABLE", label: "Available" },
-                                    { id: "LISTED", label: "Listed" },
-                                    { id: "USED", label: "Used" },
-                                    { id: "SOLD", label: "Sold" },
-                                ] as const).map(tab => (
-                                    <button
-                                        key={tab.id}
-                                        onClick={() => { setActiveTab(tab.id as FilterTab); setVisibleCount(CARDS_PER_PAGE); }}
-                                        className={cn(
-                                            "px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap",
-                                            activeTab === tab.id 
-                                                ? "bg-foreground text-background shadow-md" 
-                                                : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
-                                        )}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Search */}
-                            <div className="relative w-full xl:w-80 shrink-0">
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                                <Input 
-                                    placeholder="Search by tier, division..." 
-                                    className="pl-10 rounded-xl bg-card border-border/50 h-11 focus-visible:ring-primary/20"
-                                    value={searchQuery}
-                                    onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(CARDS_PER_PAGE); }}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Grid Section */}
+                    <div className={shell.body}>
+                        <InventoryHeader
+                            tab={activeTab}
+                            search={searchQuery}
+                            count={showCardsLoading || showError ? undefined : filteredCards.length}
+                            onTab={tab => { setActiveTab(tab); setVisibleCount(CARDS_PER_PAGE); }}
+                            onSearch={value => { setSearchQuery(value); setVisibleCount(CARDS_PER_PAGE); }}
+                        />
                         <div className="min-h-[400px]">
-                            {showCardsLoading ? (
-                                <div className="flex flex-col items-center justify-center h-64 space-y-4">
+                            {showError ? (
+                                <p role="alert" className="rounded-2xl bg-rose-50 p-8 text-center text-rose-800">
+                                    Could not load your passes. Please try again later.
+                                </p>
+                            ) : showCardsLoading ? (
+                                <div role="status" className="flex flex-col items-center justify-center h-64 space-y-4">
                                     <Loader2 className="size-10 animate-spin text-primary/50" />
-                                    <p className="text-muted-foreground font-medium animate-pulse">Decrypting your vault...</p>
+                                    <p className="text-muted-foreground font-medium animate-pulse">Loading your passes…</p>
                                 </div>
                             ) : visibleCards.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center h-64 text-center space-y-4 border-2 border-dashed border-border/50 rounded-[2rem] bg-card/30">
-                                    <div className="size-16 rounded-full bg-muted flex items-center justify-center">
+                                <div className="flex flex-col items-center justify-center min-h-64 p-6 text-center space-y-4 rounded-3xl bg-[#f3f0ff]">
+                                    <div className="size-16 rounded-full bg-white flex items-center justify-center">
                                         <Filter className="size-8 text-muted-foreground opacity-50" />
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-lg">No assets found</h3>
+                                        <h3 className="font-bold text-lg">No passes found</h3>
                                         <p className="text-muted-foreground text-sm max-w-sm mx-auto mt-1">
-                                            {activeTab !== "ALL" || searchQuery 
-                                                ? "Try adjusting your filters or search query." 
+                                            {activeTab !== "ALL" || searchQuery
+                                                ? "Try adjusting your filters or search query."
                                                 : "Your vault is empty. Play in leagues or visit the store to acquire VIP passes."}
                                         </p>
                                     </div>
-                                    {activeTab !== "ALL" && (
-                                        <Button variant="outline" size="sm" className="rounded-xl mt-2" onClick={() => setActiveTab("ALL")}>
+                                    {(activeTab !== "ALL" || searchQuery) && (
+                                        <Button variant="outline" size="sm" className="rounded-xl mt-2" onClick={() => { setActiveTab("ALL"); setSearchQuery(""); setVisibleCount(CARDS_PER_PAGE); }}>
                                             Clear Filters
                                         </Button>
                                     )}
                                 </div>
                             ) : (
                                 <div className="space-y-10">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                                        {visibleCards.map((c, index) => (
-                                            <div 
-                                                key={c.id} 
-                                                className="animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both"
-                                                style={{ animationDelay: index * 100 + "ms" }}
-                                            >
+                                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,266px),1fr))] gap-8">
+                                        {visibleCards.map(c => (
+                                            <div key={c.id} className="mx-auto w-full max-w-xs">
                                                 <PromotionalCardVIP
                                                     skillTier={c.skillTier}
                                                     tierType={c.tierType}
@@ -329,16 +239,16 @@ export default function PromotionalCardsDashboardPage() {
                                             </div>
                                         ))}
                                     </div>
-                                    
+
                                     {hasMore && (
                                         <div className="flex justify-center pt-4 pb-12">
-                                            <Button 
-                                                onClick={handleLoadMore} 
-                                                variant="outline" 
-                                                size="lg" 
+                                            <Button
+                                                onClick={handleLoadMore}
+                                                variant="outline"
+                                                size="lg"
                                                 className="rounded-full px-8 h-12 border-border/50 bg-background/50 backdrop-blur-md hover:bg-muted font-bold group"
                                             >
-                                                Load More Assets
+                                                Load more passes
                                                 <ArrowRight className="ml-2 size-4 group-hover:translate-x-1 transition-transform" />
                                             </Button>
                                         </div>
@@ -360,17 +270,16 @@ export default function PromotionalCardsDashboardPage() {
                         }
                     }}
                 >
-                    <DialogContent className="sm:max-w-md rounded-[2rem] p-0 overflow-hidden border-border/50">
-                        <div className="p-8 bg-card relative z-0">
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none -z-10" />
-                            
+                    <DialogContent className="sm:max-w-md rounded-3xl p-0 max-h-[90dvh] overflow-y-auto bg-white text-[#101d30]">
+                        <div className="p-6 sm:p-8">
+
                             <DialogHeader className="mb-6">
-                                <DialogTitle className="text-2xl font-black font-heading">List VIP Pass</DialogTitle>
-                                <p className="text-muted-foreground text-sm">
+                                <DialogTitle className="text-2xl font-extrabold tracking-tight">List VIP pass<span className="text-primary">.</span></DialogTitle>
+                                <DialogDescription className="text-muted-foreground text-sm">
                                     {listDialog?.step === 2
                                         ? "Enter the 6-digit code sent to your email to confirm this listing."
-                                        : "Price must stay within the admin rate card for this pass type (±margin). Optionally set a listing window — the pass returns to you if it does not sell in time."}
-                                </p>
+                                        : "Choose a price within the allowed range and decide how long to list your pass."}
+                                </DialogDescription>
                             </DialogHeader>
                             {listDialog?.step === 1 && (
                             <div className="space-y-6">
@@ -382,9 +291,8 @@ export default function PromotionalCardsDashboardPage() {
                                 ) : listingQuote ? (
                                 <>
                                 <div className="space-y-3">
-                                    <Label htmlFor="price" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Asking price (USD)</Label>
+                                    <Label htmlFor="price" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Asking price (coins)</Label>
                                     <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">$</span>
                                         <Input
                                             id="price"
                                             type="number"
@@ -393,7 +301,7 @@ export default function PromotionalCardsDashboardPage() {
                                             max={listingQuote.maxPriceDollars}
                                             value={listPrice}
                                             onChange={(e) => setListPrice(e.target.value)}
-                                            className="pl-8 h-14 rounded-2xl text-lg font-bold bg-background border-border/50 focus-visible:ring-primary/20"
+                                            className="px-4 h-12 rounded-xl text-lg font-bold bg-background border-border/50 focus-visible:ring-primary/20"
                                             placeholder={String(listingQuote.minPriceDollars)}
                                         />
                                     </div>
@@ -433,7 +341,7 @@ export default function PromotionalCardsDashboardPage() {
                                 </div>
                                 <Button
                                     size="lg"
-                                    className="w-full rounded-2xl h-14 font-black tracking-wide text-base shadow-xl shadow-primary/20"
+                                    className="w-full rounded-full h-12 font-bold text-[#101d30]"
                                     disabled={sendingListingOtp}
                                     onClick={async () => {
                                         if (!listDialog || !listingQuote) return;
@@ -505,7 +413,7 @@ export default function PromotionalCardsDashboardPage() {
                                 </div>
                                 <Button
                                     size="lg"
-                                    className="w-full rounded-2xl h-14 font-black tracking-wide text-base shadow-xl shadow-primary/20"
+                                    className="w-full rounded-full h-12 font-bold text-[#101d30]"
                                     disabled={confirmingListing || listOtp.length !== 6}
                                     onClick={async () => {
                                         if (!listDialog || listDialog.step !== 2) return;
@@ -533,7 +441,7 @@ export default function PromotionalCardsDashboardPage() {
                                 </Button>
                                 <button
                                     type="button"
-                                    className="w-full text-sm text-primary font-semibold hover:underline disabled:opacity-50"
+                                    className="w-full text-sm text-emerald-800 font-semibold hover:underline disabled:opacity-50"
                                     disabled={sendingListingOtp || listDialog.priceCoins == null}
                                     onClick={async () => {
                                         if (!listDialog || listDialog.priceCoins == null) return;
@@ -570,18 +478,17 @@ export default function PromotionalCardsDashboardPage() {
                         }
                     }}
                 >
-                    <DialogContent className="sm:max-w-md rounded-[2rem] p-0 overflow-hidden border-border/50">
-                        <div className="p-8 bg-card relative z-0">
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/5 blur-[80px] rounded-full pointer-events-none -z-10" />
+                    <DialogContent className="sm:max-w-md rounded-3xl p-0 max-h-[90dvh] overflow-y-auto bg-white text-[#101d30]">
+                        <div className="p-6 sm:p-8">
 
                             <DialogHeader className="mb-6">
-                                <DialogTitle className="text-2xl font-black font-heading">Cancel Marketplace Listing</DialogTitle>
+                                <DialogTitle className="text-2xl font-extrabold tracking-tight">Cancel listing<span className="text-primary">.</span></DialogTitle>
                                 <DialogDescription className="text-muted-foreground text-sm leading-relaxed">
                                     This will remove your VIP pass from the marketplace and return it to your available inventory.
                                 </DialogDescription>
                             </DialogHeader>
 
-                            <div className="rounded-2xl border border-border/50 bg-background/60 px-5 py-4 mb-6">
+                            <div className="rounded-2xl bg-[#e8e2ff] px-5 py-4 mb-6">
                                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">Listing</p>
                                 <p className="text-base font-bold text-foreground">{cancelDialog?.label ?? "VIP Pass"}</p>
                             </div>

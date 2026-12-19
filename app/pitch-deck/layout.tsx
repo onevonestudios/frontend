@@ -11,7 +11,7 @@ export default function PitchDeckLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="dark min-h-screen bg-background text-foreground selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-white text-[#101d30] selection:bg-teal-100">
       {children}
     </div>
   );

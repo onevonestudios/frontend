@@ -19,7 +19,7 @@ function SpectatorLiveWatchInner() {
 
     if (!matchId) {
         return (
-            <main className="min-h-screen bg-slate-50 pt-24 text-slate-900">
+            <main className="min-h-screen bg-white pt-24 text-[#101d30]">
                 <p className="text-center text-sm text-slate-500">Invalid match.</p>
             </main>
         );
@@ -34,7 +34,7 @@ export default function SpectatorLiveWatchPage() {
             <Navbar />
             <Suspense
                 fallback={
-                    <main className="min-h-screen bg-slate-50 pb-24 pt-16 text-slate-900">
+                    <main className="min-h-screen bg-white pb-24 pt-16 text-[#101d30]">
                         <div className="mx-auto max-w-6xl px-4 text-center text-sm text-slate-500">
                             Loading…
                         </div>

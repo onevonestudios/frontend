@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Download, Loader2, Check } from "lucide-react";
 import { toPng } from "html-to-image";
+import styles from "./deck.module.css";
 import { cn } from "@/lib/utils";
 
 interface SlideWrapperProps {
@@ -24,7 +25,7 @@ export function SlideWrapper({ slideName, slideNumber, children }: SlideWrapperP
       const dataUrl = await toPng(slideRef.current, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: "#02040A",
+        backgroundColor: "#ffffff",
         // Filter out the download button itself from the captured image
         filter: (node) => {
           if (node instanceof HTMLElement) {
@@ -51,7 +52,8 @@ export function SlideWrapper({ slideName, slideNumber, children }: SlideWrapperP
   };
 
   return (
-    <div ref={slideRef} className="relative">
+    <div ref={slideRef} className="relative bg-white print:break-after-page">
+      <span className={`${styles.ticket} absolute left-4 top-4 z-30`}>{String(slideNumber).padStart(2, "0")} · {slideName}</span>
       {children}
 
       {/* Download Button (overlay, excluded from screenshot) */}
@@ -62,12 +64,12 @@ export function SlideWrapper({ slideName, slideNumber, children }: SlideWrapperP
         disabled={status === "loading"}
         aria-label={`Download slide ${slideNumber}: ${slideName}`}
         className={cn(
-          "absolute top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg backdrop-blur-md border text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-lg",
+          "print:hidden absolute top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-sm",
           status === "idle" &&
-            "bg-black/60 border-white/10 text-slate-300 hover:bg-primary hover:text-[#02040A] hover:border-primary hover:shadow-[0_0_20px_hsl(var(--primary)/0.4)]",
-          status === "loading" && "bg-black/60 border-white/10 text-primary cursor-wait",
+            "bg-[#101d30] border-transparent text-white hover:bg-teal-800",
+          status === "loading" && "bg-slate-100 border-slate-200 text-teal-800 cursor-wait",
           status === "success" &&
-            "bg-emerald-500 border-emerald-400 text-[#02040A]",
+            "bg-emerald-500 border-emerald-400 text-[#101d30]",
           status === "error" &&
             "bg-destructive border-destructive text-white"
         )}
