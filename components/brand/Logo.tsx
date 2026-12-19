@@ -30,12 +30,12 @@ export function Logo({ size = "md", showText = true, className }: LogoProps) {
     return (
         <div className={cn("flex items-center shrink-0 min-w-0", className)}>
             {showText ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local vector artwork
-            <img
-                src={BRAND_LOGO_URL}
-                alt="oneVone Studios"
-                className={wordmarkBySize[size]}
-            />
+                // eslint-disable-next-line @next/next/no-img-element -- local vector artwork
+                <img
+                    src={BRAND_LOGO_URL}
+                    alt="oneVone Studios"
+                    className={wordmarkBySize[size]}
+                />
             ) : <LogoIcon className="size-10" />}
         </div>
     );

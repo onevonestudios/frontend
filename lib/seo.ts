@@ -270,6 +270,7 @@ export const ROOT_METADATA: Metadata = {
   icons: {
     icon: [{ url: "/onevone-icon.svg", type: "image/svg+xml" }],
     shortcut: ["/favicon.ico"],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.webmanifest",
 };
