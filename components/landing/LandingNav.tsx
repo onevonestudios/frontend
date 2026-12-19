@@ -41,7 +41,7 @@ export default function LandingNav() {
       }}>
       <div className="flex h-[79px] items-center justify-between gap-2 px-[6%] lg:px-[5%]">
         <Link href="/" className="min-w-0" onClick={() => setOpen(false)}>
-          <Logo size="sm" className="[&_img]:max-w-[36vw] lg:[&_img]:max-w-[15vw]" />
+          <Logo size="sm" />
         </Link>
         <button ref={toggle} type="button" aria-controls="landing-links" aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}

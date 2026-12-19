@@ -78,7 +78,7 @@ function StandingsShareCaptureCard({
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/onevone-studios-logo.svg"
+          src="/onevone-studios-logo-reverse.svg"
           alt=""
           width={120}
           height={32}

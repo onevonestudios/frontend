@@ -1,12 +1,21 @@
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import ConsoleStory from "./ConsoleStory";
+import Home from "@/app/page";
+import Footer from "@/components/Footer";
 import LandingNav from "./LandingNav";
 import { NAV_LINKS } from "@/lib/constants/navigation";
 import DigitalAssets from "./DigitalAssets";
 import { projectBall, sceneProgress } from "./football";
 
 describe("Console landing story", () => {
+  it("previews Co-op Split on the homepage only, in both navigation and footer", () => {
+    const html = renderToStaticMarkup(<Home />);
+    expect(html.match(/aria-label="oneVone Studios — Co-op Split"[^>]*color="#1f2937"/g)).toHaveLength(2);
+    expect(html.match(/w-\[124px\][^"]*sm:w-\[136px\]/g)).toHaveLength(2);
+    expect(renderToStaticMarkup(<><LandingNav /><Footer /></>)).not.toContain("Co-op Split");
+  });
+
   it("keeps console destinations and guest actions in a single collapsed mobile menu", () => {
     const html = renderToStaticMarkup(<LandingNav />);
     for (const { href } of NAV_LINKS) {

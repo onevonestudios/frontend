@@ -268,9 +268,8 @@ export const ROOT_METADATA: Metadata = {
     ],
   },
   icons: {
-    icon: [{ url: "/onevone-studios-logo.svg", type: "image/svg+xml" }],
-    shortcut: ["/onevone-studios-logo.svg"],
-    apple: [{ url: "/onevone-studios-logo.svg" }],
+    icon: [{ url: "/onevone-icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/favicon.ico"],
   },
   manifest: "/manifest.webmanifest",
 };

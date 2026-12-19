@@ -12,8 +12,10 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#050b17",
     categories: ["sports", "games", "entertainment"],
     icons: [
+      { src: "/onevone-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/onevone-512.png", sizes: "512x512", type: "image/png" },
       {
-        src: "/onevone-studios-logo.svg",
+        src: "/onevone-icon.svg",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",
