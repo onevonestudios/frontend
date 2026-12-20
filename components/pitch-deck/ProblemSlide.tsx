@@ -4,21 +4,21 @@ import s from "./product.module.css";
 export function ProblemSlide() {
   return (
     <section className={styles.slide}>
-      <h2>Millions play. A win can be hard to prove<span className={s.teal}>.</span></h2>
+      <h2>You won 2–1. What changes tomorrow<span className={s.teal}>?</span></h2>
       <div className={s.report}>
         <figure className={s.incident}>
-          <figcaption className={s.label}>Match report / Example</figcaption>
+          <figcaption className={s.label}>EA SPORTS FC / Full time</figcaption>
           <div className={s.score}>2 : 1</div>
-          <p>85′ &nbsp; Connection lost</p>
-          <strong>Result disputed</strong>
+          <p>You beat a friend at home.</p>
+          <strong>Play again?</strong>
         </figure>
         <dl className={s.notes}>
-          <dt>Fixtures live in group chats</dt>
-          <dd>Outside EA SPORTS FC’s ranked modes, players arrange 1v1s on Discord and organisers track results in spreadsheets.</dd>
-          <dt>Progress disappears at reset</dt>
-          <dd>A rank on console, PC or FC Mobile rarely carries over into a league place or a lasting record.</dd>
-          <dt>Prize money depends on proof</dt>
-          <dd>When players disagree, who checks their identities, reviews the match and decides who gets paid?</dd>
+          <dt>Fans know what a win means</dt>
+          <dd>They follow the Premier League, La Liga and the World Cup. One goal can change the table, keep a club up or send a country through.</dd>
+          <dt>Console and PC players want a season of their own</dt>
+          <dd>A friendly at home ends with bragging rights. There’s no promotion to face tougher rivals, no fight against relegation and no record that shapes next season.</dd>
+          <dt>Mobile players want more than a rematch</dt>
+          <dd>Beating AI or the same friend on FC Mobile can feel isolated. Those wins don’t add up to points on a daily leaderboard or a shot at cash prizes.</dd>
         </dl>
       </div>
       <div className={s.sources}>

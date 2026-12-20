@@ -4,26 +4,25 @@ import s from "./product.module.css";
 export function SolutionSlide() {
   return (
     <section className={styles.slide}>
-      <h2>Two ways to compete in EA SPORTS FC<span className={s.teal}>.</span></h2>
+      <h2>That 2–1 win is worth three points<span className={s.teal}>.</span></h2>
       <div className={s.tickets}>
         <article>
           <p className={s.label}>Console / PS5 · Xbox · PC</p>
-          <h3>Play a season</h3>
-          <p>Meet your 1v1 rivals in scheduled fixtures. A win earns three points in the fight for promotion or against relegation.</p>
+          <h3>Fight for promotion</h3>
+          <p>Join a 20-player EA SPORTS FC league. Every fixture shapes the table. Three points could earn you promotion to face tougher rivals next season or save you from relegation.</p>
           <strong>$10–$100 per paid season</strong>
         </article>
         <article>
           <p className={s.label}>FC Mobile / iOS · Android</p>
-          <h3>Play for the day</h3>
-          <p>Get a day pass and find an opponent through matchmaking. Verified results count toward daily and monthly leaderboards.</p>
-          <strong>Unlimited matches until midnight in Lagos</strong>
+          <h3>Climb today’s table</h3>
+          <p>Get a day pass and enter the daily pool. Random matchmaking pairs you with other players. Earn points toward daily cash prizes and a place on the monthly leaderboard.</p>
+          <strong>Unlimited matches until midnight</strong>
         </article>
       </div>
       <p className={s.strip}>
-        <b>OneVOne verifies the score.</b>
-        We review disputes before paying cash prizes to winners’ wallets.
+        <b>From points to prizes</b>
+        oneVone verifies results and resolves disputes before paying cash prizes to qualifying finishers.
       </p>
-      <p className={s.caption}>Football first. Future titles: NBA 2K, Madden, F1 and UFC.</p>
     </section>
   );
 }
