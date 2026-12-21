@@ -1,5 +1,6 @@
 "use client";
 
+import { MobilePipeline, MobileReports, mobileApprovalScore } from "./MobileReview";
 import {
   useState,
   useMemo,
@@ -2098,7 +2099,7 @@ function ReviewDetailDialog({
   /** `null` = all VALID Twitch/YouTube streams in the room; otherwise that player’s stream row(s) only. */
   const [vodRerunTargetPlayerId, setVodRerunTargetPlayerId] = useState<string | null>(null);
   const [makeDecision, { isLoading }] = useMakeReviewDecisionMutation();
-  const { data: detail, isFetching: detailFetching } = useGetAdminMatchRoomPipelineQuery(
+  const { currentData: detail, isFetching: detailFetching, refetch } = useGetAdminMatchRoomPipelineQuery(
     matchRoomId ?? "",
     { skip: !open || !matchRoomId },
   );
@@ -2183,6 +2184,7 @@ function ReviewDetailDialog({
     }
     if (!detail || detail.id != null) return;
     const r = detail.matchRoom;
+    if (r.match.league?.gameVersion === "FC_MOBILE") return;
     const matchHasFinished =
       Boolean(r.matchEndedAt) ||
       r.match.status === "COMPLETED" ||
@@ -2222,7 +2224,7 @@ function ReviewDetailDialog({
     );
   }
 
-  const active = detail ?? queueItem;
+  const active = detail ?? (queueItem?.matchRoomId === matchRoomId ? queueItem : null);
   if (!active) {
     return (
       <Dialog open={open} onOpenChange={onClose}>
@@ -2249,6 +2251,8 @@ function ReviewDetailDialog({
     ["PENDING", "INFO_REQUESTED", "ESCALATED"].includes(active.decision);
 
   const room = active.matchRoom;
+  const isMobile = room.match.league?.gameVersion === "FC_MOBILE";
+  const mobileScore = mobileApprovalScore(p1Score, p2Score);
 
   const matchHasFinished =
     Boolean(room.matchEndedAt) ||
@@ -2258,8 +2262,15 @@ function ReviewDetailDialog({
   /** No `MatchReview` row yet — admin can still approve with scores (backend creates the row). */
   const canConfirmOfficialResult =
     !active.id && matchHasFinished;
+  const vodJob = room.vodAnalysisJobs?.[0];
+  const vodPending = vodJob?.status === "PENDING" || vodJob?.status === "PROCESSING";
+  const mobileApprovalBlocked = isMobile && (
+    !mobileScore || !room.matchEndedAt || !detail || detailFetching || rerunVodLoading ||
+    (vodJob?.status !== "COMPLETED" && vodJob?.status !== "FAILED")
+  );
 
   const handleConfirmOfficialResult = async () => {
+    if (mobileApprovalBlocked) return;
     if (p1Score === "" || p2Score === "") {
       toast.error("Enter both player scores.");
       return;
@@ -2293,6 +2304,7 @@ function ReviewDetailDialog({
 
   const handleDecision = async () => {
     if (!decision) return;
+    if (decision === "APPROVED" && mobileApprovalBlocked) return;
     try {
       await makeDecision({
         matchRoomId,
@@ -2322,9 +2334,8 @@ function ReviewDetailDialog({
   const p1VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p1.id);
   const p2VodStreamRow = hasTwitchOrYoutubeStreamRow(room, p2.id);
 
-  const vodJob = room.vodAnalysisJobs?.[0];
   const vodAlreadyConfirmedForRerun =
-    vodJob?.status === "COMPLETED" &&
+    !isMobile && vodJob?.status === "COMPLETED" &&
     room.streams?.some(
       (s) =>
         s.contentAnalysisStatus === "COMPLETED" &&
@@ -2357,7 +2368,9 @@ function ReviewDetailDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3 text-sm text-muted-foreground">
-              {vodAlreadyConfirmedForRerun ? (
+              {isMobile ? (
+                <p>Reanalyze the FC Mobile recordings for this room? The new advisory will replace the previous one. Approval still requires an admin decision.</p>
+              ) : vodAlreadyConfirmedForRerun ? (
                 <>
                   <p>
                     VOD analysis has already completed and confirmed a score for this match. Re-running
@@ -2373,7 +2386,7 @@ function ReviewDetailDialog({
                   Choose which broadcast to analyze, or all valid Twitch / YouTube streams.
                 </p>
               )}
-              <div className="space-y-2 pt-1 [&_*]:text-foreground">
+              {!isMobile && <div className="space-y-2 pt-1 [&_*]:text-foreground">
                 <Label htmlFor="vod-rerun-scope-confirm" className="text-sm font-medium">
                   Player stream / VOD scope
                 </Label>
@@ -2400,7 +2413,7 @@ function ReviewDetailDialog({
                   Player-only options require a Twitch or YouTube stream row for that player. If the row
                   is still invalid, sync replays or fix the URL, then run again.
                 </p>
-              </div>
+              </div>}
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -2447,8 +2460,7 @@ function ReviewDetailDialog({
                   {confirmedResult.status}
                 </Badge>
               )}
-              {room.vodAnalysisJobs?.[0]?.status === "PROCESSING" ||
-              room.vodAnalysisJobs?.[0]?.status === "PENDING" ? (
+              {vodPending ? (
                 <Badge className="gap-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 rounded-md">
                   <Loader2 className="size-3 animate-spin" />
                   VOD running
@@ -2509,6 +2521,17 @@ function ReviewDetailDialog({
             </div>
           </div>
 
+          {isMobile ? (
+            <>
+              <MobileReports room={room} />
+              <VodAnalysisDiagnosticsPanel
+                room={room}
+                p1Name={p1.profile?.displayName || p1.id}
+                p2Name={p2.profile?.displayName || p2.id}
+              />
+            </>
+          ) : (
+          <>
           <div className="grid grid-cols-2 gap-4">
             {/* Player 1 card */}
             {(() => {
@@ -2843,6 +2866,8 @@ function ReviewDetailDialog({
             />
 
             <RoomOutcomeSummary item={active} />
+          </>
+          )}
 
             <div>
               <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
@@ -3079,7 +3104,7 @@ function ReviewDetailDialog({
                             >
                               {stream.validationStatus}
                             </Badge>
-                            {stream.contentAnalysisStatus ? (
+                            {!isMobile && stream.contentAnalysisStatus ? (
                               <Badge
                                 variant="secondary"
                                 className="rounded-md text-[10px] font-mono max-w-[14rem] truncate"
@@ -3113,17 +3138,17 @@ function ReviewDetailDialog({
                               <span className="font-bold text-foreground/80">Reason: </span>
                               {stream.validationError}
                             </p>
-                          ) : stream.validationStatus === "INVALID" ? (
+                          ) : !isMobile && stream.validationStatus === "INVALID" ? (
                             <p className="text-xs text-muted-foreground mt-2">
                               No detailed error string was stored; see metadata below.
                             </p>
                           ) : null}
-                          <StreamAndVodMetadataCollapsible
+                          {!isMobile && <StreamAndVodMetadataCollapsible
                             stream={stream}
                             matchRoomId={room.id}
                             matchStartedAt={room.matchStartedAt}
                             matchEndedAt={room.matchEndedAt}
-                          />
+                          />}
                         </div>
                       </div>
                     );
@@ -3145,11 +3170,26 @@ function ReviewDetailDialog({
 
           {/* Right Column: Analysis & Action */}
           <div className="lg:col-span-5 space-y-8">
-            <PipelineAutomationCard
-              active={active}
-              matchRoomId={matchRoomId}
-              dialogOpen={open}
-            />
+            {isMobile ? (
+              <MobilePipeline
+                room={room}
+                onRefresh={() => void refetch()}
+                refreshing={detailFetching}
+                onUseScore={matchHasFinished && (canDecide || canConfirmOfficialResult) && detail && !isLoading
+                  ? (first, second) => {
+                      if (canDecide) setDecision("APPROVED");
+                      setP1Score(first);
+                      setP2Score(second);
+                    }
+                  : undefined}
+              />
+            ) : (
+              <PipelineAutomationCard
+                active={active}
+                matchRoomId={matchRoomId}
+                dialogOpen={open}
+              />
+            )}
 
             <PipelineActionLogPanel entries={pipelineLog} onClear={() => setPipelineLog([])} />
 
@@ -3237,7 +3277,7 @@ function ReviewDetailDialog({
                 <Button
                   type="button"
                   onClick={() => void handleConfirmOfficialResult()}
-                  disabled={isLoading}
+                  disabled={isLoading || mobileApprovalBlocked}
                   className="w-full rounded-xl font-bold shadow-lg shadow-primary/20"
                 >
                   {isLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
@@ -3258,7 +3298,7 @@ function ReviewDetailDialog({
                 )}
                 <Select value={decision} onValueChange={(val) => {
                   setDecision(val);
-                  if (val === "APPROVED" && p1Score === "" && p2Score === "") {
+                  if (!isMobile && val === "APPROVED" && p1Score === "" && p2Score === "") {
                     prefillScores();
                   }
                 }}>
@@ -3266,7 +3306,7 @@ function ReviewDetailDialog({
                     <SelectValue placeholder="Select decision..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="APPROVED">Approve Match</SelectItem>
+                    <SelectItem value="APPROVED" disabled={isMobile && !matchHasFinished}>Approve Match</SelectItem>
                     <SelectItem value="REJECTED">Reject (Fraud/Invalid)</SelectItem>
                     <SelectItem value="INFO_REQUESTED">Request More Info</SelectItem>
                     <SelectItem value="ESCALATED">Escalate to Super Admin</SelectItem>
@@ -3279,7 +3319,9 @@ function ReviewDetailDialog({
                       Confirm Scores
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Verify the scores from the submitted proofs. Pre-filled from room live scores.
+                      {isMobile
+                        ? "Verify both scores against the reports and replay before confirming."
+                        : "Verify the scores from the submitted proofs. Pre-filled from room live scores."}
                     </p>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
@@ -3329,11 +3371,11 @@ function ReviewDetailDialog({
           {canDecide && (
             <Button 
               onClick={handleDecision} 
-              disabled={!decision || isLoading}
+              disabled={!decision || isLoading || (decision === "APPROVED" && mobileApprovalBlocked)}
               className="rounded-xl font-bold px-8 shadow-lg shadow-primary/20"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Submit Decision
+              {isMobile && decision === "APPROVED" ? `Confirm approval${mobileScore ? ` · ${mobileScore.label}` : ""}` : "Submit Decision"}
             </Button>
           )}
         </DialogFooter>

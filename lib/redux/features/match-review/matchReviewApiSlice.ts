@@ -190,6 +190,20 @@ export interface ReviewQueueItem {
     playerBJoinedAt: string | null;
     livePlayer1Score: number;
     livePlayer2Score: number;
+    player1ConfirmedP1Score?: number | null;
+    player1ConfirmedP2Score?: number | null;
+    player2ConfirmedP1Score?: number | null;
+    player2ConfirmedP2Score?: number | null;
+    mobileStreamEvidence?: { streams?: unknown[]; gaps?: unknown[] } | null;
+    mobileReview?: {
+      player1Score: number | null;
+      player2Score: number | null;
+      confidence: number | null;
+      recommendation: "REVIEW_SCORE" | "MANUAL_REVIEW";
+      reasons: string[];
+      coverage: "CLEAR" | "OUTSIDE_PLAY" | "UNCERTAIN";
+      model: string | null;
+    } | null;
     /** Room-level agreement gate — VOD worker skips when AGREED (unless admin forces re-run). */
     scoreAgreementStatus?: string;
     match: {
